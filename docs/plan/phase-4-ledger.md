@@ -174,6 +174,30 @@ Progress tonight:
 * P4-T3g DONE, 3cbbfe8 (Opus subagent; section added to docs/plan/p4-t3d-report.md). Causes, timed inside the browser's worker: Nearby measured and sorted all 6.3 million England features at every step (about 4 s each time); and feature groups are by identifier, not place, so each feature drawn decoded a whole group. Fixes, all in the core: Nearby measures only boxes near enough in latitude; with the table a record is read alone; the drawing reads a record only when it needs it. Steps, median: Chromium 667 ms, Firefox 770 ms, desktop 119 ms. Memory after the walk: Chromium 1,608 MB, Firefox 1,953 MB, desktop 1,237 MB, all under 2 GB (NFR-3). Full Python suite 2,982 passed (the espeak voice test failed once, as before).
 * P4-T7b in part: the 30-step walk from Winchester with both packs is under 2 GB in all three (above). The plan's longer set walk with the laptop idle is still to do.
 
+### P4-T3h, 29 November 2026: wide views with the England pack open
+
+From the PO's Phase 4 desktop checklist (docs/checklists/phase-4-results.txt): TobyMap hung at 1,000 km over the Yorkshire Dales (1.1), Page Up from 100 km took too long (5.1), and "Still drawing the map" was heard at 25 km near Dover (7.2, 7.3, 7.6). The PO stopped the checklist at section 7, to redo it after this fix.
+
+Causes, timed with both packs in the core (first visit to each place):
+
+* Nearby and Crossed and passed read England's pack tiles at every zoom, and each tile holds every street and footpath in it: Nearby 350 s and Crossed and passed 169 s at 1,000 km over the Dales.
+* The drawing decoded every entry of a tile before leaving out the layers not shown: 17 to 21 s at 25 km.
+* Features of a layer both packs have (rivers, lakes, counties) had their record read, though few are held by both; the interval test and the fill colour read a record for every line too.
+* The tile cache, 96 MB, was smaller than one 100 km view over England once decoded (about 110 MB), so every drawing read its tiles again.
+
+Fixes, all in the core (no rebuild):
+
+* Store.wide_skip: at a zoom the regional pack does not draw (draw_below_km, 250 km, and wider), Nearby and Crossed and passed use the world pack alone, as the drawing does.
+* Store.entries_of_layers: the drawing decodes only the entries of the layers shown, from the compact feature table. Crossed and passed and Nearby check the layer from the table before decoding or reading a record.
+* Store.shared_ids: only features both packs hold are read for merging. Store.layer_has_intervals: the interval test reads no record for a layer whose records name no intervals. The fill colour is looked up only for features with an area in view.
+* A wide Nearby (50 km and more) measures on the finest drawing shapes (25 m), lines included.
+* mapcore/defaults.yaml tile_cache_mb: desktop 256 MB, web 96 MB as before.
+* The visible rule takes each feature's identifier and layer from the table, not its record: the drawing no longer reads lines' records, which the rule had found already read. Its speed test on the world pack: median 12.6 ms (about 23 ms before, limit 25). The drawing decodes a tile's shown layers alone only when they are at most half its entries, so a world pack tile is still decoded in one go.
+
+After, same places: Nearby at most 1.3 s (0.6 s at 1,000 km), Crossed and passed at most 0.4 s, first drawings at most about 5 s at 100 km over England and under 2 s elsewhere, a redraw of the same view 0.3 s. A Dover walk at 25 km: drawings 0.04 to 0.12 s, Nearby about 0.25 s. Section 5's words are as the checklist expects. Memory after the walk: 1,553 MB private (NFR-3: under 2 GB). Tests: tests/mapcore/test_wide_views.py (7). Not yet timed in the browsers.
+
+Found in the results and not yet fixed (for the Phase 4 tidy-up document, when the PO has redone the checklist): Church Lane twice in Nearby (one way in Streets, one in Paths), Jewry Street named only as the B3040, the Buttercross not in the pack, the missing "Near" after Go to on the desktop (the core says it), and 7.2's passed-over sound with an empty list. The checklist's 2.2 and 6.1 expected words were wrong (the parish is said only from 10 km in). The second python process in 1.3 is the virtual environment's launcher, about 4 MB.
+
 ### Morning summary, 28 November
 
 * Done and pushed tonight: P4-T1n, P4-T3f, P4-T3g, two build fixes (the lakes' sea step's speed, Wikidata 429 retries), the world pack and the England pack rebuilt in format 5, each pack's writing stage built twice and identical, the Western Europe trial rebuilt.

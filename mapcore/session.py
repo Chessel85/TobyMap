@@ -260,7 +260,8 @@ class MapSession:
             from mapcore.packs.pack import open_packs
 
             opened, self.packs_failed = open_packs(list(packs or []))
-            store = Store(opened)
+            cache_mb = (self.defaults.get("tile_cache_mb") or {}).get(platform)
+            store = Store(opened, cache_bytes=int(cache_mb * 1024 * 1024) if cache_mb else None)
         self.store = store
         self.settings = settings_mod.Settings.from_dict(settings)
         self._choose_first_keymap()
@@ -2520,7 +2521,7 @@ class MapSession:
         limit = count + len(inside) + 1
         while True:
             near = self.store.nearby(self.world.lat, self.world.lon, zoom, limit=limit, exclude=inside,
-                                     layers=shown, accept=lambda a: self.visible.big_enough(self.layers.get(a.layer), a.record, zoom)
+                                     layers=shown, zoom_km=zoom / 1000.0, accept=lambda a: self.visible.big_enough(self.layers.get(a.layer), a.record, zoom)
                                      and self._interval_ok(a.record))
             # A line you are on, such as the graticule's 100 degrees west at 100 degrees west, is not
             # nearby, as an area you are in is not: it was listed as "0 metres north" (P2-T18e). Nor is a
@@ -3256,7 +3257,7 @@ class MapSession:
 
         try:
             found = self.store.along_path(job["path"], job["passed_m"], layers=job["layers"], accept=accept,
-                                          cancelled=stale)
+                                          cancelled=stale, zoom_km=zoom / 1000.0)
         except Cancelled:
             return None
         return None if stale() else found

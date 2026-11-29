@@ -324,7 +324,10 @@ class VisibleRule:
         out: set = set()
         for p, rows, by_shape in self._visible(lat, lon, zoom_m, any_zoom_range):
             out.update(self.store._indexes[p].ids[rows].tolist())
-            out.update(self.store._area(p, n).id for n in by_shape)
+            table = self.store._indexes[p]._table
+            # The identifier from the feature table when there is one, with no record read (P4-T3h).
+            out.update(table.ids.one(n) if table is not None and 0 <= n < table.count else self.store._area(p, n).id
+                       for n in by_shape)
         return frozenset(out)
 
     def features_meeting(self, lat: float, lon: float, zoom_m: float, box) -> list[str]:
@@ -419,16 +422,24 @@ class VisibleRule:
         levels = sorted(index.pack.drawing_levels.values(), key=lambda level: -level.get("view_km", 0))
         by_plan: dict = {}
         for n in undecided - found:
-            area = self.store._area(p, n)
-            if area is None:
-                continue
-            size = area.area_km2
-            layer = self.layers.get(area.layer)
-            # A drawing level keeps every line and place of the layers it holds, and an area's largest part.
+            # The layer from the feature table first: a line or place needs no record, as its size does not
+            # matter here (P4-T3h; the drawing no longer reads a line's record for its colour).
+            layer_id = index.layer_of_number(n) if index._table is not None else ""
+            layer = self.layers.get(layer_id) if layer_id else None
             whole = layer is not None and layer.geometry != "area"
-            if holds(d, area.layer) and (whole or size >= d.get("min_km2", 0.0)):
+            if whole:
+                size = 0.0
+            else:
+                area = self.store._area(p, n)
+                if area is None:
+                    continue
+                size, layer_id = area.area_km2, area.layer
+                layer = self.layers.get(layer_id)
+                # A drawing level keeps every line and place of the layers it holds, and an area's largest part.
+                whole = layer is not None and layer.geometry != "area"
+            if holds(d, layer_id) and (whole or size >= d.get("min_km2", 0.0)):
                 continue   # it is in this drawing level, so it was looked for
-            holder = next((level for level in levels if holds(level, area.layer)
+            holder = next((level for level in levels if holds(level, layer_id)
                            and (whole or level.get("min_km2", 0.0) <= size)), None)
             key = ("tile", None, None) if holder is None else ("draw", holder["id"], holder["tile_level"])
             by_plan.setdefault(key, set()).add(n)

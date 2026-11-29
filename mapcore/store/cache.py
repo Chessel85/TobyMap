@@ -24,13 +24,14 @@ class TileData:
     """The tile entries of one pack tile or drawing tile, with their shapes
     decoded when first asked for."""
 
-    __slots__ = ("entries", "by_feature", "shapes", "cost", "owner", "drawing", "some", "cuts")
+    __slots__ = ("entries", "by_feature", "shapes", "cost", "owner", "drawing", "some", "cuts", "numbers")
 
     def __init__(self, entries: list[tiles.TileEntry]):
         self.entries = entries
         self.by_feature: dict[int, list[int]] = {}
         for i, e in enumerate(entries):
             self.by_feature.setdefault(e.feature, []).append(i)
+        self.numbers = None  # each entry's feature number, as an array, made when first asked for (P4-T3h)
         self.shapes: dict[int, object] = {}
         self.cost = TILE_OVERHEAD + sum(len(e.data) + 16 for e in entries)
         self.owner = None  # the cache that holds this tile, told when shapes are decoded

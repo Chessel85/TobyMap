@@ -47,6 +47,7 @@ Planned on 20 November 2026, when you closed Phase 3. You answered DP218 to DP22
   * [x] P4-T3c Search across packs, 27 November 2026: one search over both packs; a feature both hold is listed once, described by the pack that holds all of it, with the better of the two packs' match and importance.
   * [ ] P4-T3d The web version with two packs: works with the test packs in Chromium and Firefox; with the world and England packs it runs out of memory, as does the desktop at 10.4 GB (docs/plan/p4-t3d-report.md). Waits for DP225.
   * [ ] P4-T3e At the edge of the pack.
+  * [x] P4-T3h Wide views with the England pack open, 29 November 2026: Nearby, Crossed and passed and the drawing no longer read England's streets at zooms that do not show them (the PO's checklist steps 1.1, 5.1, 7.2, 7.3 and 7.6).
 
 ## Bookmarks
 

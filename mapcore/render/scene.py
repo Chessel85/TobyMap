@@ -70,6 +70,7 @@ FRAME_CHUNK_POINTS = 150_000   # area points turned into screen pixels in one st
 
 
 DECODE_CHUNK_BYTES = 30_000   # stored bytes of a tile decoded in one step of a drawing (P3-T24a)
+LAYER_SUBSET_SHARE = 0.5   # a tile's entries of the layers shown are decoded alone when no more than this share (P4-T3h)
 
 
 def _decode_in_chunks(data, indices, box):
@@ -108,13 +109,16 @@ def _drain(steps):
             return done.value
 
 
-def paint_plan(feats: list, paint: dict | None, fills: dict | None, theme: dict, current=None, isolate=None) -> dict:
+def paint_plan(feats: list, paint: dict | None, fills: dict | None, theme: dict, current=None, isolate=None,
+               filled=None) -> dict:
     """How each feature is painted (P3-T23, DP198): arrays, one entry for each of feats, of its fill style
     (an index into the frame's styles, or -1 for not painted), its outline style (-1 for none), whether
     its name is drawn, and its place in the drawing order. paint is {layer id: {fill, outline, names, order,
     thick}} from the map view in use (MapSession._paint); without it, the layers' fills are used, as before
     the views. The current feature is always kept, so it can be outlined and tinted, and an isolated one is
-    always filled (VIS-2)."""
+    always filled (VIS-2). filled, when given, says for each of feats whether it has an area's shape in view: one
+    that has none, such as a road or a river, is never filled, so its colour is not looked up, as that reads its
+    feature record (P4-T3h): 27,000 records, most of a drawing's 12 seconds at 250 km over the Yorkshire Dales."""
     kinds = sorted((theme.get("physical") or {}).keys())
     n = len(feats)
     style = np.full(n, -1, np.intp)
@@ -148,7 +152,7 @@ def paint_plan(feats: list, paint: dict | None, fills: dict | None, theme: dict,
             style[k] = KIND_STYLE + kinds.index(layer) if layer in kinds else (
                 KIND_STYLE + kinds.index("default") if "default" in kinds else PLAIN_STYLE)
         elif fill in ("colours", "land"):
-            style[k] = (int(f[2]) - 1) % land_count
+            style[k] = (int(f[2]) - 1) % land_count if filled is None or filled[k] else 0
         elif line >= 0 or ident == current:
             style[k] = CLEAR_STYLE   # not filled, but outlined or the current feature
         named[k] = (fill != "none") if name is None else bool(name)
@@ -340,6 +344,8 @@ class _Drawn:
         if i in (0, 1, 3, 4):
             return self._known[i]
         whole = self._whole
+        if i == 5 and whole is None and not self._builder.store_has_intervals(self._p, self._known[3]):
+            return None   # its layer's records name no intervals: no record read for the interval test (P4-T3h)
         if whole is None:
             whole = self._whole = self._builder._whole(self._p, self._number)
             self._builder = None
@@ -352,6 +358,12 @@ class SceneBuilder:
         self.theme = theme or globe.load_theme()
         # -> (id, layer order, colour, layer, width in km or None, intervals or None, name)
         self._features: dict[tuple[int, int], tuple] = {}
+
+    def store_has_intervals(self, p: int, layer: str) -> bool:
+        """Whether pack p's records of a layer may name intervals (Store.layer_has_intervals); True for a store
+        that cannot say, so the record decides as before."""
+        ask = getattr(self.store, "layer_has_intervals", None)
+        return True if ask is None else ask(p, layer)
 
     def _feature(self, p: int, number: int):
         got = self._features.get((p, number))
@@ -419,15 +431,27 @@ class SceneBuilder:
                         box = tiles.tile_box(level, x, y)
                         wanted_here = None if limit is None or isolate is not None else limit.get(p)   # a pack not limited draws all
                         drawn_here = None if wanted_here is None else wanted_here.intersection(data.by_feature)
-                        partial = drawn_here is not None and data.drawing is None and len(drawn_here) < len(data.by_feature)
+                        subset = None   # the entries to decode, when not all of them
+                        if drawn_here is not None and data.drawing is None and len(drawn_here) < len(data.by_feature):
+                            # The drawing's limit: decode only the entries of the features drawn.
+                            subset = sorted(i for n in drawn_here for i in data.by_feature[n])
+                        shown_here = layers if allowed is None else (allowed if layers is None else allowed & set(layers))
+                        if data.drawing is None and shown_here is not None and isolate is None \
+                                and hasattr(self.store, "entries_of_layers"):
+                            # Only the layers shown are decoded, from the feature table (P4-T3h): England's
+                            # streets and footpaths are in the same pack tiles as its districts.
+                            of_layers = self.store.entries_of_layers(p, data, shown_here)
+                            # Only when it saves most of the decoding: a tile decoded whole is decoded in one go
+                            # and its shapes kept for the visible rule, which then reads them at once.
+                            if of_layers is not None and len(of_layers) <= len(data.entries) * LAYER_SUBSET_SHARE:
+                                subset = of_layers if subset is None else sorted(set(subset).intersection(of_layers))
+                        partial = subset is not None
                         if data.drawing is None:
                             # A large tile, such as the roads round a city, is decoded in chunks, a step each.
-                            todo = (sorted(i for n in drawn_here for i in data.by_feature[n]) if partial
-                                    else range(len(data.entries)))
+                            todo = subset if partial else range(len(data.entries))
                             yield from _decode_in_chunks(data, todo, box)
                         if partial:
-                            # The drawing's limit: decode only the entries of the features drawn.
-                            entries = sorted(i for n in drawn_here for i in data.by_feature[n])
+                            entries = subset
                             if not entries:
                                 continue
                             got = data.shapes_of(entries, box)
@@ -540,7 +564,9 @@ class SceneBuilder:
                 dots, dot_idx = others[~is_line], other_idx[~is_line]
         else:
             parts, idx = np.empty(0, object), empty
-        plan = paint_plan(feats, paint, fills, self.theme, current, isolate)
+        filled = np.zeros(len(feats), bool)
+        filled[idx] = True
+        plan = paint_plan(feats, paint, fills, self.theme, current, isolate, filled)
         if len(parts):
             # A shape neither filled nor outlined is left out, unless it is the current feature's, which is
             # always outlined and tinted (VIS-1, P3-T23).

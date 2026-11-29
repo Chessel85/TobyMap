@@ -54,3 +54,8 @@ beacon:
 packs:
   catalogue_url_desktop: https://github.com/Chessel85/TobyMap/releases/download/packs-test/catalogue.json
   catalogue_url_web: ""
+
+# The pack tiles kept decoded, in megabytes, for each platform (P4-T3h). One view at 100 km over England with the
+# England and world packs open needs about 110 MB once decoded, so with 96 MB every drawing read its pack tiles
+# again. The browser keeps 96 MB, as it is nearer the memory limit (NFR-3).
+tile_cache_mb: {desktop: 256, web: 96}

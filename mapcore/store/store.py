@@ -55,6 +55,7 @@ from mapcore.store.cache import TileCache, TileData
 from mapcore.store.projection import Flat
 
 NEAR_EXACT_M = 50_000.0
+NEAR_COARSE_M = 50_000.0   # from this Nearby radius on, the drawing shapes may be used near you too (P4-T3h)
 DRAWN_SHARE = 0.02   # nearest_many reads the coarsest drawing level whose tolerance is at most this share of the distance
 VIEW_SHARE = 0.1     # ... or of this share of the view's radius, whichever is more
 FIRST_SEARCH_M = 2_000.0   # the first search box for an area's nearest point
@@ -595,6 +596,8 @@ class Store:
         # A feature several packs hold: its merged record, by id; and the merged relationships given, by id.
         self._merged: dict[str, tuple] = {}
         self._merged_rel: dict[str, dict] = {}
+        self._shared_by_layer: dict[str, frozenset | None] = {}   # shared_ids, by layer (P4-T3h)
+        self._intervals_by_layer: dict[tuple[int, str], bool] = {}   # layer_has_intervals (P4-T3h)
 
     @property
     def packs(self) -> list[Pack]:
@@ -625,16 +628,26 @@ class Store:
             out.append(self._world)
         return out
 
-    def _used(self) -> list[int]:
-        """Every pack a question over a path may ask: the regional packs and the world pack."""
-        return [p for p, cov in enumerate(self._coverages) if cov is not None or p == self._world]
+    def _used(self, skip=frozenset()) -> list[int]:
+        """Every pack a question over a path may ask: the regional packs and the world pack, less those in skip."""
+        return [p for p, cov in enumerate(self._coverages) if (cov is not None or p == self._world) and p not in skip]
 
-    def _hidden(self, p: int, layer: str, lat: float, lon: float) -> bool:
+    def wide_skip(self, zoom_km: float | None) -> frozenset:
+        """The regional packs left out at a zoom (P4-T3h): each whose draw_below_km the zoom is not narrower than,
+        so the world pack alone answers there, as it alone draws the map (drawn_packs). Before, Nearby and Crossed
+        and passed read England's pack tiles, every street in them, for layers not shown at that zoom: 350 seconds
+        for Nearby at 1,000 km over the Yorkshire Dales. None, for no zoom, leaves none out."""
+        if zoom_km is None:
+            return frozenset()
+        return frozenset(p for p, cov in enumerate(self._coverages)
+                         if cov is not None and cov.draw_below_km > 0 and zoom_km >= cov.draw_below_km)
+
+    def _hidden(self, p: int, layer: str, lat: float, lon: float, skip=frozenset()) -> bool:
         """Whether pack p's features of a layer are left out at a point, because a more detailed pack covers
-        the point and answers for that layer there (P4-T3a)."""
+        the point and answers for that layer there (P4-T3a). A pack in skip answers for nothing (P4-T3h)."""
         for q in range(p):
             cov = self._coverages[q]
-            if cov is not None and layer in cov.layers and cov.covers(lat, lon):
+            if cov is not None and q not in skip and layer in cov.layers and cov.covers(lat, lon):
                 return True
         return False
 
@@ -872,9 +885,11 @@ class Store:
     def table_facts(self, p: int, number: int) -> tuple[str, str, float | None] | None:
         """Pack p's feature's identifier, layer and width in km (None where its record has none), from the pack's
         compact feature table, with no feature record read (P4-T3g), as _area would give them; None when the pack
-        has no table, or the feature's layer is in another pack too, so _area may merge its record with another's.
+        has no table, or another pack holds the feature too, so _area merges its record with another's.
         Feature records are in groups by identifier, not by place, so each feature a drawing needs read a whole
-        group: about 2 ms each in the browser, a minute for England's first drawing."""
+        group: about 2 ms each in the browser, a minute for England's first drawing. A layer both packs have,
+        such as rivers or counties, once read every record: 26 of a drawing's 33 seconds at 100 km over the
+        Yorkshire Dales (P4-T3h); now only the features both packs hold are read (shared_ids)."""
         index = self._indexes[p]
         if index._boxes is None:
             index._read_table()
@@ -882,10 +897,71 @@ class Store:
         if found is None or not 0 <= number < found.count:
             return None
         layer = found.layer_of(number)
-        if not layer or len(self._layer_packs.get(layer, ())) > 1:
+        if not layer:
             return None
+        ident = found.ids.one(number)
+        if len(self._layer_packs.get(layer, ())) > 1:
+            shared = self.shared_ids(layer)
+            if shared is None or ident in shared:
+                return None
         width = float(found.widths[number])
-        return found.ids.one(number), layer, (None if width == math.inf else width)
+        return ident, layer, (None if width == math.inf else width)
+
+    def layer_has_intervals(self, p: int, layer: str) -> bool:
+        """Whether pack p's records of a layer name the intervals they belong to (DAT-13), such as the lines of
+        latitude and longitude, which mark every line. Found once for each layer from its first, middle and last
+        records, so the drawing's interval test reads no other record (P4-T3h): it read 36,000 records, 10 of a
+        drawing's 20 seconds at 50 km over Winchester. True when the pack has no table, so the record decides."""
+        key = (p, layer)
+        got = self._intervals_by_layer.get(key)
+        if got is not None:
+            return got
+        index = self._indexes[p]
+        if index._boxes is None:
+            index._read_table()
+        table = index._table
+        got = True
+        if table is not None:
+            names = list(table.layer_names)
+            rows = np.flatnonzero(table.layer_codes == names.index(layer)) if layer in names else np.zeros(0, np.intp)
+            sample = sorted({int(rows[0]), int(rows[len(rows) // 2]), int(rows[-1])}) if len(rows) else []
+            try:
+                got = any("intervals" in index.pack.feature(n) for n in sample)
+            except DamagedRecord as exc:
+                self._note(exc)
+                got = True
+        self._intervals_by_layer[key] = got
+        return got
+
+    def shared_ids(self, layer: str) -> frozenset | None:
+        """The identifiers of a layer's features that more than one pack holds, the ones _area merges (P4-T3b),
+        worked out once for each layer from the compact feature tables; None when a pack with the layer has no
+        table. England's and the world's rivers, lakes and counties are mostly in one pack only (P4-T3h)."""
+        cache = self._shared_by_layer
+        if layer in cache:
+            return cache[layer]
+        seen: set = set()
+        shared: set = set()
+        result: frozenset | None
+        for q in self._layer_packs.get(layer, ()):
+            index = self._indexes[q]
+            if index._boxes is None:
+                index._read_table()
+            table = index._table
+            if table is None:
+                result = None
+                break
+            names = list(table.layer_names)
+            if layer not in names:
+                continue
+            rows = np.flatnonzero(table.layer_codes == names.index(layer)).tolist()
+            ids = {table.ids.one(n) for n in rows}
+            shared |= seen & ids
+            seen |= ids
+        else:
+            result = frozenset(shared)
+        cache[layer] = result
+        return result
 
     # What is at a point ------------------------------------------------------------
 
@@ -933,20 +1009,21 @@ class Store:
 
     # Lines along a path (P2-T10a) ---------------------------------------------------
 
-    def crossed_lines(self, path, layers=None, accept=None) -> list[Crossing]:
+    def crossed_lines(self, path, layers=None, accept=None, zoom_km: float | None = None) -> list[Crossing]:
         """The line features a move's path crosses, in the order it crosses them, each
         once, where it is first crossed (ANN-2, for Crossed and passed). `path` is the
         move's (lat, lon) points (geodesy.Move.path). `layers` limits the answer to
         some layer ids. Only layers whose definition says geometry: line are looked
         at, so a pack with none reads nothing. `accept`, when given, is a function of an
-        area that says whether to count it."""
+        area that says whether to count it. `zoom_km` leaves out the packs wide_skip names (P4-T3h)."""
         import shapely
 
         pieces = [shapely.LineString(c) for c in path_pieces(path)]
         if not pieces:
             return []
         found: dict[tuple[int, int], Crossing] = {}
-        for p in self._used():
+        skip = self.wide_skip(zoom_km)
+        for p in self._used(skip):
             index = self._indexes[p]
             line_layers = {d["id"] for d in index.pack.layers or [] if d.get("geometry") == "line"}
             if layers is not None:
@@ -964,7 +1041,9 @@ class Store:
                             continue
                         data = self._tile(p, "tile", level, x, y)
                         for i, entry in enumerate(data.entries):
-                            if entry.kind != tiles.LINES:
+                            # The layer first, from the feature table, so no street's shape is decoded only to
+                            # be left out (P4-T3h).
+                            if entry.kind != tiles.LINES or not self._layer_maybe(index, entry.feature, line_layers):
                                 continue
                             with self._shapes:
                                 met = shapely.intersection(data.shape(i), piece)
@@ -975,7 +1054,7 @@ class Store:
                                     accept is not None and not accept(area)):
                                 continue
                             for point in shapely.get_coordinates(met).tolist():
-                                if self._hidden(p, area.layer, point[1], point[0]):
+                                if self._hidden(p, area.layer, point[1], point[0], skip):
                                     continue   # a more detailed pack answers for this layer here (P4-T3a)
                                 along = _along_m(path, point[1], point[0])
                                 old = found.get((p, entry.feature))
@@ -983,13 +1062,14 @@ class Store:
                                     found[(p, entry.feature)] = Crossing(area, point[1], point[0], along)
         return sorted(_first_by_id(found.values()), key=lambda c: (c.along_m, c.area.id))
 
-    def along_path(self, path, passed_m: float, layers=None, accept=None, cancelled=None) -> list[Passed]:
+    def along_path(self, path, passed_m: float, layers=None, accept=None, cancelled=None,
+                   zoom_km: float | None = None) -> list[Passed]:
         """Crossed and passed (P2-T5, ANN-2, architecture 7.5): what a move's path went over
         or near, in the order along the path. Lines it crosses; areas it enters and leaves
         with neither its start nor its end in them; points within passed_m of it. `layers`
         and `accept` limit the answer as in nearby(); the view does not, because a long step
         can reach beyond it. `cancelled`, when given, is asked between pack tiles, and when
-        it says yes the search stops with Cancelled.
+        it says yes the search stops with Cancelled. `zoom_km` leaves out the packs wide_skip names (P4-T3h).
 
         It works across the 180 degree line and over the poles, through path_pieces()."""
         import shapely
@@ -1003,21 +1083,22 @@ class Store:
         if not pieces:
             return []
         out: list[Passed] = [Passed(c.area, "crossed", c.lat, c.lon, 0.0, c.along_m)
-                             for c in self.crossed_lines(path, layers=layers, accept=accept)]
+                             for c in self.crossed_lines(path, layers=layers, accept=accept, zoom_km=zoom_km)]
         check()
         start, end = path[0], path[-1]
+        skip = self.wide_skip(zoom_km)
         ends = set()
         for a in self.at(*start) + self.at(*end):
             # The same feature in every pack that holds it, so a feature you start or end in is never "passed
             # over" because another pack holds it too (P4-T3a).
-            for q in self._used():
+            for q in self._used(skip):
                 number = a.number if q == a.pack else self._indexes[q].pack.feature_number(a.id)
                 if number is not None:
                     ends.add((q, number))
         over: dict[tuple[int, int], Passed] = {}
         near: dict[tuple[int, int], Passed] = {}
         dlat = passed_m / M_PER_DEG_LAT_MIN
-        for p in self._used():
+        for p in self._used(skip):
             index = self._indexes[p]
             kinds = {d["id"]: d.get("geometry", "area") for d in index.pack.layers or []}
             wanted = {k for k, g in kinds.items() if g in ("area", "point") and (layers is None or k in layers)}
@@ -1041,18 +1122,53 @@ class Store:
                         check()
                         data = self._tile(p, "tile", level, x, y)
                         for i, entry in enumerate(data.entries):
-                            if entry.kind == tiles.LINES:
+                            # The layer first, from the feature table, so no shape of a layer not asked for is
+                            # decoded (P4-T3h).
+                            if entry.kind == tiles.LINES or not self._layer_maybe(index, entry.feature, wanted):
                                 continue
                             key = (p, entry.feature)
                             if entry.kind == tiles.POINTS:
-                                self._passed_point(data, i, key, path, passed_m, wanted, accept, near)
+                                self._passed_point(data, i, key, path, passed_m, wanted, accept, near, skip)
                             elif key not in ends:
-                                self._passed_over(data, i, box, key, piece, path, wanted, accept, over)
+                                self._passed_over(data, i, box, key, piece, path, wanted, accept, over, skip)
         out += _first_by_id(over.values(), last=True)
         out += _first_by_id(near.values())
         return sorted(out, key=lambda c: (c.along_m, c.area.id))
 
-    def _passed_point(self, data, i, key, path, passed_m, wanted, accept, near) -> None:
+    def entries_of_layers(self, p: int, data: TileData, layers) -> list[int] | None:
+        """The indexes of a tile's entries whose features are in the layers, from pack p's compact feature table
+        with no record read (P4-T3h); None when they all are, or the pack has no table. The drawing decodes only
+        these: at 25 km a tile of England's pack holds every street and footpath, though none is drawn there,
+        and decoding them all took 20 seconds of the drawing."""
+        index = self._indexes[p]
+        if index._boxes is None:
+            index._read_table()
+        table = index._table
+        if table is None or not data.entries:
+            return None
+        if data.numbers is None:
+            data.numbers = np.fromiter((e.feature for e in data.entries), np.intp, len(data.entries))
+        numbers = data.numbers
+        if int(numbers.max()) >= table.count:
+            return None
+        names = table.layer_names
+        wanted = np.array([k for k, name in enumerate(names) if name in layers], dtype=np.intp)
+        keep = np.isin(table.layer_codes[numbers], wanted)
+        if keep.all():
+            return None
+        return np.flatnonzero(keep).tolist()
+
+    @staticmethod
+    def _layer_maybe(index, number: int, layers) -> bool:
+        """Whether a feature may be in one of the layers, from the compact feature table with no record read
+        (P4-T3h); True when the pack has no table, so the record decides as before."""
+        if index._boxes is None:
+            index._read_table()
+        if index._table is None:
+            return True
+        return index.layer_of_number(number) in layers
+
+    def _passed_point(self, data, i, key, path, passed_m, wanted, accept, near, skip=frozenset()) -> None:
         import shapely
 
         old = near.get(key)
@@ -1065,11 +1181,11 @@ class Store:
             area = self._area(*key)
             if area is None or area.layer not in wanted or (accept is not None and not accept(area)):
                 return
-            if self._hidden(key[0], area.layer, lat, lon):
+            if self._hidden(key[0], area.layer, lat, lon, skip):
                 continue   # a more detailed pack answers for this layer here (P4-T3a)
             old = near[key] = Passed(area, "passed", lat, lon, closest, along)
 
-    def _passed_over(self, data, i, box, key, piece, path, wanted, accept, over) -> None:
+    def _passed_over(self, data, i, box, key, piece, path, wanted, accept, over, skip=frozenset()) -> None:
         import shapely
 
         with self._shapes:
@@ -1083,7 +1199,7 @@ class Store:
         # Where the path leaves it, the last point inside along the path.
         old = over.get(key)
         for lon, lat in shapely.get_coordinates(met).tolist():
-            if self._hidden(key[0], area.layer, lat, lon):
+            if self._hidden(key[0], area.layer, lat, lon, skip):
                 continue   # a more detailed pack answers for this layer here (P4-T3a)
             along = _along_m(path, lat, lon)
             if old is None or along > old.along_m:
@@ -1092,7 +1208,7 @@ class Store:
     # Nearby ------------------------------------------------------------------------
 
     def nearby(self, lat: float, lon: float, radius_m: float, limit: int = 20,
-               layers=None, exclude=(), accept=None) -> list[Near]:
+               layers=None, exclude=(), accept=None, zoom_km: float | None = None) -> list[Near]:
         """The areas within radius_m of the point, nearest first, at most `limit`.
 
         Each has its nearest point, found in a flat view round the location
@@ -1100,7 +1216,8 @@ class Store:
         inside come first with distance 0; callers that want only the
         surroundings leave them out. `exclude` is a collection of identifiers.
         `accept`, when given, is a function of an area that says whether to count it
-        (the visible rule's size test, NAV-13).
+        (the visible rule's size test, NAV-13). `zoom_km`, when given, leaves out a regional pack the map is
+        not drawn from at that zoom (wide_skip, P4-T3h).
         """
         lon = geodesy.wrap_lon(lon)
         flat = Flat(lat, lon)
@@ -1108,10 +1225,12 @@ class Store:
         # Every pack the radius may reach (P4-T3a). A pack's feature of a layer a more detailed pack answers
         # for is left out when its nearest point is in that pack's coverage; one both packs hold is given once,
         # at the nearer of its two nearest points, the more detailed pack's on a tie.
-        packs = self._used() if any(c is not None for c in self._coverages) else self._covering(lat, lon)[:1]
+        skip = self.wide_skip(zoom_km)
+        packs = self._used(skip) if any(c is not None for c in self._coverages) else self._covering(lat, lon)[:1]
         for p in packs:
             results: list[Near] = []
-            numbers, boxes = self._indexes[p].boxes
+            index = self._indexes[p]
+            numbers, boxes = index.boxes
             rows = self._rows_within(boxes, lat, radius_m)
             bound = self._box_distance_m(boxes[rows], lat, lon)
             order = np.argsort(bound, kind="stable")
@@ -1120,12 +1239,14 @@ class Store:
                     break
                 if len(results) >= limit and results[limit - 1].distance_m <= near_m:
                     break
+                if layers is not None and not self._layer_maybe(index, int(numbers[k]), layers):
+                    continue   # the layer first, from the table, with no record read (P4-T3h)
                 area = self._area(p, int(numbers[k]), merged=False)   # measured on pack p's own shapes
                 if area is None or area.id in exclude or (layers is not None and area.layer not in layers) \
                         or (accept is not None and not accept(area)):
                     continue
-                found = self._nearest(p, area, flat, lat, lon, near_m, radius_m)
-                if found is not None and not self._hidden(p, area.layer, found.lat, found.lon):
+                found = self._nearest(p, area, flat, lat, lon, near_m, radius_m, coarse=zoom_km is not None)
+                if found is not None and not self._hidden(p, area.layer, found.lat, found.lon, skip):
                     whole = self._area(p, int(numbers[k]))   # given as one feature (P4-T3b)
                     results.append(replace(found, area=whole) if whole is not None else found)
                     results.sort(key=lambda n: (n.distance_m, n.area.id))
@@ -2003,11 +2124,12 @@ class Store:
         return out
 
     def _nearest(self, p: int, area: Area, flat: Flat, lat: float, lon: float,
-                 lower: float, radius_m: float, border: bool = False) -> Near | None:
+                 lower: float, radius_m: float, border: bool = False, coarse: bool = False) -> Near | None:
+        """coarse lets a wide Nearby measure on the drawing shapes (see _search, P4-T3h)."""
         r = max(lower * 1.25, FIRST_SEARCH_M)
         while True:
             r = min(r, radius_m)
-            best = self._search(p, area, flat, lat, lon, r, lower, border)
+            best = self._search(p, area, flat, lat, lon, r, lower, border, radius_m if coarse else 0.0)
             if best is not None and best[0] <= r:
                 break
             if r >= radius_m:
@@ -2025,14 +2147,22 @@ class Store:
         return Near(area, distance, 0.0 if best[0] == 0.0 else bearing, n_lat, n_lon, inside)
 
     def _search(self, p: int, area: Area, flat: Flat, lat: float, lon: float, r: float, lower: float,
-                border: bool = False):
+                border: bool = False, coarse_m: float = 0.0):
         """The nearest point of the area's shapes in tiles within r metres:
-        (distance in the flat view, x, y), or None if there is none."""
+        (distance in the flat view, x, y), or None if there is none. coarse_m, when not 0, is a wide Nearby's
+        radius: from NEAR_COARSE_M on, the finest drawing shapes are used when they are within a two-thousandth
+        of it (25 metres at 50 km), as distances are said to about a hundred metres at that zoom. With England's
+        pack open, Nearby at 100 km read 2,172 pack tiles, every street in them, about 4 seconds (P4-T3h)."""
         import shapely
 
         index = self._indexes[p]
         draw = index.finest_drawing
-        if draw is not None and lower > NEAR_EXACT_M and area.area_km2 >= draw.get("min_km2", 0):
+        coarse = (draw is not None and coarse_m >= NEAR_COARSE_M and draw.get("tolerance_m", math.inf) * 2000 <= coarse_m
+                  and area.layer in draw.get("layers", (area.layer,)))
+        # A line has no area, so it passes the drawing's least area only on a wide Nearby, where the drawing level
+        # holds its layer: England's one "Unnamed railway line" took 2 of Nearby's 3 seconds at 100 km.
+        if draw is not None and (lower > NEAR_EXACT_M or coarse) and (
+                area.area_km2 >= draw.get("min_km2", 0) or (coarse and not area.area_km2)):
             kinds = [("draw", draw["id"], draw["tile_level"])]
         else:
             kinds = [("tile", level, level) for level in index.pack.tile_levels]

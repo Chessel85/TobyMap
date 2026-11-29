@@ -1,13 +1,13 @@
 # Phase 4 checklist: desktop version, world and England packs
 
-Written on 29 November 2026. This is the Phase 4 checklist for you to work through with NVDA on Windows 11. It covers the Phase 4 work in docs/plan/phase-4-plan.md and docs/plan/phase-4.md: England's street detail, two packs open together, search across packs, bookmarks, measuring from a bookmark, bookmark files, territorial waters, groups of islands, the pack manager, your Phase 3 notes (P4-T14), and sets 10 and 18 of the tidy-up 2 checklist, which you did not test.
+Written on 29 November 2026, and sections 1 to 7 corrected the same evening, after the speed fix P4-T3h, from your first notes (docs/checklists/phase-4-results.txt). This is the Phase 4 checklist for you to work through with NVDA on Windows 11. It covers the Phase 4 work in docs/plan/phase-4-plan.md and docs/plan/phase-4.md: England's street detail, two packs open together, search across packs, bookmarks, measuring from a bookmark, bookmark files, territorial waters, groups of islands, the pack manager, your Phase 3 notes (P4-T14), and sets 10 and 18 of the tidy-up 2 checklist, which you did not test.
 
 It uses both packs together:
 
 * the world pack, 561.29 MB, built on 27 November 2026;
 * the England pack, 1,073.25 MB, built on 28 November 2026.
 
-For each step, write down its number, such as 4.3, and either "works" or what you heard instead. Put your notes in a text file next to this one, docs/checklists/phase-4-desktop-results.txt. Lines starting with ">" are fine for answers to questions.
+For each step, write down its number, such as 4.3, and either "works" or what you heard instead. Put your notes in a new text file next to this one, docs/checklists/phase-4-desktop-results-2.txt, so your first notes are kept. Lines starting with ">" are fine for answers to questions.
 
 The expected words below are what TobyMap's core said with both packs on 29 November, at the places given. Distances depend on exactly where you stand, so those are given as "such as". If the words differ only in a number, say so, but it is not a fault unless the number seems wrong.
 
@@ -39,22 +39,31 @@ You don't need to report these.
 * The NVDA language harness (P4-T10) is on hold, so this checklist has nothing on languages.
 * Ceuta and Melilla fail their automatic check places, as on 21 November.
 * Roads with no number and no name are still one "Unnamed road" for each country.
+* The first time you see a view at 100 kilometres over England, the map can take up to about 5 seconds to draw, so you may hear "Still drawing the map" once. Seeing the same view again takes well under a second. Elsewhere, and at other zooms, a first drawing takes 2 seconds or less.
+* From your first notes, still to fix after this checklist:
+  * Two features of the same name side by side in Nearby, such as Church Lane in Twyford (step 3.4).
+  * Winchester's Jewry Street is part of the B3040, and is said and found only as "B3040".
+  * Winchester's Buttercross is not in the England pack: its kind of feature is not among the points of interest kept.
 
-## 1. Starting with two packs (P4-T3a, P4-T3f)
+## 1. Starting with two packs (P4-T3a, P4-T3f, P4-T3h)
 
-* 1.1 Start TobyMap with the command above. Time roughly how long it takes until you hear the first place. On 28 November it was about 4.5 seconds; before the compact feature table it was about 40 seconds. A first start after the laptop has been switched on can be slower, as Windows reads the packs from the disk.
-* 1.2 Go to 51.06,-1.31 at zoom 100 kilometres. Space says "Near Winchester. Hampshire, England, United Kingdom, Great Britain, British Isles, Europe". You hear one Hampshire, not two, although both packs hold it.
-* 1.3 Open Task Manager, find TobyMap (it is "python" when started from the terminal), and tell me its memory. It should be under 2 gigabytes (NFR-3). On 28 November it was about 1.1 GB after start and 1.3 GB after a walk.
+* 1.1 Start TobyMap with the command above. Time roughly how long it takes until you hear the first place. On 29 November it was about 4 seconds; before the compact feature table it was about 40 seconds. A first start after the laptop has been switched on can be slower, as Windows reads the packs from the disk.
+* 1.2 Go to 51.06,-1.31 at zoom 100 kilometres. You hear "Near Winchester. Hampshire, England, United Kingdom, Great Britain, British Isles, Europe", and Space says the same. You hear one Hampshire, not two, although both packs hold it.
+* 1.3 Your first run hung when TobyMap started at zoom 1,000 kilometres over the Yorkshire Dales. That was the fault P4-T3h fixed: zoomed out, Nearby and Passed over read every street of the England pack around you. Go to 54.2,-2.1, then press Page Up until the zoom is 1,000 kilometres, and Shift+Page Up until the step is 100 kilometres. Each Page Up answers at once, and the map is drawn within about a second. Press Right: nothing new is said. Press Left: "Yorkshire Dales National Park, Pennines".
+* 1.4 Close TobyMap with Alt+F4 while at 1,000 kilometres, and start it again with the command above. It starts where you left it, in about 4 seconds, and does not hang.
+* 1.5 Open Task Manager, find TobyMap, and tell me its memory. It should be under 2 gigabytes (NFR-3). On 29 November it was about 1.3 GB after a walk, and 1.6 GB at most. When started from the terminal, there are two "python" processes. One is TobyMap. The other, of about 4 MB, is only the starter that the .venv folder's python uses to run the real one, and you can ignore it. If Task Manager shows them grouped as "Python (2)", the group's figure is the two together, which is TobyMap's own.
 
 ## 2. Streets in Winchester (P4-T1, P4-T2)
 
 At zoom 250 metres and step 50 metres. The England pack answers here.
 
-* 2.1 Go to 51.0614,-1.3133, by the Buttercross on the High Street. You hear "Park, Unparished area, Winchester, Hampshire, England, United Kingdom, Great Britain, British Isles, Europe".
-* 2.2 Press Shift+2 for Nearby. The heading is "Nearby, 8 items, by distance" or more. The first items are such as "Winchester, 17 metres south-east", "Market Lane, 51 metres north-east", "Market Street, 56 metres north-west", "The Square, 57 metres north-west", "Mint Yard, 79 metres north-west", "High Street, 91 metres north" and "Cathedral Close, 95 metres south".
-* 2.3 Press Shift+1 for Within. It lists "Park", then "Unparished area", "Winchester", "Hampshire", "England", "United Kingdom", "Great Britain", "British Isles" and "Europe", each with its centre's distance and direction.
-* 2.4 Press F2 to go back to the map. Press Right twice, then Down three times. You hear ticks and line crossings as you cross streets, then "Residential area", then "Graveyard" by the cathedral. Space then says "Unparished area, Winchester, Hampshire, England, United Kingdom, Great Britain, British Isles, Europe".
-* 2.5 Walk around for a few minutes. Do the streets, parks, school grounds, bus stops and paths sound right for a place you know?
+Your question from the first run: how do I know a place is by the Buttercross, or by Twyford church, when TobyMap does not say so? I looked up the coordinates of those places in OpenStreetMap when writing the checklist, so they are only my way of sending you there. TobyMap itself names the Buttercross nowhere, as it is not in the England pack (see "Things I already know about"). In Twyford the church is not named either: you hear its graveyard.
+
+* 2.1 Go to 51.0614,-1.3133, on the High Street, by the Buttercross. You hear "Park, Unparished area, Winchester, Hampshire, England, United Kingdom, Great Britain, British Isles, Europe".
+* 2.2 Press Shift+2 for Nearby. The heading is "Nearby, 8 items, by distance". The items are "Footpath, 14 metres north", "Winchester, 17 metres south-east", "Car park, 38 metres north-east", "Retail area, 49 metres north-east", "Market Lane, 51 metres north-east", "Telephone, 52 metres north-west" twice, and "Crossing, 52 metres north-east". There are two telephones because OpenStreetMap has two telephone boxes there, 30 centimetres apart. (The list in the first version of this checklist was wrong; what you heard was right.)
+* 2.3 Press Shift+1 for Within. The heading is "Within, 9 items, smallest first": "Park, centre 32 metres west", "Unparished area, centre 510 metres west", "Winchester, centre 6.2 kilometres south-east", "Hampshire", "England", "United Kingdom", "Great Britain", "British Isles" and "Europe", each with its centre's distance and direction.
+* 2.4 Press F2 to go back to the map. Press Right twice: a tick, then a tick and a line crossing, as you cross a footpath. Press Down three times: "Residential area", then "Graveyard" with a line crossing, then a tick and a line crossing. The graveyard is the cathedral's. Space then says "Unparished area, Winchester, Hampshire, England, United Kingdom, Great Britain, British Isles, Europe".
+* 2.5 You passed this on the first run, and said it is still very difficult to get a feel of what is around you and where you are. If you can, say what would help most: more items in Nearby than 8, the names of the streets you are between, or something else.
 
 ## 3. A parish: Twyford (P4-T1, P4-T3b)
 
@@ -62,17 +71,18 @@ At zoom 1 kilometre and step 250 metres.
 
 * 3.1 Go to 51.0235,-1.3150, by Twyford church. You hear "Twyford, Winchester, South Downs National Park, Hampshire, England, United Kingdom, Great Britain, British Isles, Europe". Twyford is a civil parish, which only the England pack has; it sits under the world pack's Winchester and Hampshire.
 * 3.2 Press Shift+1. The heading is "Within, 9 items, smallest first". The first is "Twyford, centre 800 metres east", then "Winchester, centre 4.9 kilometres east" and "South Downs National Park, centre 55 kilometres east".
-* 3.3 Press Shift+2. Nearby lists such as "Graveyard, 2 metres south", "Berry Lane, 3 metres north", "Residential area, 14 metres north", "Church Lane, 14 metres east", "Path, 27 metres south" and "Meadow, 30 metres north-east".
-* 3.4 Possible fault: Nearby has "Church Lane" twice, 14 metres east and 15 metres north-east. OpenStreetMap may hold it as two parts of the street. Does it matter to you?
+* 3.3 Press Shift+2. The heading is "Nearby, 8 items, by distance": "Graveyard, 2 metres south", "Berry Lane, 3 metres north", "Residential area, 14 metres north", "Church Lane, 14 metres east", "Church Lane, 15 metres north-east", "Residential area, 15 metres east", "Path, 27 metres south" and "Meadow, 30 metres north-east".
+* 3.4 Why Church Lane is there twice. It is not two parts of one street in the same layer, as I first thought. OpenStreetMap holds Church Lane in Twyford as two lines. One is drawn as a road, so TobyMap puts it in the layer Streets and minor roads. The other, where the lane goes on as a footpath, is drawn as a footpath, so it goes in the layer Paths and tracks. The build joins the parts of a street only within one layer, so the two are two features, and Nearby lists both. The two Residential areas are the same kind of thing: two areas of housing side by side, each drawn separately in OpenStreetMap. The fix I propose, to do after this checklist: Nearby lists features with the same name once, when they lie within about 20 metres of each other, at the nearer one's distance. The pack stays as it is, so Paths and tracks still holds the footpath part. Tell me if that is what you want.
 
 ## 4. A place you know
 
+You passed this on the first run, and said that unnamed land use named by its use is okay for now. There is no need to do it again, unless you want to.
+
 * 4.1 Go to somewhere in England you know well, at zoom 250 metres or 500 metres. Walk around it. Tell me anything missing, wrong, or named oddly.
-* 4.2 Unnamed land use is named by its use, such as "Farmland" or "Woodland" (your decision of 26 November). Does it help, or is there too much of it at close zooms?
 
-## 5. Zooming says only what changed (P4-T14a)
+## 5. Zooming says only what changed (P4-T14a, P4-T3h)
 
-Your notes on 1.9 and 1.10 of the tidy-up 2 checklist.
+Your notes on 1.9 and 1.10 of the tidy-up 2 checklist. On the first run, 5.1 failed as the map took too long to draw. Each step below now answers at once, and the map is drawn within about a second, except the first drawing at 100 kilometres, which can take up to about 5 seconds.
 
 * 5.1 Go to 51.06,-1.31 at zoom 100 kilometres. Press Page Up. You hear "Zoom 250 kilometres. England", not the whole list.
 * 5.2 Press Page Up again: "Zoom 500 kilometres." Nothing new is added, so only the zoom is said.
@@ -81,19 +91,19 @@ Your notes on 1.9 and 1.10 of the tidy-up 2 checklist.
 
 ## 6. "Near" after Go to (P4-T14b)
 
-* 6.1 At zoom 25 kilometres, go to 54.89,-2.93. Go to says the place as Space does: "Near Carlisle. Unparished area, Cumberland, England, United Kingdom, Great Britain, British Isles, Europe".
+* 6.1 At zoom 25 kilometres, go to 54.89,-2.93. Go to says the place as Space does: "Near Carlisle. Cumberland, England, United Kingdom, Great Britain, British Isles, Europe". (The first version of this checklist had "Unparished area" in it, which is said only at zoom 10 kilometres and closer.) On the first run you heard "Carlisle. Cumberland, ..." without "Near". TobyMap's core says "Near" here, so if you still do not hear it, tell me, and whether Space says it.
 
 ## 7. Leaving England's area (P4-T3e, PLT-4)
 
-At zoom 25 kilometres and step 5 kilometres. Outside England the world pack answers. You should hear only places, with no silence and no message about detail.
+At zoom 25 kilometres and step 5 kilometres. Outside England the world pack answers. You should hear only places, with no silence and no message about detail. On the first run you heard "Still drawing the map" here, and in 7.6 the second place was not said. Tell me if either happens again.
 
 * 7.1 Go to 51.128,1.31, in Dover. You hear "Dover, Kent, England, United Kingdom, Great Britain, British Isles, Europe".
-* 7.2 Press Down. You hear "English Channel, North Atlantic Ocean, Territorial waters of the United Kingdom", with line crossings.
-* 7.3 Press Down, Right, Down, Right. On the second Right you hear "Territorial waters of France".
+* 7.2 Press Down. You hear "English Channel, North Atlantic Ocean, Territorial waters of the United Kingdom", with line crossings. Press Shift+6 for Passed over. The heading is "Passed over, 5 items, by distance": "Channel Tunnel - Running Tunnel South, crossed, 2.2 kilometres north", "Channel Tunnel - Running Tunnel North, crossed, 2.2 kilometres north", "A20, crossed, 4.2 kilometres north", "Passed nearby to Dover, closest 240 metres, 4.7 kilometres north" and "A256, crossed, 4.8 kilometres north". On the first run this list was empty: its search had not finished, as it read every street of the England pack. Press F2 to go back to the map.
+* 7.3 Press Down, Right, Down, Right. You hear ticks, and on the second Right "Territorial waters of France". You no longer need to zoom in to 10 kilometres for this.
 * 7.4 Press Down, Right, Down, Right, Down. On the last Down you hear "Pas-de-Calais, Hauts-de-France, France, Europe".
-* 7.5 Go to 54.90,-2.95, north of Carlisle. Press Up four times. On the fourth you hear "Dumfries and Galloway, Scotland". Space says "Dumfries and Galloway, Scotland, United Kingdom, Great Britain, British Isles, Europe".
-* 7.6 Go to 51.83,-2.58, in the Forest of Dean. You hear "Forest of Dean, Gloucestershire, England, United Kingdom, Great Britain, British Isles, Europe". Press Left: "Wye Valley National Landscape, Herefordshire". Press Left again: "Monmouthshire, Wales".
-* 7.7 Zoom in to 1 kilometre on each side of one of these borders, such as either side of the River Wye. Inside England you hear streets and land use; in Wales you hear only what the world pack has. Is the change too sudden?
+* 7.5 Go to 54.90,-2.95, north of Carlisle. You hear "Near Carlisle. Cumberland, England, United Kingdom, Great Britain, British Isles, Europe". Press Up four times. You hear ticks and line crossings, as you cross the River Eden, the M6 and others, and on the fourth Up "Dumfries and Galloway, Scotland". Space says "Dumfries and Galloway, Scotland, United Kingdom, Great Britain, British Isles, Europe".
+* 7.6 Go to 51.83,-2.58, in the Forest of Dean. You hear "Forest of Dean, Gloucestershire, England, United Kingdom, Great Britain, British Isles, Europe". Press Left: "Wye Valley National Landscape, Herefordshire", with a line crossing as you cross the River Wye. Press Left again: "Monmouthshire, Wales", with line crossings. Both are now said.
+* 7.7 You passed this on the first run, and said the change at the border is fine. There is no need to do it again.
 
 ## 8. Search across both packs (P4-T3c, and set 10 of tidy-up 2)
 
@@ -230,4 +240,4 @@ These steps use the terminal and the guide, docs/data-manager/guide.md. Nothing 
 
 ## Finishing
 
-Send me your notes in docs/checklists/phase-4-desktop-results.txt. Then I fix what you found, and the web and sighted checklists for Phase 4 follow from this one.
+Send me your notes in docs/checklists/phase-4-desktop-results-2.txt. Then I fix what you found, and the web and sighted checklists for Phase 4 follow from this one.

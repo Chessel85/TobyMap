@@ -373,6 +373,20 @@ Work items:
 * P4-T7a A damaged pack set aside (Sonnet). A pack that fails its checks at start-up is said, moved out of use, and TobyMap keeps running with the others (NFR-4).
 * P4-T7b Memory with two packs (Opus). Memory on the desktop with the world and England packs, over a set walk, held under 2 GB (NFR-3); the same walk in Chromium and Firefox, recorded. If over, the pack tile cache's size is the first thing tried.
 
+## P4-T16 Moving keeps up with the keys
+
+* Requirements: NFR-1, ANN-3, NAV-1.
+* Raised by the PO on 30 November 2026, on the second run of the Phase 4 desktop checklist: in the south of England at 25 km to 2.5 km, one tap of Right sometimes moved two steps; rapid taps, or a held key, gave uneven clicks that went on after the key was let go.
+* Cause, timed with the world and England packs: after every tap, the Information panel was made again on the window's own thread before the next key was read, 0.2 to 1.4 seconds, most of it Nearby. Keys waited in a queue behind it. When a tap took longer than the hold's half-second wait, the hold's clock stepped a second time before the key's release was read.
+* Approach, the usual one for maps and games: the key does only the move and its sound at once; slow work waits until the keys stop, and only the newest place is worked out; a held key steps only while the keyboard says the key is down.
+
+Work items:
+
+* P4-T16a Timing: each part of a tap, at 25, 10, 5 and 2.5 km over the south of England, both packs (tools/time_tap.py).
+* P4-T16b The Information panel and Details wait until the keys stop (half a second after the last move), in the desktop and the web version; any other key, or the focus moving to them, brings them up to date at once.
+* P4-T16c A held key's steps only while the key is down: on Windows the keyboard is asked, so a release read late never makes a second step.
+* P4-T16d Timing again, and Nearby made quicker if a panel still takes long once the keys stop.
+
 ## P4-T10 Languages of names on the desktop
 
 * Requirements: ACC-9. From DP196.

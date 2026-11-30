@@ -20,11 +20,12 @@ slow drawing never delays a click.
 from __future__ import annotations
 
 import os
+import sys
 import threading
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, Qt, QUrl, Signal
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMenu,
                                QPlainTextEdit, QPushButton, QSplitter, QTreeWidgetItem, QVBoxLayout, QWidget)
@@ -38,7 +39,7 @@ from desktop.panel_tree import PanelTree
 from desktop.scan import ScanPlayer
 from desktop.sounds import SoundPlayer
 from mapcore.packs import install
-from mapcore.session import HOLD_SILENCE_S, MapSession, Response
+from mapcore.session import HOLD_SILENCE_S, PANEL_SETTLE_S, MapSession, Response
 
 ITEM_ID = Qt.ItemDataRole.UserRole
 
@@ -234,6 +235,14 @@ class MainWindow(QMainWindow):
         self._opened_in: dict = {}                     # each open dialog: the region it was opened in
         self._held_key: str | None = None
         self._held_seen = 0.0              # when the system last said the held key is down
+        self._held_vk = 0                  # the held key's Windows key code, to ask the keyboard (P4-T16c)
+        # The Information panel and Details, made after the keys stop (P4-T16b): what is waiting, and the timer.
+        self._regions_waiting = {"panel": False, "details": False}
+        self.panel_settle_s = PANEL_SETTLE_S   # 0 makes them at once; the tests that read them after a move use it
+        self._regions_timer = QTimer(self)
+        self._regions_timer.setSingleShot(True)
+        self._regions_timer.timeout.connect(self._regions_settled)
+        QApplication.instance().focusChanged.connect(self._focus_moved)
         self._hold_clock = _HoldClock(self)
         self._hold_clock.due.connect(self._hold_step)
         self._beacon = _Beacon(self)
@@ -473,6 +482,12 @@ class MainWindow(QMainWindow):
         if self._downloader is not None:
             self._downloader.cancel()
         self.save()
+        self._regions_timer.stop()   # what waits for the keys to stop is not made from a closed store
+        self._regions_waiting = {"panel": False, "details": False}
+        try:
+            QApplication.instance().focusChanged.disconnect(self._focus_moved)
+        except (RuntimeError, TypeError):
+            pass
         self._hold_clock.stop()
         self._beacon.stop()
         self.scan.stop()
@@ -571,6 +586,8 @@ class MainWindow(QMainWindow):
         if name is None or name in ("Tab", "Shift+Tab") and not self.session.describing:
             return False
         region = self.region_of(QApplication.focusWidget()) or "map"
+        if region in ("panel", "details") and any(self._regions_waiting.values()):
+            self.flush_regions()   # a key in the panel or Details reads what it shows (P4-T16b)
         started = time.time()
         command = self.session.command_for_key(name, region)
         if command is None and not self.session.describing:
@@ -583,6 +600,7 @@ class MainWindow(QMainWindow):
                 return True
             self._held_key = command.name
             self._held_seen = time.perf_counter()
+            self._held_vk = event.nativeVirtualKey() if sys.platform == "win32" else 0
         line = self.details.textCursor().blockNumber() if region == "details" else None   # for Enter on a line
         response = self.session.press(name, region, line=line)
         if response is None:
@@ -616,11 +634,21 @@ class MainWindow(QMainWindow):
         """The hold clock: the next step and its click, on time (DP129, DP140)."""
         if self._held_key is None:
             return
-        if time.perf_counter() - self._held_seen > HOLD_SILENCE_S:
+        if time.perf_counter() - self._held_seen > HOLD_SILENCE_S or not self.key_still_down():
             self.release_held()   # the key was let go without our hearing of it
             return
         self.handle(self.session.run(self._held_key, held=True, repeat=True))
         self._arm_hold()
+
+    def key_still_down(self) -> bool:
+        """Whether the held key is down now, asked of the keyboard on Windows (P4-T16c). The release can be
+        read late, behind slow work or the screen reader, and the hold's clock then stepped a second time for
+        one tap. Elsewhere, and for keys the tests make, the release alone ends the hold."""
+        if not self._held_vk or sys.platform != "win32":
+            return True
+        import ctypes
+
+        return bool(ctypes.windll.user32.GetAsyncKeyState(self._held_vk) & 0x8000)
 
     def changeEvent(self, event):
         # Another window took the keyboard while a key was held: its release will never come here.
@@ -684,7 +712,10 @@ class MainWindow(QMainWindow):
             self.map.redraw()
         self._refresh_controls()
         if not focus_first:
-            self._refresh_regions(response)
+            if response.panel_later and self.panel_settle_s > 0                     and self.region_of(QApplication.focusWidget()) not in ("panel", "details"):   # read now there
+                self._regions_later(response)
+            else:
+                self._refresh_regions(response)
         if response.bookmarks_damaged:   # kept, renamed, before anything is written in its place (P4-T8a)
             storage.set_aside_bookmarks(self.data_folder)
         for name in response.packs_damaged:   # kept, renamed, so it is not opened again (P4-T7a)
@@ -739,11 +770,46 @@ class MainWindow(QMainWindow):
             self.control_buttons[b["name"]].setText(b["label"])
 
     def _refresh_regions(self, response) -> None:
-        if response.panel_stale:
+        """The panel and Details brought up to date, with what was waiting for the keys to stop (P4-T16b)."""
+        panel = response.panel_stale or self._regions_waiting["panel"]
+        details = response.details_stale or self._regions_waiting["details"]
+        if response.panel_stale or response.details_stale or response.focus:
+            self.flush_regions(panel, details)
+
+    def flush_regions(self, panel: bool | None = None, details: bool | None = None) -> None:
+        """Make what is waiting now: before a key that reads the panel, as the focus goes to it, and after a
+        move once the keys stop."""
+        panel = self._regions_waiting["panel"] if panel is None else panel
+        details = self._regions_waiting["details"] if details is None else details
+        self._regions_waiting = {"panel": False, "details": False}
+        self._regions_timer.stop()
+        if panel:
             self.map.refresh_name()
             self._fill_tree()
-        if response.details_stale:
+        if details:
             self.details.setPlainText(self.session.details())
+
+    def _regions_later(self, response) -> None:
+        """A move: the panel and Details wait until the keys stop (P4-T16b, NFR-1). Making them after every
+        tap took up to a second with England's pack open, and the next keys queued behind it. The map's name,
+        which NVDA reads, costs nothing and is kept up to date at once."""
+        if response.panel_stale:
+            self._regions_waiting["panel"] = True
+            self.map.refresh_name()
+        if response.details_stale:
+            self._regions_waiting["details"] = True
+        self._regions_timer.start(int(self.panel_settle_s * 1000))
+
+    def _focus_moved(self, _old, new) -> None:
+        """Tab or a click into the panel or Details: what waits is made first, so they are read as they are."""
+        if any(self._regions_waiting.values()) and self.region_of(new) in ("panel", "details"):
+            self.flush_regions()
+
+    def _regions_settled(self) -> None:
+        if self._held_key is not None:   # still moving: wait for the release
+            self._regions_timer.start(int(self.panel_settle_s * 1000))
+            return
+        self.flush_regions()
 
     def _play(self, event: str) -> None:
         info = self.session.earcon_file(event)

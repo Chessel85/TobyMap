@@ -174,6 +174,26 @@ Progress tonight:
 * P4-T3g DONE, 3cbbfe8 (Opus subagent; section added to docs/plan/p4-t3d-report.md). Causes, timed inside the browser's worker: Nearby measured and sorted all 6.3 million England features at every step (about 4 s each time); and feature groups are by identifier, not place, so each feature drawn decoded a whole group. Fixes, all in the core: Nearby measures only boxes near enough in latitude; with the table a record is read alone; the drawing reads a record only when it needs it. Steps, median: Chromium 667 ms, Firefox 770 ms, desktop 119 ms. Memory after the walk: Chromium 1,608 MB, Firefox 1,953 MB, desktop 1,237 MB, all under 2 GB (NFR-3). Full Python suite 2,982 passed (the espeak voice test failed once, as before).
 * P4-T7b in part: the 30-step walk from Winchester with both packs is under 2 GB in all three (above). The plan's longer set walk with the laptop idle is still to do.
 
+### P4-T16, 30 November 2026: moving keeps up with the keys
+
+From the PO's second run of the Phase 4 desktop checklist: in the south of England at 25 km to 2.5 km, both packs, one tap of Right sometimes moved two steps, and quick taps or a held key gave uneven clicks that went on after the keys stopped. The PO asked for it to be fixed now.
+
+Cause, timed (tools/time_tap.py): after every tap the Information panel was made again on the window's thread, 0.2 to 1.4 seconds, most of it Nearby; the Crossed and passed list did the same when its search finished. Keys queued behind it. A tap longer than the hold's 500 ms wait let the hold's clock step before the key's release was read.
+
+Fixes:
+
+* Core: Response.panel_later, set on a step, a click, a drag, a held key's release and the Crossed and passed list. run_many keeps it only if every command that made the panel stale allows it. PANEL_SETTLE_S is 0.5.
+* Desktop: the panel and Details are made 0.5 s after the last such response, not while a key is held; at once for any other response, as the focus goes to them, before a key in them, or when the focus is already there. The map's name is kept up to date at once. The timer stops when the window closes.
+* Desktop, P4-T16c: before a held step, the keyboard is asked whether the key is down (GetAsyncKeyState on Windows); if not, the hold ends with no step.
+* Web: the bridge leaves the panel and Details out of a move's answer; the page asks for them (worker message "regions") 0.5 s after the last move when the worker is idle, at once when the focus goes to them or is already there.
+* Store.nearby sorts only the boxes within reach, not the whole latitude band (panel at 25 km about 650 to 420 ms, warm).
+
+Timings, both packs, near Southampton, fresh start, laptop idle, a tap (median, most) and the panel once the keys stopped: 25 km 65 ms, 137 ms, panel 956 ms (first visit); 10 km 33 ms, 120 ms, panel 266 ms; 5 km 68 ms, 170 ms, panel 301 ms; 2.5 km 75 ms, 275 ms, panel 312 ms. Before, a tap took a median of 304 to 1,151 ms. Taps are now within NFR-1's 150 ms at the median; a tap made while the panel is being made waits for it.
+
+Tests: tests/desktop/test_keeping_up.py (6), tests/mapcore/test_panel_later.py (4). Full Python suite 2,999 passed before the last fix (the focus-in-panel case), then the window and panel tests 112 passed; browser tests 312 passed in Chromium and Firefox.
+
+Not yet done: the panel could be made off the window's thread, or Nearby made quicker still, so a tap during it never waits. To try on the PO's laptop first.
+
 ### P4-T3h, 29 November 2026: wide views with the England pack open
 
 From the PO's Phase 4 desktop checklist (docs/checklists/phase-4-results.txt): TobyMap hung at 1,000 km over the Yorkshire Dales (1.1), Page Up from 100 km took too long (5.1), and "Still drawing the map" was heard at 25 km near Dover (7.2, 7.3, 7.6). The PO stopped the checklist at section 7, to redo it after this fix.

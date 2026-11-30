@@ -19,7 +19,7 @@ from js import Object, Uint8Array
 from pyodide.ffi import to_js
 
 from mapcore.describe import say
-from mapcore.session import MapSession
+from mapcore.session import PANEL_SETTLE_S, MapSession
 
 _session: MapSession | None = None
 _slow_ms = 0.0   # a stand-in for a slow drawing, for the held key test only (?slowdraw= in the address)
@@ -104,15 +104,24 @@ def words_text(key: str) -> str:
     return say(key)
 
 
+_waiting = {"panel": False, "details": False}   # made when the keys stop (P4-T16b)
+
+
 def _extras(response, out: dict, width: int, height: int) -> dict:
     out["response"] = response.to_dict()
     out["describing"] = _session.describing
     out["earcons"] = [_session.earcon_file(e) for e in response.earcons]
-    if response.panel_stale:
-        out["panel"] = _session.panel()
-        out["map_label"] = _session.map_label()
-    if response.details_stale:
-        out["details"] = _session.details()
+    if response.panel_later and not response.focus:
+        # A move: the panel and Details wait until the keys stop, and the page asks for them then (P4-T16b, NFR-1).
+        # Making them in every move's answer kept the next key waiting. The map's name costs nothing.
+        _waiting["panel"] |= response.panel_stale
+        _waiting["details"] |= response.details_stale
+        if response.panel_stale:
+            out["map_label"] = _session.map_label()
+        out["regions_later"] = _waiting["panel"] or _waiting["details"]
+        out["settle_ms"] = PANEL_SETTLE_S * 1000
+    else:
+        _regions(out, response.panel_stale, response.details_stale)
     if response.redraw:   # sent without the drawing, which the page asks for when the worker is idle (P3-T24a)
         _want_drawing(width, height)
         out["drawing"] = True
@@ -124,6 +133,25 @@ def _extras(response, out: dict, width: int, height: int) -> dict:
     out["save"] = json.dumps(_session.save())
     out["langs"] = _session.name_languages()   # last, after everything that says a name (P3-T12b)
     return out
+
+
+def _regions(out: dict, panel: bool, details: bool) -> dict:
+    """The panel and Details into an answer, with whatever was waiting for the keys to stop."""
+    panel, details = panel or _waiting["panel"], details or _waiting["details"]
+    _waiting["panel"] = _waiting["details"] = False
+    if panel:
+        out["panel"] = _session.panel()
+        out["map_label"] = _session.map_label()
+    if details:
+        out["details"] = _session.details()
+    return out
+
+
+def regions():
+    """The page's keys have stopped, or the focus went to the panel or Details: what waited is made (P4-T16b)."""
+    out = _regions({}, False, False)
+    out["langs"] = _session.name_languages()
+    return _js(out)
 
 
 def start(width: int, height: int, startup_ms: float, packs, saved_json: str, start_at: str = "",
@@ -193,6 +221,7 @@ def panel_open(open_json: str):
     """The groups the page has open in the Information panel (P3-T4a): the core fills those, and keeps
     the list for the panels it makes after each command, so a group not open is never filled by a step."""
     panel = _session.panel(open=json.loads(open_json))
+    _waiting["panel"] = False
     return _js({"panel": panel, "langs": _session.name_languages()})
 
 

@@ -64,6 +64,7 @@ Planned on 20 November 2026, when you closed Phase 3. You answered DP218 to DP22
 
 * [ ] P4-T6 The pack manager, ending with the test release.
 * [ ] P4-T7 Robustness and memory.
+* [ ] P4-T16 Moving keeps up with the keys (your checklist, 30 November 2026): one tap moved twice, and clicks went on after the keys stopped, in the south of England with both packs.
 
 ## Languages
 

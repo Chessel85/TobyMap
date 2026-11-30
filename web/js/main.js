@@ -193,6 +193,11 @@ function handle(result, keyAt, held = false, named = false) {
   if (result.drawing) drawMore();
   if (result.controls) showControls(result.controls);
   if (!focusFirst) refreshRegions(result);
+  if (result.regions_later) {
+    regionsLater(result.settle_ms);
+    if (treeEl.contains(document.activeElement) || document.activeElement === details) regionsNow();   // read there now
+  }
+  else if (result.panel || result.details !== undefined) regionsDone();
   if (result.map_label !== undefined) { if (named) mapLabel = result.map_label; else setMapLabel(result.map_label); }
   if (r.focus && !focusFirst) applyFocus(r.focus);
   if (r.dialog) openDialog(r.dialog);
@@ -242,6 +247,40 @@ function openUrl(url) {
   (window.tobymap.opened = window.tobymap.opened || []).push(url);
   if (!window.tobymap.noOpen) window.open(url, "_blank", "noopener");
 }
+
+// The Information panel and Details wait until the keys stop (P4-T16b, NFR-1): the worker leaves them out of a
+// move's answer, and they are asked for settle_ms after the last move, when the worker is idle, or at once when the
+// focus goes to them. Making them in every move's answer kept the next key waiting behind it.
+const regionsWait = { timer: null, ms: 500, waiting: false };
+function regionsLater(ms) {
+  regionsWait.waiting = true;
+  regionsWait.ms = ms || regionsWait.ms;
+  clearTimeout(regionsWait.timer);
+  regionsWait.timer = setTimeout(regionsSettled, regionsWait.ms);
+}
+function regionsSettled() {
+  regionsWait.timer = null;
+  if (heldKey !== null) { regionsWait.timer = setTimeout(regionsSettled, regionsWait.ms); return; }   // still moving
+  regionsNow(true);
+}
+function regionsDone() {
+  regionsWait.waiting = false;
+  clearTimeout(regionsWait.timer);
+  regionsWait.timer = null;
+}
+function regionsNow(idle = false) {
+  if (!regionsWait.waiting) return;
+  regionsDone();
+  const ask = idle ? client.idle({ type: "regions" }) : client.send({ type: "regions" });
+  ask.then((r) => {
+    if (!r) return;
+    learn(r.langs);
+    refreshRegions(r);
+    if (r.map_label !== undefined) setMapLabel(r.map_label);
+  }).catch(showError);
+}
+treeEl.addEventListener("focusin", () => regionsNow());
+details.addEventListener("focus", () => regionsNow());
 
 function refreshRegions(result) {
   if (result.panel) tree.fill(result.panel);

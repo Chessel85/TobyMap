@@ -1233,6 +1233,11 @@ class Store:
             numbers, boxes = index.boxes
             rows = self._rows_within(boxes, lat, radius_m)
             bound = self._box_distance_m(boxes[rows], lat, lon)
+            # Only boxes within reach are sorted (P4-T16d): the latitude band alone held most of England's
+            # features at 25 km, and sorting them all was a fifth of the panel's time. The loop stops at the
+            # first box beyond radius_m anyway, so what is found is the same.
+            within = bound <= radius_m
+            rows, bound = rows[within], bound[within]
             order = np.argsort(bound, kind="stable")
             for k, near_m in zip(rows[order].tolist(), bound[order].tolist()):
                 if near_m > radius_m:

@@ -71,6 +71,7 @@ SCAN_GAP_S = 0.3   # the pause after one item's label before the next item's sou
 REGIONS = ("map", "panel", "details", "menu")
 # Holding an arrow key (DP129, DP140). The shells step on a timer of their own, at
 # the times the core gives, so the clicks never wait for the map to be drawn.
+PANEL_SETTLE_S = 0.5    # the panel and Details wait this long after the last move (P4-T16b)
 HOLD_SILENCE_S = 1.5     # no key repeat from the system for this long: the key was let go unseen
 HOLD_LOOKAHEAD_S = 2.0   # how far ahead the core says whether held steps will move (the web's clicks)
 
@@ -103,6 +104,11 @@ class Response:
     # Work for the shell to start in the background after this response is handled:
     # the Crossed and passed search (P2-T5). The shell calls crossed_job() and so on.
     background: bool = False
+    # The Information panel and Details may wait until the keys stop (P4-T16b, NFR-1): set on a move. The
+    # shell brings them up to date PANEL_SETTLE_S after the last such response, or at once when any other
+    # response comes, or the focus goes to them. Making the panel after every tap, about a second with
+    # England's pack open, kept the next keys waiting.
+    panel_later: bool = False
     # Sounds placed in space by the sound scene (P2-T6, AD-10): each is mapcore.sound.scene.Placed
     # as a dict, with "file", the earcon_file() to play. The shells' sound players carry them out.
     sounds: list[dict] = field(default_factory=list)
@@ -622,6 +628,9 @@ class MapSession:
             merged.crossings += r.crossings
             merged.earcons = others + merged.crossings
             merged.redraw |= r.redraw
+            if r.panel_stale or r.details_stale:   # later only if every command that made them stale allows it
+                merged.panel_later = r.panel_later and (merged.panel_later or not (merged.panel_stale
+                                                                                    or merged.details_stale))
             merged.panel_stale |= r.panel_stale
             merged.details_stale |= r.details_stale
             merged.focus = r.focus or merged.focus
@@ -700,7 +709,7 @@ class MapSession:
             return Response()
         self.held_moves = 0
         self._drawn_at = self.clock()
-        r = self._no_tick(self._step_heading(self._arrived(Response(redraw=True))))
+        r = self._no_tick(self._step_heading(self._arrived(Response(redraw=True, panel_later=True))))
         path, self._held_path = self._held_path, []
         return self._record("release", self._crossed_after(r, path))
 
@@ -3269,7 +3278,7 @@ class MapSession:
             return Response()
         self.crossed = list(found)
         self._panel_cache = None
-        r = Response(panel_stale=True)
+        r = Response(panel_stale=True, panel_later=True)   # the list waits for the keys to stop too (P4-T16b)
         if found and self.earcon_on("crossed_added"):
             r.earcon("crossed_added")
         return r
@@ -3300,7 +3309,7 @@ class MapSession:
 
     def _moved(self, **extra) -> Response:
         self.selected = None
-        return Response(redraw=True, panel_stale=True, details_stale=True, **extra)
+        return Response(redraw=True, panel_stale=True, details_stale=True, panel_later=True, **extra)
 
     def _arrived(self, r: Response) -> Response:
         """Describe the new place against the last described one (ANN-1)."""

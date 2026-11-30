@@ -63,7 +63,7 @@ def test_the_earcons_tab_is_one_list_with_a_check_box_for_each(page, site_url):
     open_earcons_tab(app)
     options = app.evaluate("""[...document.querySelectorAll('#settings-earcons [role=option]')]
         .map(o => [o.textContent.trim(), o.getAttribute('aria-checked'), o.tabIndex])""")
-    assert [o[0] for o in options[:3]] == ["Tick", "Blocked", "Something added"]
+    assert [o[0] for o in options[:3]] == ["Moved", "Blocked", "Something added"]
     assert "Orientation beacon" not in [o[0] for o in options]
     assert all(o[1] == "true" for o in options)
     assert [o[2] for o in options[:2]] == [0, -1]           # one stop for Tab: the chosen earcon
@@ -72,7 +72,7 @@ def test_the_earcons_tab_is_one_list_with_a_check_box_for_each(page, site_url):
         .map(el => el.dataset.field)""")
     assert fields == ["earcon_volume_tick", "earcon_tick"]
     assert app.get_attribute("#settings-choose-tick", "aria-label") == "Browse"
-    assert app.get_attribute("#settings-default-tick", "aria-label") == "Use the default for Tick"
+    assert app.get_attribute("#settings-default-tick", "aria-label") == "Use the default for Moved"
     assert app.get_attribute("#settings input[data-field=earcon_tick]", "placeholder") == "The default sound"
     assert app.evaluate("document.querySelector('#settings [data-field=earcon_volume]')") is None
     app.focus("#settings-earcon-tick")

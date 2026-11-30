@@ -186,7 +186,7 @@ Older documents written before this glossary, such as architecture section 6 and
 ## Using the application
 
 * Earcon: a short sound that tells you something happened without speech, such as the tick or the blocked sound (SON-6).
-* Tick: the earcon for a step that changed nothing.
+* Moved: the earcon for a step that changed nothing, a click. Called Tick before 30 November 2026 (the PO); in the code its event is still tick.
 * Blocked sound: the earcon for a step that could not be taken, such as at a pole. Nothing is spoken with it.
 * Held key: an arrow key kept pressed so that it repeats. The steps are all made, but only the place where you let go is spoken (ANN-3).
 * Click: the tick each step makes while a key is held, so you can hear the steps being made (DP129). The clicks keep their own even time, and never wait for the map to be drawn (DP140).

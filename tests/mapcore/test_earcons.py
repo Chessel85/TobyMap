@@ -37,7 +37,7 @@ def test_an_own_sound_file_is_offered_and_a_failure_is_spoken(test_pack):
     s.run("settings.set", field="earcon_tick", value="C:/mine/tick.wav")
     assert s.earcon_file("tick")["custom"] == "C:/mine/tick.wav"
     r = s.earcon_failed("tick")
-    assert r.announcements[0]["text"] ==         "Your own sound file for Tick could not be played, so the default sound is used."
+    assert r.announcements[0]["text"] ==         "Your own sound file for Moved could not be played, so the default sound is used."
 
 
 # P2-T8: every earcon switchable, one volume, and the master mute -----------------
@@ -80,7 +80,7 @@ def test_the_earcons_tab_is_one_list_with_the_ids_of_each_earcons_controls():
     assert tab["list_label"] == "Earcons"
     rows = tab["earcons"]
     assert [r["label"] for r in rows] == [e["label"] for e in earcon_list() if e["event"] != "beacon"]
-    assert rows[0] == {"event": "tick", "label": "Tick", "on": "earcon_on_tick",
+    assert rows[0] == {"event": "tick", "label": "Moved", "on": "earcon_on_tick",
                        "volume": "earcon_volume_tick", "file": "earcon_tick"}
     ids = {f["id"] for f in tab["fields"]}
     assert all({r["on"], r["volume"], r["file"]} <= ids for r in rows)

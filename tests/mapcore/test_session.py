@@ -432,7 +432,7 @@ def test_the_sounds_in_help_can_be_played(session):
     """DP134: Help, The sounds lists each sound, and each can be played from the list."""
     d = session.run("help.earcons").dialog
     assert d["kind"] == "sounds" and d["play"] == "Play"
-    assert d["items"][0] == {"event": "tick", "label": "Tick, click.wav: A step that changed nothing."}
+    assert d["items"][0] == {"event": "tick", "label": "Moved, click.wav: A step that changed nothing."}
     assert session.run("sound.preview", event="blocked").earcons == ["blocked"]
     assert not session.run("sound.preview", event="blocked").announcements
 

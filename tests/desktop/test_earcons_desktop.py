@@ -66,7 +66,7 @@ def test_the_earcons_tab_is_one_list_with_a_check_box_for_each(window):
     dialog = open_settings(window)
     page = earcons_page(dialog)
     names = [page.list.item(i).text() for i in range(page.list.count())]
-    assert names[:3] == ["Tick", "Blocked", "Something added"] and "Orientation beacon" not in names
+    assert names[:3] == ["Moved", "Blocked", "Something added"] and "Orientation beacon" not in names
     assert page.list.accessibleName() == "Earcons"
     assert all(page.list.item(i).checkState() == Qt.CheckState.Checked for i in range(page.list.count()))
     assert page.list.currentRow() == 0
@@ -77,13 +77,13 @@ def test_the_earcons_tab_is_one_list_with_a_check_box_for_each(window):
 def test_the_controls_below_the_list_are_for_the_earcon_chosen_in_it(window):
     dialog = open_settings(window)
     page = earcons_page(dialog)
-    assert page.volume.accessibleName() == "Tick: volume, in percent" and page.volume.value() == 100
-    assert page.volume_label.text() == "Tick: volume, in percent"
+    assert page.volume.accessibleName() == "Moved: volume, in percent" and page.volume.value() == 100
+    assert page.volume_label.text() == "Moved: volume, in percent"
     field = page.file
     assert isinstance(field, SoundFileField)
-    assert field.edit.accessibleName() == "Tick: your own sound file"
+    assert field.edit.accessibleName() == "Moved: your own sound file"
     assert field.choose_button.accessibleName() == "Browse"
-    assert field.default_button.accessibleName() == "Use the default for Tick"
+    assert field.default_button.accessibleName() == "Use the default for Moved"
     choose_earcon(page, "Blocked")
     assert page.volume.accessibleName() == "Blocked: volume, in percent"
     assert field.edit.accessibleName() == "Blocked: your own sound file"
@@ -100,7 +100,7 @@ def test_each_earcon_keeps_its_own_volume_and_file_and_ok_saves_them(window, tmp
     page.volume.setValue(40)
     page.file._choose_dialog = lambda: str(mine)
     page.file.choose()
-    choose_earcon(page, "Tick")                       # the tick is as it was
+    choose_earcon(page, "Moved")                       # the tick is as it was
     assert page.volume.value() == 100 and page.file.text() == ""
     choose_earcon(page, "Blocked")                    # and the blocked sound keeps its own
     assert page.volume.value() == 40 and page.file.text() == str(mine)

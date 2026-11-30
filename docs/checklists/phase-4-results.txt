@@ -9,33 +9,14 @@
 * In the Map menu, choose Reset all settings, then Reset. You hear "All settings are reset, as on a new installation", then the place. That gives you the Windows desktop key map, all layers on and the Political view.
 * Reset all settings does not touch your bookmarks. The bookmarks you make in this checklist are kept in your settings folder. Section 10 shows how to delete them at the end if you want to.
 
-## Things I already know about
-
-You don't need to report these.
-
-* The pack manager cannot download a pack yet. The packs are not published until the test release (P4-T6h), which needs your yes and your Hugging Face sign-in. Section 15 tries only what works without it.
-* A full second build of England, to check it comes out the same byte for byte (P4-T2e), is still to do. It takes about 4 hours and did not fit the night alongside the world pack. Only the writing stages were built twice and compared, and they were identical.
-* P4-T7b, the longer memory walk, is still to do. It needs the laptop otherwise idle.
-* Speed in the browser: with both packs, steps take 0.7 to 0.8 seconds. That is still well over the 150 milliseconds the speed requirement (NFR-1) asks for. This checklist is for the desktop, where steps take about 0.12 seconds.
-* The NVDA language harness (P4-T10) is on hold, so this checklist has nothing on languages.
-* Ceuta and Melilla fail their automatic check places, as on 21 November.
-* Roads with no number and no name are still one "Unnamed road" for each country.
-
 ## 1. Starting with two packs (P4-T3a, P4-T3f)
 
 * 1.1 Start TobyMap with the command above. Time roughly how long it takes until you hear the first place. On 28 November it was about 4.5 seconds; before the compact feature table it was about 40 seconds. A first start after the laptop has been switched on can be slower, as Windows reads the packs from the disk.
-> about 4 seconds so good but this test failed when I was at 1000km over the Yorkshire Dales from a previous session.  
-You wrote when diagnosing this problem:
-* At that zoom, with the England pack open, filling the Nearby group reads a huge number of England's 6.3 million features. The map drawing does the same. Nothing is shown or said until both finish.
-* On your run it was still busy after more than a minute, using 2.2 gigabytes and one processor core.
-* The packs themselves open in 2 seconds. I checked that with the installer's self-test.
-I suggest:
-I fix it as a new task, P4-T3h. When you are zoomed out, Nearby and the drawing should not read England's streets and land use, as those layers aren't shown at that zoom anyway. I'll time it at every zoom from 25 to 1,000 kilometres, in England and outside it.
-
+> About 9 seconds but this was the first load after switching the machine on. A second run was about 4 seconds.
 * 1.2 Go to 51.06,-1.31 at zoom 100 kilometres. Space says "Near Winchester. Hampshire, England, United Kingdom, Great Britain, British Isles, Europe". You hear one Hampshire, not two, although both packs hold it.
 > pass 
 * 1.3 Open Task Manager, find TobyMap (it is "python" when started from the terminal), and tell me its memory. It should be under 2 gigabytes (NFR-3). On 28 November it was about 1.1 GB after start and 1.3 GB after a walk.
-> there were two python processes each at 1.3Gb.
+> Tobymap listed and was using 1.4Gb.
 
 
 ## 2. Streets in Winchester (P4-T1, P4-T2)
@@ -43,7 +24,7 @@ I fix it as a new task, P4-T3h. When you are zoomed out, Nearby and the drawing 
 At zoom 250 metres and step 50 metres. The England pack answers here.
 
 * 2.1 Go to 51.0614,-1.3133, by the Buttercross on the High Street. You hear "Park, Unparished area, Winchester, Hampshire, England, United Kingdom, Great Britain, British Isles, Europe".
-> pass. but how do you know this is the Buttercross and this information is not surfaced to the user?  
+> pass. 
 * 2.2 Press Shift+2 for Nearby. The heading is "Nearby, 8 items, by distance" or more. The first items are such as "Winchester, 17 metres south-east", "Market Lane, 51 metres north-east", "Market Street, 56 metres north-west", "The Square, 57 metres north-west", "Mint Yard, 79 metres north-west", "High Street, 91 metres north" and "Cathedral Close, 95 metres south".
 > items are footpath, 14metres north, Winchester 17 metres SE , car park 38 metres northeast, retail area 49 metres northeast, Market Lane 51 metres northeast, telephone 52 metres northwest, and a repeat of telephone 52 metres northwest, crossing 52 metres northeast.
 > this does not match what you thought I would hear.
@@ -54,14 +35,14 @@ At zoom 250 metres and step 50 metres. The England pack answers here.
 then "Residential area", then "Graveyard" by the cathedral. Space then says "Unparished area, Winchester, Hampshire, England, United Kingdom, Great Britain, British Isles, Europe".
 > pass  although I don't know it is near the cathedral.
 * 2.5 Walk around for a few minutes. Do the streets, parks, school grounds, bus stops and paths sound right for a place you know?
-> pass. but it is very difficult still to get a feel of what is around and where I am.
+> pass. but it is very difficult still to get a feel of what is around and where I am. I think the real value will come when can navigate a network of streets, roads and paths.
 
 ## 3. A parish: Twyford (P4-T1, P4-T3b)
 
 At zoom 1 kilometre and step 250 metres.
 
 * 3.1 Go to 51.0235,-1.3150, by Twyford church. You hear "Twyford, Winchester, South Downs National Park, Hampshire, England, United Kingdom, Great Britain, British Isles, Europe". Twyford is a civil parish, which only the England pack has; it sits under the world pack's Winchester and Hampshire.
-> pass. but how do you know I'm near the church?
+> pass. But churches and cathedrals and similar buildings will be useful to have on a map. in fact, all kinds of buildings as they are important landmarks e.g. fire stations.
 * 3.2 Press Shift+1. The heading is "Within, 9 items, smallest first". The first is "Twyford, centre 800 metres east", then "Winchester, centre 4.9 kilometres east" and "South Downs National Park, centre 55 kilometres east".
 > pass 
 * 3.3 Press Shift+2. Nearby lists such as "Graveyard, 2 metres south", "Berry Lane, 3 metres north", "Residential area, 14 metres north", "Church Lane, 14 metres east", "Path, 27 metres south" and "Meadow, 30 metres north-east".
@@ -81,18 +62,18 @@ At zoom 1 kilometre and step 250 metres.
 Your notes on 1.9 and 1.10 of the tidy-up 2 checklist.
 
 * 5.1 Go to 51.06,-1.31 at zoom 100 kilometres. Press Page Up. You hear "Zoom 250 kilometres. England", not the whole list.
-> failed as took too long to draw 
+> pass 
 * 5.2 Press Page Up again: "Zoom 500 kilometres." Nothing new is added, so only the zoom is said.
-> not attempted 
+> pass 
 * 5.3 Press Page Down twice. You hear "Zoom 250 kilometres.", then "Zoom 100 kilometres. Hampshire".
-> not attempted 
+> pass 
 * 5.4 Press Space. The whole place is still said: "Near Winchester. Hampshire, England, United Kingdom, Great Britain, British Isles, Europe".
-> not attempted 
+> pass 
 
 ## 6. "Near" after Go to (P4-T14b)
 
 * 6.1 At zoom 25 kilometres, go to 54.89,-2.93. Go to says the place as Space does: "Near Carlisle. Unparished area, Cumberland, England, United Kingdom, Great Britain, British Isles, Europe".
-> It says "Carlisle. Cumberland, England, United Kingdom, Great Britain, British Isles, Europe".
+> It says "Carlisle. Cumberland, England, United Kingdom, Great Britain, British Isles, Europe". Misses the Unamed Parish bit.
 "
 
 ## 7. Leaving England's area (P4-T3e, PLT-4)
@@ -102,9 +83,9 @@ At zoom 25 kilometres and step 5 kilometres. Outside England the world pack answ
 * 7.1 Go to 51.128,1.31, in Dover. You hear "Dover, Kent, England, United Kingdom, Great Britain, British Isles, Europe".
 > pass 
 * 7.2 Press Down. You hear "English Channel, North Atlantic Ocean, Territorial waters of the United Kingdom", with line crossings.
-> Correct announcement, and I hear a crossed over earcon, but the crossed over area is empty.  I did hear a "Still drawing map" message.
+> Correct announcement and in the "Passed over" section I crossed the channel tunnel north and south routes, the A20 and A256 and went near to Dover. That sounds correct.
 * 7.3 Press Down, Right, Down, Right. On the second Right you hear "Territorial waters of France".
-> pass. but i had to go to 10km zoom otherwise "Still drawing map" message was heard.
+> pass 
 * 7.4 Press Down, Right, Down, Right, Down. On the last Down you hear "Pas-de-Calais, Hauts-de-France, France, Europe".
 > pass 
 * 7.5 Go to 54.90,-2.95, north of Carlisle. Press Up four times. On the fourth you hear "Dumfries and Galloway, Scotland". Space says "Dumfries and Galloway, Scotland, United Kingdom, Great Britain, British Isles, Europe".
@@ -112,7 +93,7 @@ At zoom 25 kilometres and step 5 kilometres. Outside England the world pack answ
 * 7.6 Go to 51.83,-2.58, in the Forest of Dean. You hear "Forest of Dean, Gloucestershire, England, United Kingdom, Great Britain, British Isles, Europe". 
 > pass 
 Press Left: "Wye Valley National Landscape, Herefordshire". Press Left again: "Monmouthshire, Wales".
-> pass, but the second message was not read as I think it was still busy drawing the map.
+> pass 
 * 7.7 Zoom in to 1 kilometre on each side of one of these borders, such as either side of the River Wye. Inside England you hear streets and land use; in Wales you hear only what the world pack has. Is the change too sudden?
 > pass. is fine.
 
@@ -121,103 +102,175 @@ Press Left: "Wye Valley National Landscape, Herefordshire". Press Left again: "M
 Set 10 was not done in tidy-up 2. Its steps are here with what TobyMap says now that the England pack is open too.
 
 * 8.1 Go to 51.06,-1.31. Press Ctrl+F and type winchester. The first result is "Winchester, England, United Kingdom, city or town". The second is now "Winchester, Hampshire, England, United Kingdom, district of Hampshire", the district, from the England pack. Then come "Winchester, Virginia, United States, county of Virginia", then Nevada, Massachusetts and others.
+> pass 
 * 8.2 Press Enter on the second, the district. You hear "Winchester, Hampshire, England, United Kingdom. Zoom 25 kilometres."
+> pass 
 * 8.3 Press Shift+7. The heading is "Search, 20 items, best match first". The first item is "Winchester, England, United Kingdom, north-west", the second "Winchester, Hampshire, England, United Kingdom, you are inside", and the third "Winchester, Virginia, United States, west".
+> pass 
 * 8.4 Press Ctrl+S: you hear "Search, 20 items, by name". Ctrl+S again gives "by distance"; Ctrl+Shift+S twice comes back to "best match first".
+> pass 
 * 8.5 Press Ctrl+F, type hampshire, wait for the results, and press Cancel. Press Shift+7. The first item is "Hampshire, England, United Kingdom, you are inside". The third is "At The Hampshire, bar, England, United Kingdom, north-east", a pub from the England pack.
+> pass.  although arguably the search results in the information panel should not change if the cancel button was pressed. 
 * 8.6 Press Ctrl+F and type twyford. The results include "Twyford, Hampshire, England, United Kingdom, civil parish of Winchester" and "Twyford, Hampshire, England, United Kingdom, village, suburb or hamlet", as well as the Twyfords in Wokingham, Buckinghamshire and Norfolk. Each is listed once, though some are in both packs.
+> pass, though surprised to see Twyford hamlet or village being about 6th below places farther away 
 * 8.7 Press Ctrl+F and type winchester cathedral. The first result is "Winchester Cathedral, church, England, United Kingdom, service".
+> pass, although nearby entries include 3 "Swift's Lake".
 * 8.8 Possible fault: press Ctrl+F and type jewry street. You get "Jewry Street, bus stop", "Jewry Street, post box" and "Jewry Street, car park", all in Hampshire, then Jewry Street in the City of London. Winchester's street called Jewry Street itself is not in the first 20 results. I will look into it; tell me if you find other streets that search misses.
+> fault confirmed.
 * 8.9 Press F1 on the map. The list has "Go to Passed over: Shift+6", "Go to Search: Shift+7" and "Go to Bookmarks: Shift+8". Close it.
+> pass
 
 ## 9. Making bookmarks (P4-T8a, P4-T8b, P4-T8c)
 
 At zoom 250 metres and step 50 metres.
 
 * 9.1 Go to 51.0614,-1.3133. Press Ctrl+Enter. The Bookmark dialog opens. The Name box holds "Park", the name of what you are on. Below it, read-only, are the Feature, "Park", and the Coordinates, "51.0614 degrees north, 1.3133 degrees west". The Bookmark list box has "Bookmarks", and there are New list, OK and Cancel buttons.
+> pass 
 * 9.2 Change the name to Buttercross. Press New list, type Walks, and press OK. Back in the Bookmark dialog the list box now shows Walks. Press OK. You hear "Bookmarked Buttercross in Walks."
+> pass 
 * 9.3 Go to 51.0235,-1.3150, Twyford. Press Ctrl+Enter. The list box is set to Walks, the list you used last. Change the name to Twyford church and press OK.
+> pass 
 * 9.4 Press Ctrl+Enter again and press OK without changing the name. The name is numbered, as Twyford is already used: you hear "Bookmarked" and the numbered name. Tell me what it was.
+> failed. bad test. the previous test changed the bookmark name to Twyford Church, so Twyford was not actually already used.   But creating  one a bookmark called Twyford and then creating a second one does get autofilled as Twyford_1.
 * 9.5 Press Shift+2 for Nearby, go to an item such as "Berry Lane", and press Ctrl+Enter. The dialog's name is the item's name. Choose the list "Bookmarks" this time and press OK. You now have two bookmark lists.
+> pass 
 * 9.6 Press Shift+8 for Bookmarks. Each bookmark list is a heading with its count, such as "Walks, 3 items" and "Bookmarks, 1 item". Under each heading are its bookmarks, each with its distance and direction, such as "Buttercross, 4.3 kilometres north". A bookmark you are standing at says "here".
+> pass, except the bookmark for berry lane is not 'here' but 3 metres to the north. and I hadn't moved since making the bookmark.  Oh, but it was from the nearby list, I wasn't actually on it.  That makes sense. so I'd say this is a pass.
 * 9.7 On a bookmark, press Space: you hear its direction. Press Ctrl+S: the group is sorted by name, then distance, then bearing; it starts in list order.
+> Twyford, my current location, the bookmark does say 'here'.  It is 0 metres.  But the voice is in the behind variation of the voice.  Feel it should be the non-pitch changed voice when it is the current location / 0 metres away.
 * 9.8 Press Page Up until the zoom is 5 kilometres, then 1,000 kilometres. On the map, the bookmarks show as a mark with the name beside it, the same size at each zoom. A sighted helper can check this.
+> not tested 
 
 ## 10. A bookmark as the current feature (P4-T8d, P4-T8e, P4-T8g)
 
 * 10.1 In the Bookmarks group, press Enter on Buttercross. You hear "Buttercross." and then the place there. You are taken there, and Buttercross is now the current feature. The focus goes to the group's heading.
+> pass 
 * 10.2 Press Shift+3 for Bordering. You hear "The current feature is the bookmark Buttercross, which is only a point."
+> pass 
 * 10.3 Press Shift+B. You hear "Beacon now comes from the bookmark Buttercross." Walk away a few steps and listen for the beacon. Press B to switch the beacon off when you have heard it.
+> pass but I am told the beacon is off near buttercross.  I have to go tens of miles away to hear it.  I don't think there should be any distance where I don't hear it.  I could be standing on top of it and it just plays in the centre as if in front of me i.e. not pitched down.
 * 10.4 Go back to the Bookmarks group, press Enter on the numbered Twyford bookmark from 9.4, then press Delete. A dialog asks "Delete the bookmark ... from Walks?". Press Delete in it. The bookmark is gone.
+> pass. but I'd also like to be able to delete a bookmark just when focus is on it in the list.  It shouldn't have to be the current location to be deletable.
 * 10.5 Press Enter on Twyford church. Press Ctrl+X to cut it, go to the heading "Bookmarks" in the Bookmarks group, and press Ctrl+V to paste it there. It is now in the list Bookmarks, not Walks.
+> pass. but when a bookmark is cut, just say 'cut'.  also, as with delete, i should be able to cut a bookmark even if it isn't the current location.
+> and a new feature.  standard across all groups is that hitting enter on an item sets that as the location and puts the focus on the group heading.  the new behaviour is to move the focus to  the subgroup heading if the item is in a subgroup e.g. when in the list of walks bookmarks, hitting enter on Twyford Church would move focus to the 'Walks' bookmarks heading, not the top level Bookmarks heading.
+> This will apply to all groups that support subgroups 
 * 10.6 Press Ctrl+Shift+B for the Bookmark manager. Its list, "Bookmark lists", has each list as a line such as "Walks, 1 bookmark" with a check box. There are New list, Rename, Open list, Move up, Move down, Delete list, Zoom range, Save to a file, Open a file and Close.
+> pass 
 * 10.7 On Walks, press Space to switch it off. Close the manager. Press Shift+8: Walks is not listed, and its bookmark is not on the map. Open the manager again and switch Walks back on.
+> pass.  The UI seems a little odd here. hitting enter on a list opens up the list dialogue. pressing escape closes the dialogue but persisting any changes made.  Is this a standard UI?  Is having an ok and cancel button, with accelerator alt+O for open list old-style?
 * 10.8 On Walks, press Zoom range. Set "Show from" to 1 kilometre and "Show up to" to 25 kilometres, and press OK. You hear "Zoom range of Walks:" and the range. At zoom 100 kilometres Walks is not in the Bookmarks group; at 5 kilometres it is.
+> pass. but I have a real problem with zoom in this context.  zoom from 1km to 25km is not an intuitive concept.  zoom up to 25km sounds like 25km shows more detail but it is the opposite.  we need to consider changing the word zoom to scale across the entire 
+ application because a scale of 25km intuitively sounds like it  shs less detail than a scale of 1km.o
 * 10.9 On Bookmarks, press Open list. The dialog "Bookmarks in Bookmarks" lists its bookmarks, with Move up, Move down, Other list, Copy to list, Move to list, Delete and Close. Choose Walks as the other list and press Copy to list. Close both dialogs.
+> pass 
 * 10.10 Do the dialogs' words make sense, and is there any message you would rather not hear?
+> when I open bookmark manager, the opening announcement is repeated.
+> the opening announcement should just say "Bookmark Manager" and put focus on the first item in the list so it is announcedby default by the screen reader.
+> the two dialogues should have accelerator keys for the buttons alt O for open, alt N for new list, alt R for rename,  alt U for move up, alt D for move down, alt T for delete, alt Z for Zoom range. alt S for save to a file, and change open a file to load a file and use alt L. 
+> Can alt O in the list dialogue jump to the combo box?  alt C for copy, alt M for move, alt T for delete, and same question outstanding for whether we have close, or ok and cancel.
+> when doing a copy, move or delete, don't say anything.
+> when using the save feature, the opening message should just say "Select" and put focus on the first item, then have a save button which does does  the location bit.
+> I moved Buttercross to Canada, moved it back, and when I did it again, buttercross was called Buttercross_1.
 * 10.11 If you want to clear your bookmarks at the end of this checklist: in the Bookmark manager, delete each list with Delete list. When you delete the last one you are told you will then have a new empty list, Bookmarks.
 
 ## 11. Measuring from a bookmark or an item (P4-T9a)
 
 * 11.1 Go to 51.0614,-1.3133 at zoom 250 metres. Press Shift+2, go to "High Street", and press Ctrl+Shift+M. You hear "Measuring from High Street."
+> high street was not in nearby. I chose a telephone. and it said "Measuring from where you are". and it only starts measuring when focus is on the map, not the information panel.
 * 11.2 Go to 51.0235,-1.3150, Twyford. Press Shift+2 and press Shift+M on an item such as "Berry Lane". You hear its distance and direction from High Street, not from where you are, ending ", from High Street".
+> fail. it told me berry street was 3 metres unrelated to the telephone.
 * 11.3 In the Bookmarks group, press Ctrl+Shift+M on Buttercross, then Shift+M on a Nearby item. The distance is from Buttercross.
+> fail, nothing happens when pressing shift+M in the information list 
 * 11.4 Press F2 for the map, and press Ctrl+Shift+M. You hear "Measuring from where you are." Shift+M on an item now measures from you again, such as "High Street, nearest point 4.3 kilometres north" from Twyford.
 * 11.5 Your old note on Shift+M (set 18 of tidy-up 2, step 18.11): now that you have tried measuring, is Shift+M the right key?
+> I'm confused by this entire feature.  The idea is we can set the first measuring point, I think you've tried to do it either as the current point or an entry in the information panel.  And then the user can move to somewhere else and hit shift+M to get the distance.
 
 ## 12. Bookmark files (P4-T9b, P4-T9c, P4-T9d)
 
 * 12.1 Press Ctrl+Shift+B, then Save to a file. The dialog "Save to a file" offers what to save, "All lists" or one list, and as what: such as "All lists, as GeoJSON, for QGIS and other map programs" and "All lists, as GPX waypoints". Choose All lists as GeoJSON. A Save box opens, "Save all lists as GeoJSON". Save it in your Documents folder. You hear "Saved all lists as GeoJSON."
+> pass 
 * 12.2 Save the list Walks as GPX the same way. You hear "Saved Walks as GPX waypoints."
+> pass 
 * 12.3 Press Open a file and open the GeoJSON file you saved. As Bookmarks and Walks are already used, the lists opened are called "Bookmarks 2" and "Walks 2". You hear such as "Opened 2 lists with 3 bookmarks: Bookmarks 2, Walks 2."
+> pass 
 * 12.4 Press Open a file and open the GPX file. You hear such as "Opened 1 bookmark into Walks 3."
+> pass 
 * 12.5 Press Open a file and open a JSON file that is not a bookmark file, such as the key file you save in step 17.5 (you can come back to this step after section 17). You hear "This is not a bookmark file: it is not a GeoJSON feature collection. Nothing is changed." Open a text file instead: "This is not a bookmark file: it is neither GeoJSON nor GPX. Nothing is changed."
+> I don't get an error message saying the file is not a bookmarks file.
 * 12.6 Delete the lists Bookmarks 2, Walks 2 and Walks 3 in the manager, to tidy up.
 * 12.7 The web version: in a second terminal, run
 
   `.venv\Scripts\python.exe tools\serve_web.py --pack E:\osmdata\tobymap\output\world\world.pack`
 
   and open the address it gives in Firefox. Use the world pack only, as the web version with both packs is slow (see "Things I already know about"). Open the Bookmark manager there, press Open a file, and choose the GeoJSON file from 12.1. The names, notes and order are the same as on the desktop. Then close the browser tab and press Ctrl+C in the second terminal.
+> pass 
 
 ## 13. Territorial waters (P4-T12)
 
 At zoom 25 kilometres.
 
 * 13.1 Go to 48.75,-3.6, in the English Channel off Brittany. You hear "English Channel, North Atlantic Ocean, Territorial waters of France".
+> pass 
 * 13.2 Press Shift+1. The heading is "Within, 3 items, smallest first": "English Channel", "North Atlantic Ocean" and "Territorial waters of France", each with its centre.
+> it does what the test says it should, but the territorial waters of France are not larger than the Atlantic ocean, so should come before that.  The centre is 500km southeast which is in the middle of France.  Is that the bounding box or the centroid?  
 * 13.3 Go to 46.20,-4.0, further out in the Bay of Biscay. Space says the sea only, with no territorial waters.
+> pass 
 * 13.4 Press Ctrl+Shift+L. The list has "Territorial waters" in the Water group, after "Oceans and seas" and "Seas, bays and straits". Close it.
+> pass. move graticules to just below Physical Features in the layers list.  Though this might be something the data manager decides.
 
 ## 14. Groups of islands: the Channel Islands (P4-T13, P4-T14k)
 
 At zoom 25 kilometres.
 
 * 14.1 Go to 49.45,-2.55, in Guernsey. You hear "Near Saint Peter Port. St Peter Port, Guernsey, Channel Islands, British Isles, Europe". The Channel Islands are now said as a group of islands.
+> pass 
 * 14.2 Press Shift+1. Within lists "St Peter Port", then "Guernsey" twice, "Channel Islands", "British Isles" and "Europe". The first Guernsey, centre 1.5 kilometres north, is the island; the second, centre 16 kilometres north-east, is the Bailiwick of Guernsey, which takes in Alderney and Sark. Possible fault: should the Bailiwick be said differently, so you can tell the two apart?
+> yes, they need to be announced differently 
 * 14.3 Go to 49.43,-2.36. You hear "Sark, Guernsey, Channel Islands, British Isles, Europe". Your note on 6.7 of tidy-up 2: is Within right here now?
+> pass 
 * 14.4 Possible fault: press Ctrl+F and type sark. The only Sark in the Channel Islands is "Sark, Guernsey, region of Guernsey". The island of Sark is not found as an island. Tell me whether you need it.
+> The user should be told that it is an island and in the political hierarchy it is a region of  Guernsey.  The two relate to the same feature though don't they?  How is this being handled elsewhere e.g. Isle of Wight. 
 * 14.5 Press Ctrl+F and type channel islands. The first result is "Channel Islands, group of islands"; the second is "Channel Islands of California, California, United States, group of islands, found as Channel Islands". Press Enter on the first.
+> pass 
 * 14.6 Possible fault: you hear "Channel Islands. English Channel, North Atlantic Ocean, Territorial waters of Jersey, Channel Islands, British Isles". The group's centre is at sea between the islands, so Enter puts you in the sea. Would you rather go to the largest island?
+> stick with the centre for now 
 * 14.7 Press Shift+4 for Contains. The heading is "Contains Channel Islands, 7 items, by name", with headings such as "Countries 2", "Seas, bays and straits 101", "Islands 5", "Counties 24" and "Cities and towns 5". Possible fault: 101 seas and 24 counties seem too many for the Channel Islands. Are any of the items there wrong?
+> I don't know.  why don't you check?
 * 14.8 Search for isles of scilly. The first result is "Isles of Scilly, England, United Kingdom, county of England".
+> pass 
 * 14.9 Possible fault: go to 49.93,-6.30, on St Mary's. You hear "Isles of Scilly National Landscape, Isles of Scilly, England, United Kingdom, St Mary's, British Isles, Europe". The island, St Mary's, is said after the United Kingdom, and the Isles of Scilly are said as a county, not as a group of islands, as the Channel Islands are. What order would you like?
+> same question as how to cope with islands and political identity.  if they are the same area, then they are announced only once but can come early in the political list, or early in the physical list, depending on the view.
 
 ## 15. The pack manager (P4-T6, P4-T7a)
 
 The packs cannot be downloaded yet (see "Things I already know about"), so this section only looks.
 
 * 15.1 Press P. The Pack manager opens. Its list, "Packs", has the world pack and the England pack, each with its date and "installed". There are Install, Update, Remove, Cancel download, Move packs folder and Close buttons.
+> pass 
 * 15.2 The dialog says the packs folder and its free space, in the words "Packs folder:", the folder, then how many gigabytes are free. Is the folder the one you started with, E:\osmdata\tobymap\output\two-packs?
+> fail. I had to use NVDA object nav to read this sentence and the path it gave was c:\users\chess\appdata\roaming\TobyMap Packs
 * 15.3 You also hear that the list of packs could not be read, or that there is none for this version yet, as nothing is published. That is expected.
+> pass 
 * 15.4 Do not press Remove or Move packs folder: Remove deletes the pack's file. Press Close.
+> pass
+
 * 15.5 Are the dialog's words clear? Tell me anything you would change before the test release.
+> okay for now 
+
 
 ## 16. Your notes from tidy-up 2 that are answered in writing (P4-T14c, P4-T14f, P4-T14i, P4-T14l)
 
 * 16.1 How TobyMap decides you are near a town: read the new section "How TobyMap decides you are near a town" in docs/design/explanation.md. Does it answer your note on 1.5?
+> a move with arrow keys should also say "near ...".
 * 16.2 Fewer messages that only confirm (P4-T14f): the list of messages to take out and to keep is in docs/plan/p4-t14f-messages.md. It still waits for your answer.
+> I've made a few comments in the file but this file in general is too tedious to work through.  I'll just flag wordiness as I come across it or annotate this file later on.
 * 16.3 England's coast (P4-T14i): the report is docs/plan/p4-t14i-coast-report.md. Go to 50.75,-1.9 at zoom 100 kilometres. Press Shift+1, then Enter on England. Press Shift+3. The heading is "Bordering England, 3 items, clockwise from north": "Wales, 85 kilometres west, shared border 470 kilometres, 5 percent", "Scotland, 260 kilometres north-west, shared border 180 kilometres, 2 percent", and "Coast, 8,510 kilometres". Open Coast. Are its stretches now named by their seas, such as the English Channel and the North Sea, and are the short stretches at the Dee and the Tweed gone?
+> I expand the coastline with Wales and there are about 30 entries.  this is surprising. I was expecting to entries.  One where England meets South Wales, and one where England meets North Wales.
+> Similar story with Scotland 
+> but the coastlines and seas look good.
 * 16.4 Your questions on Exmoor (P4-T14l) are answered in docs/plan/phase-4-ledger.md. Tell me if anything is still unclear.
+> Exmoor shows as containing nothing.  But there must be places inside it at least?  Or are habitations encircled by Exmoor but form an island of habitation and are strictly not in it?  is Exmoor a Swiss Cheese?
 
 ## 17. Key maps and your keys (set 18 of tidy-up 2, P3-T31)
 
@@ -234,12 +287,18 @@ Not done in tidy-up 2. The steps are unchanged. The words "key map", "your keys"
 * 17.9 Press "Reset keys". You hear "Your keys are reset. The keys are those of the Windows desktop key map." Press OK. Ctrl+Comma opens Settings again; close it.
 * 17.10 The key list is docs/design/keymap.csv, made from the key maps. Its columns are Command, Where it works, Windows desktop, Mac desktop, Windows browser, Mac browser, Variations, and Notes on the variations. Open it and tell me if a key is wrong or hard to press. It now has the Phase 4 keys too: Ctrl+Enter, Shift+8, Ctrl+Shift+B, Shift+B, Ctrl+Shift+M and P.
 * 17.11 Your other open comments from the old key list, for when you are ready: Search on Ctrl+F in the browsers; the World tree on W, to confirm; and Wikipedia, which is Ctrl+Alt+W on the Windows desktop and Alt+Shift+W in the browsers, as Ctrl+Shift+W closes the browser tab.
+> W and control alt W are fine.
+> I used the world list to go to Europe / United Kingdom / England / Somerset. I hit enter on Somerset and TobyMap crashed and was not responsive.
+
 
 ## 18. As data manager (P4-T4, P4-T5, P4-T11a)
 
 These steps use the terminal and the guide, docs/data-manager/guide.md. Nothing here builds a pack, so the laptop stays quick.
 
 * 18.1 Read the guide's sections "mapdata check", "Correcting the data by rule" and "Reading the quality report". Are they clear?
+> the whole document befuddles me.  after reading it I have no idea how to build a world or regional detailed pack.
+> park for now but I'll need a more tutorial style document as well as the reference guide.
+> also, it should be written from the viewpoint of a completed application outside of the venv.  For example, someone downloading TobyMap and the Data Manager  installation files from github needs to know how to use it without creating a python environment.
 * 18.2 Run `.venv\Scripts\python.exe -m mapdata check`. It says whether the data folder is ready: the free space, the planet file and the land polygons.
 * 18.3 Run `.venv\Scripts\python.exe -m mapdata report england`. It writes England's quality report again from the kept stage folders, and says where. Open the text report. Does it read well with NVDA? Is anything in it worrying?
 * 18.4 Following "Correcting the data by rule", write a correction rule for something you found wrong in this checklist, but do not build with it. Tell me what you wrote, and I will check it and try it on the Hampshire and Isle of Wight rehearsal.
@@ -247,6 +306,7 @@ These steps use the terminal and the guide, docs/data-manager/guide.md. Nothing 
 ## 19. Overall
 
 * 19.1 Over the whole checklist, did any step take longer than you expected, or did TobyMap ever seem to hang?
+> I had two crashes.  One described above when I went to Somerset.
 * 19.2 Tell me anything else that sounds wrong, slow or unclear.
 
 ## Finishing

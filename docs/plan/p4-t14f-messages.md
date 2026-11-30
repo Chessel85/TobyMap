@@ -69,11 +69,16 @@ These are refusals or errors: without them a key would seem to do nothing.
 ## Not sure
 
 * `current_layer.chosen`: "Current layer: {layer}. {name} is the current feature." You pressed Shift+Enter on that feature, so its name only confirms. Shall it be shortened to "Current layer: {layer}."?
+> yes, shorten 
 * `reset.done`: "All settings are reset, as on a new installation. {place}." The dialog closes and the map would say the start place anyway. Shall the first sentence go? I suggest keeping it, as the place alone does not tell you that your keys and layers were reset too.
+> no, do not keep it.
 * `display.isolated`: "Isolated: {name}. Only it is on the map. Press Ctrl+I again to show everything." The name is new, but the rest is help, and says Ctrl+I even when you have given Isolate another key. Shall it be shortened to "Isolated: {name}."?
 * `verbosity.*`: each preset says what it does, such as "Terse. Only the smallest area that changed is said." Once you know the presets, shall only the name be said, such as "Terse."?
+> always say the concise word.
 * `movement.facing` after Type a bearing, when you are already in free facing: "Facing {heading}." It repeats what you typed, but in your bearing style, so "SW" is said as "225 degrees" if you chose degrees. Keep it?
+> yes 
 * `hierarchy.round`, once taken out: Enter in hierarchy mode is then silent. Would you like a short sound in its place, or nothing at all? I suggest nothing.
+> don't keep 
 
 ## Found on the way
 

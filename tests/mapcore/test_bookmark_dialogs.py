@@ -44,18 +44,18 @@ def written(r) -> list[str]:
 
 # The keys and the menu -------------------------------------------------------------------------------
 
-def test_the_manager_is_on_ctrl_shift_b_and_cmd_shift_b_and_in_the_map_menu():
+def test_the_manager_is_on_ctrl_shift_b_and_cmd_shift_b_and_in_the_tools_menu():
     assert registry.default_key("bookmark.manager_open") == "Ctrl+Shift+B"
-    assert registry.by_name("bookmark.manager_open").menu == "Map"
+    assert registry.by_name("bookmark.manager_open").menu == "Tools"
     for version in ("desktop", "browser"):
         assert keymaps.resolve(None, version, "mac")["bookmark.manager_open"] == "Shift+Cmd+B"
     assert registry.command_for_key("desktop", "Ctrl+Shift+B", "map").name == "bookmark.manager_open"
     assert registry.command_for_key("desktop", "Ctrl+Shift+B", "panel").name == "bookmark.manager_open"
 
 
-def test_the_list_dialog_has_no_key_and_is_in_the_map_menu():
+def test_the_list_dialog_has_no_key_and_is_in_the_tools_menu():
     c = registry.by_name("bookmark.list_open")
-    assert c.menu == "Map" and not registry.default_key("bookmark.list_open")
+    assert c.menu == "Tools" and not registry.default_key("bookmark.list_open")
 
 
 # The bookmark manager --------------------------------------------------------------------------------

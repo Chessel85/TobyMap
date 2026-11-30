@@ -46,7 +46,7 @@ These changes come from your notes on the Phase 2 sweep, 10 November 2026 (tasks
 
 * SCP-7: the names of the two ends of a zoom range are swapped. The maximum zoom is now the closest, the smaller distance, and the minimum zoom the farthest.
 * SON-10: the beacon can come from the North Pole, the South Pole, or the equator at 0, 90 east, 180 or 90 west. Near the place chosen it fades out, and you are told.
-* PLT-5: Reset all settings, in the Map menu, puts everything back as on a new installation, after asking.
+* PLT-5: Reset all settings, a button in Settings after Cancel, puts everything back as on a new installation, after asking.
 
 ## Changes in version 0.14
 

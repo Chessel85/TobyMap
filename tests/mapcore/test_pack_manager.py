@@ -43,9 +43,9 @@ def said(r) -> str:
     return " ".join(a["text"] for a in r.announcements)
 
 
-def test_p_opens_the_pack_manager_from_the_map_menu():
+def test_p_opens_the_pack_manager_from_the_tools_menu():
     assert registry.default_key("packs.manager_open") == "P"
-    assert registry.by_name("packs.manager_open").menu == "Map"
+    assert registry.by_name("packs.manager_open").menu == "Tools"
     for version in ("desktop", "browser"):
         assert keymaps.resolve(None, version, "windows")["packs.manager_open"] == "P"
         assert keymaps.resolve(None, version, "mac")["packs.manager_open"] == "P"

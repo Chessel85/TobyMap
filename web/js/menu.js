@@ -34,6 +34,12 @@ export class MenuBar {
       popup.setAttribute("aria-label", menu.label);
       popup.hidden = true;
       menu.items.forEach((item) => {
+        if (item.section) {   // a line between two sections of the menu
+          const line = document.createElement("li");
+          line.setAttribute("role", "separator");
+          line.className = "menu-separator";
+          popup.appendChild(line);
+        }
         const li = document.createElement("li");
         li.setAttribute("role", item.toggle ? "menuitemcheckbox" : "menuitem");
         if (item.toggle) li.setAttribute("aria-checked", "false");

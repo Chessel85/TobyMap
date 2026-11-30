@@ -8,6 +8,7 @@ Details, and the focus stays there: after a jump, on the first item of the same 
 """
 import pytest
 
+from mapcore.commands import registry
 from mapcore.describe import words
 from mapcore.geo import geodesy
 from mapcore.session import MapSession, box_centre
@@ -51,8 +52,9 @@ def test_one_item_is_one_item(test_pack):
 
 
 def test_go_to_a_group_keeps_its_plain_name(session):
-    labels = [i["label"] for m in session.registry()["menus"] for i in m["items"]]
-    assert "Go to Nearby" in labels
+    # The groups' Shift and number keys are in no menu (the PO, 30 November 2026), but F1 help lists them.
+    assert registry.by_name("panel.nearby").label == "Go to Nearby"
+    assert "Go to Nearby: Shift+2" in session.run("help.keys", region="map").dialog["text"]
 
 
 # Within's distance and direction (desktop 11.5) ----------------------------------------------

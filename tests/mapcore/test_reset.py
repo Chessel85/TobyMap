@@ -1,4 +1,4 @@
-"""Reset all settings, in the Map menu (P2-T18h): everything as on a new installation, after a
+"""Reset all settings, a button in Settings after Cancel (P2-T18h; the PO, 30 November 2026): everything as on a new installation, after a
 yes in a message box."""
 from mapcore.commands import registry
 from mapcore.session import MapSession
@@ -8,9 +8,10 @@ def fresh(test_pack):
     return MapSession(packs=[test_pack])
 
 
-def test_it_is_in_the_map_menu_and_asks_first(test_pack):
+def test_it_is_a_button_in_settings_and_asks_first(test_pack):
     command = registry.by_name("settings.reset")
-    assert command.menu == "Map" and command.label == "Reset all settings"
+    assert command.menu == "" and command.pointer and command.label == "Reset all settings"
+    assert fresh(test_pack).words()["reset_settings"] == "Reset all settings"
     s = fresh(test_pack)
     s.settings.set("units", "imperial")
     r = s.run("settings.reset")

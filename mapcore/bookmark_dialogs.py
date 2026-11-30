@@ -302,7 +302,7 @@ class BookmarkDialogs:
                 "empty": say("bookmark_list_dialog.empty") if not n else ""}
 
     def list_open(self, index=None, **_a):
-        """The bookmark list dialog for the list at this place, or the list used last (from the Map menu)."""
+        """The bookmark list dialog for the list at this place, or the list used last (from the Tools menu)."""
         li = self._place(index) if index is not None else self.s.bookmarks.last_used
         if li is None:
             li = self.s.bookmarks.last_used

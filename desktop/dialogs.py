@@ -1510,7 +1510,7 @@ class EarconsPage(QWidget):
 class SettingsDialog(QDialog):
     """The settings, from the core's schema, with OK and Cancel (PLT-5, ACC-7)."""
 
-    def __init__(self, parent, session, words: dict, export_cb=None, import_cb=None):
+    def __init__(self, parent, session, words: dict, export_cb=None, import_cb=None, reset_cb=None):
         super().__init__(parent)
         self.session, self.words = session, words
         self.setWindowTitle(words["settings_title"])
@@ -1585,11 +1585,15 @@ class SettingsDialog(QDialog):
         # Left and Right on the tabs already go to every tab (P2-T17g).
         for arrow in self.tabs.tabBar().findChildren(QToolButton):
             arrow.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        labels = [words["ok"], words["cancel"]] + ([words["export"]] if export_cb else []) \
-            + ([words["import"]] if import_cb else [])
+        # Reset all settings comes after Cancel (the PO, 30 November 2026): it closes Settings, then asks.
+        labels = [words["ok"], words["cancel"]] + ([words["reset_settings"]] if reset_cb else []) \
+            + ([words["export"]] if export_cb else []) + ([words["import"]] if import_cb else [])
         buttons = button_row(layout, labels)
         self.ok_button, self.cancel_button = buttons[0], buttons[1]
         rest = buttons[2:]
+        if reset_cb:
+            self.reset_button = rest.pop(0)
+            self.reset_button.clicked.connect(lambda: (self.reject(), reset_cb()))
         if export_cb:
             self.export_button = rest.pop(0)
             self.export_button.clicked.connect(export_cb)

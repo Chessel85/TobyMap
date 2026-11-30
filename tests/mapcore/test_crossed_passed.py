@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 import shapely.geometry
 
+from mapcore.commands import registry
 from mapcore.geo import geodesy
 from mapcore.session import MapSession
 from tests.world_pack import world_pack_path
@@ -184,7 +185,8 @@ def test_shift_and_a_number_goes_to_that_group_for_as_many_groups_as_there_are(s
             assert session.press(f"Shift+{number}", region).focus == {"region": "panel", "group": group,
                                                                        "heading": True}   # P3-T19c
     assert session.press(f"Shift+{len(groups) + 1}", "map") is None   # no ninth group, so no key
-    items = {i["name"]: (i["label"], i["key"]) for m in session.registry()["menus"] for i in m["items"]}
+    keys = session.keys()   # in no menu (the PO, 30 November 2026): F1 help lists them
+    items = {c.name: (c.label, keys.get(c.name, "")) for c in registry.load()}
     assert items["panel.within"] == ("Go to Within", "Shift+1")
     assert items["panel.nearby"] == ("Go to Nearby", "Shift+2")
     assert items["panel.bordering"] == ("Go to Bordering", "Shift+3")

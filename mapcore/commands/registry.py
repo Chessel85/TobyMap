@@ -105,12 +105,43 @@ def _entries() -> list[dict]:
     return out
 
 
+MENU_STATES = ("fixed", "cardinal", "free", "hierarchy")   # the ways of moving a menu item can be shown in
+
+
+def _menu_items(menu: dict) -> list[dict]:
+    """A menu's items as {"command", "when"}, with {"command": "-"} for a line between sections."""
+    out = []
+    for item in menu.get("items") or []:
+        if isinstance(item, str):
+            out.append({"command": item, "when": MENU_STATES})
+        else:
+            out.append({"command": item["command"], "when": tuple(item.get("when") or MENU_STATES)})
+    return out
+
+
+def _expand(name: str) -> list[str]:
+    """A command name in a menu, as the commands it stands for."""
+    return [f"panel.{g}" for g in panel_groups()] if name == "panel.group" else [name]
+
+
+@lru_cache(maxsize=1)
+def _menu_of() -> dict[str, str]:
+    """The menu each command is in, by command name."""
+    out: dict[str, str] = {}
+    for menu in _raw()["menus"]:
+        for item in _menu_items(menu):
+            for name in _expand(item["command"]):
+                if name != "-":
+                    out.setdefault(name, menu["label"])
+    return out
+
+
 @lru_cache(maxsize=1)
 def load() -> tuple[Command, ...]:
     return tuple(
         Command(
             name=c["name"], label=c["label"], region=c.get("region", "map"),
-            menu=c.get("menu") or "", platforms=tuple(c.get("platforms") or ALL_PLATFORMS),
+            menu=_menu_of().get(c["name"], ""), platforms=tuple(c.get("platforms") or ALL_PLATFORMS),
             latest_only=bool(c.get("latest_only")), pointer=bool(c.get("pointer")),
             held=bool(c.get("held")), toggle=bool(c.get("toggle")),
         )
@@ -186,14 +217,33 @@ def clash(platform: str, command: str, key: str, keys: dict | None = None) -> Co
     return None
 
 
-def menus(platform: str, keys: dict | None = None, system: str = "windows") -> list[dict]:
-    """The menu bar: [{label, access, items: [{name, label, key, key_text, toggle}]}], in registry order."""
+def menus(platform: str, keys: dict | None = None, system: str = "windows", state: str = "fixed") -> list[dict]:
+    """The menu bar: [{label, access, items: [{name, label, key, key_text, toggle, section}]}], in the order of
+    the registry's menus. state is the way of moving you are in: fixed, cardinal, free or hierarchy. It
+    chooses the items shown, and the words of the four moves (the PO, 30 November 2026). section is True
+    on an item that starts a new section of its menu, after a line."""
+    from mapcore.describe import say
+
     keys = _keys(platform, keys)
+    mine = {c.name: c for c in for_platform(platform)}
+    move_words = say(f"controls.labels.{'facing' if state in ('cardinal', 'free') else state}")
     out = []
     for menu in _raw()["menus"]:
-        items = [{"name": c.name, "label": c.label, "key": key_of(c, keys),
-                  "key_text": key_text(key_of(c, keys), system), "toggle": c.toggle}
-                 for c in for_platform(platform) if c.menu == menu["label"]]
+        items, line = [], False
+        for item in _menu_items(menu):
+            if item["command"] == "-":
+                line = bool(items)
+                continue
+            if state not in item["when"]:
+                continue
+            for name in _expand(item["command"]):
+                c = mine.get(name)
+                if c is None:
+                    continue
+                label = move_words.get(name, c.label) if name.startswith("move.") else c.label
+                items.append({"name": name, "label": label, "key": key_of(c, keys),
+                              "key_text": key_text(key_of(c, keys), system), "toggle": c.toggle, "section": line})
+                line = False
         if items:
             out.append({"label": menu["label"], "access": menu.get("access", ""), "items": items})
     return out
@@ -207,7 +257,7 @@ def held_keys(platform: str) -> list[str]:
     return [c.name for c in for_platform(platform) if c.held]
 
 
-def describe(platform: str, keys: dict | None = None, system: str = "windows") -> dict:
+def describe(platform: str, keys: dict | None = None, system: str = "windows", state: str = "fixed") -> dict:
     """Everything a shell needs from the command list and the keys in use, as plain data."""
-    return {"keymap": keymap(platform, keys), "menus": menus(platform, keys, system),
+    return {"keymap": keymap(platform, keys), "menus": menus(platform, keys, system, state),
             "latest_only": latest_only(platform), "held": held_keys(platform)}

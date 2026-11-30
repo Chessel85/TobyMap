@@ -2091,6 +2091,8 @@ async function openSettings() {
     settingsDialog.close();
   }, "settings-ok"));
   bar.appendChild(button(words.cancel, () => settingsDialog.close(), "settings-cancel"));
+  // Reset all settings comes after Cancel (the PO, 30 November 2026): it closes Settings, then asks.
+  bar.appendChild(button(words.reset_settings, () => { settingsDialog.close(); run("settings.reset"); }, "settings-reset"));
   bar.appendChild(button(words.export, exportSettings, "settings-export"));
   const file = document.createElement("input");
   file.type = "file";

@@ -104,7 +104,7 @@ def test_tree_items_are_right_after_a_group_is_closed(window):
 
 def test_alt_letters_open_the_menus(window):
     texts = [a.text() for a in window.menuBar().actions()]
-    assert texts == ["&Map", "&Speech", "Se&ttings", "&Help"]
+    assert texts == ["&Map", "&Navigation", "&Jump", "&Orientation aids", "&Tools", "&Speech", "&Help"]
 
 
 def open_layers(window):

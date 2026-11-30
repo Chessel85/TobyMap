@@ -192,10 +192,20 @@ def test_panel_items_are_one_level_below_their_groups(window):
 
 def test_menus_come_from_the_registry(window):
     bar = window.menuBar()
-    assert [a.text() for a in bar.actions()] == ["&Map", "&Speech", "Se&ttings", "&Help"]
+    assert [a.text() for a in bar.actions()] == ["&Map", "&Navigation", "&Jump", "&Orientation aids", "&Tools",
+                                                 "&Speech", "&Help"]
     texts = [a.text() for a in bar.actions()[0].menu().actions()]
-    assert "Step north or forward\tUp" in texts and "Exit" in texts and "Link step to zoom	S" in texts
+    assert "Exit" in texts and "" in texts   # "": a line between two sections
+    texts = [a.text() for a in bar.actions()[1].menu().actions()]
+    assert "North\tUp" in texts and "Link step to zoom\tS" in texts
     assert window.actions_by_name["step.link"].isCheckable()
+
+
+def test_the_navigation_menu_follows_the_orientation(window):
+    window.session.world.orientation = "north-fixed"
+    window.dispatch("orientation.cycle")
+    texts = [a.text() for a in window.menuBar().actions()[1].menu().actions()]
+    assert texts[:4] == ["Forward\tUp", "Back\tDown", "Turn left\tLeft", "Turn right\tRight"]
 
 
 def test_menu_command_runs_through_the_core(window):
@@ -554,9 +564,10 @@ def test_settings_buttons_tab_in_the_order_they_are_shown(window):
     window.dispatch("settings.open")
     dialog = click_dialog(window, SettingsDialog)
     order = [dialog.ok_button]
-    while len(order) < 4:
+    while len(order) < 5:
         order.append(order[-1].nextInFocusChain())
-    assert order == [dialog.ok_button, dialog.cancel_button, dialog.export_button, dialog.import_button]
+    assert order == [dialog.ok_button, dialog.cancel_button, dialog.reset_button, dialog.export_button,
+                     dialog.import_button]
     xs = [b.geometry().x() for b in order]
     assert xs == sorted(xs)                       # left to right as well
     assert dialog.ok_button.isDefault()           # Enter is OK
@@ -1389,7 +1400,8 @@ def test_home_and_end_in_every_number_box_set_the_largest_and_smallest(window, q
 def reset_box(window):
     from desktop.dialogs import ConfirmBox
 
-    window.actions_by_name["settings.reset"].trigger()
+    window.dispatch("settings.open")
+    click_dialog(window, SettingsDialog).reset_button.click()   # after Cancel (the PO, 30 November 2026)
     QApplication.processEvents()
     (box,) = [d for d in window.findChildren(ConfirmBox) if d.isVisible()]
     return box

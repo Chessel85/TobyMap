@@ -163,7 +163,7 @@ def test_menu_access_letters_are_in_the_label_and_unique():
 
 def test_keymap_and_menus_for_a_platform():
     menus = registry.menus("web")
-    assert [m["label"] for m in menus] == ["Map", "Speech", "Settings", "Help"]
+    assert [m["label"] for m in menus] == ["Map", "Navigation", "Jump", "Orientation aids", "Tools", "Speech", "Help"]
     assert all(i["name"] != "app.exit" for m in menus for i in m["items"])
     desktop_items = [i["name"] for m in registry.menus("desktop") for i in m["items"]]
     assert "app.exit" in desktop_items
@@ -188,3 +188,54 @@ def test_a_clash_names_the_command_that_has_the_key():
     assert registry.clash("desktop", "where.heading", "F2").name == "focus.map"
     assert registry.clash("desktop", "where.heading", "Ctrl+Q") is None
     assert registry.clash("desktop", "where.heading", "H") is None  # its own key
+
+
+def _labels(menus, label):
+    return [i["label"] for m in menus if m["label"] == label for i in m["items"]]
+
+
+def test_the_menus_as_the_po_set_them_out():
+    # The PO, 30 November 2026: Map, Navigation, Jump, Orientation aids, Tools, then Speech and Help.
+    menus = registry.menus("desktop")
+    names = {m["label"]: [i["name"] for i in m["items"]] for m in menus}
+    assert names["Map"] == ["zoom.out", "zoom.in", "mode.toggle", "layers.open", "views.open", "theme.next",
+                            "theme.previous", "isolate.toggle", "settings.open", "app.exit"]
+    assert names["Jump"][:8] == ["goto.coordinates", "search.open", "history.list", "history.back",
+                                 "history.forward", "browse.open", "tree.open", "query.open"]
+    assert names["Orientation aids"][:5] == ["beacon.toggle", "beacon.bookmark", "look.around", "look.go", "where.visible"]
+    assert names["Tools"] == ["bookmark.open", "bookmark.manager_open", "bookmark.list_open", "measure.to",
+                              "measure.start_here", "packs.manager_open", "wikipedia.open"]
+    sections = [i["name"] for i in menus[0]["items"] if i["section"]]
+    assert sections == ["mode.toggle", "settings.open", "app.exit"]
+
+
+def test_the_panel_groups_and_reset_are_in_no_menu():
+    in_menus = {i["name"] for m in registry.menus("desktop") for i in m["items"]}
+    assert not {f"panel.{g}" for g in registry.panel_groups()} & in_menus
+    assert "settings.reset" not in in_menus
+
+
+def test_every_command_is_in_one_menu_at_most():
+    for state in registry.MENU_STATES:
+        names = [i["name"] for m in registry.menus("desktop", state=state) for i in m["items"]]
+        assert len(names) == len(set(names)), state
+
+
+def test_the_navigation_menu_follows_the_way_of_moving():
+    nav = {s: _labels(registry.menus("desktop", state=s), "Navigation")[:8] for s in registry.MENU_STATES}
+    assert nav["fixed"][:5] == ["North", "East", "South", "West", "Larger step"]
+    assert nav["cardinal"][:5] == ["Forward", "Back", "Turn left", "Turn right", "Larger step"]
+    assert nav["free"][:4] == ["Forward", "Back", "Turn left", "Turn right"]
+    assert nav["free"][4:8] == ["Large turn left in free facing", "Large turn right in free facing",
+                                "Fine turn left in free facing", "Fine turn right in free facing"]
+    assert nav["hierarchy"][:4] == ["Up", "Down", "Previous neighbour", "Next neighbour"]
+
+
+def test_the_session_says_when_the_menus_change(session):
+    session.world.orientation = "north-fixed"
+    assert _labels(session.registry()["menus"], "Navigation")[0] == "North"
+    r = session.run("orientation.cycle")
+    assert r.menus_changed and _labels(session.registry()["menus"], "Navigation")[0] == "Forward"
+    assert not session.run("zoom.in").menus_changed
+    session.run("orientation.previous")
+    assert session.world.orientation == "north-fixed"

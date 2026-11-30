@@ -97,6 +97,8 @@ class Response:
     dialog: dict | None = None
     action: str | None = None
     settings_changed: bool = False
+    # The menus changed with the way of moving (the PO, 30 November 2026): the shell builds them again from registry().
+    menus_changed: bool = False
     error: str | None = None    # a typed answer was refused: the box stays open and shows and says this
     # The crossing sounds among the earcons, kept so that joined moves lose none (SCP-7, ANN-3).
     # Not sent to the shells: the earcons already hold them.
@@ -592,10 +594,12 @@ class MapSession:
         started = self.clock()
         handler = self._handlers[name]  # KeyError for an unknown command
         self._pressed_in = pressed_in or "map"
+        moving = self.moving_state()
         try:
             r = self._record(name, handler(**args), started)
         finally:
             self._pressed_in = "map"
+        r.menus_changed |= self.moving_state() != moving
         return r
 
     def run_many(self, commands: list[tuple[str, dict]]) -> Response:
@@ -637,6 +641,7 @@ class MapSession:
             merged.dialog = r.dialog or merged.dialog
             merged.action = r.action or merged.action
             merged.settings_changed |= r.settings_changed
+            merged.menus_changed |= r.menus_changed
             merged.background |= r.background
             merged.error = r.error or merged.error
             merged.sounds += r.sounds
@@ -2782,7 +2787,13 @@ class MapSession:
         return area.record.get("tier_name") or words_for["tiers"][tier]
 
     def registry(self) -> dict:
-        return registry.describe(self.platform, self.keys(), self.system)
+        return registry.describe(self.platform, self.keys(), self.system, self.moving_state())
+
+    def moving_state(self) -> str:
+        """The way of moving, which names the arrow keys in the Navigation menu: fixed (north-fixed),
+        cardinal, free, or hierarchy (hierarchy mode, which comes first, as it does when a key is pressed)."""
+        w = self.world
+        return "hierarchy" if w.movement_mode == "hierarchy" else "fixed" if w.orientation == "north-fixed" else w.orientation
 
     # Keys (AD-3, ACC-3, P3-T31a) --------------------------------------------
 
@@ -3732,8 +3743,7 @@ class MapSession:
         """The status line and the buttons for the shells (P3-T18): whether they show, the line,
         and each button's command and label. The buttons send the commands the keys send (AD-3)."""
         c = say("controls")
-        w = self.world
-        state = "hierarchy" if w.movement_mode == "hierarchy" else "facing" if w.orientation != "north-fixed" else "fixed"
+        state = {"cardinal": "facing", "free": "facing"}.get(self.moving_state(), self.moving_state())
         return {"show": bool(self.settings["show_controls"]), "status": self.status_text(), "group": c["group"],
                 "status_name": c["status"], "buttons": [{"name": n, "label": t} for n, t in c["labels"][state].items()]}
 

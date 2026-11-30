@@ -13,6 +13,7 @@ body { display: flex; flex-direction: column; }
 .menu [role="menuitem"] { display: flex; justify-content: space-between; gap: 2em; padding: 4px 12px; }
 .menu [role="menuitem"]:focus { background: #0b57d0; color: #fff; outline: none; }
 .menu .key { opacity: 0.8; }
+.menu .menu-separator { border-top: 1px solid #999; margin: 4px 0; }
 main { flex: 1; display: flex; min-height: 0; }
 #loading { margin: 2em; font-size: 1.25em; }
 #left { flex: 3; display: flex; flex-direction: column; min-width: 300px; min-height: 0; }

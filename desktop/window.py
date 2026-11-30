@@ -512,6 +512,8 @@ class MainWindow(QMainWindow):
             qmenu: QMenu = self.menuBar().addMenu(self._with_access(menu["label"], menu.get("access", "")))
             qmenu.installEventFilter(self._menu_filter)
             for item in menu["items"]:
+                if item.get("section"):
+                    qmenu.addSeparator()
                 name = item["name"]
                 text = f"{item['label']}\t{item['key_text']}" if item["key"] else item["label"]
                 action = QAction(text, self)
@@ -726,6 +728,7 @@ class MainWindow(QMainWindow):
             storage.save_bookmarks(response.bookmarks, self.data_folder)
         if response.settings_changed:
             self.save()
+        if response.settings_changed or response.menus_changed:   # menus_changed: the Navigation menu's words
             self._registry = self.session.registry()
             self._build_menus()
         self._refresh_toggles()
@@ -902,7 +905,7 @@ class MainWindow(QMainWindow):
             QGuiApplication.clipboard().setText(dialog["copy"])
         if kind == "settings":
             box = SettingsDialog(self, self.session, self.words, export_cb=self._export_settings,
-                                 import_cb=self._import_settings)
+                                 import_cb=self._import_settings, reset_cb=lambda: self.dispatch("settings.reset"))
             box.finished.connect(lambda _r, b=box: [self.handle(r) for r in b.responses])   # never moves you
         elif kind == "sounds":
             box = SoundsDialog(self, dialog["title"], dialog["items"], dialog["play"], self.words["close"],

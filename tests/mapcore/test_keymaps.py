@@ -192,6 +192,7 @@ def test_keys_changed_before_key_maps_carry_over_on_a_mac(make):
 def test_a_mac_session_uses_the_mac_keys_and_says_them_the_mac_way(make):
     s = make(platform="desktop", system="mac")
     assert s.command_for_key("Cmd+F").name == "search.open" and s.command_for_key("Ctrl+F") is None
+    s.world.orientation = "free"   # the turns are in the Navigation menu in free facing only
     reg = s.registry()
     assert reg["keymap"]["global"]["Shift+Cmd+F"] == "browse.open"
     items = {i["name"]: i for m in reg["menus"] for i in m["items"]}

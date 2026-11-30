@@ -63,10 +63,9 @@ def test_reset_all_settings_leaves_the_bookmarks(page, site_url):
     text = bookmarks_text()
     app = open_with(page, site_url, text)
     app.keyboard.press("Shift+A")   # a setting changed, so the reset has something to put back
-    app.keyboard.press("Control+Alt+M")   # to the menu bar, as in test_shell_page.go_to_menu_bar
-    app.wait_for_function("document.getElementById('menubar').contains(document.activeElement)")
-    app.keyboard.press("Enter")
-    app.locator(".menu:not([hidden]) [role=menuitem]", has_text="Reset all settings").click()
+    app.keyboard.press("Control+,")   # Reset all settings is a button in Settings, after Cancel (the PO, 30 November 2026)
+    app.wait_for_function("document.getElementById('settings').open")
+    app.click("#settings-reset")
     app.wait_for_function("document.getElementById('messagebox').open")
     app.focus("#messagebox-ok")
     app.keyboard.press("Enter")

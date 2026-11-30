@@ -43,6 +43,7 @@ ui:
   no_key: no key
   export: Export settings
   import: Import settings
+  reset_settings: Reset all settings
   # Keys tab of Settings: key maps and key files (P3-T31b)
   keymap_label: Key map
   keys_save: Save keys as
@@ -649,7 +650,7 @@ views:
   name_empty: "Type a name for the view."
   name_taken: "There is already a view called {name}. Type another name."
 
-# Reset all settings, in the Map menu (P2-T18h): as on a new installation on a new computer.
+# Reset all settings, a button in Settings after Cancel (P2-T18h): as on a new installation on a new computer.
 reset:
   title: Reset all settings
   question: "Reset all settings to how they are when TobyMap is first installed? This includes your keys, your layer choices and your own sound files. Your place and your location history are cleared too. This cannot be undone. To keep your settings, choose Cancel, then Export settings in Settings."
@@ -768,7 +769,7 @@ bookmark_current:
   paste_where: "To paste, go to a bookmark list in the Bookmarks group, {key}."
   paste_nothing: "Nothing to paste. Copy or cut a bookmark first."
 
-# The bookmark manager, on Ctrl+Shift+B and in the Map menu (P4-T8e; USR-3, DP219 point 7): the bookmark lists
+# The bookmark manager, on Ctrl+Shift+B and in the Tools menu (P4-T8e; USR-3, DP219 point 7): the bookmark lists
 # themselves. Every change takes effect and is kept at once; Close is the only way out (ACC-7). A line is said with
 # its bookmark count and zoom range; whether it is on is the check box. A message is said only where the focus does not
 # tell it.
@@ -813,7 +814,7 @@ bookmark_manager:
   delete_last: "It is the only list, so you will then have a new empty list, Bookmarks."
   delete_ok: "Delete"
 
-# The bookmark list dialog, opened by Open list in the bookmark manager and from the Map menu (P4-T8e; USR-3, DP219
+# The bookmark list dialog, opened by Open list in the bookmark manager and from the Tools menu (P4-T8e; USR-3, DP219
 # point 7): one list's bookmarks. Changes take effect at once; Close is the only way out (ACC-7).
 bookmark_list_dialog:
   title: "Bookmarks in {name}"

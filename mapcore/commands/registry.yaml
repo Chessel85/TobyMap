@@ -8,7 +8,6 @@
 #   label: the words used in menus, help and the key describer
 #   region: "map" (only when the map has focus), "panel" (only in the
 #     Information panel) or "global" (anywhere)
-#   menu: the menu it appears in, or empty for none
 #   platforms: desktop, web or both
 #   latest_only: if keys arrive faster than they can be handled, only the
 #     latest of these is carried out (ANN-3)
@@ -16,14 +15,46 @@
 #   pointer: sent by the mouse, touch or a list, so it has no key and no menu
 #   toggle: shown in the menu with a tick for on and off
 
-# Menus in order. "access" is the letter that opens the menu with Alt on the
-# desktop, such as Alt+H for Help. Browsers keep Alt for their own menus, so the
-# web version does not use it.
+# Menus in order, each with its items in order (the PO, 30 November 2026). "access" is the letter that
+# opens the menu with Alt on the desktop, such as Alt+H for Help. Browsers keep Alt for their own menus,
+# so the web version does not use it. A command is in the menu that lists it, and in no other.
+#
+# An item is a command name, or "-" for a line between two sections of the menu. An item written as
+# {command: ..., when: [...]} is shown only in those ways of moving: fixed (north-fixed), cardinal
+# (cardinal facing), free (free facing) and hierarchy (hierarchy mode). The four moves are named for
+# what their keys do in the way of moving you are in, from controls.labels in the templates, so the
+# Navigation menu changes when the orientation or hierarchy mode changes. The panel groups' Shift and
+# number keys are in no menu: they are in F1 help.
 menus:
-  - {label: Map, access: M}
-  - {label: Speech, access: S}
-  - {label: Settings, access: T}
-  - {label: Help, access: H}
+  - label: Map
+    access: M
+    items: [zoom.out, zoom.in, "-", mode.toggle, layers.open, views.open, theme.next, theme.previous,
+            isolate.toggle, "-", settings.open, "-", app.exit]
+  - label: Navigation
+    access: N
+    items: [move.north, {command: move.east, when: [fixed]}, move.south, move.west,
+            {command: move.east, when: [cardinal, free, hierarchy]},
+            {command: turn.left, when: [free]}, {command: turn.right, when: [free]},
+            {command: turn.fine_left, when: [free]}, {command: turn.fine_right, when: [free]},
+            "-", step.larger, step.smaller, step.link,
+            "-", orientation.cycle, orientation.previous, bearing.type, where.heading]
+  - label: Jump
+    access: J
+    items: [goto.coordinates, search.open, history.list, history.back, history.forward, browse.open, tree.open,
+            query.open, "-", focus.map, focus.panel, focus.details]
+  - label: Orientation aids
+    access: O
+    items: [beacon.toggle, beacon.bookmark, look.around, look.go, where.visible, "-", where.am_i, where.coordinates]
+  - label: Tools
+    access: T
+    items: [bookmark.open, bookmark.manager_open, bookmark.list_open, measure.to, measure.start_here,
+            packs.manager_open, wikipedia.open]
+  - label: Speech
+    access: S
+    items: [speech.repeat, sound.mute, verbosity.next, verbosity.previous, speech.braille_test]
+  - label: Help
+    access: H
+    items: [help.keys, help.describer, help.about, help.about_data, help.earcons, diagnostics.copy, diagnostics.timing]
 
 # The Information panel's groups, in order (UX section 6). The session makes them in this order,
 # and each has its Shift and number key in the key maps. A new group is added here, in the group table,
@@ -34,210 +65,211 @@ panel_groups: [within, nearby, bordering, contains, overlapping, crossed, search
 commands:
   # Moving (NAV-1). Arrow keys step north, south, west and east; in hierarchy mode they go up to the
   # area that holds the current feature, down into it, and round its neighbours (NAV-4, P3-T6a).
-  - {name: move.north, label: Step north or forward, region: map, menu: Map, latest_only: true, held: true}
-  - {name: move.south, label: Step south or back, region: map, menu: Map, latest_only: true, held: true}
-  - {name: move.west, label: Step west or turn left, region: map, menu: Map, latest_only: true, held: true}
-  - {name: move.east, label: Step east or turn right, region: map, menu: Map, latest_only: true, held: true}
+  - {name: move.north, label: Step north or forward, region: map, latest_only: true, held: true}
+  - {name: move.south, label: Step south or back, region: map, latest_only: true, held: true}
+  - {name: move.west, label: Step west or turn left, region: map, latest_only: true, held: true}
+  - {name: move.east, label: Step east or turn right, region: map, latest_only: true, held: true}
   # Stepping or hierarchy mode (NAV-4, NAV-11): M, from the key list, in place of 1 and 2. It never moves you.
-  - {name: mode.toggle, label: Hierarchy mode, region: map, menu: Map, toggle: true}
+  - {name: mode.toggle, label: Hierarchy mode, region: map, toggle: true}
   # Zoom and step (NAV-2, NAV-13).
-  - {name: zoom.out, label: Zoom out, region: map, menu: Map}
-  - {name: zoom.in, label: Zoom in, region: map, menu: Map}
-  - {name: step.larger, label: Larger step, region: map, menu: Map}
-  - {name: step.smaller, label: Smaller step, region: map, menu: Map}
+  - {name: zoom.out, label: Zoom out, region: map}
+  - {name: zoom.in, label: Zoom in, region: map}
+  - {name: step.larger, label: Larger step, region: map}
+  - {name: step.smaller, label: Smaller step, region: map}
   # S, from the PO's note on checklist 13.6. On the map only, so letters in the Information panel
   # still go to the item starting with that letter.
-  - {name: step.link, label: Link step to zoom, region: map, menu: Map, toggle: true}
+  - {name: step.link, label: Link step to zoom, region: map, toggle: true}
   # Orientation and turning (NAV-3, NAV-11, NAV-12). Left and Right also turn, in the facing orientations.
-  - {name: orientation.cycle, label: "Change orientation: north-fixed, cardinal facing, free facing", region: map, menu: Map}
+  - {name: orientation.cycle, label: "Change orientation: north-fixed, cardinal facing, free facing", region: map}
   # Every key that goes round a list goes back with Shift (P2-T17l, the PO's note on desktop checklist 4.4).
-  - {name: orientation.previous, label: "Change orientation the other way: free facing, cardinal facing, north-fixed", region: map, menu: Map}
-  - {name: turn.left, label: Large turn left in free facing, region: map, menu: Map}
-  - {name: turn.right, label: Large turn right in free facing, region: map, menu: Map}
-  - {name: turn.fine_left, label: Fine turn left in free facing, region: map, menu: Map}
-  - {name: turn.fine_right, label: Fine turn right in free facing, region: map, menu: Map}
+  - {name: orientation.previous, label: "Change orientation the other way: free facing, cardinal facing, north-fixed", region: map}
+  - {name: turn.left, label: Large turn left in free facing, region: map}
+  - {name: turn.right, label: Large turn right in free facing, region: map}
+  - {name: turn.fine_left, label: Fine turn left in free facing, region: map}
+  - {name: turn.fine_right, label: Fine turn right in free facing, region: map}
   # Ctrl+B and Ctrl+G work from the map, the Information panel and Details (P2-T17k, desktop
   # checklist 10.5), so they are global; the focus comes back to where they were pressed.
-  - {name: bearing.type, label: Type a bearing, region: global, menu: Map}
+  - {name: bearing.type, label: Type a bearing, region: global}
   # The orientation beacon (SON-10): your key, from the key list.
-  - {name: beacon.toggle, label: Orientation beacon, region: map, menu: Map, toggle: true}
+  - {name: beacon.toggle, label: Orientation beacon, region: map, toggle: true}
   # The beacon comes from the current bookmark (P4-T8g, SON-10).
-  - {name: beacon.bookmark, label: Orientation beacon from the current bookmark, region: map, menu: Map}
+  - {name: beacon.bookmark, label: Orientation beacon from the current bookmark, region: map}
   # Going to coordinates and back through the places you have been (NAV-8, NAV-10).
-  - {name: goto.coordinates, label: Go to coordinates, region: global, menu: Map}
-  - {name: history.back, label: Back to the previous place, region: map, menu: Map}
-  - {name: history.forward, label: Forward to the next place, region: map, menu: Map}
+  - {name: goto.coordinates, label: Go to coordinates, region: global}
+  - {name: history.back, label: Back to the previous place, region: map}
+  - {name: history.forward, label: Forward to the next place, region: map}
   # The location history: the same places as a list (NAV-10, DP158).
-  - {name: history.list, label: Location history, region: global, menu: Map}
+  - {name: history.list, label: Location history, region: global}
   # Search (P3-T8c, SRB-1): Ctrl+F, from the map, the Information panel and Details.
-  - {name: search.open, label: Search, region: global, menu: Map}
+  - {name: search.open, label: Search, region: global}
   # The world tree (P3-T9a, SRB-3): W, on the map, so letters in the Information panel still go to the item starting with that letter.
-  - {name: tree.open, label: World tree, region: map, menu: Map}
+  - {name: tree.open, label: World tree, region: map}
   # Browse by category (P3-T9b, SRB-4): every feature of a kind inside the current feature.
-  - {name: browse.open, label: List every feature of a kind in the current feature, region: global, menu: Map}
+  - {name: browse.open, label: List every feature of a kind in the current feature, region: global}
   # The layers list (SCP-6, SCP-7).
-  - {name: layers.open, label: Layers, region: global, menu: Map}
+  - {name: layers.open, label: Layers, region: global}
   # Map views (P3-T23, DP198): the political and physical views and your own.
-  - {name: views.open, label: Map views, region: global, menu: Map}
+  - {name: views.open, label: Map views, region: global}
   # The bookmark manager and the bookmark list dialog (P4-T8e; USR-3, DP219 point 7). The list dialog has no key: it opens
   # from the manager's Open list button and from the Map menu, on the list used last.
-  - {name: bookmark.manager_open, label: Bookmark manager, region: global, menu: Map}
-  - {name: bookmark.list_open, label: Bookmark list, region: global, menu: Map}
+  - {name: bookmark.manager_open, label: Bookmark manager, region: global}
+  - {name: bookmark.list_open, label: Bookmark list, region: global}
   # The pack manager (P4-T6d; PCK-2): P. Its buttons and the offer of the world pack at the first start have no key.
-  - {name: packs.manager_open, label: Pack manager, region: global, menu: Map}
-  - {name: packs.manager_listing, label: The packs again, region: global, menu: "", pointer: true}
-  - {name: packs.manager_install, label: Install the chosen pack, region: global, menu: "", pointer: true}
-  - {name: packs.manager_update, label: Update the chosen pack, region: global, menu: "", pointer: true}
-  - {name: packs.manager_remove, label: Ask to remove the chosen pack, region: global, menu: "", pointer: true}
-  - {name: packs.manager_remove_confirm, label: Remove the pack, region: global, menu: "", pointer: true}
-  - {name: packs.manager_cancel, label: Cancel the chosen pack's download, region: global, menu: "", pointer: true}
-  - {name: packs.manager_move, label: Move the packs folder, region: global, menu: "", pointer: true}
-  - {name: packs.manager_moved, label: Say the packs folder was moved, region: global, menu: "", pointer: true}
-  - {name: packs.first_run, label: Offer the world pack, region: global, menu: "", pointer: true}
-  - {name: packs.update_offer, label: Offer a newer pack, region: global, menu: "", pointer: true}
-  - {name: packs.update_offer_update, label: Update the pack offered, region: global, menu: "", pointer: true}
-  - {name: packs.first_run_download, label: Download the world pack, region: global, menu: "", pointer: true}
+  - {name: packs.manager_open, label: Pack manager, region: global}
+  - {name: packs.manager_listing, label: The packs again, region: global, pointer: true}
+  - {name: packs.manager_install, label: Install the chosen pack, region: global, pointer: true}
+  - {name: packs.manager_update, label: Update the chosen pack, region: global, pointer: true}
+  - {name: packs.manager_remove, label: Ask to remove the chosen pack, region: global, pointer: true}
+  - {name: packs.manager_remove_confirm, label: Remove the pack, region: global, pointer: true}
+  - {name: packs.manager_cancel, label: Cancel the chosen pack's download, region: global, pointer: true}
+  - {name: packs.manager_move, label: Move the packs folder, region: global, pointer: true}
+  - {name: packs.manager_moved, label: Say the packs folder was moved, region: global, pointer: true}
+  - {name: packs.first_run, label: Offer the world pack, region: global, pointer: true}
+  - {name: packs.update_offer, label: Offer a newer pack, region: global, pointer: true}
+  - {name: packs.update_offer_update, label: Update the pack offered, region: global, pointer: true}
+  - {name: packs.first_run_download, label: Download the world pack, region: global, pointer: true}
   # Themes and isolate (VIS-2): your keys, from the key list. Escape is kept for the screen reader and the browser.
-  - {name: theme.next, label: Next theme, region: map, menu: Map}
-  - {name: theme.previous, label: Previous theme, region: map, menu: Map}
-  - {name: isolate.toggle, label: Isolate the current area, region: map, menu: Map, toggle: true}
-  # Every setting back to a new installation's, after a yes in a message box (P2-T18h).
-  - {name: settings.reset, label: Reset all settings, region: global, menu: Map}
+  - {name: theme.next, label: Next theme, region: map}
+  - {name: theme.previous, label: Previous theme, region: map}
+  - {name: isolate.toggle, label: Isolate the current area, region: map, toggle: true}
+  # Every setting back to a new installation's, after a yes in a message box (P2-T18h). Sent by the Reset all
+  # settings button in Settings, after Cancel (the PO, 30 November 2026), so it has no key and no menu.
+  - {name: settings.reset, label: Reset all settings, region: global, pointer: true}
   # Look around (P3-T11a, SON-4): L plays the Nearby group as sound, clockwise from ahead, at most 12 items.
   # Any key stops it; Enter on the map, while an item plays, goes to that item (INF-10).
   # Enter on the map, in hierarchy mode with nothing playing, makes the current feature the one Left and Right go round (P3-T28o).
-  - {name: look.around, label: Look around, region: map, menu: Map}
-  - {name: look.go, label: Go to the item look around is playing, region: map, menu: Map}
+  - {name: look.around, label: Look around, region: map}
+  - {name: look.go, label: Go to the item look around is playing, region: map}
   # Where am I (LOC-1, LOC-7).
-  - {name: where.am_i, label: Where am I, region: map, menu: Map}
-  - {name: where.coordinates, label: Coordinates, region: map, menu: Map}
-  - {name: where.heading, label: Heading, region: map, menu: Map}
-  - {name: where.visible, label: Size of the visible map, region: map, menu: Map}
+  - {name: where.am_i, label: Where am I, region: map}
+  - {name: where.coordinates, label: Coordinates, region: map}
+  - {name: where.heading, label: Heading, region: map}
+  - {name: where.visible, label: Size of the visible map, region: map}
   # Going to a region (DP106). From anywhere.
-  - {name: focus.map, label: Go to the map, region: global, menu: Map}
-  - {name: focus.panel, label: Go to the Information panel, region: global, menu: Map}
-  - {name: focus.details, label: Go to Details, region: global, menu: Map}
+  - {name: focus.map, label: Go to the map, region: global}
+  - {name: focus.panel, label: Go to the Information panel, region: global}
+  - {name: focus.details, label: Go to Details, region: global}
   # The Information panel's groups (INF-10, DP109): one command for each group in panel_groups,
   # below, named panel.<group>, with Shift+1 for the first, Shift+2 for the second, and so on, in the
   # key maps (the PO's answer, 8 November 2026). "{group}" is the group's name.
   # Open the Wikipedia article of the feature Details is about, in the browser (P3-T5b, INF-1). Ctrl+W
   # and Ctrl+Shift+W close the browser's tab or window and a page cannot stop them, so it is W, in Details.
-  - {name: details.wikipedia, label: Open the Wikipedia article, region: details, menu: ""}
+  - {name: details.wikipedia, label: Open the Wikipedia article, region: details}
   # The same for the current feature, from anywhere (P3-T28l, INF-1). Ctrl+Alt+W on the Windows desktop,
   # Alt+Shift+W in the browser: see the key maps.
-  - {name: wikipedia.open, label: Open the current feature's Wikipedia article, region: global, menu: Map}
+  - {name: wikipedia.open, label: Open the current feature's Wikipedia article, region: global}
   # Enter on the Wikipedia article line does the same (P3-T28g); the shell sends the line the cursor is on.
-  - {name: details.open_line, label: Open the article on this line, region: details, menu: ""}
-  - {name: panel.group, label: "Go to {group}", region: global, menu: Map, each_panel_group: true}
+  - {name: details.open_line, label: Open the article on this line, region: details}
+  - {name: panel.group, label: "Go to {group}", region: global, each_panel_group: true}
   # Hear its direction (DP143, SON-3): your key, from the key list. On an item of Nearby or Passed over.
-  - {name: panel.hear, label: Hear its direction, region: panel, menu: ""}
+  - {name: panel.hear, label: Hear its direction, region: panel}
   # Measure from where you are to the focused item, or the current feature (INF-3, P3-T7a). DP187: Shift+M.
-  - {name: measure.to, label: Measure to the item, region: global, menu: Map}
+  - {name: measure.to, label: Measure to the item, region: global}
   # The measure start (P4-T9a; USR-4, DP214): Ctrl+Shift+M on an item or bookmark makes it the place Shift+M measures
   # from; on the map, back to where you are. Not saved between sessions.
-  - {name: measure.start, label: Measure from the item, region: panel, menu: ""}
-  - {name: measure.start_here, label: Measure from where you are, region: map, menu: Map}
+  - {name: measure.start, label: Measure from the item, region: panel}
+  - {name: measure.start_here, label: Measure from where you are, region: map}
   # Enter on an item goes there: to a point, or to an area's centre (P2-T17k, INF-10, DP155).
-  - {name: panel.go, label: Go there, region: panel, menu: ""}
+  - {name: panel.go, label: Go there, region: panel}
   # The current layer (P3-T24b, DP202): the item's layer, followed as you step; on the smallest area, back to it.
-  - {name: panel.current_layer, label: Make its layer the current layer, region: panel, menu: ""}
+  - {name: panel.current_layer, label: Make its layer the current layer, region: panel}
   # Sort the group the focus is in: next order, and the previous (P3-T4d, INF-10; the key list).
-  - {name: panel.sort, label: Sort the group, region: panel, menu: ""}
-  - {name: panel.sort_back, label: Sort the group the other way round, region: panel, menu: ""}
+  - {name: panel.sort, label: Sort the group, region: panel}
+  - {name: panel.sort_back, label: Sort the group the other way round, region: panel}
   # Ctrl+Enter on an item: the bookmark dialog, for the item's own point (P3-T4e, P4-T8b, DP219).
-  - {name: panel.bookmark, label: Bookmark the item, region: panel, menu: ""}
+  - {name: panel.bookmark, label: Bookmark the item, region: panel}
   # Ctrl+Enter on the map: the bookmark dialog, for where you are (P4-T8b, DP219).
-  - {name: bookmark.open, label: Bookmark here, region: map, menu: Map}
+  - {name: bookmark.open, label: Bookmark here, region: map}
   # A bookmark made the current feature by Enter in the Bookmarks group (P4-T8d; USR-1, DP219 point 6): Delete,
   # cut, copy and paste. Each is twice, on the map and in the Information panel, never global, so a text box
   # and Details' text keep Delete, Ctrl+X, Ctrl+C and Ctrl+V (docs/plan/p4-t0f-keys.md). Ctrl+Enter renames it,
   # through bookmark.open and panel.bookmark: the core decides by what is current.
-  - {name: bookmark.delete, label: Delete the current bookmark, region: map, menu: ""}
-  - {name: bookmark.cut, label: Cut the current bookmark, region: map, menu: ""}
-  - {name: bookmark.copy, label: Copy the current bookmark, region: map, menu: ""}
-  - {name: bookmark.paste, label: Paste a bookmark, region: map, menu: ""}
-  - {name: panel.bookmark_delete, label: Delete the current bookmark, region: panel, menu: ""}
-  - {name: panel.bookmark_cut, label: Cut the current bookmark, region: panel, menu: ""}
-  - {name: panel.bookmark_copy, label: Copy the current bookmark, region: panel, menu: ""}
-  - {name: panel.bookmark_paste, label: Paste a bookmark into the bookmark list, region: panel, menu: ""}
-  - {name: app.exit, label: Exit, region: global, menu: Map, platforms: [desktop]}
+  - {name: bookmark.delete, label: Delete the current bookmark, region: map}
+  - {name: bookmark.cut, label: Cut the current bookmark, region: map}
+  - {name: bookmark.copy, label: Copy the current bookmark, region: map}
+  - {name: bookmark.paste, label: Paste a bookmark, region: map}
+  - {name: panel.bookmark_delete, label: Delete the current bookmark, region: panel}
+  - {name: panel.bookmark_cut, label: Cut the current bookmark, region: panel}
+  - {name: panel.bookmark_copy, label: Copy the current bookmark, region: panel}
+  - {name: panel.bookmark_paste, label: Paste a bookmark into the bookmark list, region: panel}
+  - {name: app.exit, label: Exit, region: global, platforms: [desktop]}
   # Speech (ANN-4, SON-7).
-  - {name: speech.repeat, label: Repeat the last announcement, region: global, menu: Speech}
-  - {name: sound.mute, label: Mute all sound, region: global, menu: Speech, toggle: true}
+  - {name: speech.repeat, label: Repeat the last announcement, region: global}
+  - {name: sound.mute, label: Mute all sound, region: global, toggle: true}
   # The verbosity presets (ACC-5, DP144): your key, from the key list.
-  - {name: verbosity.next, label: Next verbosity preset, region: map, menu: Speech}
-  - {name: verbosity.previous, label: Previous verbosity preset, region: map, menu: Speech}
-  - {name: speech.braille_test, label: Send a Braille-only message, region: global, menu: Speech}
+  - {name: verbosity.next, label: Next verbosity preset, region: map}
+  - {name: verbosity.previous, label: Previous verbosity preset, region: map}
+  - {name: speech.braille_test, label: Send a Braille-only message, region: global}
   # Settings (PLT-5, ACC-3).
-  - {name: settings.open, label: Settings, region: global, menu: Settings}
+  - {name: settings.open, label: Settings, region: global}
   # Help (ACC-3, DAT-9, DEL-4).
-  - {name: help.keys, label: Keys for this region, region: global, menu: Help}
-  - {name: help.describer, label: Key describer, region: global, menu: Help, toggle: true}
-  - {name: help.about, label: About TobyMap, region: global, menu: Help}
-  - {name: help.about_data, label: About the data, region: global, menu: Help}
-  - {name: help.earcons, label: The sounds, region: global, menu: Help}
-  - {name: diagnostics.copy, label: Copy diagnostics, region: global, menu: Help}
-  - {name: diagnostics.timing, label: Drawing speed, region: global, menu: Help}
+  - {name: help.keys, label: Keys for this region, region: global}
+  - {name: help.describer, label: Key describer, region: global, toggle: true}
+  - {name: help.about, label: About TobyMap, region: global}
+  - {name: help.about_data, label: About the data, region: global}
+  - {name: help.earcons, label: The sounds, region: global}
+  - {name: diagnostics.copy, label: Copy diagnostics, region: global}
+  - {name: diagnostics.timing, label: Drawing speed, region: global}
   # Tab does not reach the menu bar (DP93). The desktop uses Alt; browsers keep
   # Alt for themselves, so the web version has a key for this. It focuses the
   # first menu, Map, without opening it.
-  - {name: focus.menu, label: Go to the menu bar, region: global, menu: "", platforms: [web]}
+  - {name: focus.menu, label: Go to the menu bar, region: global, platforms: [web]}
   # Sent by the shells for the mouse, touch and the lists, so not in a menu and with no key.
-  - {name: map.click, label: Move the location to a clicked point, region: map, menu: "", pointer: true}
-  - {name: map.zoom_to, label: Zoom with the wheel or a pinch, region: map, menu: "", pointer: true}
-  - {name: map.drag, label: Turn the globe by dragging, region: map, menu: "", pointer: true}
-  - {name: map.hover, label: Describe the point under the mouse, region: map, menu: "", pointer: true}
-  - {name: panel.select, label: Select an item in the Information panel, region: global, menu: "", pointer: true}
-  - {name: keys.remap, label: Change the key of a command, region: global, menu: "", pointer: true}
-  - {name: keys.keymap, label: Choose a key map, region: global, menu: "", pointer: true}
-  - {name: keys.reset, label: Reset your keys to the key map's own, region: global, menu: "", pointer: true}
-  - {name: keys.open, label: Use the keys of a key file, region: global, menu: "", pointer: true}
-  - {name: sound.preview, label: Play a sound from the list of sounds, region: global, menu: "", pointer: true}
-  - {name: settings.set, label: Change a setting, region: global, menu: "", pointer: true}
-  - {name: layers.set, label: Change a layer, region: global, menu: "", pointer: true}
-  - {name: layers.check, label: Check a layer's zoom range, region: global, menu: "", pointer: true}
-  - {name: bearing.set, label: Face the typed bearing, region: map, menu: "", pointer: true}
-  - {name: goto.set, label: Go to the typed coordinates, region: map, menu: "", pointer: true}
-  - {name: history.go, label: Go to a place in the location history, region: global, menu: "", pointer: true}
-  - {name: hierarchy.choose, label: Choose from the ambiguous up or a down list in hierarchy mode, region: global, menu: "", pointer: true}
-  - {name: search.query, label: Search for what was typed, region: global, menu: "", pointer: true}
-  - {name: search.go, label: Go to a search result, region: global, menu: "", pointer: true}
-  - {name: tree.children, label: Open a branch of the world tree, region: global, menu: "", pointer: true}
-  - {name: tree.go, label: Go to an item of the world tree, region: global, menu: "", pointer: true}
-  - {name: tree.at, label: The item focused in the world tree, kept to open there again, region: global, menu: "", pointer: true}
-  - {name: browse.choose, label: Choose a kind of feature to list, region: global, menu: "", pointer: true}
+  - {name: map.click, label: Move the location to a clicked point, region: map, pointer: true}
+  - {name: map.zoom_to, label: Zoom with the wheel or a pinch, region: map, pointer: true}
+  - {name: map.drag, label: Turn the globe by dragging, region: map, pointer: true}
+  - {name: map.hover, label: Describe the point under the mouse, region: map, pointer: true}
+  - {name: panel.select, label: Select an item in the Information panel, region: global, pointer: true}
+  - {name: keys.remap, label: Change the key of a command, region: global, pointer: true}
+  - {name: keys.keymap, label: Choose a key map, region: global, pointer: true}
+  - {name: keys.reset, label: Reset your keys to the key map's own, region: global, pointer: true}
+  - {name: keys.open, label: Use the keys of a key file, region: global, pointer: true}
+  - {name: sound.preview, label: Play a sound from the list of sounds, region: global, pointer: true}
+  - {name: settings.set, label: Change a setting, region: global, pointer: true}
+  - {name: layers.set, label: Change a layer, region: global, pointer: true}
+  - {name: layers.check, label: Check a layer's zoom range, region: global, pointer: true}
+  - {name: bearing.set, label: Face the typed bearing, region: map, pointer: true}
+  - {name: goto.set, label: Go to the typed coordinates, region: map, pointer: true}
+  - {name: history.go, label: Go to a place in the location history, region: global, pointer: true}
+  - {name: hierarchy.choose, label: Choose from the ambiguous up or a down list in hierarchy mode, region: global, pointer: true}
+  - {name: search.query, label: Search for what was typed, region: global, pointer: true}
+  - {name: search.go, label: Go to a search result, region: global, pointer: true}
+  - {name: tree.children, label: Open a branch of the world tree, region: global, pointer: true}
+  - {name: tree.go, label: Go to an item of the world tree, region: global, pointer: true}
+  - {name: tree.at, label: The item focused in the world tree, kept to open there again, region: global, pointer: true}
+  - {name: browse.choose, label: Choose a kind of feature to list, region: global, pointer: true}
   # The query builder (P3-T10a, P3-T10b, INF-9): Q opens the form; query.run is sent by its OK button.
-  - {name: query.open, label: Query builder, region: global, menu: Map}
-  - {name: query.run, label: Run a query, region: global, menu: "", pointer: true}
-  - {name: query.back, label: Back to the query builder, region: global, menu: "", pointer: true}
-  - {name: settings.reset_confirm, label: Reset all settings once asked, region: global, menu: "", pointer: true}
-  - {name: views.add, label: Add the layers as a view with the typed name, region: global, menu: "", pointer: true}
-  - {name: views.rename, label: Rename the chosen view to the typed name, region: global, menu: "", pointer: true}
-  - {name: views.delete, label: Delete the chosen view, region: global, menu: "", pointer: true}
-  - {name: views.save, label: Save the layers as they are now into the chosen view of your own, region: global, menu: "", pointer: true}
-  - {name: views.apply, label: Keep the map views changes and use the chosen view, region: global, menu: "", pointer: true}
+  - {name: query.open, label: Query builder, region: global}
+  - {name: query.run, label: Run a query, region: global, pointer: true}
+  - {name: query.back, label: Back to the query builder, region: global, pointer: true}
+  - {name: settings.reset_confirm, label: Reset all settings once asked, region: global, pointer: true}
+  - {name: views.add, label: Add the layers as a view with the typed name, region: global, pointer: true}
+  - {name: views.rename, label: Rename the chosen view to the typed name, region: global, pointer: true}
+  - {name: views.delete, label: Delete the chosen view, region: global, pointer: true}
+  - {name: views.save, label: Save the layers as they are now into the chosen view of your own, region: global, pointer: true}
+  - {name: views.apply, label: Keep the map views changes and use the chosen view, region: global, pointer: true}
   # The bookmark dialog's New list and OK buttons (P4-T8b, DP219).
-  - {name: bookmark.new_list, label: New bookmark list, region: global, menu: "", pointer: true}
-  - {name: bookmark.add, label: Add the bookmark, region: global, menu: "", pointer: true}
+  - {name: bookmark.new_list, label: New bookmark list, region: global, pointer: true}
+  - {name: bookmark.add, label: Add the bookmark, region: global, pointer: true}
   # The bookmark dialog's OK when it renames the current bookmark, and Delete in the question after Delete (P4-T8d).
-  - {name: bookmark.rename, label: Rename the bookmark, region: global, menu: "", pointer: true}
-  - {name: bookmark.delete_confirm, label: Delete the bookmark, region: global, menu: "", pointer: true}
+  - {name: bookmark.rename, label: Rename the bookmark, region: global, pointer: true}
+  - {name: bookmark.delete_confirm, label: Delete the bookmark, region: global, pointer: true}
   # The bookmark manager's and the bookmark list dialog's buttons (P4-T8e): each change takes effect and is kept at once.
-  - {name: bookmark.manager_listing, label: The bookmark lists again, region: global, menu: "", pointer: true}
-  - {name: bookmark.manager_new, label: Make a bookmark list with the typed name, region: global, menu: "", pointer: true}
-  - {name: bookmark.manager_rename, label: Rename the chosen bookmark list, region: global, menu: "", pointer: true}
-  - {name: bookmark.manager_move, label: Move the chosen bookmark list up or down, region: global, menu: "", pointer: true}
-  - {name: bookmark.manager_on, label: Switch the chosen bookmark list on or off, region: global, menu: "", pointer: true}
-  - {name: bookmark.manager_zoom, label: Set the chosen bookmark list's zoom range, region: global, menu: "", pointer: true}
-  - {name: bookmark.manager_delete, label: Ask to delete the chosen bookmark list, region: global, menu: "", pointer: true}
-  - {name: bookmark.manager_delete_confirm, label: Delete the bookmark list, region: global, menu: "", pointer: true}
-  - {name: bookmark.manager_save_file, label: Save the bookmark lists to a file, region: global, menu: "", pointer: true}
-  - {name: bookmark.manager_open_file, label: Open a bookmark file, region: global, menu: "", pointer: true}
+  - {name: bookmark.manager_listing, label: The bookmark lists again, region: global, pointer: true}
+  - {name: bookmark.manager_new, label: Make a bookmark list with the typed name, region: global, pointer: true}
+  - {name: bookmark.manager_rename, label: Rename the chosen bookmark list, region: global, pointer: true}
+  - {name: bookmark.manager_move, label: Move the chosen bookmark list up or down, region: global, pointer: true}
+  - {name: bookmark.manager_on, label: Switch the chosen bookmark list on or off, region: global, pointer: true}
+  - {name: bookmark.manager_zoom, label: Set the chosen bookmark list's zoom range, region: global, pointer: true}
+  - {name: bookmark.manager_delete, label: Ask to delete the chosen bookmark list, region: global, pointer: true}
+  - {name: bookmark.manager_delete_confirm, label: Delete the bookmark list, region: global, pointer: true}
+  - {name: bookmark.manager_save_file, label: Save the bookmark lists to a file, region: global, pointer: true}
+  - {name: bookmark.manager_open_file, label: Open a bookmark file, region: global, pointer: true}
   # Save to a file's choice, and the text of the file chosen in the shell's Open box (P4-T9b, P4-T9c; USR-5).
-  - {name: bookmark.manager_save_chosen, label: Save the chosen lists as the chosen kind of file, region: global, menu: "", pointer: true}
-  - {name: bookmark.manager_file_opened, label: Add the lists in an opened bookmark file, region: global, menu: "", pointer: true}
-  - {name: bookmark.list_move, label: Move the chosen bookmark up or down in its list, region: global, menu: "", pointer: true}
-  - {name: bookmark.list_copy, label: Copy the chosen bookmark to another list, region: global, menu: "", pointer: true}
-  - {name: bookmark.list_move_to, label: Move the chosen bookmark to another list, region: global, menu: "", pointer: true}
-  - {name: bookmark.list_delete, label: Ask to delete the chosen bookmark, region: global, menu: "", pointer: true}
-  - {name: bookmark.list_delete_confirm, label: Delete the bookmark from its list, region: global, menu: "", pointer: true}
+  - {name: bookmark.manager_save_chosen, label: Save the chosen lists as the chosen kind of file, region: global, pointer: true}
+  - {name: bookmark.manager_file_opened, label: Add the lists in an opened bookmark file, region: global, pointer: true}
+  - {name: bookmark.list_move, label: Move the chosen bookmark up or down in its list, region: global, pointer: true}
+  - {name: bookmark.list_copy, label: Copy the chosen bookmark to another list, region: global, pointer: true}
+  - {name: bookmark.list_move_to, label: Move the chosen bookmark to another list, region: global, pointer: true}
+  - {name: bookmark.list_delete, label: Ask to delete the chosen bookmark, region: global, pointer: true}
+  - {name: bookmark.list_delete_confirm, label: Delete the bookmark from its list, region: global, pointer: true}

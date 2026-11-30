@@ -276,17 +276,19 @@ def test_details_by_f4_starts_on_the_first_line(app):
 def test_menu_bar_from_the_registry_with_toggles(app):
     go_to_menu_bar(app)
     tops = app.locator("#menubar > [role=menuitem]").all_text_contents()
-    assert tops == ["Map", "Speech", "Settings", "Help"]
+    assert tops == ["Map", "Navigation", "Jump", "Orientation aids", "Tools", "Speech", "Help"]
     assert app.evaluate("document.activeElement.textContent") == "Map"
     assert app.locator(".menu:not([hidden])").count() == 0
     app.keyboard.press("Enter")
-    assert app.locator('.menu:not([hidden]) [role=menuitemcheckbox]').count() == 4   # Hierarchy mode (P3-T6), Link step to zoom, thebeacon, Isolate
+    assert app.locator('.menu:not([hidden]) [role=menuitemcheckbox]').count() == 2   # Hierarchy mode (P3-T6), Isolate
+    assert app.locator('.menu:not([hidden]) [role=separator]').count() == 2   # the lines between the Map menu's sections (no Exit on the web)
     app.keyboard.press("Escape")
     assert app.locator(".menu:not([hidden])").count() == 0 and region(app) == "menu"
     app.keyboard.press("Escape")                       # Escape on the bar goes back to the map (web checklist 2.4)
     app.wait_for_function("document.activeElement.id === 'map'")
     go_to_menu_bar(app)
-    app.keyboard.press("ArrowRight")
+    for _ in range(5):                                 # to Speech, the sixth menu
+        app.keyboard.press("ArrowRight")
     for _ in range(5):                                 # past Next verbosity preset (P2-T11)
         app.keyboard.press("ArrowDown")
     assert app.evaluate("document.activeElement.textContent").startswith("Send a Braille-only message")
@@ -520,9 +522,12 @@ def test_axe_finds_no_serious_accessibility_problems(app):
 # Orientation, turning, typed bearings and coordinates, the place history (P2-T1d, P2-T2c, P2-T15) -------------
 
 def test_the_orientation_and_turning_keys(app):
+    navigation = ".menu[aria-label=Navigation] [role=menuitem] > span:first-child"
+    assert app.locator(navigation).first.text_content() == "North"
     app.keyboard.press("o")
     wait_said(app, 1)
     assert said(app)[-1] == "Cardinal facing, north."
+    assert app.locator(navigation).first.text_content() == "Forward"   # the menu follows the orientation
     app.keyboard.press("ArrowRight")            # Shift turns do nothing in cardinal facing (P2-T16c)
     wait_said(app, 2)
     assert said(app)[-1] == "Facing east."
@@ -1177,9 +1182,11 @@ def test_save_changes_saves_the_layers_into_a_view_of_your_own(app):
 # Reset all settings (P2-T18h) ------------------------------------------------------------------
 
 def open_reset(app):
-    go_to_menu_bar(app)
-    app.keyboard.press("Enter")
-    app.locator(".menu:not([hidden]) [role=menuitem]", has_text="Reset all settings").click()
+    app.keyboard.press("Control+,")   # Reset all settings is a button in Settings, after Cancel (the PO, 30 November 2026)
+    app.wait_for_function("document.getElementById('settings').open")
+    assert app.locator("#settings-cancel + #settings-reset").text_content() == "Reset all settings"
+    app.click("#settings-reset")
+    app.wait_for_function("!document.getElementById('settings').open")
     app.wait_for_function("document.getElementById('messagebox').open")
 
 

@@ -209,7 +209,7 @@ Older documents written before this glossary, such as architecture section 6 and
 * Passed nearby distance: how near a move's path must come to a point for it to be listed as passed. A share of the step, 10% at first, or a fixed distance (DP58).
 * Beacon: a soft repeating sound from the direction of the place chosen in Settings, so you can feel which way you face (SON-10). The place is the North Pole at first, or the South Pole, or one of four places on the equator; bookmarks come later (USR-1, SON-10).
 * Here: an item in the Information panel less than a metre away, such as a station you went to, is said with "here" in place of a distance and direction (P2-T18e).
-* Reset all settings: in the Map menu, puts every setting, key, layer choice and own sound file back as on a new installation, and clears your place and the location history, after a message box asks (P2-T18h).
+* Reset all settings: a button in Settings, after Cancel, puts every setting, key, layer choice and own sound file back as on a new installation, and clears your place and the location history, after a message box asks (P2-T18h).
 * Item's direction sound: the earcon played from an item's direction, before its name, when you press Space on an item in the Information panel (Hear its direction, SON-3). It is not the beacon.
 * Verbosity preset: a named choice of how much is said by itself after a move: terse, normal or detailed. It sets four switches; changing one makes the preset Custom (ACC-5, DP144).
 * Theme: the set of colours the map is drawn in: standard, high contrast dark, high contrast light or colour-blind safe (VIS-2).

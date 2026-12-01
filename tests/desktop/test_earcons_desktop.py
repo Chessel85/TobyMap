@@ -227,3 +227,41 @@ def test_an_earcons_own_volume_reaches_the_player(window):
     window.session.back_places.clear()
     window.dispatch("history.back")
     assert window.sounds.gains[-1] == pytest.approx(0.3)
+
+
+def test_an_earcon_switched_off_keeps_its_controls_in_the_tab_order_unavailable(window, qtbot):
+    """P4-T17p: the volume and file controls of an earcon that is off are not disabled, so Tab
+    reaches them; NVDA is told they are unavailable, and keys change nothing."""
+    from PySide6.QtGui import QAccessible
+    from PySide6.QtTest import QTest
+
+    dialog = open_settings(window)
+    page = earcons_page(dialog)
+    choose_earcon(page, "Moved")
+    page.list.item(0).setCheckState(Qt.CheckState.Unchecked)
+    controls = [page.volume, page.file.edit, page.file.choose_button, page.file.default_button]
+    for c in controls:
+        assert c.isEnabled() and c.focusPolicy() & Qt.FocusPolicy.TabFocus
+        assert not c.available
+        assert QAccessible.queryAccessibleInterface(c).state().disabled
+    # the text box inside the number box holds the focus, so it is unavailable to NVDA too
+    assert QAccessible.queryAccessibleInterface(page.volume.lineEdit()).state().disabled
+    page.volume.setFocus()
+    before = page.volume.value()
+    for key in (Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_PageUp, Qt.Key.Key_Home, Qt.Key.Key_End, Qt.Key.Key_5):
+        QTest.keyClick(page.volume.lineEdit(), key)
+        QTest.keyClick(page.volume, key)
+    assert page.volume.value() == before == page.values[page.rows[0]["volume"]]
+    page.file.edit.setFocus()
+    QTest.keyClicks(page.file.edit, "abc")
+    assert page.file.text() == ""
+    chosen = []
+    page.file._choose_dialog = lambda: chosen.append(1) or ""
+    page.file.choose_button.click()
+    assert chosen == []
+    page.list.item(0).setCheckState(Qt.CheckState.Checked)
+    for c in controls:
+        assert c.available and not QAccessible.queryAccessibleInterface(c).state().disabled
+    QTest.keyClick(page.volume, Qt.Key.Key_Down)
+    assert page.volume.value() == before - 1
+    dialog.cancel_button.click()

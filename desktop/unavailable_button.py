@@ -1,36 +1,36 @@
-"""A button that can be unavailable yet stays in the Tab order (P4-T14g; ACC-7).
+"""Controls that can be unavailable yet stay in the Tab order (P4-T14g, P4-T17p; ACC-7).
 
-Qt skips a disabled button when tabbing, so a screen reader user never learns the
-button is there. This button stays enabled for Qt, so Tab still reaches it, but
-while it is unavailable:
+Qt skips a disabled control when tabbing, so a screen reader user never learns the
+control is there. These controls stay enabled for Qt, so Tab still reaches them, but
+while one is unavailable:
 
 * screen readers are told it is disabled, so NVDA says "unavailable" with its name;
-* pressing it, by Space, Enter, the mouse or a screen reader's default action, does
-  nothing and says nothing;
-* it is drawn in the greyed text of a disabled button.
+* input does nothing and says nothing: pressing a button by Space, Enter, the mouse or
+  a screen reader's default action, or keys, the wheel and the mouse on a number box
+  or a text box, which keep their value;
+* it is drawn in the greyed text of a disabled control.
 
-The accessibility is the module's own QAccessibleWidget, given by a factory, as in
-desktop/panel_tree.py and desktop/map_widget.py. Its state is Qt's own for the
-button, with "disabled" added while it is unavailable, and its name is the
-button's text. When the button becomes available or unavailable, screen readers
-are sent the change.
+The kinds are UnavailableButton, UnavailableNumberBox and UnavailableLineEdit. All use
+the one UnavailableMixin and the one accessible, given by a factory, as in
+desktop/panel_tree.py and desktop/map_widget.py. Its state is Qt's own for the control,
+with "disabled" added while it is unavailable, and its name is the control's accessible
+name. When a control becomes available or unavailable, screen readers are sent the change.
 """
 from __future__ import annotations
 
 from PySide6.QtGui import QAccessible, QAccessibleActionInterface, QAccessibleStateChangeEvent, QPalette
-from PySide6.QtWidgets import QAccessibleWidget, QPushButton
+from PySide6.QtWidgets import QAccessibleWidget, QLineEdit, QPushButton, QSpinBox
+
+_GREYED_ROLES = (QPalette.ColorRole.ButtonText, QPalette.ColorRole.Text, QPalette.ColorRole.WindowText)
 
 
-class UnavailableButton(QPushButton):
-    """A push button with `set_available`. Connect with `on_press`, which runs only while it is available."""
+class UnavailableMixin:
+    """`available` and `set_available`, for any widget class. Put it first in the bases."""
 
-    def __init__(self, text: str = "", parent=None):
-        install_accessible_factory()
-        super().__init__(text, parent)
-        self.available = True
+    available = True
 
-    def on_press(self, handler) -> None:
-        self.clicked.connect(lambda _checked=False: handler() if self.available else None)
+    def _unavailable_changed(self) -> None:
+        """For a kind of control to add its own changes (read-only, for a text box)."""
 
     def set_available(self, available: bool) -> None:
         available = bool(available)
@@ -41,59 +41,134 @@ class UnavailableButton(QPushButton):
             self.setPalette(QPalette())   # back to the palette it inherits
         else:
             palette = self.palette()
-            grey = palette.color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.ButtonText)
-            for group in (QPalette.ColorGroup.Active, QPalette.ColorGroup.Inactive):
-                palette.setColor(group, QPalette.ColorRole.ButtonText, grey)
+            for role in _GREYED_ROLES:
+                grey = palette.color(QPalette.ColorGroup.Disabled, role)
+                for group in (QPalette.ColorGroup.Active, QPalette.ColorGroup.Inactive):
+                    palette.setColor(group, role, grey)
             self.setPalette(palette)
+        self._unavailable_changed()
         if QAccessible.isActive():
             changed = QAccessible.State()
             changed.disabled = True
             QAccessible.updateAccessibility(QAccessibleStateChangeEvent(self, changed))
 
 
-class UnavailableButtonAccessible(QAccessibleWidget):
-    """The button to screen readers: a button, disabled while it is unavailable, still focusable."""
+class UnavailableButton(UnavailableMixin, QPushButton):
+    """A push button with `set_available`. Connect with `on_press`, which runs only while it is available."""
 
-    def __init__(self, button: UnavailableButton):
-        super().__init__(button, QAccessible.Role.Button)
-        self.button = button
+    def __init__(self, text: str = "", parent=None):
+        install_accessible_factory()
+        super().__init__(text, parent)
+
+    def on_press(self, handler) -> None:
+        self.clicked.connect(lambda _checked=False: handler() if self.available else None)
+
+
+class UnavailableNumberBox(UnavailableMixin, QSpinBox):
+    """A whole-number box that, while unavailable, keeps its value: keys, the wheel, the mouse
+    and typing change nothing. `setValue` from the program still works."""
+
+    def __init__(self, parent=None):
+        install_accessible_factory()
+        super().__init__(parent)
+
+    def _unavailable_changed(self) -> None:
+        self.lineEdit().setReadOnly(not self.available)
+
+    def keyPressEvent(self, event):
+        if self.available:
+            super().keyPressEvent(event)
+        else:
+            event.ignore()
+
+    def wheelEvent(self, event):
+        if self.available:
+            super().wheelEvent(event)
+        else:
+            event.ignore()
+
+    def mousePressEvent(self, event):
+        if self.available:
+            super().mousePressEvent(event)
+        else:
+            event.ignore()
+
+    def stepBy(self, steps):
+        if self.available:
+            super().stepBy(steps)
+
+
+class UnavailableLineEdit(UnavailableMixin, QLineEdit):
+    """A text box that, while unavailable, cannot be edited but can still be read and reached."""
+
+    def __init__(self, text: str = "", parent=None):
+        install_accessible_factory()
+        super().__init__(text, parent)
+
+    def _unavailable_changed(self) -> None:
+        self.setReadOnly(not self.available)
+
+
+class UnavailableAccessible(QAccessibleWidget):
+    """The control to screen readers: its usual role, disabled while it is unavailable, still focusable.
+    `owner` is the unavailable control whose state this is; it differs from `widget` for a number
+    box's inner text box, which is what holds the focus."""
+
+    def __init__(self, widget, owner, role):
+        super().__init__(widget, role)
+        self.widget_, self.owner, self._role = widget, owner, role
 
     def role(self):
-        return QAccessible.Role.Button
+        return self._role
 
     def state(self):
         s = super().state()
-        if not self.button.available:
+        if not self.owner.available:
             s.disabled = True
         return s
 
     def text(self, kind):
         if kind == QAccessible.Text.Name:
-            return self.button.accessibleName() or self.button.text().replace("&&", "\0").replace("&", "").replace("\0", "&")
+            name = self.owner.accessibleName()
+            if name:
+                return name
+            if isinstance(self.owner, QPushButton):
+                return self.owner.text().replace("&&", "\0").replace("&", "").replace("\0", "&")
+        if kind == QAccessible.Text.Value and isinstance(self.owner, QSpinBox):
+            return self.owner.text()
         return super().text(kind)
 
     def actionNames(self):
         names = list(super().actionNames())
-        if self.button.available:
+        if isinstance(self.owner, QPushButton) and self.owner.available:
             names.insert(0, QAccessibleActionInterface.pressAction())
         return names
 
     def doAction(self, name):
-        if name == QAccessibleActionInterface.pressAction():
-            if self.button.available:
-                self.button.click()
+        if name == QAccessibleActionInterface.pressAction() and isinstance(self.owner, QPushButton):
+            if self.owner.available:
+                self.owner.click()
             return
         super().doAction(name)
 
 
 def _accessible_factory(_key, obj):
-    if isinstance(obj, UnavailableButton):
-        iface = getattr(obj, "_unavailable_accessible", None)
-        if iface is None:
-            # Kept on the button: Python must keep the object alive while Qt uses it.
-            iface = obj._unavailable_accessible = UnavailableButtonAccessible(obj)
-        return iface
-    return None
+    owner = obj
+    if isinstance(obj, QLineEdit) and isinstance(obj.parent(), UnavailableNumberBox):
+        owner = obj.parent()    # the text box inside a number box holds the focus
+    if not isinstance(owner, UnavailableMixin):
+        return None
+    iface = getattr(obj, "_unavailable_accessible", None)
+    if iface is None:
+        if isinstance(owner, QPushButton):
+            role = QAccessible.Role.Button
+        elif isinstance(owner, QSpinBox):
+            role = QAccessible.Role.SpinBox if owner is obj else QAccessible.Role.EditableText
+        else:
+            role = QAccessible.Role.EditableText
+        # Kept on the control: Python must keep the object alive while Qt uses it.
+        iface = obj._unavailable_accessible = UnavailableAccessible(obj, owner, role)
+    return iface
 
 
 _factory_installed = False

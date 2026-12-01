@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QDial
 
 from desktop.keys import key_name
 from desktop.panel_tree import PanelTree
-from desktop.unavailable_button import UnavailableButton
+from desktop.unavailable_button import UnavailableButton, UnavailableLineEdit, UnavailableNumberBox
 
 
 def button_row(parent_layout, labels: list[str], default: bool = True, cls=QPushButton) -> list[QPushButton]:
@@ -1378,16 +1378,16 @@ class SoundFileField(QWidget):
         column.setContentsMargins(0, 0, 0, 0)
         row = QHBoxLayout()
         column.addLayout(row)
-        self.edit = QLineEdit(value)
+        self.edit = UnavailableLineEdit(value)
         self.edit.setPlaceholderText(words["default_sound"])
-        self.choose_button = QPushButton(words["choose_file"])
+        self.choose_button = UnavailableButton(words["choose_file"])
         self.choose_button.setAccessibleName(words["choose_file_for"].format(name=field["name"]))
-        self.default_button = QPushButton(words["use_default"])
+        self.default_button = UnavailableButton(words["use_default"])
         self.default_button.setAccessibleName(words["use_default_for"].format(name=field["name"]))
         for w in (self.edit, self.choose_button, self.default_button):
             row.addWidget(w)
-        self.choose_button.clicked.connect(self.choose)
-        self.default_button.clicked.connect(self.use_default)
+        self.choose_button.on_press(self.choose)
+        self.default_button.on_press(self.use_default)
         # Shown only when there is something to say; it can take the focus, so Tab and the
         # screen reader reach it, and its name is its words.
         self.message = QLabel("")
@@ -1397,6 +1397,11 @@ class SoundFileField(QWidget):
                                              | Qt.TextInteractionFlag.TextSelectableByMouse)
         self.message.hide()
         column.addWidget(self.message)
+
+    def set_available(self, available: bool) -> None:
+        """Unavailable, the path and both buttons stay in the Tab order and are said so (P4-T17p)."""
+        for w in (self.edit, self.choose_button, self.default_button):
+            w.set_available(available)
 
     def _tell(self, text: str) -> None:
         self.message.setText(text)
@@ -1470,7 +1475,7 @@ class EarconsPage(QWidget):
         layout.addWidget(self.list)
         form = QFormLayout()
         self.volume_label, self.file_label = QLabel(), QLabel()
-        self.volume = NumberBox()
+        self.volume = UnavailableNumberBox()   # stays in the Tab order when its earcon is off (P4-T17p)
         self.volume_label.setBuddy(self.volume)
         first = self.fields[self.rows[0]["file"]]
         self.file = SoundFileField("", first, words, speak=speak)
@@ -1491,6 +1496,14 @@ class EarconsPage(QWidget):
     def _ticked(self, item) -> None:
         r = self.rows[self.list.row(item)]
         self.values[r["on"]] = item.checkState() == Qt.CheckState.Checked
+        if r is self._row:
+            self._set_available(self.values[r["on"]])
+
+    def _set_available(self, available: bool) -> None:
+        """An earcon switched off leaves its volume and file controls unavailable, not disabled, so
+        Tab still reaches them and NVDA says "unavailable" (P4-T17p)."""
+        self.volume.set_available(available)
+        self.file.set_available(available)
 
     def _show(self, i: int) -> None:
         if i < 0:
@@ -1505,6 +1518,7 @@ class EarconsPage(QWidget):
         self.file_label.setText(self.fields[r["file"]]["label"])
         self.file.show_for(self.fields[r["file"]], str(self.values[r["file"]]))
         self._row = r
+        self._set_available(bool(self.values[r["on"]]))
 
 
 class SettingsDialog(QDialog):

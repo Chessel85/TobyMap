@@ -112,3 +112,28 @@ def test_reset_all_settings_puts_the_beacon_back(s):
 def test_the_setting_is_saved_and_read_back(s):
     s.run("settings.set", field="beacon_target", value=ROME)
     assert settings_mod.Settings.from_dict(s.save()["settings"])["beacon_target"] == ROME
+
+
+ALPHA = settings_mod.beacon_bookmark_value("Castles", "Alpha")
+
+
+@pytest.mark.parametrize("lat", [51.06, 51.0605, 51.1, 51.5])   # on it, 55 metres, 4.5 km and 49 km away
+def test_a_bookmark_beacon_is_heard_at_any_distance(s, lat):
+    """Near the Buttercross the beacon was silent, heard only tens of miles away (P4-T17z, checklist 10.3)."""
+    s.run("settings.set", field="beacon_target", value=ALPHA)
+    r = s.run("beacon.toggle")
+    assert "silent" not in said(r)
+    s.world.lat = lat
+    p = s.beacon()["placed"]
+    assert p is not None and p["gain"] == pytest.approx(s.settings["beacon_volume"] / 100.0)
+    r = s.run("move.north")
+    assert "Beacon off" not in said(r) and r.beacon["placed"] is not None
+
+
+def test_on_the_bookmark_the_beacon_is_straight_ahead_at_its_usual_pitch(s):
+    s.run("settings.set", field="beacon_target", value=ALPHA)
+    s.run("beacon.toggle")
+    s.world.orientation, s.world.heading = "free", 200.0   # facing away from north
+    p = s.beacon()["placed"]
+    assert p["relative_deg"] == pytest.approx(0.0, abs=1e-6) and p["pan"] == 0.0
+    assert p["pitch"] == 1.0 and not p["behind"]

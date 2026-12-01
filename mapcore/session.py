@@ -3111,8 +3111,9 @@ class MapSession:
         """The beacon now: whether it is on, how often it repeats, and how to play it, placed by the
         sound scene from the direction of its target, the North Pole unless the setting chooses
         another place (P2-T18g), relative to the way you face, with the lower pitch and muffling
-        behind. Its loudness is its own volume, not the distance: it fades near its target, where
-        the direction is unstable, and is silent within 100 km.
+        behind. Its loudness is its own volume, not the distance: it fades near a pole or the equator,
+        where the direction is unstable, and is silent within 100 km. From a bookmark it is heard at any
+        distance, and from straight ahead when you are on it (P4-T17z).
         placed is None when it is off, muted or silent. Nothing is played here (AD-10)."""
         from mapcore.sound.scene import place
 
@@ -3125,7 +3126,10 @@ class MapSession:
         fade = self._beacon_fade(distance)
         if fade <= 0.0:
             return out
-        placed = place("beacon", bearing, 0.0, describer.facing(w) or 0.0, w.zoom_m, self.curve(),
+        facing = describer.facing(w) or 0.0
+        if distance < HERE_M:   # on its source: straight ahead, at its usual pitch (P4-T17z)
+            bearing = facing
+        placed = place("beacon", bearing, 0.0, facing, w.zoom_m, self.curve(),
                        self.settings["sound_mode"]).to_dict()
         placed["distance_m"] = distance
         placed["file"] = self.earcon_file("beacon")
@@ -3217,7 +3221,10 @@ class MapSession:
         response.speak(say("beacon.bookmark_lost", name=pair[1]), POLITE)
 
     def _beacon_fade(self, distance_m: float) -> float:
-        """1 away from the pole, falling evenly to 0 at the silent distance."""
+        """1 away from the pole, falling evenly to 0 at the silent distance. A bookmark is a homing sound,
+        heard at any distance, so it never fades (P4-T17z)."""
+        if self._beacon_bookmark() is not None:
+            return 1.0
         d = self.defaults.get("beacon", {})
         silent, start = float(d.get("silent_within_m", 100000)), float(d.get("fade_from_m", 200000))
         if distance_m <= silent:

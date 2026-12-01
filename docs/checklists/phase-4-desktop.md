@@ -136,7 +136,7 @@ At zoom 250 metres and step 50 metres.
 
 * 10.1 In the Bookmarks group, press Enter on Buttercross. You hear "Buttercross." and then the place there. You are taken there, and Buttercross is now the current feature. The focus goes to the group's heading.
 * 10.2 Press Shift+3 for Bordering. You hear "The current feature is the bookmark Buttercross, which is only a point."
-* 10.3 Press Shift+B. You hear "Beacon now comes from the bookmark Buttercross." Walk away a few steps and listen for the beacon. Press B to switch the beacon off when you have heard it.
+* 10.3 Press Shift+B. You hear "Beacon now comes from the bookmark Buttercross." Listen: if you are on the Buttercross, the beacon comes from straight ahead. Walk away a few steps and listen for the beacon from the Buttercross's direction; it is heard at any distance, near or far. Press B to switch the beacon off when you have heard it.
 * 10.4 Go back to the Bookmarks group, press Enter on the numbered Twyford bookmark from 9.4, then press Delete. A dialog asks "Delete the bookmark ... from Walks?". Press Delete in it. The bookmark is gone.
 * 10.5 Press Enter on Twyford church. Press Ctrl+X to cut it, go to the heading "Bookmarks" in the Bookmarks group, and press Ctrl+V to paste it there. It is now in the list Bookmarks, not Walks.
 * 10.6 Press Ctrl+Shift+B for the Bookmark manager. Its list, "Bookmark lists", has each list as a line such as "Walks, 1 bookmark" with a check box. There are New list, Rename, Open list, Move up, Move down, Delete list, Zoom range, Save to a file, Open a file and Close.

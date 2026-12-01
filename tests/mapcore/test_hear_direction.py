@@ -245,3 +245,17 @@ def test_f3_goes_back_to_the_group_of_the_item_last_focused(test_pack):
     s.run("panel.select", item=itchen, group="nearby")
     assert s.run("focus.panel").focus == {"region": "panel", "group": "nearby", "item": itchen}
     s.store.close()
+
+
+def test_a_label_at_here_is_plain_and_centred_not_from_behind(test_pack):
+    """P4-T17y, 9.7: under a metre away, whichever way you face, the label is the plain voice from the centre."""
+    s = make(test_pack)
+    area = s.store.feature(station_id(s))
+    s.world.lat, s.world.lon = STATION
+    s.world.set_orientation("free")
+    s.world.face(10.0)
+    sound, voice = s._heard_from(area, STATION[0] + 0.0000001, STATION[1] - 0.0000001)   # a few centimetres, to the south-west
+    placed = voice["placed"]
+    assert placed["pan"] == 0.0 and placed["relative_deg"] == 0.0 and not placed["behind"]
+    assert placed["pitch"] == 1.0 and voice["pitch"] == 1.0
+    s.store.close()

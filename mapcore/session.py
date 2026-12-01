@@ -4005,7 +4005,9 @@ class MapSession:
                                                        describer.words_facing(w, self.settings)))
         layer = self.layers.get(area.layer)
         sound = self.place_sound((layer.sound if layer else None) or "item_direction", lat, lon)
-        voice = place("voice", bearing, distance, describer.facing(w) or 0.0, w.zoom_m, self.curve(),
+        here = distance < HERE_M   # said "here": no direction, so the plain voice from the centre (P4-T17y)
+        voice = place("voice", 0.0 if here else bearing, 0.0 if here else distance,
+                      0.0 if here else describer.facing(w) or 0.0, w.zoom_m, self.curve(),
                       self.settings["sound_mode"]).to_dict()   # the label is never swapped for the fixed tone
         voice["gain"] *= self.settings["voice_volume"] / 100.0
         piper, stretch = split_rate(self.settings["voice_rate"] / 100.0)

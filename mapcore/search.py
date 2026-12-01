@@ -16,6 +16,8 @@ and the store reads and matches with them (Store.search). Pure Python, so it run
   feature, such as "River" or "Lake" (KIND_WORDS), makes no difference to the match (P3-T32f): "thames" is the
   same name as the River Thames, the Thames River and Thames in New Zealand, and importance puts the River
   Thames first; "michigan" finds Lake Michigan just after the state, not after an island named Michigan.
+* A name may be typed with where it is after it, "Edinburgh, Scotland" or "paris france" (P4-T17l): the words after
+  the name are looked for in the row's description, after its name (Query.match).
 * Rows are ranked by how well they match, then by importance, a number from 0 to 1,000 the build gives each
   feature from its population, its kind and how many Wikimedia sites have it, with up to NEAR_POINTS more for
   being near where you are (nearness, P3-T32f): enough to put the M3 in England before the other M3s, of
@@ -172,10 +174,32 @@ class Query:
         self.grams = trigrams(self.key)
         self.prefixes = looked_up(self.key)
         self.core = without_kind(self.key)
+        # The name typed with where it is after it, "Edinburgh, Scotland" (P4-T17l): the first words as the name,
+        # the rest as words of the row's description after its name, the longest name first.
+        self._heads: list | None = None
 
-    def match(self, key: str) -> tuple[int, float] | None:
+    def heads(self) -> list:
+        if self._heads is None:
+            self._heads = [(Query(" ".join(self.words[:k])), self.words[k:]) for k in range(len(self.words) - 1, 0, -1)]
+        return self._heads
+
+    def match(self, key: str, where: str | None = None) -> tuple[int, float] | None:
         """How well a row's plain name matches: (level, similarity), or None. Similarity is 1 for the levels
-        above CLOSE."""
+        above CLOSE. Given where, the row's description after its name, what was typed may also be a name and the
+        place it is in (P4-T17l): "edinburgh scotland" matches Edinburgh in Scotland as well as "edinburgh" matches
+        it, as each word after the name starts a word of where, and better than a name close to all of it."""
+        got = self._match(key)
+        if (got is not None and got[0] >= WORDS) or not where or len(self.words) < 2:
+            return got
+        places = normalise(where).split()
+        for head, tail in self.heads():
+            if all(any(p.startswith(w) for p in places) for w in tail):
+                found = head._match(key)
+                if found is not None and found[0] >= WORDS:
+                    return found
+        return got
+
+    def _match(self, key: str) -> tuple[int, float] | None:
         q = self.key
         if not q:
             return None

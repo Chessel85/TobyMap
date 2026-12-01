@@ -19,8 +19,9 @@ keep_ids_unique), its point, its area, and the names of the areas it is in, from
 * One feature found two ways is listed once: two features of the same name that are the same Wikidata item,
   such as Paris the department and Paris the city, the same land (DP71), or one named from the other, as
   Hawaii the distant part is from Hawaii the region (DP191), or one inside the other and nearly its size, such
-  as the Isle of Wight the county and the island, keep only one: a country, region or county first, then the
-  larger kind (the lower rank), then the larger.
+  as the Isle of Wight the county and the island, keep only one: the one whose own name it is first (P4-T17l), so
+  Edinburgh the city is kept, not the City of Edinburgh, whose official name is Edinburgh; then a country, region or
+  county, then the larger kind (the lower rank), then the larger.
 
 The rows are spread over the search records by the prefixes of their words (mapcore.search), so a search reads
 only a few records, never the whole index. Rows are sorted, so the same features give the same bytes (DMT-1).
@@ -272,9 +273,6 @@ def rows(made, relationships: dict[str, dict] | None, sites: dict[str, int],
         parts = f.parts_more if more else f.parts
         return f"{f.english}, {parts}" if parts else f.english
 
-    def better(a: _Found, b: _Found) -> bool:   # _better
-        return a.order < b.order
-
     def nearly_same_size(a: _Found, b: _Found) -> bool:   # _nearly_same_size
         x, y = a.area, b.area
         return x > 0 and y > 0 and min(x, y) >= SAME_SIZE * max(x, y)
@@ -283,8 +281,15 @@ def rows(made, relationships: dict[str, dict] | None, sites: dict[str, int],
     for key in sorted(by_key):
         found = by_key.pop(key)
         # One thing found two ways: the same Wikidata item, or the same land (DP71), under the same name.
+        # The one whose own name this is is kept first (P4-T17l): Edinburgh the city, not the City of Edinburgh
+        # (the council area, the same Wikidata item), which has the name Edinburgh only as its official name.
         dropped: set[str] = set()
         recs = {f.id: f for f, _w in found}
+        not_own = {f.id: search.normalise(f.english or "") != key for f, _w in found}
+
+        def better(a: _Found, b: _Found) -> bool:   # _better, the feature of this name first
+            return (not_own[a.id], a.order) < (not_own[b.id], b.order)
+
         by_item: dict[str, _Found] = {}
         for f, _w in found:
             q = f.wikidata

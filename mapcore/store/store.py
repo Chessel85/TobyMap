@@ -1394,7 +1394,8 @@ class Store:
                             continue
                         if wanted is not None and row[search.LAYER] not in wanted:
                             continue
-                        got = query.match(key)
+                        name, text = row[search.NAME], row[search.DESCRIPTION]
+                        got = query.match(key, text[len(name):] if text.startswith(name) else text)
                         if got is None:
                             continue
                         if near is not None and not _within(row, near):

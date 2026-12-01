@@ -123,6 +123,20 @@ def test_one_feature_found_two_ways_is_listed_once():
     assert ids == ["a", "c", "d"]
 
 
+def test_a_town_is_kept_over_an_area_of_its_item_named_otherwise():
+    """P4-T17l: Edinburgh the city and the City of Edinburgh, the council area, are one Wikidata item, and the
+    council area's official name is Edinburgh. The area was kept under "edinburgh", so the city was not found. The
+    one whose own name it is is kept; the area is still found by its own name. Sarajevo and Belfast were the same."""
+    made = [
+        {"id": "coe", "layer": "counties", "rank": 6, "names": {"en": "City of Edinburgh"}, "wikidata": "Q23436",
+         "area_km2": 263, "point": [-3.28, 55.91], "facts": {"official_name": {"value": "Edinburgh"}}},
+        {"id": "ed", "layer": "towns", "rank": 8, "names": {"en": "Edinburgh"}, "wikidata": "Q23436",
+         "point": [-3.19, 55.95]},
+    ]
+    got = {(r[search.KEY], r[search.ID]) for r in search_index.rows(made, {}, {})}
+    assert got == {("edinburgh", "ed"), ("city of edinburgh", "coe")}
+
+
 def test_an_administrative_area_wins_and_nearly_the_same_land_is_one():
     made = [
         {"id": "bzh", "layer": "regions", "rank": 4, "names": {"en": "Brittany"}, "wikidata": "Q12130",
@@ -432,6 +446,29 @@ def test_the_session_ranks_from_where_you_are(test_pack):
             assert s.search("Portland", layers={"towns"})[0]["id"] == first
         finally:
             s.store.close()
+
+
+def test_a_name_with_where_it_is_after_it_is_found():
+    """P4-T17l: "Edinburgh, Scotland" and "paris france" found nothing of the place, as the words were matched
+    against the name alone. The words after the name are looked for in the description after the name."""
+    q = search.Query("Edinburgh, Scotland")
+    assert q.match("edinburgh", ", Scotland, United Kingdom") == (search.SAME, 1.0)
+    # Elsewhere, or without the description, only close, as before
+    assert q.match("edinburgh", ", Nunavut, Canada")[0] == q.match("edinburgh")[0] == search.CLOSE
+    assert search.Query("paris").match("paris", ", Texas") == (search.SAME, 1.0)
+    rows = [
+        ["athens", "Athens", "a:gr", "towns", 700, 23.7, 38.0, "Athens, Attica, Greece", ""],
+        ["athens county", "Athens County", "a:oh", "counties", 500, -82.0, 39.3, "Athens County, Ohio, United States",
+         ""],
+        ["greece", "Greece", "gr", "countries", 800, 22.0, 39.0, "Greece, Europe", ""],
+        ["paris", "Paris", "p:fr", "counties", 681, 2.32, 48.861, "Paris, Ile-de-France, France", ""],
+        ["paris", "Paris", "p:tx", "towns", 430, -95.556, 33.662, "Paris, Texas, United States", ""],
+        ["france", "France", "fr", "countries", 900, 2.0, 46.0, "France, Europe", ""],
+    ]
+    store = _store_of(sorted(rows, key=lambda r: (r[0], r[2])))
+    assert [f.id for f in store.search("Athens, Greece")][0] == "a:gr"
+    assert [f.id for f in store.search("paris france")][0] == "p:fr"   # France, close to it, after
+    assert [f.id for f in store.search("paris texas")][0] == "p:tx"
 
 
 def test_a_kind_word_lets_importance_choose():

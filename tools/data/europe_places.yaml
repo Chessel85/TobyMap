@@ -1,0 +1,57 @@
+# The capitals and largest towns of every country of Europe, for tools/check_search_places.py (P4-T17l).
+# country: as the packs' descriptions name it. places: the capital first, then the largest town where it is another.
+# Names in English, as the packs keep them. The United Kingdom's four countries are listed too.
+- {country: Albania, places: [Tirana]}
+- {country: Andorra, places: [Andorra la Vella]}
+- {country: Armenia, places: [Yerevan]}
+- {country: Austria, places: [Vienna]}
+- {country: Azerbaijan, places: [Baku]}
+- {country: Belarus, places: [Minsk]}
+- {country: Belgium, places: [Brussels, Antwerp]}
+- {country: Bosnia and Herzegovina, places: [Sarajevo]}
+- {country: Bulgaria, places: [Sofia]}
+- {country: Croatia, places: [Zagreb]}
+- {country: Cyprus, places: [Nicosia]}
+- {country: Czechia, places: [Prague]}
+- {country: Denmark, places: [Copenhagen]}
+- {country: Estonia, places: [Tallinn]}
+- {country: Finland, places: [Helsinki]}
+- {country: France, places: [Paris]}
+- {country: Georgia, places: [Tbilisi]}
+- {country: Germany, places: [Berlin]}
+- {country: Greece, places: [Athens]}
+- {country: Hungary, places: [Budapest]}
+- {country: Iceland, places: [Reykjavík]}
+- {country: Ireland, places: [Dublin]}
+- {country: Italy, places: [Rome]}
+- {country: Kosovo, places: [Pristina]}
+- {country: Latvia, places: [Riga]}
+- {country: Liechtenstein, places: [Vaduz, Schaan]}
+- {country: Lithuania, places: [Vilnius]}
+- {country: Luxembourg, places: [Luxembourg]}
+- {country: Malta, places: [Valletta, Birkirkara]}
+- {country: Moldova, places: [Chișinău]}
+- {country: Monaco, places: [Monaco]}
+- {country: Montenegro, places: [Podgorica]}
+- {country: Netherlands, places: [Amsterdam]}
+- {country: North Macedonia, places: [Skopje]}
+- {country: Norway, places: [Oslo]}
+- {country: Poland, places: [Warsaw]}
+- {country: Portugal, places: [Lisbon]}
+- {country: Romania, places: [Bucharest]}
+- {country: Russia, places: [Moscow]}
+- {country: San Marino, places: [San Marino, Serravalle]}
+- {country: Serbia, places: [Belgrade]}
+- {country: Slovakia, places: [Bratislava]}
+- {country: Slovenia, places: [Ljubljana]}
+- {country: Spain, places: [Madrid]}
+- {country: Sweden, places: [Stockholm]}
+- {country: Switzerland, places: [Bern, Zurich]}
+- {country: Turkey, places: [Ankara, Istanbul]}
+- {country: Ukraine, places: [Kyiv]}
+- {country: United Kingdom, places: [London]}
+- {country: Vatican City, places: [Vatican City]}
+- {country: England, places: [London, Birmingham]}
+- {country: Scotland, places: [Edinburgh, Glasgow]}
+- {country: Wales, places: [Cardiff]}
+- {country: Northern Ireland, places: [Belfast]}

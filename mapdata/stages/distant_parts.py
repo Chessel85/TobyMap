@@ -10,7 +10,9 @@ point is still in exactly one area of the Countries layer (LOC-6).
   the country's main group is a distant part. Alaska stays in the United States, as it is in North America.
   Parts on different continents are never grouped, however near, so Ceuta and Melilla, in Africa, are distant
   parts of Spain, as the PO was told in DP191 (P3-T19h; before, architecture 6.12 kept them, as within
-  distant_km). Countries the
+  distant_km). But a group all within near_km (10 km) of the country's main group stays with it: rocks off its
+  own coast that a dividing line drawn close to the coast cut off, such as the islets off Colombia that were
+  "Isla de Narza", 0.011 km2 (P4-T17k). Countries the
   continents settings split, such as Russia, are cut along continent lines instead, and are left whole here.
 * The distant land is shared out by the country's regions, then by the counties of those regions: an area with
   at least min_share of its land in the country's distant parts becomes an area of the Countries layer, with its
@@ -76,10 +78,11 @@ def fingerprint_extra(stage: dict) -> dict:
 # Finding the distant parts ---------------------------------------------------------------------------
 
 def distant_groups(geom, zone_geoms: list, tree, distant_km: float,
-                   whole: bool = False) -> tuple[list, list[tuple[int, list]]]:
+                   whole: bool = False, near_km: float = continents.NEAR_KM) -> tuple[list, list[tuple[int, list]]]:
     """A country's parts kept with it, and its distant groups as (zone, parts), using the continents stage's
-    rule: the group with the largest part is the main group, and a group whose continent differs is distant.
-    With whole, every group is shared out and none kept (DP192)."""
+    rule: the group with the largest part is the main group, and a group whose continent differs is distant,
+    unless all of it is within near_km of the main group (continents.keep_near, P4-T17k). With whole, every
+    group is shared out and none kept (DP192)."""
     parts = shapely.get_parts(geom)
     parts = parts[~shapely.is_empty(parts)]
     if len(parts) < 2 and not whole:
@@ -93,6 +96,8 @@ def distant_groups(geom, zone_geoms: list, tree, distant_km: float,
         for z, a in s.items():
             by_group[g][z] += a
     zone_of = {g: max(t, key=lambda z: (t[z], -z)) for g, t in by_group.items()}
+    if not whole:
+        continents.keep_near(parts, gid, zone_of, near_km)
     sizes = [continents.km2(p) for p in parts]
     main_zone = zone_of[gid[int(np.argmax(sizes))]]
     kept, far = [], defaultdict(list)
@@ -197,6 +202,7 @@ def split_countries(records: list[dict], shape_of, settings: dict, min_share: fl
     tree = shapely.STRtree(zone_geoms)
     split_ids = {s["wikidata"] for s in settings.get("split") or []}
     distant_km = float(settings.get("distant_km", 300))
+    near_km = float(settings.get("near_km", continents.NEAR_KM))
     countries = [i for i, r in enumerate(records)
                  if r.get("layer") == LAYER and r.get("type") not in OWN_TYPES and r.get("wikidata") not in split_ids]
     all_countries = [i for i, r in enumerate(records) if r.get("layer") == LAYER]
@@ -206,7 +212,8 @@ def split_countries(records: list[dict], shape_of, settings: dict, min_share: fl
         g = shapes.get(i)
         if g is None or g.is_empty:
             continue
-        kept, far = distant_groups(g, zone_geoms, tree, distant_km, whole=records[i]["id"] in whole)
+        kept, far = distant_groups(g, zone_geoms, tree, distant_km, whole=records[i]["id"] in whole,
+                                   near_km=near_km)
         if far:
             found[i] = (kept, far)
     if not found:

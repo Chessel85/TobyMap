@@ -81,6 +81,9 @@ def area_text(km2: float, system: str = "metric") -> str:
         number = f"{round(value, -digits):,.0f}"
     else:
         number = formats.spoken_number(value)
+    if number == "0":   # an islet is "less than 0.1 square kilometres", not "0 square kilometres" (P4-T17k)
+        least = formats.spoken_number(0.1)
+        return say("area_under", value=least, unit=_unit(unit, least))
     return f"{number} {_unit(unit, number)}"
 
 

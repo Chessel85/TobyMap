@@ -196,3 +196,18 @@ def test_a_new_area_takes_a_colour_apart_from_its_neighbours():
     region = ({"id": "osm:r16", "layer": "regions", "name": "French Guiana", "parent": "osm:r13"}, guiana)
     _, new, _, _, _, _ = run([france, brazil, suriname, region])
     assert new[0][0]["colour"] not in (2, 3)
+
+
+def test_an_islet_just_off_its_own_coast_stays_with_its_country():
+    """P4-T17k: five islets off Colombia, 0.011 km2 in all and at most 5 km out, lay just over the dividing line
+    in North America's area, and became "Isla de Narza", an area of its own of 0 km2. An islet within near_km
+    (10 km) of its country's main group is rocks off its own coast, so it stays; Ceuta, 15 km off, does not (above)."""
+    coast = shapely.Polygon([(-76.0, 9.0), (-74.0, 9.0), (-74.0, 11.3), (-75.0, 10.95), (-75.4, 10.55), (-76.0, 9.95)])
+    islet = shapely.box(-75.352, 10.700, -75.349, 10.703)   # 8 km off, north of the line
+    colombia = country("osm:r120027", "Colombia", coast, islet, wikidata="Q739")
+    _, new, changed, reparent, _, _ = run([colombia])
+    assert new == [] and changed == {} and reparent == {}
+    # Farther out, 19 km, it is a distant part, as before.
+    far = shapely.box(-75.422, 10.770, -75.419, 10.773)
+    _, new, _, _, _, _ = run([country("osm:r120027", "Colombia", coast, far, wikidata="Q739")])
+    assert len(new) == 1

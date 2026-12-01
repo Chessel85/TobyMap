@@ -163,3 +163,17 @@ def test_the_world_has_no_land_in_two_continents():
     for i, n in enumerate(names):
         for m in names[i + 1:]:
             assert shapely.intersection(got[n], got[m]).area < 1e-9
+
+
+# P4-T17k: a rough Colombia whose coast runs just south of South America's dividing line north of Cartagena, and an
+# islet 8 km off it, just north of the line, in North America's area, as the islets that were "Isla de Narza".
+COLOMBIA = shapely.Polygon([(-76.0, 9.0), (-74.0, 9.0), (-74.0, 11.3), (-75.0, 10.95), (-75.4, 10.55), (-76.0, 9.95)])
+ISLET = shapely.box(-75.352, 10.700, -75.349, 10.703)
+
+
+def test_an_islet_off_its_own_coast_across_a_dividing_line_stays_with_its_country():
+    """P4-T17k: the islet, within near_km of the mainland, goes with it to South America; it is not land of North
+    America. The Canary Islands, far off, still go by where they are (above)."""
+    got = run_assign(shapely.MultiPolygon([COLOMBIA, ISLET]))
+    assert set(got) == {"South America"}
+    assert got["South America"].covers(ISLET)

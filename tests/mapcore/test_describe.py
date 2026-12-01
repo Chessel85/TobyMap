@@ -89,6 +89,15 @@ def test_areas_in_square_kilometres_or_miles():
     assert words.area_text(2.59, "imperial") == "1 square mile"
 
 
+def test_an_area_too_small_to_round_up_is_less_than_a_tenth():
+    """P4-T17k: Isla de Narza, 0.011 km2, was "0 square kilometres". An area that rounds to 0 is said as less
+    than the least that is said, 0.1; one that rounds to 0.1 is said as before."""
+    assert words.area_text(0.011, "metric") == "less than 0.1 square kilometres"
+    assert words.area_text(0.0, "metric") == "less than 0.1 square kilometres"
+    assert words.area_text(0.05, "metric") == "0.1 square kilometres"
+    assert words.area_text(0.1, "imperial") == "less than 0.1 square miles"
+
+
 def test_settings_check_their_values_and_ignore_what_is_unknown():
     s = settings.Settings({"units": "imperial", "bearing": "nonsense", "nobody": 1, "nearby_count": 500})
     assert s["units"] == "imperial" and s["bearing"] == "points8" and s["nearby_count"] == 8

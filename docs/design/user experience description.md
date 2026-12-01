@@ -547,7 +547,7 @@ Every list can be sorted three ways: by name, by distance, or by bearing clockwi
 
 Each group heading says how many items it holds: "Nearby, 5 items", "Within, 1 item", or "Passed over, no items".
 
-Contains, Nearby, and Crossed and passed show only visible features (section 4.4). Within follows the layers' zoom ranges, as the place does (DP160). The other groups are not limited by zoom (DP80).
+Contains, Nearby, and Crossed and passed show only visible features (section 4.4). One exception: Contains, and hierarchy mode's Down, always list the areas the World tree puts under the current area and wholly inside it, at any zoom, from anywhere, however small, so Asia's Contains lists Malaysia even from Xinjiang at 2,500 kilometres (P4-T17i). A country only partly in a continent, such as Russia, is in Overlapping instead. Within follows the layers' zoom ranges, as the place does (DP160). The other groups are not limited by zoom (DP80).
 
 Each group is filled when it is opened, so it never slows down movement. After a move, the groups are refreshed the next time the user goes to the panel.
 

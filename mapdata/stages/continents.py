@@ -12,7 +12,8 @@ cover the world once, so no land is in no continent and none in two.
   area holds most of its land. Every other group goes to the continent whose
   area holds most of that group's land: "by where they are" (DP88), so the
   Canary Islands are in Africa and Hawaii in Oceania, but Corsica stays with
-  France.
+  France. A group all within near_km of the main group goes with it, as rocks
+  off the country's own coast that a dividing line cut off (P4-T17k).
 * A country named in "split", such as Russia, is cut along the edges of the
   areas, which for these countries are the dividing lines: the Urals, the Ural
   River and so on. A part cut off that is smaller than split_min_km2 stays with
@@ -197,8 +198,38 @@ def groups(parts: np.ndarray, distant_km: float, zone_of_part: list[int] | None 
     return [find(next(iter(cells))) for cells in cells_of]
 
 
+NEAR_KM = 10.0   # a group of parts all within this of its country's main group stays with it (P4-T17k)
+
+
+def keep_near(parts: np.ndarray, gid: list, zone_of_group: dict, near_km: float = NEAR_KM) -> dict:
+    """zone_of_group, with each group on another continent from the country's main group (the group with its
+    largest part) given the main group's continent when every part of it is within near_km of the main group's
+    land (P4-T17k). Such a group is rocks off the country's own coast that a dividing line drawn close to that
+    coast cut off, not land on another continent: five islets off Colombia, 0.011 km2 in all, the farthest 5 km
+    out, had become "Isla de Narza", an area of its own in North America. Ceuta, 17 km across the strait from
+    Spain, is still in Africa. Changes zone_of_group in place, and returns it."""
+    if near_km <= 0 or len(set(zone_of_group.values())) < 2:
+        return zone_of_group
+    area = shapely.area(parts) * np.cos(np.radians(shapely.get_coordinates(shapely.centroid(parts))[:, 1]))
+    main = gid[int(np.argmax(area))]
+    main_zone = zone_of_group[main]
+    members: dict = defaultdict(list)
+    for k, g in enumerate(gid):
+        members[g].append(k)
+    others = [g for g in members if zone_of_group[g] != main_zone]
+    if not others:
+        return zone_of_group
+    near = shapely.STRtree(parts[members[main]])
+    reach = near_km / KM_PER_DEGREE
+    for g in others:
+        hit, _ = near.query(parts[members[g]], predicate="dwithin", distance=reach)
+        if len(np.unique(hit)) == len(members[g]):
+            zone_of_group[g] = main_zone
+    return zone_of_group
+
+
 def assign_country(record: dict, geom, zone_geoms: list, tree, split: bool, distant_km: float,
-                   split_min_km2: float) -> list[tuple[int, object]]:
+                   split_min_km2: float, near_km: float = NEAR_KM) -> list[tuple[int, object]]:
     """The country's land, as (zone, shape) pairs."""
     parts = shapely.get_parts(geom)
     parts = parts[~shapely.is_empty(parts)]
@@ -229,6 +260,7 @@ def assign_country(record: dict, geom, zone_geoms: list, tree, split: bool, dist
         for z, a in s.items():
             by_group[g][z] += a
     zone_of_group = {g: max(t, key=lambda z: (t[z], -z)) for g, t in by_group.items()}
+    keep_near(parts, gid, zone_of_group, near_km)
     for g, p in zip(gid, parts):
         out.append((zone_of_group[g], p))
     return out
@@ -243,11 +275,12 @@ def continent_shapes(records: list[dict], geoms: list, data: dict, say=print, lo
     split_ids = {s["wikidata"] for s in data.get("split") or []}
     distant = float(data.get("distant_km", 300))
     split_min = float(data.get("split_min_km2", 100))
+    near = float(data.get("near_km", NEAR_KM))
     pieces: dict[int, list] = defaultdict(list)
     for r, g in zip(records, geoms):
         if r.get("layer") != "countries" or g is None or g.is_empty:
             continue
-        got = assign_country(r, g, zone_geoms, tree, r.get("wikidata") in split_ids, distant, split_min)
+        got = assign_country(r, g, zone_geoms, tree, r.get("wikidata") in split_ids, distant, split_min, near)
         held: dict[int, float] = defaultdict(float)
         for z, piece in got:
             if piece is not None and not piece.is_empty:

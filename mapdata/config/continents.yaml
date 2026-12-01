@@ -20,6 +20,10 @@ distant_km: 300
 # A part cut off a split country that is smaller than this, in km2, stays with the rest: a sliver
 # where a dividing line runs a little off the coast.
 split_min_km2: 100
+# A group of a country's parts on another continent, all within this many km of the country's main group,
+# stays with it: rocks off its own coast where a dividing line runs close to it, such as the islets off
+# Colombia that were "Isla de Narza" (P4-T17k). Ceuta, 17 km from Spain, is still in Africa.
+near_km: 10
 
 split:
   - {wikidata: Q159, name: Russia}       # the Urals and the Ural River, the Caucasus, and the Bering Strait

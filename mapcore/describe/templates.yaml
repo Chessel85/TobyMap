@@ -415,6 +415,9 @@ units:
   km2: [square kilometre, square kilometres]
   mi2: [square mile, square miles]
 
+# An area too small to say as 0.1 or more, such as an islet, in place of "0 square kilometres" (P4-T17k).
+area_under: "less than {value} {unit}"
+
 # Bearings, by the kinds in mapcore.geo.formats.
 bearing:
   degrees: "{value} degrees"

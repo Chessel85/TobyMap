@@ -719,6 +719,13 @@ def test_the_key_map_and_key_file_wording_is_approved():
     assert say("keys.bad_file") == "That is not a key file TobyMap can read, so your keys are not changed."
 
 
+def test_a_tiny_area_wording_is_approved():
+    """The approved wording of an area too small to say as 0.1 square kilometres or more (P4-T17k)."""
+    from mapcore.describe import say
+    assert say("area_under", value="0.1", unit="square kilometres") == "less than 0.1 square kilometres"
+    assert say("details.area", value=say("area_under", value="0.1", unit="square kilometres"))         == "Area: less than 0.1 square kilometres"
+
+
 def test_bordering_says_an_area_that_touches_at_a_point():
     """The approved wording of an area that meets the current one with under 10 metres of border (P3-T32b)."""
     from mapcore.describe import say

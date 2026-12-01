@@ -160,6 +160,7 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17m DONE, Sonnet, d926bae. Cause inferred, not reproduced: after Go to's dialog closes, Windows can be slow to give the map focus, and the panel's timer renamed the map to the plain place, losing 'Near Carlisle'. The map now keeps the answer's name until the focus has come and gone (test fails before). Checklist 6.1 corrected. For the PO to retest.
 * P4-T17n DONE, Sonnet, c3da968. The core's refusal was spoken, then the focus moved to the list and NVDA cut it off. Focus moves first, then the refusal is spoken (test fails before). Web not checked.
 * P4-T17o PARKED (needs the PO's steps), Sonnet. Not reproduced: with the world pack at the Baltic Sea every group heading, Bordering among them, reports collapsed, unopened, opened and closed. Possibly the 10 s wait for Bordering's 29,972 islands (P4-T17q): to be retried after T17q.
+* P4-T17p DONE, Sonnet, 46bf07c. The P4-T14g unavailable helper generalised (buttons, number boxes, text boxes). Earcons tab: volume, file box, Choose file and Use the default stay in the Tab order, said unavailable, ignore input while the earcon is off. No other setEnabled(False) in desktop/, no disabled controls in the web dialogs. Not checked with NVDA.
 
 ### Decisions for review
 

@@ -41,7 +41,7 @@ from mapcore.layers import LayerCatalogue
 from mapcore.layers.catalogue import own_layers
 from mapcore.layers.visible import VisibleRule
 from mapcore.store import contents
-from mapcore.store.store import Found, join_parts, special_kind
+from mapcore.store.store import Found, join_parts, listed_as, special_kind
 from mapcore.world import WorldState
 from mapcore.sound.stretch import split_rate
 from mapcore.world.state import nearest_index
@@ -2008,10 +2008,14 @@ class MapSession:
                 found = special + [f for f in found if f.id not in have]
         out = []
         kept = []
+        listed: set[str] = set()
         for f in found:
             area = self.store.feature(f.id)
             if area is None or not self._layer_on(area):   # disputed and unclaimed land is listed apart
                 continue
+            if listed_as(area) in listed:
+                continue   # a street whose parts are in two layers, such as Church Lane, is listed once (P4-T17c)
+            listed.add(listed_as(area))
             row = self.store.tree_row(contents.DISPUTE_PREFIX + f.name) if special_kind(area.record) else None
             if row is not None:   # one dispute, named by it, going to its largest area (P3-T26a)
                 f = dataclasses.replace(f, description=f.name)

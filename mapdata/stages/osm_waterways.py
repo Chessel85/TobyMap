@@ -16,8 +16,10 @@ used_within_m (5 metres) for used_share (nine tenths) of its length. (osm-rivers
 code stays unchanged, so the line is the test.)
 
 The ways are joined as osm-rivers joins a river's ways (its join_lines): ways of one name that meet, end to end or at
-a shared point within meet_m (3 metres), again and again, each way kept in the direction it is drawn, which in
-OpenStreetMap is the way the water flows. So each feature runs from source to mouth with its sections in order; a
+a shared point within meet_m (3 metres), again and again, or whose ends are within gap_m (20 metres), and an
+unnamed way, or a chain of them at most bridge_m (100 metres) long, that carries a named water on from one of its
+ways to another, such as a culvert under a road, takes the water's name and joins it (bridge_gaps, P4-T17c). Each
+way is kept in the direction it is drawn, which in OpenStreetMap is the way the water flows. So each feature runs from source to mouth with its sections in order; a
 water with branches is one feature of several lines. A named water of river and stream ways, such as Ober Water,
 is one feature, in the layer and of the type of most of its length. Unnamed ways of one type that meet are joined
 within one parish (the parishes layer of the stage before, a way being in the parish its middle is in), and named by
@@ -54,6 +56,9 @@ QUERY = "w[waterway=river,canal,stream,ditch,drain]"
 TAG_KEYS = ("waterway", "name", "name:en", "wikidata")
 TOLERANCE_M = 2.0
 MEET_M = 3.0
+GAP_M = 20.0       # ways of one name whose ends are this close are joined across the gap (P4-T17c)
+BRIDGE_M = 100.0   # unnamed ways at most this long that carry a named water on take its name, as a culvert (P4-T17c)
+BRIDGE_WAYS = 6    # ... and at most this many of them in a chain
 USED_WITHIN_M = 5.0
 USED_SHARE = 0.9
 METRES_PER_DEGREE = 111_320.0
@@ -180,9 +185,91 @@ def _parishes_of(ways: list[Way], parishes: list[tuple[str, object]]) -> list[in
     return out
 
 
-def _groups(ways: list[Way], parish: list[int], meet_m: float) -> list[list[int]]:
+def _ends(ways: list[Way]) -> np.ndarray:
+    """Each way's two ends, as (way's index times 2, plus 0 for its start or 1 for its end), in flat metres."""
+    xy = np.array([c for w in ways for c in (w.shape.coords[0], w.shape.coords[-1])], dtype=float).reshape(-1, 2)
+    xy[:, 0] *= np.cos(np.radians(xy[:, 1]))
+    return xy * METRES_PER_DEGREE
+
+
+def _touching(points, distance_m: float) -> tuple[np.ndarray, np.ndarray]:
+    """The pairs of ends within distance_m of each other, ends of two different ways, as two sorted arrays: for
+    each end, its run of the other ends (CSR order, starts from np.searchsorted)."""
+    tree = shapely.STRtree(points)
+    left, right = tree.query(points, predicate="dwithin", distance=distance_m)
+    keep = (left // 2) != (right // 2)
+    left, right = left[keep].astype(np.intp), right[keep].astype(np.intp)
+    order = np.lexsort((right, left))
+    return left[order], right[order]
+
+
+def bridge_gaps(ways: list[Way], meet_m: float = MEET_M, gap_m: float = GAP_M, bridge_m: float = BRIDGE_M) \
+        -> tuple[list[tuple[int, int]], int]:
+    """Where a named water is broken, its parts joined (P4-T17c). OpenStreetMap often leaves a stretch unnamed where
+    the water runs through a culvert under a road, or leaves a gap of a few metres, so Swift's Lake in Winchester
+    was seven features, and Nearby listed three of them.
+
+    * An unnamed way, or a chain of them at most bridge_m long, whose two far ends meet (within meet_m) ends of two
+      ways of one name, takes that name, so the culvert is part of the water; unless those two ways already meet,
+      when it is a side channel and keeps no name.
+    * Two ways of one name whose ends are within gap_m of each other are joined across the gap.
+
+    Changes the tags of the unnamed ways in place. Returns the pairs of indexes of ways joined across a gap, for
+    _groups, and how many unnamed ways took a name."""
+    n = len(ways)
+    if n < 2:
+        return [], 0
+    names = [name_of(w.tags) for w in ways]
+    named = np.array([bool(v) for v in names], dtype=bool)
+    if not named.any():
+        return [], 0
+    xy = _ends(ways)
+    points = shapely.points(xy)
+    left, right = _touching(points, max(meet_m, gap_m))
+    apart = np.hypot(*(xy[left] - xy[right]).T)
+    starts = np.searchsorted(left, np.arange(2 * n + 1, dtype=np.intp))
+    flat_len = shapely.length(_flat([w.shape for w in ways])) * METRES_PER_DEGREE
+
+    def met(end: int, within: float) -> list[int]:
+        a, b = starts[end], starts[end + 1]
+        return [int(o) for o, d in zip(right[a:b].tolist(), apart[a:b].tolist()) if d <= within]
+
+    def meets(i: int, j: int) -> bool:
+        return any(o // 2 == j for e in (2 * i, 2 * i + 1) for o in met(e, meet_m))
+
+    pairs: set[tuple[int, int]] = set()
+    took: dict[int, int] = {}   # an unnamed way: the named way whose name it takes
+    for i in np.flatnonzero(named).tolist():
+        for e in (2 * i, 2 * i + 1):
+            for o in met(e, gap_m):   # a gap to a way of the same name
+                j = o // 2
+                if j != i and names[j] == names[i] and not meets(i, j):
+                    pairs.add((min(i, j), max(i, j)))
+            # A chain of unnamed ways from this end to an end of another way of the same name.
+            frontier = [(e, 0.0, ())]
+            while frontier:
+                end, length, path = frontier.pop()
+                for o in met(end, meet_m):
+                    j = o // 2
+                    if j == i or j in path:
+                        continue
+                    if named[j]:
+                        if path and names[j] == names[i] and not meets(i, j):
+                            for u in path:
+                                took.setdefault(u, i)
+                        continue
+                    if length + flat_len[j] <= bridge_m and len(path) < BRIDGE_WAYS:
+                        frontier.append((o ^ 1, length + flat_len[j], path + (j,)))
+    for u, i in sorted(took.items()):
+        for key in ("name", "name:en"):
+            if ways[i].tags.get(key):
+                ways[u].tags[key] = ways[i].tags[key]
+    return sorted(pairs), len(took)
+
+
+def _groups(ways: list[Way], parish: list[int], meet_m: float, links=()) -> list[list[int]]:
     """The indexes of ways joined: ways of one name, and unnamed ways of one type and parish, that come within
-    meet_m of each other, connected again and again."""
+    meet_m of each other, connected again and again; and the pairs in links (bridge_gaps)."""
     n = len(ways)
     if not n:
         return []
@@ -198,7 +285,7 @@ def _groups(ways: list[Way], parish: list[int], meet_m: float) -> list[list[int]
             i = up[i]
         return i
 
-    for a, b in zip(left.tolist(), right.tolist()):
+    for a, b in [*zip(left.tolist(), right.tolist()), *links]:
         if a < b and keys[a] == keys[b]:
             ta, tb = top(a), top(b)
             if ta != tb:
@@ -220,12 +307,13 @@ def _most(values: list, weights: list[float]):
 
 
 def join_ways(ways: list[Way], parishes: list[tuple[str, object]], meet_m: float = MEET_M,
-              words: dict | None = None) -> list[tuple[dict, object, list[int]]]:
-    """The ways joined into features: each (record, line, its way numbers in order), in id order."""
+              words: dict | None = None, links=()) -> list[tuple[dict, object, list[int]]]:
+    """The ways joined into features: each (record, line, its way numbers in order), in id order. links are pairs
+    of indexes of ways of one name joined across a gap (bridge_gaps)."""
     words = words or unnamed_words()
     parish = _parishes_of(ways, parishes)
     out = []
-    for group in _groups(ways, parish, meet_m):
+    for group in _groups(ways, parish, meet_m, links):
         members = sorted((ways[i] for i in group), key=lambda w: w.id)
         g = join_lines([w.shape for w in members])
         if g is None:
@@ -288,6 +376,7 @@ def run(ctx) -> None:
     for w in ways:
         by_layer_ways[w.layer] += 1
     ways = [w for w in ways if w.id not in used]
+    links, took = bridge_gaps(ways, meet_m, float(s.get("gap_m", GAP_M)), float(s.get("bridge_m", BRIDGE_M)))
     ctx.progress.line(f"Read {sum(by_layer_ways.values()):,} ways: "
                       + ", ".join(f"{by_layer_ways[k]:,} in {k}" for k in LAYERS)
                       + f". {len(used):,} river ways are already in the rivers the stage before made, so are not "
@@ -296,7 +385,9 @@ def run(ctx) -> None:
     if not parishes:
         ctx.progress.line("The stage before has no parishes, so unnamed waterways that meet are joined however far "
                           "they reach.")
-    joined = join_ways(ways, parishes, meet_m, words)
+    ctx.progress.line(f"{took:,} unnamed ways, such as culverts, carry a named water on and take its name, and "
+                      f"{len(links):,} gaps between ways of one name are joined.")
+    joined = join_ways(ways, parishes, meet_m, words, links)
     del ways, b_r, b_g
 
     cov = osm_source.coverage_of(ctx)
@@ -333,7 +424,7 @@ def run(ctx) -> None:
                          "unnamed": sum(1 for r, _g in mine if r["name"] == words.get(r["type"])),
                          "by_type": dict(sorted(kinds.items()))}
     counts = {"layers": layers, "already_used": len(used), "outside_coverage": cut_counts["dropped"],
-              "already_in_pack": len(clash)}
+              "already_in_pack": len(clash), "named_bridges": took, "gaps_joined": len(links)}
     ctx.claim(Path(ctx.folder) / REPORT).write_text(
         json.dumps({"counts": counts}, indent=1, ensure_ascii=False, sort_keys=True), encoding="utf-8", newline="\n")
     for layer, c in layers.items():

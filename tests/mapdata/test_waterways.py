@@ -107,6 +107,61 @@ def test_two_waters_of_one_name_that_do_not_meet_are_two():
     assert sorted(_join(ways)) == ["osm:w1", "osm:w2"]
 
 
+def _bridged(ways):
+    links, took = osm_waterways.bridge_gaps(ways, meet_m=3, gap_m=20, bridge_m=100)
+    out = osm_waterways.join_ways(ways, [], meet_m=3, links=links)
+    return {r["id"]: (r, g, w) for r, g, w in out}, took
+
+
+def test_a_named_water_broken_by_an_unnamed_culvert_is_one_feature_with_the_culvert_in_it():
+    """Swift's Lake in Winchester (P4-T17c): OpenStreetMap leaves the culvert under a road unnamed, so the water was
+    two features either side of it. The culvert takes the water's name and joins it."""
+    a, b, c, d = (0, 51), (300 * E, 51), (330 * E, 51), (600 * E, 51)
+    ways = [_way(1, "river", [a, b], name="Swift's Lake"),
+            _way(2, "river", [b, c], tunnel="culvert"),
+            _way(3, "river", [c, d], name="Swift's Lake")]
+    out, took = _bridged(ways)
+    assert took == 1
+    assert list(out) == ["osm:w1"]
+    r, g, w = out["osm:w1"]
+    assert r["name"] == "Swift's Lake" and w == [1, 2, 3] and g.geom_type == "LineString"
+
+
+def test_a_chain_of_unnamed_ways_carrying_a_water_on_takes_its_name():
+    a, b, c, d, e = (0, 51), (300 * E, 51), (330 * E, 51), (360 * E, 51), (600 * E, 51)
+    ways = [_way(1, "stream", [a, b], name="Swift's Lake"),
+            _way(2, "stream", [b, c], tunnel="culvert"),
+            _way(3, "stream", [c, d]),
+            _way(4, "river", [d, e], name="Swift's Lake")]
+    out, took = _bridged(ways)
+    assert took == 2 and list(out) == ["osm:w1"] and out["osm:w1"][2] == [1, 2, 3, 4]
+
+
+def test_a_gap_of_a_few_metres_in_a_named_water_is_joined():
+    """Swift's Lake again: one part ends 6.5 metres from where the next begins, with nothing between."""
+    ways = [_way(1, "river", [(0, 51), (300 * E, 51)], name="Swift's Lake"),
+            _way(2, "river", [(306.5 * E, 51), (600 * E, 51)], name="Swift's Lake")]
+    out, _took = _bridged(ways)
+    assert list(out) == ["osm:w1"] and out["osm:w1"][2] == [1, 2]
+
+
+def test_an_unnamed_side_channel_a_long_unnamed_stretch_and_another_name_are_not_joined():
+    a, b, c = (0, 51), (300 * E, 51), (600 * E, 51)
+    side = [b, (450 * E, 51 + 20 * D), c]   # leaves the water and comes back to it, which already flows on
+    ways = [_way(1, "river", [a, b], name="Swift's Lake"),
+            _way(2, "river", [b, c], name="Swift's Lake"),
+            _way(3, "stream", side),
+            _way(4, "river", [c, (900 * E, 51)]),                                  # 300 metres, unnamed
+            _way(5, "river", [(900 * E, 51), (1200 * E, 51)], name="Swift's Lake"),
+            _way(6, "river", [(1200 * E, 51), (1230 * E, 51)]),                     # a culvert, but to another name
+            _way(7, "river", [(1230 * E, 51), (1500 * E, 51)], name="Lady Lake"),
+            _way(8, "river", [(1500 * E, 51 + 40 * D), (1800 * E, 51)], name="Lady Lake")]   # 40 metres apart
+    out, took = _bridged(ways)
+    assert took == 0
+    assert sorted(out) == ["osm:w1", "osm:w3", "osm:w4", "osm:w5", "osm:w6", "osm:w7", "osm:w8"]
+    assert out["osm:w1"][2] == [1, 2] and out["osm:w3"][0]["name"] == "Unnamed stream"
+
+
 PARISH_A = ("osm:r1", shapely.box(0, 50.99, 0.01, 51.01))
 PARISH_B = ("osm:r2", shapely.box(0.01, 50.99, 0.02, 51.01))
 
@@ -194,6 +249,18 @@ def test_the_weir_in_several_ways_is_one_feature_from_source_to_mouth(stage):
     assert shapely.Point(g.coords[-1]).distance(shapely.Point(sample[THE_WEIR[-1]].coords[-1])) < 1e-6
     steps = [g.project(shapely.Point(sample[w].coords[0])) for w in THE_WEIR]
     assert steps == sorted(steps)
+
+
+# Swift's Lake in Winchester, from source to mouth in the sample: named river and stream ways, broken by unnamed
+# culverts and a 6.5 metre gap (P4-T17c).
+SWIFTS_LAKE = [45437711, 45437712, 97507902, 98673439, 668663217, 674459980, 783971678]
+SWIFTS_LAKE_CULVERTS = [97507903, 674459979, 783971679, 1067242130]   # 668636767 leads out of the sample box
+
+
+def test_swifts_lake_is_one_feature_with_its_culverts(stage):
+    mine, ways, owner, _folder = stage
+    assert {owner[w] for w in SWIFTS_LAKE + SWIFTS_LAKE_CULVERTS} == {f"osm:w{min(SWIFTS_LAKE)}"}
+    assert mine[f"osm:w{min(SWIFTS_LAKE)}"][0]["name"] == "Swift's Lake"
 
 
 def test_ways_json_holds_every_way_of_every_feature_once(stage):

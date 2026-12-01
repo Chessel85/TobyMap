@@ -149,6 +149,8 @@ Optional fields:
 * tier_name: from format 4, what the area's tier is called in its country, such as "state", from the tiers record's names (DP181). Details says it in place of the tier's word.
 * partial: true when the pack holds only part of the feature, because a regional pack's coverage cut it, such as the United Kingdom in the Great Britain pack (without Northern Ireland), the North Atlantic Ocean, or a street leaving the coverage. A feature is partial when the cut leaves less than 99.9 percent of its area, or of its length (P4-T1a). A feature the pack holds whole has no field. Optional, so the format number did not change.
 * aliases: the feature's own identifiers in the regional pack's sources, when the build's match stage gave it the world pack's identifier, such as a lake read under a different way (P4-T1h). A list of identifiers. A feature with none has no field. Optional, so the format number did not change.
+* part_of: for a part of a street whose parts are in two layers, such as a road that ends as a track, the identifier of the part with the smallest way, the same for all the street's parts (P4-T17c, the osm-streets stage). Each part keeps its own layer and type. Nearby, search and Passed over list the street once, by this identifier. A feature with none has no field, and an older pack is read without it, each feature listed by its own identifier. Optional, so the format number did not change.
+* meets: with part_of, where the part meets the street's other parts, a list of [longitude, latitude] points on its own line, for network mode (Phase 5). Optional, so the format number did not change.
 
 The manifest may also have:
 

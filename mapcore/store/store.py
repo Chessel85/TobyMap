@@ -67,6 +67,7 @@ PARTED_M = 100.0   # an unnamed island bigger land comes this close to is barely
 MAINLAND_KM2 = 1.0   # land with no island, this big within MAINLAND_M of the gap, is a continent's (P3-T32e, DP169)
 MAINLAND_M = 1_500.0
 MERGED_KEPT = 4096   # the merged relationships kept, the oldest let go first (P4-T3b)
+SAME_PLACE_M = 5.0   # two features of one name and kind whose points are this close are one thing at one place (P4-T17c)
 
 
 @dataclass(frozen=True)
@@ -370,15 +371,67 @@ def join_parts(lines: list, metres: float = JOIN_M) -> list:
     return out
 
 
+def listed_as(area: Area) -> str:
+    """The identifier a feature is listed by (P4-T17c): its own, or, for a part of a street whose parts are in two
+    layers, such as Church Lane, a road with a path at its end, the identifier the build gave all its parts
+    (part_of, written by the osm-streets stage). So Nearby, search and Passed over list the street once."""
+    return area.record.get("part_of") or area.record["id"]
+
+
+def _place_key(area: Area) -> tuple:
+    rec = area.record
+    return rec.get("layer"), rec.get("type"), (rec.get("names") or {}).get("en") or rec.get("name")
+
+
+def same_place(a: Area, b: Area, metres: float = SAME_PLACE_M) -> bool:
+    """Whether two features are one thing at one place (P4-T17c): of one layer, type and name, with their points
+    within `metres`, such as a telephone OpenStreetMap has twice, 30 centimetres apart. They are listed once."""
+    if _place_key(a) != _place_key(b):
+        return False
+    p, q = a.record.get("point"), b.record.get("point")
+    return p is not None and q is not None and float(_ends_apart_m(p, q)) <= metres
+
+
+class _Once:
+    """Things found, each with an area, listed once (P4-T17c): one for each feature by listed_as, and one for
+    features at one place (same_place). better(new, old) says whether a new one takes an old one's place."""
+
+    def __init__(self, better):
+        self.better = better
+        self.items: list = []
+        self._by_key: dict[str, int] = {}
+        self._by_place: dict[tuple, list[int]] = {}
+
+    def add(self, item) -> bool:
+        """Adds item, or puts it in the place of the one it is the same as if better; True if it was kept."""
+        key = listed_as(item.area)
+        k = self._by_key.get(key)
+        if k is None:
+            k = next((j for j in self._by_place.get(_place_key(item.area), ())
+                      if same_place(self.items[j].area, item.area)), None)
+        if k is None:
+            k = len(self.items)
+            self.items.append(item)
+            self._by_place.setdefault(_place_key(item.area), []).append(k)
+        elif self.better(item, self.items[k]):
+            self.items[k] = item
+            mine = self._by_place.setdefault(_place_key(item.area), [])
+            if k not in mine:
+                mine.append(k)
+        else:
+            return False
+        self._by_key[key] = k
+        return True
+
+
 def _first_by_id(found, last: bool = False) -> list:
-    """Crossings or passings, one for each feature by its identifier, though two packs hold it (P4-T3a): the
-    first along the path, or with last the last (where the path leaves an area)."""
-    best: dict = {}
+    """Crossings or passings, one for each feature by its identifier, though two packs hold it (P4-T3a), or its
+    parts are in two layers (listed_as, P4-T17c), and one for features at one place (same_place): the first along
+    the path, or with last the last (where the path leaves an area)."""
+    once = _Once(lambda new, old: new.along_m > old.along_m if last else new.along_m < old.along_m)
     for c in found:
-        old = best.get(c.area.id)
-        if old is None or (c.along_m > old.along_m if last else c.along_m < old.along_m):
-            best[c.area.id] = c
-    return list(best.values())
+        once.add(c)
+    return once.items
 
 
 class _PackIndex:
@@ -1217,17 +1270,28 @@ class Store:
         surroundings leave them out. `exclude` is a collection of identifiers.
         `accept`, when given, is a function of an area that says whether to count it
         (the visible rule's size test, NAV-13). `zoom_km`, when given, leaves out a regional pack the map is
-        not drawn from at that zoom (wide_skip, P4-T3h).
+        not drawn from at that zoom (wide_skip, P4-T3h). Each thing is listed once (P4-T17c): a street whose parts
+        are in two layers (listed_as), and two features of one name and kind at one place (same_place), at the
+        nearer.
         """
         lon = geodesy.wrap_lon(lon)
         flat = Flat(lat, lon)
-        best: dict[str, Near] = {}
         # Every pack the radius may reach (P4-T3a). A pack's feature of a layer a more detailed pack answers
         # for is left out when its nearest point is in that pack's coverage; one both packs hold is given once,
         # at the nearer of its two nearest points, the more detailed pack's on a tie.
+        # A feature is listed once, as are its parts in two layers and two features of one name and kind at one place
+        # (_Once, P4-T17c): the nearest of them.
+        def nearer(new, old):
+            return (new.distance_m, new.area.id) < (old.distance_m, old.area.id)
+
+        def by_distance(n):
+            return n.distance_m, n.area.id
+
+        best = _Once(nearer)
         skip = self.wide_skip(zoom_km)
         packs = self._used(skip) if any(c is not None for c in self._coverages) else self._covering(lat, lon)[:1]
         for p in packs:
+            mine = _Once(nearer)
             results: list[Near] = []
             index = self._indexes[p]
             numbers, boxes = index.boxes
@@ -1253,13 +1317,11 @@ class Store:
                 found = self._nearest(p, area, flat, lat, lon, near_m, radius_m, coarse=zoom_km is not None)
                 if found is not None and not self._hidden(p, area.layer, found.lat, found.lon, skip):
                     whole = self._area(p, int(numbers[k]))   # given as one feature (P4-T3b)
-                    results.append(replace(found, area=whole) if whole is not None else found)
-                    results.sort(key=lambda n: (n.distance_m, n.area.id))
+                    if mine.add(replace(found, area=whole) if whole is not None else found):
+                        results = sorted(mine.items, key=by_distance)
             for found in results[:limit]:
-                old = best.get(found.area.id)
-                if old is None or found.distance_m < old.distance_m:
-                    best[found.area.id] = found
-        return sorted(best.values(), key=lambda n: (n.distance_m, n.area.id))[:limit]
+                best.add(found)
+        return sorted(best.items, key=by_distance)[:limit]
 
     def points_near(self, lat: float, lon: float, radius_m: float, layer: str) -> list[Near]:
         """The places of one point in a layer within radius_m of the point, nearest first, measured on the

@@ -145,12 +145,15 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 
 (one line each: ID, status, model, commit, notes)
 
-* P4-T17b DONE, Opus. problems.log in the settings folder (%APPDATA%\TobyMap), 256 KB then problems.old.log: errors (command hook, Qt slots, threads) with the command running, last 5 commands and place; a busy watch writes the window thread's stack after 5 s, started once the window shows. Web: worker errors to the browser console in the same format.
 * P4-T17a DONE, Opus, 509b68f. Hang was the Contains group (about 65,000 streets, paths, points on the window's thread). Contains uses zoom ranges for line and point layers again (areas still ignore them, DP188) and stops at 500 items, nearest first, then 'About N more not listed'. Somerset 91 s to 2-3 s, Devon 87 to 2, Kent 101 to 2.5-4. Hierarchy Down still 3 to 10 s (no limit).
+* P4-T17b DONE, Opus, 5501a55. problems.log in the settings folder (%APPDATA%\TobyMap), 256 KB then problems.old.log: errors (command hook, Qt slots, threads) with the command running, last 5 commands and place; a busy watch writes the window thread's stack after 5 s, started once the window shows. Web: worker errors to the browser console in the same format.
+* P4-T17c DONE, Opus. Telephone: two OSM points 0.3 m apart; core lists same layer, type and name within 5 m once. Church Lane: osm-streets gives touching same-named parts in different street layers a shared part_of and meets points; each part keeps its kind; listed once in Nearby, search, Passed over. Swift's Lake: unnamed culverts and a 6.5 m gap split it in seven; osm-waterways names unnamed connecting ways (up to 100 m) and joins same-named ends within 20 m. Two optional record fields, format number unchanged. Needs England rebuilt.
 
 ### Decisions for review
 
 * P4-T17a: the PO chose limit plus zoom ranges (1 December 2026). Limit 500 chosen by the orchestrator; 'About N more' is an estimate (Devon about 400 high). Hierarchy Down from a county still 3 to 10 s: to be looked at with P4-T17q.
+* P4-T17c: the street join covers any two of the three street layers, not only road and path (subagent's choice).
+
 ## Current state
 
 Last updated 28 November 2026, morning. Read this first to resume.

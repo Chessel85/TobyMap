@@ -127,6 +127,45 @@ def test_a_name_joins_only_within_its_layer():
     assert out["osm:w2"][0]["layer"] == "paths"
 
 
+# A street whose parts are in two layers (P4-T17c) ----------------------------------------------------------------
+
+def _kinds_joined(ways):
+    out = osm_streets.join_ways(ways, [], [], gap_m=30, meet_m=3)
+    records, geoms = [r for r, _g, _w in out], [g for _r, g, _w in out]
+    made = osm_streets.join_kinds(records, geoms, meet_m=3)
+    return made, {r["id"]: r for r in records}
+
+
+def test_church_lane_a_road_ending_in_a_track_is_one_street_whose_parts_keep_their_kinds():
+    """Twyford's Church Lane: a residential street whose last part is a track. Each part stays in its own layer with
+    its own type, so it is drawn and said as the part it is, and both are marked as one street, with the point where
+    they meet."""
+    end = (200 * E, 51)
+    ways = [_way(2951284, "streets", "residential", [(0, 51), (100 * E, 51), end], name="Church Lane"),
+            _way(48084831, "paths", "track", [end, (200 * E, 51 - 100 * D)], name="Church Lane")]
+    made, recs = _kinds_joined(ways)
+    assert made == 1
+    road, track = recs["osm:w2951284"], recs["osm:w48084831"]
+    assert (road["layer"], road["type"]) == ("streets", "residential street")
+    assert (track["layer"], track["type"]) == ("paths", "track")
+    assert road["part_of"] == track["part_of"] == "osm:w2951284"
+    meeting = [round(v, 6) for v in end]
+    assert [[round(v, 6) for v in p] for p in road["meets"]] == [meeting]
+    assert [[round(v, 6) for v in p] for p in track["meets"]] == [meeting]
+
+
+def test_a_road_and_a_path_of_two_names_or_apart_are_not_joined():
+    end = (200 * E, 51)
+    ways = [_way(1, "streets", "residential", _east(0, 51, 200), name="Church Lane"),
+            _way(2, "paths", "footway", [end, (200 * E, 51 - 100 * D)], name="Mill Path"),
+            _way(3, "paths", "track", _east(0, 51 - 500 * D, 200), name="Church Lane"),
+            _way(4, "paths", "footway", [end, (300 * E, 51)]),        # unnamed: "Footpath"
+            _way(5, "streets", "service", [end, (200 * E, 51 + 50 * D)])]   # unnamed: "Service road"
+    made, recs = _kinds_joined(ways)
+    assert made == 0
+    assert not any("part_of" in r for r in recs.values())
+
+
 # Unnamed ways, within a parish ----------------------------------------------------------------------------------
 
 PARISH_A = ("osm:r1", shapely.box(0, 50.99, 0.01, 51.01))

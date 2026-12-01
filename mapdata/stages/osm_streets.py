@@ -22,6 +22,10 @@ Each way's type is the plain words of its highway value, from the templates' det
   and the same layer that meet it, or come within join_gap_m (30 metres) of it, again and again. So a street broken
   by a roundabout, or a dual carriageway's two sides, is one feature, and the High Streets of two towns are two:
   a name joins only what is connected.
+* A street of one name whose parts are in two layers, such as a road that ends as a track, stays a feature in each
+  layer, each part with its own type, and the parts are marked as one street (join_kinds, P4-T17c): each has
+  part_of, the identifier of the part with the smallest way, and meets, where it meets the other parts. Nearby,
+  search and Passed over list the street once.
 * Unnamed ways of one layer and type that meet (within meet_m, 3 metres, as each way is simplified to 2) are joined
   within one parish, the parishes layer of the stage before, a way being in the parish its middle is in. So the
   footpaths across a field are one "Footpath" in that parish, and footpaths that cross a parish boundary are two.
@@ -280,6 +284,63 @@ def join_ways(ways: list[Way], parishes: list[tuple[str, object]], countries: li
     return out
 
 
+def _way_number(fid: str) -> tuple:
+    head, _sep, tail = fid.rpartition(":w")
+    return (0, int(tail), fid) if head and tail.isdigit() else (1, 0, fid)
+
+
+def join_kinds(records: list[dict], geoms: list, meet_m: float = MEET_M) -> int:
+    """A street whose parts are in two layers made one (P4-T17c, the PO's decision of 30 November 2026). In Twyford,
+    most of Church Lane is a road and its last part a track, so it was a feature in streets and one in paths, and
+    Nearby listed both. Features of one name in two layers that touch (within meet_m) are parts of one street: each
+    keeps its layer, type and line, so it is drawn and said as the part it is ("Church Lane, track" on the track),
+    and each is given:
+
+    * part_of: the identifier of the part with the smallest way, the same for all the parts, by which Nearby,
+      search and Passed over list the street once (mapcore.store.listed_as);
+    * meets: where it meets the street's other parts, as [longitude, latitude] points on its own line, so network
+      mode (Phase 5) can go to one and travel down either part.
+
+    Only features of the same name are joined, never a road and a path as a rule, and never those named by their
+    type, such as "Footpath". Changes the records in place; returns how many streets were made from parts."""
+    named = [i for i, r in enumerate(records) if r.get("layer") in LAYERS and r.get("name")
+             and r["name"] != unnamed_name_of(r) and geoms[i] is not None and not geoms[i].is_empty]
+    if len(named) < 2:
+        return 0
+    flat = shapely.transform(np.array([geoms[i] for i in named], dtype=object), _flatten)
+    left, right = shapely.STRtree(flat).query(flat, predicate="dwithin", distance=meet_m / METRES_PER_DEGREE)
+    pairs = [(named[a], named[b]) for a, b in zip(left.tolist(), right.tolist())
+             if a < b and records[named[a]]["layer"] != records[named[b]]["layer"]
+             and records[named[a]]["name"] == records[named[b]]["name"]]
+    if not pairs:
+        return 0
+    up = {i: i for pair in pairs for i in pair}
+
+    def top(i):
+        while up[i] != i:
+            up[i] = up[up[i]]
+            i = up[i]
+        return i
+
+    meets: dict[int, set] = defaultdict(set)
+    for i, j in pairs:
+        ti, tj = top(i), top(j)
+        if ti != tj:
+            up[max(ti, tj)] = min(ti, tj)
+        here, there = shapely.shortest_line(geoms[i], geoms[j]).coords
+        meets[i].add((round(here[0], 7), round(here[1], 7)))
+        meets[j].add((round(there[0], 7), round(there[1], 7)))
+    groups: dict[int, list[int]] = defaultdict(list)
+    for i in up:
+        groups[top(i)].append(i)
+    for members in groups.values():
+        whole = min((records[i]["id"] for i in members), key=_way_number)
+        for i in members:
+            records[i]["part_of"] = whole
+            records[i]["meets"] = [list(p) for p in sorted(meets[i])]
+    return len(groups)
+
+
 # The stage ------------------------------------------------------------------------------------------------------
 
 def _ways_from(raw_r: list[dict], raw_g: list) -> list[Way]:
@@ -330,6 +391,10 @@ def run(ctx) -> None:
         keep = [i for i, r in enumerate(cut_r) if r["id"] not in have]
         cut_r, cut_g = [cut_r[i] for i in keep], [cut_g[i] for i in keep]
     del data
+    # After the cut, so every street's part_of is a part the pack holds.
+    made = join_kinds(cut_r, cut_g, meet_m)
+    ctx.progress.line(f"{made:,} streets have parts in two layers, such as a road ending in a path of the same name; "
+                      "each part keeps its layer and type, and they are listed as one street.")
 
     for name in ("features.json", "shapes.wkb"):
         shutil.copyfile(Path(ctx.previous) / name, ctx.claim(Path(ctx.folder) / name))
@@ -351,7 +416,8 @@ def run(ctx) -> None:
                          "partial": sum(1 for r, _g in mine if r.get("partial")),
                          "unnamed": sum(1 for r, _g in mine if r["name"] == unnamed_name_of(r)),
                          "by_type": dict(sorted(kinds.items()))}
-    counts = {"layers": layers, "outside_coverage": cut_counts["dropped"], "already_in_pack": len(clash)}
+    counts = {"layers": layers, "outside_coverage": cut_counts["dropped"], "already_in_pack": len(clash),
+              "streets_in_two_layers": made}
     ctx.claim(Path(ctx.folder) / REPORT).write_text(
         json.dumps({"counts": counts}, indent=1, ensure_ascii=False, sort_keys=True), encoding="utf-8", newline="\n")
     for layer, c in layers.items():

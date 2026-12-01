@@ -172,6 +172,7 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17t DONE, Sonnet, a423cf7. Delete, Ctrl+X and Ctrl+C act on the focused bookmark in the Bookmarks group (the core already knows the panel's focus), else the current bookmark. Cut says 'Cut.' No shell change.
 * P4-T17u DONE, Sonnet, b2e6b08. After Enter, the focus goes to the item's nearest heading (subgroup), else the group's heading; core only, both shells read focus.item.
 * P4-T17v DONE in part, Sonnet, b2e6b08. A rename on move not reproduced in the core; the one '_1' source found was Ctrl+Enter on a non-current bookmark opening the add dialog with a unique name; it now opens the rename dialog. The move in the bookmark list dialog to be checked again in P4-T17w.
+* P4-T17w DONE, Opus, ed8ed77 (core part, committed by mistake with a ledger update) and 37202e0 (shells, tests, docs). Changes held by snapshot and restore until the manager's OK; Cancel restores; list dialog's Cancel drops; four OK/Cancel commands added to the registry; Alt keys; Delete still asks first; Enter in the list dialog presses OK. Move to list never renamed: '_1' came from Copy to list (numbered against every list) or the old Ctrl+Enter; a moved bookmark is now numbered only if its target list has the name. 356 targeted tests passed; tests/web/test_bookmarks_page.py changed, not run (CI).
 
 ### Decisions for review
 
@@ -186,8 +187,13 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17q: what Contains lists at 10 km (land use crowding out villages) and the remaining slow first-time groups are left for the PO's Information panel conversation (informationPanelReview.txt).
 * P4-T17s: the PO to choose: keep Moved and Something added together, switch Something added off, or raise a discussion point on ANN-2 (docs/plan/p4-t17s-two-clicks-report.md).
 * P4-T17t: Ctrl+C (copy) also acts on the focused bookmark, for consistency with Delete and Cut.
+* Orchestrator's lesson, 1 December 2026: never 'git commit -a' while a subagent is working; add only the ledger file by name.
 
 ## Current state
+
+### P4-T17 resume point, 1 December 2026 (the PO clearing the session)
+
+Read the "## P4-T17 tidy-up" section above: its stop point and held-back list. Done: P4-T17a to w (o parked, v folded into w). Next: P4-T17x, then y, z, af to an, ao to aq, ax, ay, P4-T0a, ar. Held: aa to ae, aw, as to av. The PO wants a conversation on the Information panel (informationPanelReview.txt) before any rebuild. The ledger helper is a scratch script (ledger_t17.py); recreate it if the scratchpad is gone.
 
 Last updated 28 November 2026, morning. Read this first to resume.
 

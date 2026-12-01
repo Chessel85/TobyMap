@@ -988,9 +988,9 @@ class _BookmarkListsDialog(QDialog):
         """The standard Open box; the file is read as UTF-8 and its text and name go to the core's command. Cancel
         does nothing. The focus comes back to the list."""
         chosen = ask_text_file(self, spec)
+        self.list.setFocus()   # first: the screen reader stops speaking as the focus moves, so the words follow it (P4-T17n)
         if chosen is not None:
             self._apply(self._run(spec["submit"], text=chosen[0], file=chosen[1]))
-        self.list.setFocus()
 
     def _ask(self, dialog: dict) -> None:
         box = ConfirmBox(self, dialog)

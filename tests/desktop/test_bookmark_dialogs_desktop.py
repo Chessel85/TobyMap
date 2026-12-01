@@ -364,3 +364,28 @@ def test_cancel_in_the_save_or_open_box_does_nothing(window, monkeypatch):
 def test_a_file_that_cannot_be_written_says_so(window, monkeypatch, tmp_path):
     save_as(window, monkeypatch, tmp_path / "no folder" / "x.geojson", 0)
     assert "could not" in window.announcer.spoken[-1][0].lower()
+
+
+def test_opening_a_file_that_is_not_a_bookmark_file_says_why(window, monkeypatch):
+    """P4-T17n (checklist 12.5): the core's refusal is spoken, and nothing is changed."""
+    dialog = manager(window)
+    before = lines(dialog)
+    monkeypatch.setattr(dialogs, "ask_text_file", lambda _parent, _spec: ("this is not json", "notes.txt"))
+    dialog.open_file_button.click()
+    QApplication.processEvents()
+    assert any(t.startswith("This is not a bookmark file: ") for t in window.announcer.texts), window.announcer.texts
+    assert lines(dialog) == before
+
+
+def test_the_refusal_is_spoken_after_the_focus_is_back_on_the_list(window, monkeypatch):
+    """P4-T17n: the screen reader stops speaking as the focus moves, so the words are said after it."""
+    dialog = manager(window)
+    monkeypatch.setattr(dialogs, "ask_text_file", lambda _parent, _spec: ("this is not json", "notes.txt"))
+    focus_when_said = []
+    real = window.announcer.speak
+    monkeypatch.setattr(window.announcer, "speak", lambda text, priority="polite": (focus_when_said.append(has_focus(dialog.list)), real(text, priority)))
+    dialog.open_file_button.setFocus()
+    QApplication.processEvents()
+    dialog.open_file_button.click()
+    QApplication.processEvents()
+    assert focus_when_said and all(focus_when_said)

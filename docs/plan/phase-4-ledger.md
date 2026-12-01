@@ -149,11 +149,13 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17b DONE, Opus, 5501a55. problems.log in the settings folder (%APPDATA%\TobyMap), 256 KB then problems.old.log: errors (command hook, Qt slots, threads) with the command running, last 5 commands and place; a busy watch writes the window thread's stack after 5 s, started once the window shows. Web: worker errors to the browser console in the same format.
 * P4-T17c DONE, Opus, 62ce21b. Telephone: two OSM points 0.3 m apart; core lists same layer, type and name within 5 m once. Church Lane: osm-streets gives touching same-named parts in different street layers a shared part_of and meets points; each part keeps its kind; listed once in Nearby, search, Passed over. Swift's Lake: unnamed culverts and a 6.5 m gap split it in seven; osm-waterways names unnamed connecting ways (up to 100 m) and joins same-named ends within 20 m. Two optional record fields, format number unchanged. Needs England rebuilt.
 * P4-T17d DONE, Opus, 05d00e9. B3040 (osm:w2786022) was named by its number only; its ways' names were dropped. osm-streets keeps a numbered road's street_names (Jewry Street, High Street); the search index files it under them, one result 'found as Jewry Street'. Needs England rebuilt.
+* P4-T17e DONE, Opus. Ranking was importance plus up to 100 points for nearness, so parishes beat the village. Match quality first; then towns, villages, counties, regions, countries within 100 km, then districts and parishes, nearest first; the rest as before. Twyford village 5th to 1st, Richmond town 3rd to 1st, Newport villages 3rd to 5th, Winchester unchanged. Orders in docs/plan/p4-t17e-search-order.md.
 
 ### Decisions for review
 
 * P4-T17a: the PO chose limit plus zoom ranges (1 December 2026). Limit 500 chosen by the orchestrator; 'About N more' is an estimate (Devon about 400 high). Hierarchy Down from a county still 3 to 10 s: to be looked at with P4-T17q.
 * P4-T17c: the street join covers any two of the three street layers, not only road and path (subagent's choice).
+* P4-T17e: for the PO to read: docs/plan/p4-t17e-search-order.md (before and after orders). An older rule changed: from Paris, Texas, the Texas town now comes before Paris, France (France still first from 600 km away).
 
 ## Current state
 

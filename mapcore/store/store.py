@@ -1400,26 +1400,25 @@ class Store:
                         if near is not None and not _within(row, near):
                             continue
                         level, similar = got
-                        near_points = 0
+                        metres = None
                         if here is not None and row[search.LAT] is not None:
-                            near_points = search.nearness(search.sphere_m(here[0], here[1], row[search.LAT],
-                                                                          row[search.LON]))
+                            metres = search.sphere_m(here[0], here[1], row[search.LAT], row[search.LON])
                         order = search.rank_key(level, similar, row[search.IMPORTANCE], row[search.NAME],
-                                                row[search.ID], near_points)
+                                                row[search.ID], search.nearness(metres), row[search.LAYER], metres)
                         mine = best.setdefault(row[search.ID], {})
                         old = mine.get(p)
                         if old is None or order < old[0]:
                             mine[p] = (order, Found(
                                 p, row[search.ID], row[search.NAME], row[search.LAYER], row[search.IMPORTANCE],
                                 row[search.LAT], row[search.LON], row[search.DESCRIPTION], row[search.VIA],
-                                level, similar), near_points)
+                                level, similar), metres)
         ranked = self._ranked(best)
         if inside is None:
             return list(itertools.islice(ranked, limit))
         return self._inside(ranked, inside, limit)
 
     def _ranked(self, best: dict):
-        """The results, best first, from each feature's rows by pack, {id: {pack: (order, Found, nearness)}}
+        """The results, best first, from each feature's rows by pack, {id: {pack: (order, Found, metres from here)}}
         (P4-T3c). A feature one pack found is ranked by its row. A feature several packs found is made one
         result (_one_result) only when it may come next: its place can be no better than the best its rows would
         give with its best match and greatest importance, so the records of the features both packs hold are
@@ -1443,7 +1442,7 @@ class Store:
             yield heapq.heappop(ready)[1]
 
     def _one_result(self, by_pack: dict, pack: int | None = None) -> tuple[tuple, Found]:
-        """One feature's search result from the rows several packs matched, {pack: (order, Found, nearness)}, as
+        """One feature's search result from the rows several packs matched, {pack: (order, Found, metres from here)}, as
         (order, Found) (P4-T3c, PLT-4). The match stage gave a feature both packs hold the world's identifier, so
         the packs' rows of one feature share it; an alias is never a row's identifier, so it needs no lookup.
 
@@ -1460,13 +1459,14 @@ class Store:
             first = by_pack[packs[0]][1]
             merged = self._merge(first.id, first.layer)   # cached: few features are in both packs
             pack = merged[0] if merged is not None and merged[0] in by_pack else packs[0]
-        _order, found, near = by_pack[pack]
+        _order, found, metres = by_pack[pack]
         matched = min(by_pack.values(), key=lambda t: (-t[1].level, -t[1].similarity))[1]
         importance = max(t[1].importance for t in by_pack.values())
         if (matched.level, matched.similarity) > (found.level, found.similarity):
             found = replace(found, level=matched.level, similarity=matched.similarity, via=matched.via)
         found = replace(found, importance=importance)
-        order = search.rank_key(found.level, found.similarity, importance, found.name, found.id, near)
+        order = search.rank_key(found.level, found.similarity, importance, found.name, found.id,
+                                search.nearness(metres), found.layer, metres)
         return order, found
 
     # The world tree and browsing by category (P3-T9; SRB-3, SRB-4) -------------------------------------------

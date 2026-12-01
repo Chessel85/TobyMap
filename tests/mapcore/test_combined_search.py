@@ -100,10 +100,10 @@ def test_the_best_match_of_any_pack_counts(both):
     weak = replace(rows, pack=world, level=1, similarity=0.6, via="")
     strong = replace(rows, pack=regional, level=4, similarity=1.0, via="Hants", importance=140,
                      description="Hampshire")
-    order, got = both._one_result({regional: ((), strong, 0), world: ((), weak, 0)})
+    order, got = both._one_result({regional: ((), strong, None), world: ((), weak, None)})
     assert (got.pack, got.description) == (world, weak.description)
     assert (got.level, got.similarity, got.via, got.importance) == (4, 1.0, "Hants", weak.importance)
-    assert order[:3] == (-4, -1.0, -weak.importance)
+    assert order[:2] == (-4, -1.0) and -weak.importance in order
 
 
 def test_narrowed_to_a_county_a_regional_parish_is_inside_the_worlds_county(both):
@@ -136,8 +136,9 @@ def test_a_feature_both_packs_hold_is_ranked_by_its_whole_features_row_however_f
     part = replace(hampshire, pack=regional, level=4, similarity=1.0, importance=100)
     other = replace(hampshire, pack=world, id="osm:test-between", name="Hampshire", importance=450)
     best = {
-        HAMPSHIRE: {regional: ((), part, 100), world: ((), whole, 0)},   # the part's row is nearer: 500 at best
-        other.id: {world: (both._one_result({world: ((), other, 0)})[0], other, 0)},   # 450
+        # the part's row is nearer, 150 km, outside the 100 km of P4-T17e: 400 and 64 for nearness at best
+        HAMPSHIRE: {regional: ((), part, 150_000.0), world: ((), whole, None)},
+        other.id: {world: (both._one_result({world: ((), other, None)})[0], other, None)},   # 450
     }
     got = list(both._ranked(best))
     assert [f.id for f in got] == [other.id, HAMPSHIRE]

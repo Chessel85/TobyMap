@@ -20,7 +20,10 @@ and the store reads and matches with them (Store.search). Pure Python, so it run
   feature from its population, its kind and how many Wikimedia sites have it, with up to NEAR_POINTS more for
   being near where you are (nearness, P3-T32f): enough to put the M3 in England before the other M3s, of
   much the same importance, and Winchester in England before Winchester in Virginia when you are in Hampshire, but not
-  Paris in Texas before Paris in France when you are in Texas (rank_key).
+  Paris in Texas before Paris in France when you are far from both (rank_key). Among results that match equally
+  well, the places within CLOSE_BY_M of you come first, a town or village before a lesser kind, and the nearer
+  first (P4-T17e): the village of Twyford by Winchester before Twyford in Berkshire; and in Paris, Texas, it
+  comes first.
 """
 from __future__ import annotations
 
@@ -191,7 +194,31 @@ class Query:
         return None
 
 
-def rank_key(level: int, similar: float, importance: int, name: str, identifier: str, near: int = 0) -> tuple:
-    """The order of results: how well they match, then the most important with its points for nearness (near,
-    from nearness), then by name and identifier, so the order is always the same."""
-    return (-level, -round(similar, 3), -(importance + near), name.casefold(), identifier)
+# Near you (P4-T17e, the PO's Phase 4 checklist 8.6): among results that match equally well, the places within
+# this distance come first, a town or village before a lesser kind (kind_tier), and the nearer first.
+CLOSE_BY_M = 100_000.0
+# The kind of feature, by layer, for results near you: 0, a place, such as a town or village, or a country, region
+# or county; 1, a lesser area people live in, such as a district or parish. Other kinds, such as a river, a lake,
+# a street or a bus stop, are ranked as before, by importance and nearness: the Thames River in Ontario does not
+# come before the River Thames, and a pub named The Richmond does not come before Richmond in Virginia.
+PLACE_LAYERS = frozenset({"towns", "villages", "continents", "countries", "regions", "counties"})
+LESSER_PLACE_LAYERS = frozenset({"districts", "parishes"})
+
+
+def kind_tier(layer: str | None) -> int | None:
+    """0 for a place, 1 for a lesser area people live in, None for another kind (PLACE_LAYERS,
+    LESSER_PLACE_LAYERS)."""
+    return 0 if layer in PLACE_LAYERS else 1 if layer in LESSER_PLACE_LAYERS else None
+
+
+def rank_key(level: int, similar: float, importance: int, name: str, identifier: str, near: int = 0,
+             layer: str | None = None, metres: float | None = None) -> tuple:
+    """The order of results: how well they match; then, among those that match equally well, those near you
+    (within CLOSE_BY_M of where you are, metres away), a place before a lesser kind (kind_tier) and the nearer
+    first, other kinds left out (P4-T17e), so the village of Twyford you are by comes before Twyfords farther
+    away; then the rest, the most important with its points for nearness (near, from nearness); then by name and
+    identifier, so the order is always the same."""
+    tier = kind_tier(layer)
+    if metres is not None and metres <= CLOSE_BY_M and tier is not None:
+        return (-level, -round(similar, 3), 0, tier, round(metres), 0, name.casefold(), identifier)
+    return (-level, -round(similar, 3), 1, 0, 0, -(importance + near), name.casefold(), identifier)

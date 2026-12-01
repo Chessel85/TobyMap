@@ -394,7 +394,33 @@ def test_the_nearest_of_equals_comes_first_and_a_kind_word_is_no_worse():
     assert ids("winchester", None)[0] == "w:va"   # with nowhere to be near, importance alone
     assert ids("thames", WINCHESTER_HERE)[0] == "t:uk"
     assert ids("thames", (42.98, -81.25))[0] == "t:uk"   # from London, Ontario: still the better known
-    assert ids("paris", (33.66, -95.55))[0] == "p:fr"   # from Paris, Texas: France's is far better known
+    # From Paris, Texas: the town you are in comes first (P4-T17e, the PO's checklist 8.6), France's from farther
+    assert ids("paris", (33.66, -95.55))[:2] == ["p:tx", "p:fr"]
+    assert ids("paris", (40.0, -100.0))[0] == "p:fr"   # 600 km away, France's is far better known
+
+
+TWYFORD_HERE = (51.0235, -1.3150)   # in the village of Twyford, by Winchester
+
+
+def test_a_place_near_you_comes_before_better_known_ones_farther_away():
+    """P4-T17e: for "twyford" by Winchester, the village of Twyford came about sixth, below parishes of Twyford
+    farther away. Among results that match equally well, the places within 100 km come first, a town or village
+    before a lesser kind, and the nearer first; a bus stop or a lake is ranked as before, by importance."""
+    rows = [
+        ["twyford", "Twyford", "p:wok", "parishes", 458, -0.866, 51.476, "Twyford, Borough of Wokingham", ""],
+        ["twyford", "Twyford", "p:ham", "parishes", 396, -1.312, 51.024, "Twyford, Hampshire", ""],
+        ["twyford", "Twyford", "p:buc", "parishes", 369, -1.044, 51.932, "Twyford, Buckinghamshire", ""],
+        ["twyford", "Twyford", "v:ham", "villages", 31, -1.315, 51.026, "Twyford, Hampshire", ""],
+        ["twyford", "Twyford", "v:dor", "villages", 31, -2.200, 50.950, "Twyford, Dorset", ""],
+        ["twyford", "Twyford", "s:wok", "stops", 31, -0.866, 51.477, "Twyford, Borough of Wokingham", ""],
+        ["twyford lake", "Twyford Lake", "l:tw", "lakes", 63, -1.0, 52.0, "Twyford Lake", ""],
+    ]
+    store = _store_of(sorted(rows, key=lambda r: (r[0], r[2])))
+    ids = [f.id for f in store.search("twyford", here=TWYFORD_HERE)]
+    assert ids[:4] == ["v:ham", "v:dor", "p:ham", "p:wok"]
+    assert ids[4] == "p:buc" and set(ids[5:]) == {"s:wok", "l:tw"}   # farther, or not a place: by importance
+    # With nowhere to be near, importance alone, as before
+    assert [f.id for f in store.search("twyford")][:3] == ["p:wok", "p:ham", "p:buc"]
 
 
 def test_the_session_ranks_from_where_you_are(test_pack):

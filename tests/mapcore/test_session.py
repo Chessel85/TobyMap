@@ -362,6 +362,12 @@ def test_contains_says_an_area_you_are_in_and_a_line_or_place_where_you_are():
     assert say("contains.here", name="River Itchen") == "River Itchen, here"
 
 
+def test_contains_says_how_many_more_past_its_limit():
+    """The approved wording of Contains' last line past its limit of 500 items (P4-T17a, the PO, 1 December 2026)."""
+    from mapcore.describe import say
+    assert say("contains.more", count="1,349") == "About 1,349 more not listed. Zoom in to list them."
+
+
 def test_a_point_of_interest_is_said_with_its_type_after_its_name():
     """The approved wording of an item of a say_type layer, such as a bus stop (P4-T1f, design 3.10)."""
     from mapcore.describe import say

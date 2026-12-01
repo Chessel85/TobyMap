@@ -137,6 +137,19 @@ Order chosen: P4-T0e samples, P4-T13a research, P4-T13b on the trial, P4-T1a to 
 * P4-T6f: Install and Update keep their names; the pack's line says 'N percent downloaded' rather than the button reading 'Carry on downloading'. A lost connection keeps the part, as Cancel does.
 * P4-T6g: no Default button; Move creates the chosen folder if it is missing; on the web the free-space line names no folder.
 
+## P4-T17 tidy-up (orchestrated from 30 November 2026)
+
+Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks and measuring, islands and centres, smaller changes, answers in writing, data changes, rehearsal, rebuilds, checklists. Orchestrator runs on the session model; subagents on the plan's labels. Builds (T17as, T17at) and anything heavy wait for the PO's warning rules.
+
+### Tasks
+
+(one line each: ID, status, model, commit, notes)
+
+* P4-T17a DONE, Opus. Hang was the Contains group (about 65,000 streets, paths, points on the window's thread). Contains uses zoom ranges for line and point layers again (areas still ignore them, DP188) and stops at 500 items, nearest first, then 'About N more not listed'. Somerset 91 s to 2-3 s, Devon 87 to 2, Kent 101 to 2.5-4. Hierarchy Down still 3 to 10 s (no limit).
+
+### Decisions for review
+
+* P4-T17a: the PO chose limit plus zoom ranges (1 December 2026). Limit 500 chosen by the orchestrator; 'About N more' is an estimate (Devon about 400 high). Hierarchy Down from a county still 3 to 10 s: to be looked at with P4-T17q.
 ## Current state
 
 Last updated 28 November 2026, morning. Read this first to resume.

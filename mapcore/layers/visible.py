@@ -267,7 +267,9 @@ class VisibleRule:
         """The rows of the pack's feature table that pass the first three tests and, when lat
         is given, whose box reaches within `reach` degrees of latitude of it and, when lon is
         given too, shares a longitude with the cap of angular radius rho round the point.
-        any_zoom_range leaves out the zoom range test, keeping the size rule (DP188)."""
+        any_zoom_range leaves out the zoom range test for area layers, keeping the size rule (DP188); line and point
+        layers, which the size rule does not thin, keep their zoom ranges (P4-T17a), so a county at 100 km does not
+        list every street, path and shop in it."""
         numbers, boxes, widths, layer_of = self._table(p)
         ids, _code = self._layer_codes(p)
         cut = None
@@ -278,7 +280,8 @@ class VisibleRule:
         found = []
         for k, (rows, south, north, west, east) in enumerate(self._by_layer(p)):
             layer = self.layers.get(ids[k])
-            if layer is not None and not (layer.on and (any_zoom_range or layer.in_zoom(zoom_m))):
+            if layer is not None and not (layer.on and ((any_zoom_range and layer.geometry == "area")
+                                                        or layer.in_zoom(zoom_m))):
                 continue
             if lat is not None:
                 end = int(np.searchsorted(south, lat + reach + SLACK, side="right"))
@@ -318,9 +321,9 @@ class VisibleRule:
     # The view -----------------------------------------------------------------------
 
     def features(self, lat: float, lon: float, zoom_m: float, any_zoom_range: bool = False) -> frozenset:
-        """The ids of every visible feature with the location and zoom given. With any_zoom_range, a layer
+        """The ids of every visible feature with the location and zoom given. With any_zoom_range, an area layer
         outside its zoom range counts too, as Contains and hierarchy mode's Down ask (DP188); the size rule
-        and the view still apply."""
+        and the view still apply, and line and point layers keep their zoom ranges (P4-T17a)."""
         out: set = set()
         for p, rows, by_shape in self._visible(lat, lon, zoom_m, any_zoom_range):
             out.update(self.store._indexes[p].ids[rows].tolist())
@@ -336,12 +339,14 @@ class VisibleRule:
         candidates for what a feature with that box contains (P3-T20b). The boxes are only a first filter: no
         shapes are looked at here, as features() does, which loaded thousands of pack tiles for Down from Europe.
         The caller checks each candidate against the stored relationships, then measures the nearest point of
-        those inside on their real shapes (Store.nearest_many, P3-T29c), which decides the edge of the view."""
+        those inside on their real shapes (Store.nearest_many, P3-T29c), which decides the edge of the view.
+        Nearest box first, so a caller that stops at a limit keeps the nearest (Contains, P4-T17a)."""
         lon = geodesy.wrap_lon(lon)
         rho = zoom_m / geodesy.R_MEAN_M
         west, south, east, north = box
         spans = [(west, east)] if west <= east else [(west, 180.0), (-180.0, east)]
         out: list[str] = []
+        nearness: list[np.ndarray] = []
         drawn = self.drawn(lat, lon, zoom_m, rho * MARGIN)
         for p in drawn:
             numbers, boxes, _w, _l = self._table(p)
@@ -350,7 +355,8 @@ class VisibleRule:
             if not len(rows):
                 continue
             near, _far = box_reach(boxes[rows], lat, lon)
-            rows = rows[near <= rho]
+            reach = near <= rho
+            rows, near = rows[reach], near[reach]
             b = boxes[rows]
             keep = (b[:, 3] >= south) & (b[:, 1] <= north)
             b_spans = _spans(b[:, 0], b[:, 2])   # each box's width in longitude, across the 180 degree line
@@ -360,6 +366,10 @@ class VisibleRule:
                     w = b[:, 0] + shift
                     meets |= (w <= x1) & (w + b_spans >= x0)
             out.extend(self.store._indexes[p].ids[rows[keep & meets]].tolist())
+            nearness.append(near[keep & meets])
+        if len(nearness) > 0 and len(out) > 1:
+            order = np.argsort(np.concatenate(nearness), kind="stable")
+            out = [out[i] for i in order.tolist()]
         return out
 
     def numbers(self, lat: float, lon: float, zoom_m: float) -> set:

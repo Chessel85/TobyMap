@@ -931,6 +931,9 @@ contains:
   # A feature only partly inside another, as Browse by category lists it (P3-T25b, DP204).
   partly_name: "{name}, partly in {holder}"
   none: "Nothing visible inside {name}."
+  # Contains' last line when it holds more than its limit, 500 items (P4-T17a): those left out are counted, not
+  # measured, so the count is "about".
+  more: "About {count} more not listed. Zoom in to list them."
 # A share said as a percentage, in Overlapping and Bordering ({share}, {mine} and {theirs} there): whole percents,
 # and "less than 1 percent" for a share under 1 percent, as a line's is (P3-T32a).
 share:

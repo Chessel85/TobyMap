@@ -1619,6 +1619,42 @@ class Store:
                 held[layer] = held.get(layer, 0) + not_held
         return counts, held
 
+    def count_wholly_in(self, holder: Area, identifiers) -> int:
+        """How many of the features are wholly inside the holder, as Contains' last line counts those it leaves out
+        (P4-T17a), reading no feature record where it can: a pack that stores what each area of the tree's layers
+        holds (holds/G) answers for the features it has, those inside it and not only partly; any other feature
+        has its relationships read (contents.wholly_in). Near enough for "about": the stored contents count the
+        same land as inside too (contents.partly_in)."""
+        stored: list[set | None] = []
+        for index in self._indexes:
+            held = None
+            if holder.layer in contents.HOLDER_LAYERS:
+                try:
+                    held = index.pack.holds(holder.id)
+                except DamagedRecord as exc:
+                    self._note(exc)
+            stored.append(None if held is None else
+                          {n for every, partly in held.values() for n in every if n not in partly})
+        count = 0
+        for identifier in dict.fromkeys(identifiers):
+            if identifier == holder.id:
+                continue
+            inside = None
+            for index, numbers in zip(self._indexes, stored):
+                if numbers is None:
+                    continue
+                try:
+                    number = index.pack.feature_number(identifier)
+                except DamagedRecord:
+                    continue
+                if number is not None:
+                    inside = number in numbers
+                    break
+            if inside is None:
+                inside = contents.wholly_in(self.relationships(identifier), holder.id, self.layer_of(identifier))
+            count += inside
+        return count
+
     # Within a distance of a feature (P3-T10a, INF-9) ---------------------------------------------------------
 
     def within_distance(self, layer: str, identifier: str, metres: float) -> list[tuple[Found, float]]:

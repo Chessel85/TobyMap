@@ -52,6 +52,7 @@ ASSERTIVE, POLITE = "assertive", "polite"
 BROWSE_LIMIT = 2000   # features listed by browsing a layer (P3-T9b)
 PLACE_LIMIT = 1000   # places kept in the location history (NAV-10, DP142, DP158)
 SEARCH_LIMIT = 20    # search results listed (P3-T8b)
+CONTAINS_LIMIT = 500   # items Contains lists; a last line counts the rest (P4-T17a)
 # How far the Search group measures its items to their nearest point (P3-T32l); beyond it, towards their own point,
 # so the thousands browsing can list are quick (2,000 lakes of Europe took 1.6 seconds measured to half the world).
 SEARCH_MEASURE_M = 100_000.0
@@ -1697,52 +1698,102 @@ class MapSession:
         distance, bearing, _ = geodesy.inverse(self.world.lat, self.world.lon, lat, lon)
         return lat, lon, distance, bearing
 
-    def _contained(self, current) -> dict[str, list]:
+    def _contained(self, current, limit: int | None = None) -> dict[str, list]:
         """What Contains lists and hierarchy mode's Down counts (P3-T29c, INF-4, the PO's answer R2): the visible
         features wholly inside the current feature whose nearest point, measured on their real shapes, is within
         the zoom distance of you. Each is Store.nearest_many's Near: the feature, with its nearest point and the
         distance and bearing to it. By kind, a layer id, in the layer order; bays and straits that are only places
-        are under the seas, bays and straits drawn as areas (CONTAINS_KIND)."""
+        are under the seas, bays and straits drawn as areas (CONTAINS_KIND). With a limit, at most that many
+        (_contained_upto)."""
+        return self._contained_upto(current, limit)[0]
+
+    def _contained_upto(self, current, limit: int | None) -> tuple[dict[str, list], int]:
+        """_contained, with at most `limit` features (None: no limit), and about how many more there are (P4-T17a).
+
+        The kinds are gone through in the layer order, and within a kind the features whose boxes come nearest
+        first, so the limit stops the work early: once it is reached, no later feature's record is read or measured.
+        Those left out are counted, not measured (Store.count_wholly_in), so the count is "about"."""
         lat, lon, zoom = self.world.lat, self.world.lon, self.world.zoom_m
         box = current.record.get("bbox")
-        # Layers outside their zoom range count, as the PO chose, so Down from England, fitted at 250 km,
-        # still lists its counties; the size rule still leaves out what is too small to see (DP188).
+        # Area layers outside their zoom range count, as the PO chose, so Down from England, fitted at 250 km,
+        # still lists its counties; the size rule still leaves out what is too small to see (DP188). Line and point
+        # layers, which the size rule does not thin, keep their zoom ranges (P4-T17a): Somerset at 100 km listed
+        # some 70,000 streets, paths and shops, and took over a minute.
         # A feature whose bounding box does not meet the current feature's cannot be inside it, and one whose box
         # does not reach the view cannot be in it, so the boxes are a first filter only (P3-T20b); the view's edge
         # is decided by each feature's nearest point, below.
         candidates = (self.visible.features_meeting(lat, lon, zoom, box) if box is not None
                       else self.visible.features(lat, lon, zoom, any_zoom_range=True))
-        held = []
-        for identifier in candidates:
+        rank: dict[str, int] = {}
+        for k, layer in enumerate(self.layers.layers()):
+            rank.setdefault(layer.id, k)
+        by_kind: dict = {}
+        for identifier in dict.fromkeys(candidates):   # nearest box first (features_meeting)
             if identifier == current.id:
                 continue
-            area = self.store.feature(identifier)
-            if area is None:
-                continue
-            if not contents.water_may_hold(current.layer, area.layer):   # P3-T29d
-                continue
-            # Wholly inside: the stored "in", made by the build from the real shapes, allowing 0.5 percent, or, for
-            # an island, a water round it, by its shore (P3-T32g). A feature only partly inside ("partly" for a
-            # line, "overlaps" for an area) is not listed here: Overlapping lists it (P3-T29e).
-            if contents.wholly_in(self.store.relationships(identifier), current.id, area.layer):
-                held.append(area)
-        nears = self.store.nearest_many(held, lat, lon, zoom)
-        by_kind: dict[str, list] = {}
-        for area in held:
-            near = nears.get(area.id)
-            if near is not None:
-                by_kind.setdefault(CONTAINS_KIND.get(area.layer, area.layer), []).append(near)
-        return {layer.id: by_kind[layer.id] for layer in self.layers.layers() if by_kind.get(layer.id)}
+            layer_id = self.store.layer_of(identifier)
+            by_kind.setdefault(CONTAINS_KIND.get(layer_id, layer_id), []).append(identifier)
+        found: dict[str, list] = {}
+        listed = 0
+        rest: list[str] = []
+        listed_nears: list = []
+        seen: set[str] = set()
+        for kind in sorted(by_kind, key=lambda k: rank.get(k, len(rank))):
+            if kind not in rank:
+                continue   # a layer the catalogue does not have is never listed
+            ids, i, nears = by_kind[kind], 0, []
+            # Read and measured in batches no bigger than the room left, as some are not wholly inside and some
+            # are beyond the view's edge; with no limit, all in one batch.
+            while i < len(ids) and (limit is None or listed + len(nears) < limit):
+                room = None if limit is None else limit - listed - len(nears)
+                batch = []
+                while i < len(ids) and (room is None or len(batch) < room):
+                    area = self._wholly_in_current(current, ids[i], seen)
+                    i += 1
+                    if area is not None:
+                        batch.append(area)
+                if batch:
+                    got = self.store.nearest_many(batch, lat, lon, zoom)
+                    nears.extend(got[a.id] for a in batch if a.id in got)
+            rest.extend(identifier for identifier in ids[i:]
+                        if contents.water_may_hold(current.layer, self.store.layer_of(identifier)))
+            listed += len(nears)
+            listed_nears.extend(nears)
+        # Each under its kind by its record's layer, which the feature table's gave in the order above.
+        for near in listed_nears:
+            found.setdefault(CONTAINS_KIND.get(near.area.layer, near.area.layer), []).append(near)
+        found = {k: found[k] for k in sorted(found, key=lambda k: rank.get(k, len(rank))) if k in rank}
+        return found, (self.store.count_wholly_in(current, rest) if rest else 0)
+
+    def _wholly_in_current(self, current, identifier: str, seen: set):
+        """The feature, if it may be listed in Contains of the current feature, else None: wholly inside it, the
+        stored "in", made by the build from the real shapes, allowing 0.5 percent, or, for an island, a water round
+        it, by its shore (P3-T32g). A feature only partly inside ("partly" for a line, "overlaps" for an area) is not
+        listed here: Overlapping lists it (P3-T29e). One already listed under another identifier is not again."""
+        area = self.store.feature(identifier)
+        if area is None or area.id in seen:
+            return None
+        if not contents.water_may_hold(current.layer, area.layer):   # P3-T29d
+            return None
+        if not contents.wholly_in(self.store.relationships(identifier), current.id, area.layer):
+            return None
+        seen.add(area.id)
+        return area
 
     def _group_contains(self, current, heading) -> tuple[list[dict], str]:
         """Contains (INF-4, ANN-7): what _contained finds, under a heading for each kind, such as "Regions 13", in
-        the catalogue's layer order, only for kinds with something listed."""
+        the catalogue's layer order, only for kinds with something listed. At most CONTAINS_LIMIT items, then a
+        last line, "About 1,200 more not listed. Zoom in to list them." (P4-T17a), which is not a feature."""
         items = []
-        for layer_id, nears in self._contained(current).items():
+        kinds, more = self._contained_upto(current, CONTAINS_LIMIT)
+        for layer_id, nears in kinds.items():
             layer = self.layers.get(layer_id)
             children = self._sorted("contains", self._near_items("contains", nears, heading))
             items.append(panel_table.heading(layer.id, say("contains.heading", layer=layer.name, count=len(children)),
                                              children, name=layer.name))
+        if more:
+            label = say("contains.more", count=f"{more:,}")
+            items.append({"id": panel_table.HEADING_PREFIX + "more", "label": label, "level": 1, "name": label})
         return items, say("contains.none", name=current.name)
 
     def _group_overlapping(self, current, heading) -> tuple[list[dict], str]:

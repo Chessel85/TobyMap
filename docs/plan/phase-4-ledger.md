@@ -141,6 +141,8 @@ Order chosen: P4-T0e samples, P4-T13a research, P4-T13b on the trial, P4-T1a to 
 
 Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks and measuring, islands and centres, smaller changes, answers in writing, data changes, rehearsal, rebuilds, checklists. Orchestrator runs on the session model; subagents on the plan's labels. Builds (T17as, T17at) and anything heavy wait for the PO's warning rules.
 
+**Stop point (the PO, 1 December 2026):** stop before the Hampshire rehearsal, the Western Europe trial and the England and world rebuilds (P4-T17as, P4-T17at). The PO wants a conversation first about the Information panel, from informationPanelReview.txt at the repository top folder.
+
 ### Tasks
 
 (one line each: ID, status, model, commit, notes)

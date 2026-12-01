@@ -21,9 +21,9 @@ class _FakeSession:
 
 
 class _FakeWindow:
-    def __init__(self, start_at=None, offer_world=False):
+    def __init__(self, start_at=None, offer_world=False, quick_start=False):
         self.session = _FakeSession()
-        steps.append("built")
+        steps.append("built" + (" quickly" if quick_start else ""))
 
     def show(self) -> None:
         steps.append("shown")
@@ -38,4 +38,5 @@ def test_messages_are_read_after_setting_up_and_just_before_the_window_is_shown(
     monkeypatch.setattr(qapp, "exec", lambda: steps.append("loop") or 0)
     steps.clear()
     assert app_module.main([]) == 0
-    assert steps == ["built", "timed", "messages read", "shown", "loop"]
+    # The program starts quickly: what the first place does not need waits until after it is said (P4-T17r).
+    assert steps == ["built quickly", "timed", "messages read", "shown", "loop"]

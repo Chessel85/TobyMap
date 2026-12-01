@@ -2,6 +2,7 @@
 
     .venv\\Scripts\\python.exe tools\\time_pack_start.py pad <pack> --mb 300 --out <padded.pack>
     .venv\\Scripts\\python.exe tools\\time_pack_start.py desktop <pack> [<pack> ...] [--runs 3] [--json FILE]
+    .venv\\Scripts\\python.exe tools\\time_pack_start.py parts <pack or folder> [--runs 2] [--json FILE]
     .venv\\Scripts\\python.exe tools\\time_pack_start.py web <pack> [<pack> ...] [--browser chromium] [--json FILE]
     .venv\\Scripts\\python.exe tools\\time_pack_start.py web <world.pack> <england.pack> --together
 
@@ -20,6 +21,15 @@ process to the window being made, and to the first place being said (the
 start, which names the map with the place, read as the window appears); the
 memory then; and the memory
 after a held key walk of 30 steps, each drawn.
+
+parts: starts the desktop application with a pack, or every pack in a folder open together, as the program starts, with
+the real sounds and spatial voice (the sound device is opened, nothing is played) and no window on the screen,
+and times each part of the start (P4-T17r): Qt and TobyMap's code imported, each pack opened, the store and
+session made, the sound device opened, each feature table read, the first place found, the first place said
+(the window shown with the map named), the Information panel and Details made, the first drawing on the
+screen and the spatial voice loaded. Each part is said with the thread it ran on. Run it first after the
+pack files have not been read for a while, or on fresh copies made with robocopy /J (which bypasses the file
+cache), for a cold start; again at once for a warm one.
 
 web: serves the web version with each pack and opens it in Chromium and
 Firefox, each with a new, empty profile, so the first visit downloads the
@@ -184,6 +194,114 @@ def desktop_child(pack: str, started: float) -> None:
                       "walk_ms_median": sorted(walk_ms)[len(walk_ms) // 2]}))
 
 
+def parts_child(packs: str, started: float) -> None:
+    """One start of the desktop application timed part by part (P4-T17r), in its own process, as the program
+    starts: real sounds and the spatial voice (the sound device is opened, nothing is played), a stand-in for
+    the screen reader only. Prints one line of JSON: each part's start and end, in seconds from the process start,
+    and the thread it ran on."""
+    import functools
+    import threading
+
+    marks: dict[str, float] = {"Python started": time.time() - started}
+    spans: list[dict] = []
+
+    def timed(owner, attr: str, label, once: bool = True):
+        """owner.attr timed. label is a text, or a function of the call's arguments giving one; with once, only
+        the first call under each label is kept, and only calls that took over a millisecond."""
+        f = getattr(owner, attr)
+
+        @functools.wraps(f)
+        def wrapper(*args, **kwargs):
+            t = time.time()
+            try:
+                return f(*args, **kwargs)
+            finally:
+                end = time.time()
+                name = label(*args) if callable(label) else label
+                thread = threading.current_thread().name
+                if end - t > 0.001 and not (once and any(s["part"] == name and s["thread"] == thread for s in spans)):
+                    spans.append({"part": name, "from": t - started, "to": end - started, "thread": thread})
+        setattr(owner, attr, wrapper)
+
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    os.environ["TOBYMAP_PACKS"] = packs
+    from PySide6.QtWidgets import QApplication
+    marks["Qt imported"] = time.time() - started
+    import inspect
+
+    import desktop.map_widget as map_widget
+    import desktop.window as window_mod
+    import mapcore.packs.pack as pack_mod
+    import mapcore.session as session_mod
+    import mapcore.store.store as store_mod
+    from desktop.announcer import RecordingAnnouncer
+    from desktop.audio import player as player_mod
+    from desktop.audio import voice as voice_mod
+    marks["TobyMap's code imported"] = time.time() - started
+
+    timed(pack_mod.Pack, "__init__", lambda self, source, *a: f"pack opened, {Path(str(getattr(source, 'name', source))).name}")
+    timed(store_mod.Store, "__init__", "store made")
+    timed(session_mod.MapSession, "__init__", "session made (packs, store, settings, layers)")
+    timed(player_mod.SpatialPlayer, "_open", "sound device opened")
+    timed(pack_mod.Pack, "table", lambda self: f"feature table read, {self.name}")
+    timed(session_mod.MapSession, "start", "first place found (session.start)")
+    timed(window_mod.MainWindow, "preload_sounds", "earcons read")
+    timed(window_mod.MainWindow, "flush_regions", "Information panel and Details made")
+    timed(voice_mod.SpatialVoice, "_load", "spatial voice loaded")
+    timed(map_widget.Drawer, "_paint", "first drawing painted")
+
+    app = QApplication.instance() or QApplication([sys.argv[0]])
+    marks["Qt application made"] = time.time() - started
+    options = {"quick_start": True} if "quick_start" in inspect.signature(window_mod.MainWindow).parameters else {}
+    with tempfile.TemporaryDirectory() as folder:
+        window = window_mod.MainWindow(announcer=RecordingAnnouncer(), data_folder=Path(folder), start_at=START_AT,
+                                       **options)
+        marks["window made"] = time.time() - started
+        app.processEvents()
+        window.show()
+        app.processEvents()
+        marks["first place said (window shown, map named)"] = time.time() - started
+        named = window.map.accessibleName()
+        deadline = time.time() + 120
+        while time.time() < deadline and (window.map.drawings_made == 0 or any(window._regions_waiting.values())
+                                          or getattr(window.voice, "state", "ready") == "loading"):
+            app.processEvents()
+            time.sleep(0.005)
+            if window.map.drawings_made and "first drawing on screen" not in marks:
+                marks["first drawing on screen"] = time.time() - started
+        marks["everything loaded"] = time.time() - started
+        window.close()
+    print(json.dumps({"marks": marks, "spans": spans, "named": named}))
+
+
+def run_parts(packs: Path, runs: int) -> list[dict]:
+    """The desktop started runs times with a pack, or every pack in a folder, timed part by part (P4-T17r)."""
+    out = []
+    for n in range(runs):
+        started = time.time()
+        done = subprocess.run([sys.executable, __file__, "parts-child", str(packs), repr(started)],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ROOT,
+                              timeout=600)
+        line = (done.stdout or "").strip().splitlines()[-1:] or [""]
+        try:
+            r = json.loads(line[0])
+        except ValueError:
+            raise SystemExit(f"The desktop run failed: {(done.stderr or done.stdout)[-2000:]}")
+        r["run"] = n + 1
+        out.append(r)
+        print(f"Run {n + 1}, with {packs}:")
+        for name, at in sorted(r["marks"].items(), key=lambda kv: kv[1]):
+            print(f"* {name}: at {at:.2f} s")
+        for s in sorted(r["spans"], key=lambda s: s["from"]):
+            where = "" if s["thread"] == "MainThread" else f", on the thread {s['thread']}"
+            if s["thread"] == "MainThread" and any(o["part"] == s["part"] and o["thread"] != "MainThread"
+                                                   for o in r["spans"]):
+                where = ", the main thread waiting for it or reading it too"
+            print(f"* {s['part']}: {s['to'] - s['from']:.2f} s, from {s['from']:.2f} to {s['to']:.2f} s{where}")
+        print(f"* Said: {r['named']}", flush=True)
+    return out
+
+
 def run_desktop(packs: list[Path], runs: int) -> list[dict]:
     out = []
     for pack in packs:
@@ -315,6 +433,9 @@ def main(argv=None) -> int:
     if argv and argv[0] == "desktop-child":
         desktop_child(argv[1], float(argv[2]))
         return 0
+    if argv and argv[0] == "parts-child":
+        parts_child(argv[1], float(argv[2]))
+        return 0
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="what", required=True)
     pa = sub.add_parser("pad")
@@ -325,6 +446,10 @@ def main(argv=None) -> int:
     de.add_argument("packs", type=Path, nargs="+")
     de.add_argument("--runs", type=int, default=3)
     de.add_argument("--json", type=Path)
+    pt = sub.add_parser("parts")
+    pt.add_argument("packs", type=Path, help="a pack, or a folder of packs opened together")
+    pt.add_argument("--runs", type=int, default=1)
+    pt.add_argument("--json", type=Path)
     we = sub.add_parser("web")
     we.add_argument("packs", type=Path, nargs="+")
     we.add_argument("--browser", action="append", choices=["chromium", "firefox"])
@@ -335,6 +460,11 @@ def main(argv=None) -> int:
         r = pad(args.pack, args.mb, args.out)
         print(f"Padded copy {r['file']}: {r['bytes'] / 1e6:,.1f} MB, {r['records']:,} records, of which "
               f"{r['padding_records']:,} are padding.")
+        return 0
+    if args.what == "parts":
+        results = run_parts(args.packs, args.runs)
+        if args.json:
+            args.json.write_text(json.dumps(results, indent=1, ensure_ascii=False), encoding="utf-8")
         return 0
     results = run_desktop(args.packs, args.runs) if args.what == "desktop" else \
         run_web(args.packs, args.browser or ["chromium", "firefox"], args.together)

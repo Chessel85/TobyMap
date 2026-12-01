@@ -21,7 +21,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import numpy as np
-import yaml
+from mapcore import load_yaml
 
 import mapcore
 from mapcore import bookmarks as bookmarks_mod
@@ -268,7 +268,7 @@ class MapSession:
 
         self.platform = platform
         self.system = system if system in keymaps.SYSTEMS else "windows"   # "windows" or "mac", from the shell
-        self.defaults = yaml.safe_load(DEFAULTS_FILE.read_text(encoding="utf-8"))
+        self.defaults = load_yaml(DEFAULTS_FILE.read_text(encoding="utf-8"))
         # A pack that fails its checks is said at start and left out; the rest carry on (NFR-4, P4-T7a).
         self.packs_failed: list = []
         if store is None:
@@ -523,6 +523,14 @@ class MapSession:
 
     def handles(self, name: str) -> bool:
         return name in self._handlers
+
+    def warm_up_jobs(self) -> list:
+        """Reading the first place needs, which a shell with threads may begin as soon as the session is made, each
+        job on a thread of its own, while it makes its window (P4-T17r): each pack's feature table, some 0.8 seconds
+        for England's, most of it reading and unpacking that leaves Python free. Each job is safe on any thread and
+        does its work once; what is not done when start() needs it is done then, or waited for, under the pack's
+        own lock, so start() says the same either way. A shell without threads leaves them to start()."""
+        return [pack.table for pack in self.store.packs if pack.has_table]
 
     def start(self) -> Response:
         """The first announcement: the place the application starts at."""

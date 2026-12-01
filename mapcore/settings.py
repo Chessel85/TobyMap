@@ -12,7 +12,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-import yaml
+from mapcore import load_yaml
 
 SCHEMA_FILE = Path(__file__).resolve().parent / "settings.yaml"
 
@@ -28,7 +28,7 @@ PRESET_SWITCHES = ("say_area", "say_zoom_step", "say_heading", "say_heading_on_s
 
 @lru_cache(maxsize=1)
 def schema() -> dict:
-    data = yaml.safe_load(SCHEMA_FILE.read_text(encoding="utf-8"))
+    data = load_yaml(SCHEMA_FILE.read_text(encoding="utf-8"))
     for tab in data["tabs"]:
         each = tab.pop("each_earcon", None)
         if each:

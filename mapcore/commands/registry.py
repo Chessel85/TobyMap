@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-import yaml
+from mapcore import load_yaml
 
 from mapcore.commands import keys as keymaps
 from mapcore.commands.keys import MODIFIERS, split_key
@@ -82,7 +82,7 @@ def valid_key(key: str) -> bool:
 
 @lru_cache(maxsize=1)
 def _raw() -> dict:
-    return yaml.safe_load(REGISTRY_FILE.read_text(encoding="utf-8"))
+    return load_yaml(REGISTRY_FILE.read_text(encoding="utf-8"))
 
 
 def panel_groups() -> list[str]:

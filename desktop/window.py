@@ -42,6 +42,10 @@ from mapcore.packs import install
 from mapcore.session import HOLD_SILENCE_S, PANEL_SETTLE_S, MapSession, Response
 
 ITEM_ID = Qt.ItemDataRole.UserRole
+# A quick start (P4-T17r): the spatial voice begins loading this long after the window is shown, or at once if a label
+# is asked for before then. Piper's onnxruntime holds all of Python for over 2 seconds as it is imported: so the
+# screen reader has read the first place first, and the window waits while the screen reader is still saying it.
+VOICE_AFTER_SHOWN_S = 1.5
 
 
 class _Beacon(QObject):
@@ -205,10 +209,23 @@ class MainWindow(QMainWindow):
     REGIONS = ("map", "panel", "details")  # Tab never goes to the menu bar (DP93)
 
     def __init__(self, session: MapSession | None = None, announcer=None, sounds=None, data_folder=None,
-                 install_filter: bool = True, start_at: str | None = None, spatial=None, voice=None, offer_world: bool = False):
+                 install_filter: bool = True, start_at: str | None = None, spatial=None, voice=None, offer_world: bool = False,
+                 quick_start: bool = False):
+        """quick_start, as the program starts (P4-T17r): only what the first place needs is done before the window
+        is shown. The packs' feature tables are read on threads of their own while the window is made, the sound
+        device is opened on one, the Information panel and Details are made once the window is shown, as after a
+        move, and the spatial voice loads after the first place is said. What is said is the same."""
         super().__init__()
         self.data_folder = data_folder
         self.session = session or self._new_session(start_at)
+        self._warm_up: list[threading.Thread] = []
+        if quick_start:
+            for job in self.session.warm_up_jobs():
+                thread = threading.Thread(target=self._warm_up_job, args=(job,), name="start-up reading", daemon=True)
+                thread.start()
+                self._warm_up.append(thread)
+        self._closed = False
+        self._shown_once = False
         self.words = self.session.words()
         self.setWindowTitle(self.words["window_title"])
         self.announcer = announcer or Announcer(self)
@@ -217,15 +234,16 @@ class MainWindow(QMainWindow):
         if spatial is None:
             from desktop.audio.player import RecordingSpatial, SpatialPlayer
 
-            spatial = SpatialPlayer() if sounds is None else RecordingSpatial()
+            spatial = (SpatialPlayer(open_stream="background" if quick_start else True) if sounds is None
+                       else RecordingSpatial())
         self.spatial = spatial
         # The earcons go through the same mixer (P2-T16h).
         self.sounds = sounds if sounds is not None else SoundPlayer(spatial)
-        # The spatial voice (P2-T7a): loaded on a thread of its own while TobyMap starts.
+        # The spatial voice (P2-T7a): loaded on a thread of its own, at a quick start once the first place is said.
         if voice is None:
             from desktop.audio.voice import RecordingVoice, SpatialVoice
 
-            voice = SpatialVoice(spatial) if sounds is None else RecordingVoice()
+            voice = SpatialVoice(spatial, start=not quick_start) if sounds is None else RecordingVoice()
         self.voice = voice
         self._told: set[str] = set()   # sound problems already told, each said once
         self.scan = ScanPlayer(self)   # look around (P3-T11a)
@@ -331,11 +349,33 @@ class MainWindow(QMainWindow):
         # name, which cut the start off, so "Press F1 for keys" was never heard. The map is named
         # with the rest of the start instead, so it is heard once, in full (P2-T17d, checklist 1.2).
         # Shift+Space still repeats it.
-        self._carry_out_answer([self.session.start()])
+        start = self.session.start()
+        if quick_start:   # the Information panel and Details wait, as after a move, and are made first when needed
+            start.panel_later = True
+        self._carry_out_answer([start])
         self._said_on_return = []
         self._refresh_controls()
         self.map.name_at_start()
         self.map.setFocus()
+
+    def _warm_up_job(self, job) -> None:
+        """One of the core's start-up jobs, on its own thread (P4-T17r). One that fails is done again when needed."""
+        try:
+            job()
+        except Exception:
+            problem_watch.report_caught()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self._shown_once:
+            self._shown_once = True
+            QTimer.singleShot(int(VOICE_AFTER_SHOWN_S * 1000), self, self._load_voice)
+
+    def _load_voice(self) -> None:
+        """Begin loading the spatial voice, if it waits (P4-T17r)."""
+        begin = getattr(self.voice, "start_loading", None)
+        if begin is not None and not self._closed:
+            begin()
 
     def preload_sounds(self) -> None:
         """Every earcon loaded and the sound device opened before the first step."""
@@ -489,6 +529,7 @@ class MainWindow(QMainWindow):
             QApplication.instance().focusChanged.disconnect(self._focus_moved)
         except (RuntimeError, TypeError):
             pass
+        self._closed = True
         self._hold_clock.stop()
         self._beacon.stop()
         self.scan.stop()
@@ -497,6 +538,8 @@ class MainWindow(QMainWindow):
         self.voice.close()
         self.spatial.close()
         self._background.stop()   # before the store it reads is closed (P2-T17w)
+        for thread in self._warm_up:   # and the start-up reading (P4-T17r)
+            thread.join(timeout=10)
         self.session.store.close()
         super().closeEvent(event)
 
@@ -831,6 +874,7 @@ class MainWindow(QMainWindow):
     def _say(self, voice: dict, start_frame: int | None) -> None:
         """A label in the spatial voice (P2-T7). While the voice is starting, each label says so;
         a voice that is missing or would not start is told once."""
+        self._load_voice()   # still waiting at a quick start: it begins now, and says it is starting (P4-T17r)
         state = self.voice.say(voice, start_frame)
         if state == "loading" or (state in ("missing", "failed") and f"voice_{state}" not in self._told):
             self._told.add(f"voice_{state}")

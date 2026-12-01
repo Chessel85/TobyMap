@@ -20,7 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-import yaml
+from mapcore import load_yaml
 
 THEMES_FILE = Path(__file__).resolve().parent / "themes.yaml"
 TRANSPARENT = "#00000000"
@@ -37,7 +37,7 @@ COLOUR_SETTINGS = {"fill_colour": "fill", "border_colour": "border", "outline_co
 
 @lru_cache(maxsize=1)
 def _data() -> dict:
-    return yaml.safe_load(THEMES_FILE.read_text(encoding="utf-8"))
+    return load_yaml(THEMES_FILE.read_text(encoding="utf-8"))
 
 
 def names() -> list[str]:

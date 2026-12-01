@@ -4,7 +4,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-import yaml
+from mapcore import load_yaml
 
 from mapcore.names import hear
 
@@ -13,7 +13,7 @@ TEMPLATES_FILE = Path(__file__).resolve().parent / "templates.yaml"
 
 @lru_cache(maxsize=1)
 def templates() -> dict:
-    return yaml.safe_load(TEMPLATES_FILE.read_text(encoding="utf-8"))
+    return load_yaml(TEMPLATES_FILE.read_text(encoding="utf-8"))
 
 
 def say(template: str, /, **values) -> str:
@@ -30,4 +30,4 @@ def say(template: str, /, **values) -> str:
 @lru_cache(maxsize=1)
 def earcon_list() -> tuple[dict, ...]:
     """Every earcon: event, file name, label and meaning (SON-6, SON-8)."""
-    return tuple(yaml.safe_load((Path(__file__).resolve().parent / "earcons.yaml").read_text(encoding="utf-8")))
+    return tuple(load_yaml((Path(__file__).resolve().parent / "earcons.yaml").read_text(encoding="utf-8")))

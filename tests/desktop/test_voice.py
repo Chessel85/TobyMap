@@ -240,3 +240,16 @@ def test_time_from_asking_to_sound_with_alba(player):
     times = sorted(t["ms"] for t in v.timings)
     print(f"\nAlba on the desktop, asking to sound: median {times[len(times) // 2]:.0f} ms, longest {times[-1]:.0f} ms")
     assert times[len(times) // 2] < 400
+
+
+def test_a_voice_made_not_to_start_loads_only_when_told(player):
+    """At a quick start the window begins the voice after the first place is said (P4-T17r)."""
+    speaker = ToneSpeaker()
+    v = SpatialVoice(player, speaker, start=False)
+    time.sleep(0.05)
+    assert v.state == "loading" and not v.loading_begun
+    assert v.say(label("Hampshire", 0)) == "loading"
+    v.start_loading()
+    v.start_loading()   # a second time changes nothing
+    assert v.wait() and v.state == "ready" and v.loading_begun
+    v.close()

@@ -12,7 +12,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-import yaml
+from mapcore import load_yaml
 
 VIEWS_FILE = Path(__file__).resolve().parent / "views.yaml"
 FILLS = ("colours", "plain", "kind", "water", "light_water", "none")
@@ -22,7 +22,7 @@ LAYER_FIELDS = ("on", "min_zoom_m", "max_zoom_m", "fill", "outline", "names")
 
 @lru_cache(maxsize=1)
 def _data() -> dict:
-    data = yaml.safe_load(VIEWS_FILE.read_text(encoding="utf-8")) or {}
+    data = load_yaml(VIEWS_FILE.read_text(encoding="utf-8")) or {}
     for view in data.get("views", []):
         for layer_id, values in (view.get("layers") or {}).items():
             if values.get("fill") not in (None, *FILLS):

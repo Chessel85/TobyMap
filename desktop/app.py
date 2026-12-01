@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
 
     window = None
     watch = problem_watch.start(lambda: window.session if window is not None else None)   # P4-T17b
-    window = MainWindow(start_at=args.at, offer_world=True)
+    window = MainWindow(start_at=args.at, offer_world=True, quick_start=True)   # P4-T17r
     window.session.startup_took((time.perf_counter() - started) * 1000)
     # The waiting Windows messages are read just before the window is shown. A first start after
     # an install can take more than 5 seconds without reading them, and Windows then calls the

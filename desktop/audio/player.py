@@ -142,22 +142,61 @@ class Mixer:
         return out
 
 
+OPEN_WAIT_S = 10.0   # the longest anything waits for the sound device to open on its thread (P4-T17r)
+
+
 class SpatialPlayer:
     """Plays the core's placed sounds (Response.sounds) through the sound device."""
 
-    def __init__(self, folder: Path | None = None, open_stream: bool = True):
+    def __init__(self, folder: Path | None = None, open_stream: bool | str = True):
+        """open_stream: True opens the sound device now; "background" opens it on a thread of its own while
+        TobyMap starts (P4-T17r), and anything that needs the device, or to know it is missing, waits for that;
+        False leaves it closed."""
         from desktop.sounds import SOUNDS
 
         self.folder = folder or SOUNDS
         self.mixer = Mixer()
         self._cache: dict[str, np.ndarray] = {}
-        self.stream = None
-        self.missing = False
+        self._stream = None
+        self._missing = False
+        self._opened = threading.Event()   # set once the device is open, or found missing, or not to be opened
         self.hrtf_missing = False
         self.route: str | None = None        # the way to the sound card: "Windows WASAPI" or "default"
         self.latency_ms: float | None = None  # how long the sound card route holds sound back
+        if open_stream == "background":
+            threading.Thread(target=self._open_in_background, name="sound device", daemon=True).start()
+            return
         if open_stream:
             self._open()
+        self._opened.set()
+
+    def _open_in_background(self) -> None:
+        try:
+            self._open()
+        finally:
+            self._opened.set()
+
+    def wait_open(self, timeout: float = OPEN_WAIT_S) -> bool:
+        """Wait until the sound device is open or found missing. True when it was settled in time."""
+        return self._opened.wait(timeout)
+
+    @property
+    def stream(self):
+        self.wait_open()
+        return self._stream
+
+    @stream.setter
+    def stream(self, value) -> None:
+        self._stream = value
+
+    @property
+    def missing(self) -> bool:
+        self.wait_open()
+        return self._missing
+
+    @missing.setter
+    def missing(self, value: bool) -> None:
+        self._missing = value
 
     def _open(self) -> None:
         """WASAPI first, then the system's default route (P2-T17e, NFR-1). On Windows the default
@@ -189,11 +228,11 @@ class SpatialPlayer:
                 stream.start()
             except Exception:   # no device, or the device refused: try the next route
                 continue
-            self.stream, self.route = stream, route
+            self._stream, self.route = stream, route
             self.latency_ms = float(stream.latency) * 1000
             return
-        self.stream = None
-        self.missing = True
+        self._stream = None
+        self._missing = True
 
     def close(self) -> None:
         if self.stream is not None:

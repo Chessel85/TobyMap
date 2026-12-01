@@ -313,3 +313,31 @@ def test_ticks_close_together_each_play_whole():
     expected[:len(mono) - 256] += mono[256:]
     expected[:len(mono)] += mono
     assert np.allclose(out[:, 0], np.clip(expected, -1, 1), atol=1e-6)
+
+
+def test_opened_in_the_background_anything_that_needs_the_device_waits_for_it(monkeypatch):
+    """At a quick start the device is opened on a thread of its own (P4-T17r): the stream, and whether it is missing,
+    are given only once it is open, so a sound at the start is never lost nor told as a missing device."""
+    import threading
+
+    fake = FakeSoundDevice(WASAPI)
+    gate = threading.Event()
+    opening = fake.OutputStream
+
+    def slow(*a, **kw):
+        gate.wait(5)
+        return opening(*a, **kw)
+
+    fake.OutputStream = slow
+    monkeypatch.setitem(sys.modules, "sounddevice", fake)
+    player = SpatialPlayer(folder=SOUNDS, open_stream="background")
+    assert not player.wait_open(0.05)   # still opening
+    threading.Timer(0.1, gate.set).start()
+    assert player.stream is not None and not player.missing and player.route == "Windows WASAPI"
+
+
+def test_opened_in_the_background_with_no_device_it_is_missing(monkeypatch):
+    fake = FakeSoundDevice(WASAPI, refuse={"Windows WASAPI", "default"})
+    monkeypatch.setitem(sys.modules, "sounddevice", fake)
+    player = SpatialPlayer(folder=SOUNDS, open_stream="background")
+    assert player.missing and player.stream is None

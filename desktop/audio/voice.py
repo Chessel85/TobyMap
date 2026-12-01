@@ -5,8 +5,8 @@ listened in spike S6. Each label is made into sound in memory, then placed by th
 sound scene like any other sound, with the lower pitch behind (DP137), and mixed by the
 spatial player's mixer. So the voice never goes through the screen reader.
 
-* The voice is loaded on a thread of its own while TobyMap starts, about 8 seconds, and
-  one silent label is made then, so the first real label is not slow.
+* The voice is loaded on a thread of its own once TobyMap has said the first place (P4-T17r), about
+  5 to 8 seconds, and one silent label is made then, so the first real label is not slow.
 * Labels are made on that thread too, about 100 ms each, so the window never waits.
 * Above 100 percent speed, the core's time stretching makes up what Piper cannot, and makes
   the voice behind you lower without slowing it (P2-T16g).
@@ -128,6 +128,17 @@ class SpatialVoice:
         self._thread = threading.Thread(target=self._run, name="spatial voice", daemon=True)
         if start:
             self._thread.start()
+
+    def start_loading(self) -> None:
+        """Begin loading the voice, if not begun (P4-T17r). Made with start=False, the window begins it once the
+        first place has been said: Piper's onnxruntime holds all of Python for over 2 seconds as it is imported,
+        and while it did so at start the window waited for it."""
+        if self._thread.ident is None:
+            self._thread.start()
+
+    @property
+    def loading_begun(self) -> bool:
+        return self._thread.ident is not None
 
     def _load(self) -> None:
         if self.speaker is None:

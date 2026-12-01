@@ -24,7 +24,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-import yaml
+from mapcore import load_yaml
 
 KEYMAP_DIR = Path(__file__).resolve().parent / "keymaps"
 WINDOWS_DESKTOP, MAC_DESKTOP = "windows-desktop", "mac-desktop"
@@ -48,7 +48,7 @@ def _system(system: str | None) -> str:
 def _file(name: str) -> dict:
     if name not in KEYMAPS:
         raise KeyError(name)
-    data = yaml.safe_load((KEYMAP_DIR / f"{name}.yaml").read_text(encoding="utf-8")) or {}
+    data = load_yaml((KEYMAP_DIR / f"{name}.yaml").read_text(encoding="utf-8")) or {}
     data["keys"] = {str(k): str(v or "") for k, v in (data.get("keys") or {}).items()}
     return data
 

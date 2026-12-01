@@ -348,6 +348,7 @@ class MapWidget(QWidget):
         self.setObjectName("map")
         self.setAccessibleName(session.map_label())
         self._named_at_start = False
+        self._named_on_return = False
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setMinimumSize(300, 300)
         self.last_paint_ms: float | None = None
@@ -416,6 +417,7 @@ class MapWidget(QWidget):
     def focusOutEvent(self, event):
         super().focusOutEvent(event)
         self._named_at_start = False
+        self._named_on_return = False
         self.caret.release()
         self.refresh_name()
         self.update()
@@ -423,7 +425,7 @@ class MapWidget(QWidget):
     def refresh_name(self) -> None:
         """Name the map after the place under the centre, but only while it
         does not have focus, so NVDA never reads a name change during turning."""
-        if not self.hasFocus() and not self._named_at_start:
+        if not self.hasFocus() and not self._named_at_start and not self._named_on_return:
             self.setAccessibleName(self._session.map_label())
 
     def name_at_start(self) -> None:
@@ -436,7 +438,11 @@ class MapWidget(QWidget):
     def name_on_return(self, said: str | None) -> None:
         """Just before the focus comes back from a dialog: the name NVDA will read as it arrives.
         It is what the dialog's answer said, if anything, or the place as it is now (P2-T17c).
-        Leaving the map again names it after the place, as ever."""
+        Leaving the map again names it after the place, as ever. The window can take a moment to give the map
+        the focus, and the panel made after a move would name the map after the place in that moment and lose
+        the answer's words, such as Go to's "Near Carlisle" (P4-T17m): so what the answer said is kept
+        until the focus has come and gone."""
+        self._named_on_return = bool(said)
         self.setAccessibleName(said or self._session.map_label())
 
     def event(self, event):

@@ -1500,3 +1500,33 @@ def test_every_qt_class_is_made_before_the_drawing_thread_starts(window):
 
     for module in (QtCore, QtGui):
         assert [n for n in dir(module) if n not in module.__dict__] == []
+
+
+def test_go_to_says_near_a_town_as_the_core_does(window, qtbot):
+    """P4-T17m, the PO's checklist 6.1: Go to's answer is said whole, "Near Newport. ..." included, as the map's name."""
+    newport = (50.7103707, -1.2952039)   # about 1.1 km north of Newport, Isle of Wight (as tests/mapcore/test_near_town.py)
+    window.session.settings.set("units", "metric")
+    window.dispatch("goto.coordinates")
+    box = click_dialog(window, InputDialog)
+    box.field.setText(f"{newport[0]},{newport[1]}")
+    box.ok_button.click()
+    QApplication.processEvents()
+    assert window.map.accessibleName().startswith("Near Newport. ")
+    qtbot.wait(int(window.panel_settle_s * 1000) + 200)   # the panel and Details are made once the keys stop
+    assert window.map.accessibleName().startswith("Near Newport. ")
+
+
+def test_the_map_keeps_what_an_answer_said_until_the_focus_has_come_and_gone(window):
+    """P4-T17m: the window can be slow to give the map the focus after a dialog closes; the panel made then must
+    not name the map after the place and lose the answer's "Near ..." (the PO's checklist 6.1)."""
+    window.map.clearFocus()
+    QApplication.processEvents()
+    assert not window.map.hasFocus()
+    window.map.name_on_return("Near Carlisle. Cumberland, England")
+    window.flush_regions(True, False)   # what the panel's timer does
+    assert window.map.accessibleName() == "Near Carlisle. Cumberland, England"
+    window.map.setFocus()
+    QApplication.processEvents()
+    window.map.clearFocus()   # leaving the map names it after the place again, as ever
+    QApplication.processEvents()
+    assert window.map.accessibleName() != "Near Carlisle. Cumberland, England"

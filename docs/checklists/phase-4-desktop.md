@@ -91,7 +91,7 @@ Your notes on 1.9 and 1.10 of the tidy-up 2 checklist. On the first run, 5.1 fai
 
 ## 6. "Near" after Go to (P4-T14b)
 
-* 6.1 At zoom 25 kilometres, go to 54.89,-2.93. Go to says the place as Space does: "Near Carlisle. Cumberland, England, United Kingdom, Great Britain, British Isles, Europe". (The first version of this checklist had "Unparished area" in it, which is said only at zoom 10 kilometres and closer.) On the first run you heard "Carlisle. Cumberland, ..." without "Near". TobyMap's core says "Near" here, so if you still do not hear it, tell me, and whether Space says it.
+* 6.1 At zoom 25 kilometres, go to 54.89,-2.93. Go to says the place as Space does: "Near Carlisle. Cumberland, England, United Kingdom, Great Britain, British Isles, Europe". "Unparished area" is not said here: a parish, or an unparished area, is said only from zoom 10 kilometres in. On the first run you heard "Carlisle. Cumberland, ..." without "Near", because the window named the map after the place a moment too soon and lost the words of Go to's answer. That is fixed. If you still do not hear "Near", tell me, and whether Space says it.
 
 ## 7. Leaving England's area (P4-T3e, PLT-4)
 

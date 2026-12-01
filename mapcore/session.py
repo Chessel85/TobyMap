@@ -1741,6 +1741,10 @@ class MapSession:
         rest: list[str] = []
         listed_nears: list = []
         seen: set[str] = set()
+        # The packs holding the current feature: a feature no pack holds with it, such as a village of the England
+        # pack inside Exmoor of the world pack's mountain ranges, has nothing stored about it, so its shape decides
+        # (P4-T17g).
+        holder_packs = self.store.packs_of(current.id)
         for kind in sorted(by_kind, key=lambda k: rank.get(k, len(rank))):
             if kind not in rank:
                 continue   # a layer the catalogue does not have is never listed
@@ -1749,12 +1753,18 @@ class MapSession:
             # are beyond the view's edge; with no limit, all in one batch.
             while i < len(ids) and (limit is None or listed + len(nears) < limit):
                 room = None if limit is None else limit - listed - len(nears)
-                batch = []
-                while i < len(ids) and (room is None or len(batch) < room):
-                    area = self._wholly_in_current(current, ids[i], seen)
+                batch, by_shape = [], []
+                while i < len(ids) and (room is None or len(batch) + len(by_shape) < room):
+                    area, stored = self._wholly_in_current(current, ids[i], seen, holder_packs)
                     i += 1
                     if area is not None:
-                        batch.append(area)
+                        (batch if stored else by_shape).append(area)
+                if by_shape:
+                    inside = self.store.wholly_in_by_shape(current, by_shape)
+                    for area in by_shape:
+                        if area.id in inside and area.id not in seen:
+                            seen.add(area.id)
+                            batch.append(area)
                 if batch:
                     got = self.store.nearest_many(batch, lat, lon, zoom)
                     nears.extend(got[a.id] for a in batch if a.id in got)
@@ -1768,20 +1778,24 @@ class MapSession:
         found = {k: found[k] for k in sorted(found, key=lambda k: rank.get(k, len(rank))) if k in rank}
         return found, (self.store.count_wholly_in(current, rest) if rest else 0)
 
-    def _wholly_in_current(self, current, identifier: str, seen: set):
-        """The feature, if it may be listed in Contains of the current feature, else None: wholly inside it, the
+    def _wholly_in_current(self, current, identifier: str, seen: set, holder_packs=None):
+        """(the feature, True) if it may be listed in Contains of the current feature: wholly inside it, the
         stored "in", made by the build from the real shapes, allowing 0.5 percent, or, for an island, a water round
         it, by its shore (P3-T32g). A feature only partly inside ("partly" for a line, "overlaps" for an area) is not
-        listed here: Overlapping lists it (P3-T29e). One already listed under another identifier is not again."""
+        listed here: Overlapping lists it (P3-T29e). One already listed under another identifier is not again.
+        (the feature, False) for one that no pack holds together with the current feature, of `holder_packs`, so
+        nothing stored says: Store.wholly_in_by_shape decides (P4-T17g). Else (None, False)."""
         area = self.store.feature(identifier)
         if area is None or area.id in seen:
-            return None
+            return None, False
         if not contents.water_may_hold(current.layer, area.layer):   # P3-T29d
-            return None
+            return None, False
         if not contents.wholly_in(self.store.relationships(identifier), current.id, area.layer):
-            return None
+            if holder_packs is not None and self.store.packs_of(identifier).isdisjoint(holder_packs):
+                return area, False
+            return None, False
         seen.add(area.id)
-        return area
+        return area, True
 
     def _group_contains(self, current, heading) -> tuple[list[dict], str]:
         """Contains (INF-4, ANN-7): what _contained finds, under a heading for each kind, such as "Regions 13", in

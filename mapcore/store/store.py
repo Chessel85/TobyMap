@@ -66,6 +66,7 @@ JOIN_M = 100.0   # parts of a shared border whose ends are closer than this are 
 PARTED_M = 100.0   # an unnamed island bigger land comes this close to is barely parted from it (P3-T32e)
 MAINLAND_KM2 = 1.0   # land with no island, this big within MAINLAND_M of the gap, is a continent's (P3-T32e, DP169)
 MAINLAND_M = 1_500.0
+FULL_SHARE = 0.995   # a feature is wholly inside an area by its shape with this share inside, as the build's full_share (P4-T17g)
 MERGED_KEPT = 4096   # the merged relationships kept, the oldest let go first (P4-T3b)
 SAME_PLACE_M = 5.0   # two features of one name and kind whose points are this close are one thing at one place (P4-T17c)
 
@@ -649,6 +650,8 @@ class Store:
         # A feature several packs hold: its merged record, by id; and the merged relationships given, by id.
         self._merged: dict[str, tuple] = {}
         self._merged_rel: dict[str, dict] = {}
+        # A holder's shape where the features asked about are, for wholly_in_by_shape, the last few (P4-T17g).
+        self._holder_land: dict[tuple, object] = {}
         self._shared_by_layer: dict[str, frozenset | None] = {}   # shared_ids, by layer (P4-T3h)
         self._intervals_by_layer: dict[tuple[int, str], bool] = {}   # layer_has_intervals (P4-T3h)
 
@@ -1686,8 +1689,12 @@ class Store:
         """How many of the features are wholly inside the holder, as Contains' last line counts those it leaves out
         (P4-T17a), reading no feature record where it can: a pack that stores what each area of the tree's layers
         holds (holds/G) answers for the features it has, those inside it and not only partly; any other feature
-        has its relationships read (contents.wholly_in). Near enough for "about": the stored contents count the
-        same land as inside too (contents.partly_in)."""
+        has its relationships read (contents.wholly_in). A feature no pack holds together with the holder is
+        inside when its box, from the feature table, lies wholly in the holder's shape (P4-T17g). Near enough for
+        "about": the stored contents count the same land as inside too (contents.partly_in), and a feature whose
+        box only crosses the holder's edge is not measured."""
+        holder_packs = self.packs_of(holder.id)
+        by_shape: list[str] = []
         stored: list[set | None] = []
         for index in self._indexes:
             held = None
@@ -1715,8 +1722,111 @@ class Store:
                     break
             if inside is None:
                 inside = contents.wholly_in(self.relationships(identifier), holder.id, self.layer_of(identifier))
+                if not inside and self.packs_of(identifier).isdisjoint(holder_packs):
+                    by_shape.append(identifier)   # no pack holds both, so nothing stored says (P4-T17g)
+                    continue
             count += inside
+        if by_shape:
+            count += int(self._boxes_in_holder(holder, self._table_boxes(by_shape))[0].sum())
         return count
+
+    def packs_of(self, identifier: str) -> frozenset:
+        """The packs holding a feature (P4-T17g). Two features no pack holds both of, such as Exmoor of the world
+        pack's mountain ranges and a village of the England pack, have nothing stored about each other."""
+        return frozenset(p for p, _n in self._holding(identifier))
+
+    def wholly_in_by_shape(self, holder: Area, areas) -> set[str]:
+        """The identifiers of those features wholly inside the holder by their shapes, for features no pack holds
+        together with the holder, so no stored relationship says (P4-T17g, INF-4): a village of the England pack
+        inside Exmoor of the world pack. A place is inside when its point is; a line or area when its box lies
+        wholly in the holder, or else when at least FULL_SHARE of it does, on its real shape from its pack tiles,
+        as the build allows 0.5 percent. The holder's shape is read only where the features' boxes are."""
+        import shapely
+
+        areas = [a for a in areas if a.record.get("bbox") is not None]
+        if not areas:
+            return set()
+        boxes = np.array([a.record["bbox"] for a in areas], dtype=np.float64).reshape(-1, 4)
+        inside, edge, land = self._boxes_in_holder(holder, boxes)
+        out = {areas[k].id for k in np.flatnonzero(inside).tolist()}
+        for k in np.flatnonzero(edge).tolist():
+            a = areas[k]
+            parts = [g for g in self._parts(a, [tuple(boxes[k])]) if not g.is_empty]
+            if not parts:
+                continue
+            shape = shapely.union_all(parts)
+            dim = shapely.get_dimensions(shape)
+            with self._shapes:   # the holder's shape is prepared, and shared (see __init__)
+                if dim == 0:
+                    share = 1.0 if shapely.covers(land, shape) else 0.0
+                else:
+                    measure = shapely.area if dim == 2 else shapely.length
+                    whole = float(measure(shape))
+                    share = float(measure(shapely.intersection(shape, land))) / whole if whole > 0 else 0.0
+            if share >= FULL_SHARE:
+                out.add(a.id)
+        return out
+
+    def _table_boxes(self, identifiers) -> np.ndarray:
+        """Each feature's box from its pack's feature table, with no record read; a feature not found has a box
+        across the 180 degree line, which _boxes_in_holder leaves out."""
+        out = np.tile(np.array([1.0, 0.0, -1.0, 0.0]), (len(identifiers), 1))
+        for k, identifier in enumerate(identifiers):
+            for p, number in self._holding(identifier)[:1]:
+                numbers, boxes = self._indexes[p].boxes
+                if 0 <= number < len(numbers) and numbers[number] == number:
+                    out[k] = boxes[number]
+        return out
+
+    def _boxes_in_holder(self, holder: Area, boxes: np.ndarray):
+        """For boxes (west, south, east, north), whether each lies wholly in the holder's shape (a box of one point:
+        whether its point does), and whether each only meets its edge; with the holder's shape where the boxes are.
+        A box across the 180 degree line is neither, nor is one reaching outside the holder's own box, which cannot
+        be wholly inside it: so Europe, whose box meets Exmoor's, is never read whole."""
+        import shapely
+
+        inside = np.zeros(len(boxes), bool)
+        edge = np.zeros(len(boxes), bool)
+        own = holder.record.get("bbox")
+        usable = boxes[:, 0] <= boxes[:, 2]
+        if own is not None:
+            usable &= (boxes[:, 1] >= own[1]) & (boxes[:, 3] <= own[3])
+            if own[0] <= own[2]:
+                usable &= (boxes[:, 0] >= own[0]) & (boxes[:, 2] <= own[2])
+            else:   # the holder's box crosses the 180 degree line
+                usable &= (boxes[:, 0] >= own[0]) | (boxes[:, 2] <= own[2])
+        if own is None or not usable.any():
+            return inside, edge, shapely.GeometryCollection()
+        b = boxes[usable]
+        pad = 1e-6   # about 10 cm, so the region round one place, or one line along a parallel, is not empty
+        region = (float(b[:, 0].min()) - pad, float(b[:, 1].min()) - pad, float(b[:, 2].max()) + pad,
+                  float(b[:, 3].max()) + pad)
+        key = (holder.id, tuple(round(v, 6) for v in region))
+        land = self._holder_land.get(key)
+        if land is None:
+            pieces = [self._land_in(holder, m) for m in _meet_boxes(region, own)]
+            land = shapely.union_all([g for g in pieces if not g.is_empty]) if pieces else None
+            if land is None or land.is_empty:
+                land = shapely.GeometryCollection()
+            shapely.prepare(land)
+            with self._lock:
+                if len(self._holder_land) >= 4:
+                    self._holder_land.pop(next(iter(self._holder_land)))   # the oldest
+                self._holder_land[key] = land
+        if land.is_empty:
+            return inside, edge, land
+        rows = np.flatnonzero(usable)
+        point = (b[:, 0] == b[:, 2]) & (b[:, 1] == b[:, 3])
+        with self._shapes:
+            if point.any():
+                inside[rows[point]] = shapely.intersects_xy(land, b[point, 0], b[point, 1])
+            if (~point).any():
+                rest = b[~point]
+                cells = shapely.box(rest[:, 0], rest[:, 1], rest[:, 2], rest[:, 3])
+                within = shapely.contains(land, cells)
+                inside[rows[~point]] = within
+                edge[rows[~point]] = ~within & shapely.intersects(land, cells)
+        return inside, edge, land
 
     # Within a distance of a feature (P3-T10a, INF-9) ---------------------------------------------------------
 

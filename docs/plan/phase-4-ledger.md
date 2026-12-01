@@ -152,12 +152,15 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17e DONE, Opus, 6b35d06. Ranking was importance plus up to 100 points for nearness, so parishes beat the village. Match quality first; then towns, villages, counties, regions, countries within 100 km, then districts and parishes, nearest first; the rest as before. Twyford village 5th to 1st, Richmond town 3rd to 1st, Newport villages 3rd to 5th, Winchester unchanged. Orders in docs/plan/p4-t17e-search-order.md.
 * P4-T17l DONE, Opus, da16f73. tools/check_search_places.py: 124 searches of Europe's capitals and largest towns, 40 missed before, 6 after. Cause 1 (core): words after the name, as in 'Edinburgh, Scotland', now match the description. Cause 2 (build, search_index): a city sharing a Wikidata item with its council area (Edinburgh, Sarajevo, Belfast) kept only the council area; the feature whose own name matches is now kept. Needs world rebuilt. Report docs/plan/p4-t17l-search-check.md.
 * P4-T17f DONE, Opus, 5cd8ce7. 124 of 125 belong (100 bays on the islands' coasts; 24 counties = 22 parishes, Sark, Alderney). The Gulf of Saint-Malo's point landed 7 km south of Jersey, so the whole gulf counted as inside. A place made from an area keeps its bounding box in the build (not the pack) and is inside only areas holding that box within 1 km. Needs world rebuilt from osm-places. Report docs/plan/p4-t17f-channel-islands-report.md.
+* P4-T17g DONE, Opus. The empty Exmoor is the mountain range, held only by the world pack; each pack stores what is inside what for its own features only. When no pack holds both, Contains decides by shape (point inside; line or area by bounding box, else 99.5% of its shape). Exmoor 0 to 429 items (33 villages), 6.3 s cold, 0.5 s warm. South Downs 13-16 s cold before and after; New Forest 7.7 s cold. Swiss cheese: no, Exmoor's outline has no holes. Report docs/plan/p4-t17g-exmoor-report.md.
 
 ### Decisions for review
 
 * P4-T17a: the PO chose limit plus zoom ranges (1 December 2026). Limit 500 chosen by the orchestrator; 'About N more' is an estimate (Devon about 400 high). Hierarchy Down from a county still 3 to 10 s: to be looked at with P4-T17q.
 * P4-T17c: the street join covers any two of the three street layers, not only road and path (subagent's choice).
 * P4-T17e: for the PO to read: docs/plan/p4-t17e-search-order.md (before and after orders). An older rule changed: from Paris, Texas, the Texas town now comes before Paris, France (France still first from 600 km away).
+* P4-T17g: an exception to AD-8 (relationships worked out by the build): across packs, Contains works by shape in the core, as the build cannot store relationships between packs. Not yet written into architecture.md.
+* P4-T17g: Contains on the South Downs (13 to 16 s cold) and New Forest (7.7 s cold) is still slow, and at 10 km 500 land-use areas fill Contains before any village. Both handed to P4-T17q (any group under 1 second).
 
 ## Current state
 

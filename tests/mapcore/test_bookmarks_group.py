@@ -107,7 +107,8 @@ def test_enter_goes_to_the_bookmark(s):
     r = s.run("panel.go", item=item["id"], group="bookmarks")
     assert said(r).startswith("Rome. ")
     assert round(s.world.lat, 1) == 41.9 and round(s.world.lon, 1) == 12.5
-    assert r.focus == {"region": "panel", "group": "bookmarks", "heading": True}
+    assert r.focus == {"region": "panel", "group": "bookmarks", "heading": True,
+                  "item": "heading:bookmarks:1"}   # the list's own heading (P4-T17u)
 
 
 def test_enter_on_a_list_heading_does_nothing(s):

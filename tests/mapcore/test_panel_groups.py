@@ -391,3 +391,13 @@ def test_within_lists_an_island_and_an_area_of_one_name_on_the_same_land_once(ha
     within = group(hants.panel(), "within")
     assert [i["id"] for i in within["items"]] == ["county", "gg", "eu"]
     assert within["label"] == "Within, 3 items, smallest first"
+
+
+def test_enter_under_a_heading_in_contains_goes_to_that_heading(swiss):
+    """P4-T17u: the focus returns to the item's nearest heading, not the group's."""
+    items = group(swiss.panel(open={"contains"}), "contains")["items"]
+    head = next((i for i in items if panel_table.is_heading(i["id"]) and i.get("children")), None)
+    if head is None:
+        pytest.skip("no subgroup in Contains here")
+    r = swiss.run("panel.go", item=head["children"][0]["id"], group="contains")
+    assert r.focus == {"region": "panel", "group": "contains", "heading": True, "item": head["id"]}

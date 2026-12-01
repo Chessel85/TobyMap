@@ -298,3 +298,13 @@ def test_cut_on_a_focused_bookmark_that_is_not_current(s):
     focus_on(s, "bookmark:1:0")
     s.press("Ctrl+V", "panel")
     assert names(s, 0) == ["Alpha"] and names(s, 1) == ["Rome", "Winchester"]
+
+
+def test_ctrl_enter_on_a_bookmark_that_is_not_current_renames_it_not_bookmarks_it_again(s):
+    """P4-T17v: the dialog for a bookmark in the group has its own name, never Alpha_1 as if it clashed."""
+    make_alpha_current(s)
+    focus_on(s, "bookmark:0:0")
+    d = s.press("Ctrl+Enter", "panel").dialog
+    assert d["name"] == "Winchester" and d["add"] == "bookmark.rename"
+    r = s.run("bookmark.rename", text="Winchester", list=1)
+    assert names(s, 1) == ["Rome", "Winchester"]

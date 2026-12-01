@@ -4104,9 +4104,10 @@ class MapSession:
         if found is None:   # a group heading: nothing is said or done (the PO, 10 November 2026)
             return Response()
         group, area, lat, lon, point = found
+        focus = self._heading_focus(group, item or self.panel_item)
         if isinstance(area, bookmarks_mod.Spot):   # a bookmark: its point (P4-T8c)
             r = self._go_to_bookmark(area)
-            r.focus = {"region": "panel", "group": group, "heading": True}
+            r.focus = focus
             return r
         # A point of a line, such as a crossing, makes its line the current feature, as Enter on any other item of
         # a line does (P4-T14d, the PO's notes on checklist steps 6.5 and 7.4). A point about an area, such as an
@@ -4115,8 +4116,27 @@ class MapSession:
             r = self._jump_to_point(area, lat, lon)
         else:
             r = self._go_to_item(area, lat, lon)
-        r.focus = {"region": "panel", "group": group, "heading": True}   # the group's heading (P4-T14e)
+        r.focus = focus   # the item's nearest heading (P4-T14e, P4-T17u)
         return r
+
+    def _heading_focus(self, group: str, item: str | None) -> dict:
+        """Where the focus goes after Enter on an item: the heading nearest above it, the subgroup's, such as Walks
+        or a bookmark list's, or the group's own heading when the item is straight under the group (P4-T17u)."""
+        focus = {"region": "panel", "group": group, "heading": True}
+        shown = next((g for g in self.panel(open={group}) if g["id"] == group), None)
+
+        def find(items, near):
+            for i in items:
+                if i["id"] == item:
+                    return near
+                found = find(i.get("children") or [], i["id"] if panel_table.is_heading(i["id"]) else near)
+                if found is not None:
+                    return found
+            return None
+        near = find(shown["items"], None) if shown and item else None
+        if near:
+            focus["item"] = near
+        return focus
 
     def _go_to_bookmark(self, spot) -> Response:
         """Enter on a bookmark: a jump to its point, so Alt+comma comes back, then its name and the place there.
@@ -4282,6 +4302,10 @@ class MapSession:
         mark = self.current_bookmark
         if mark is not None and (found is None or self._bookmark_of_id(found[1].id) is mark):
             return self._bookmark_rename_dialog(mark)   # on a heading, or on the current bookmark itself (P4-T8d)
+        if found is not None:
+            own = self._bookmark_of_id(found[1].id)
+            if own is not None:   # any bookmark in the group is renamed or moved, never bookmarked again (P4-T17v)
+                return self._bookmark_rename_dialog(own)
         if found is None:
             return Response()
         _group, area, lat, lon, point = found

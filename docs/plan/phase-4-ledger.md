@@ -168,6 +168,8 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17p follow-up a1c0f63, Sonnet: the unavailable number box had lost Home and End (test_home_and_end_in_every_number_box failed); fixed. Full tests/desktop: 367 passed, 1 failed (that test), now passing.
 * P4-T17s DONE, Opus, no code change. One tap is one step. The two clicks are Moved and, 7 to 13 ms later, Something added (crossed-added.wav), when the search along the step's path finds an area crossed, such as the Guiana Highlands. Not a fault. Report docs/plan/p4-t17s-two-clicks-report.md, with two choices for the PO (switch Something added off, or a discussion point on ANN-2).
 * P4-T17t DONE, Sonnet, a423cf7. Delete, Ctrl+X and Ctrl+C act on the focused bookmark in the Bookmarks group (the core already knows the panel's focus), else the current bookmark. Cut says 'Cut.' No shell change.
+* P4-T17u DONE, Sonnet. After Enter, the focus goes to the item's nearest heading (subgroup), else the group's heading; core only, both shells read focus.item.
+* P4-T17v DONE in part, Sonnet. A rename on move not reproduced in the core; the one '_1' source found was Ctrl+Enter on a non-current bookmark opening the add dialog with a unique name; it now opens the rename dialog. The move in the bookmark list dialog to be checked again in P4-T17w.
 
 ### Decisions for review
 

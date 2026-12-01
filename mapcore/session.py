@@ -53,6 +53,8 @@ BROWSE_LIMIT = 2000   # features listed by browsing a layer (P3-T9b)
 PLACE_LIMIT = 1000   # places kept in the location history (NAV-10, DP142, DP158)
 SEARCH_LIMIT = 20    # search results listed (P3-T8b)
 CONTAINS_LIMIT = 500   # items Contains lists; a last line counts the rest (P4-T17a)
+BORDERING_LIMIT = 500   # items under each Shores heading of Bordering, the nearest; a last line counts the rest (P4-T17q)
+OUTSIDE_ZOOM_M = 100_000.0   # Contains leaves out boxes outside the area's shape first only at this zoom or closer (P4-T17q)
 # How far the Search group measures its items to their nearest point (P3-T32l); beyond it, towards their own point,
 # so the thousands browsing can list are quick (2,000 lakes of Europe took 1.6 seconds measured to half the world).
 SEARCH_MEASURE_M = 100_000.0
@@ -1220,14 +1222,19 @@ class MapSession:
         g = dict(g, label=label)
         if how is None:
             return g
-        items = [dict(i, children=self._sorted(g["id"], i["children"], how)) if i.get("children") is not None else i
-                 for i in g["items"]]
+        items = [dict(i, children=self._sorted_lines_last(g["id"], i["children"], how))
+                 if i.get("children") is not None else i for i in g["items"]]
         # Items not under a heading are sorted among themselves, before the headings, as Bordering's neighbours
         # come before its Shores and Coast (P3-T24e).
         plain = [i for i in items if not panel_table.is_heading(i["id"])]
         if plain:
             items = self._sorted(g["id"], plain, how) + [i for i in items if panel_table.is_heading(i["id"])]
         return dict(g, items=items)
+
+    def _sorted_lines_last(self, gid: str, items: list[dict], how: str) -> list[dict]:
+        """Items sorted, with a line that is not a feature, such as Shores' "29,472 more", kept last (P4-T17q)."""
+        lines = [i for i in items if panel_table.is_heading(i["id"])]
+        return self._sorted(gid, [i for i in items if not panel_table.is_heading(i["id"])], how) + lines
 
     def _order_words(self, gid: str, how: str) -> str:
         """The words for a group's order: "by distance", "smallest first" (P3-T29g)."""
@@ -1458,7 +1465,7 @@ class MapSession:
         whole = rel.get("outline_km")
         neighbours = self._neighbours(rel, current.id)
         _listed, kept, coast_km = self._coast_of(rel)
-        shores = [(area, km) for area, km in (self._on_feature(i, km) for i, km in rel.get("shores", ())) if area]
+        shores, shores_more = self._nearest_shores(rel.get("shores", ()))
         nears = self._measured([a for _k, a, _km in neighbours] + [a for a, _km in shores] + [a for a, _km in kept])
         items = []
         for key, area, km in neighbours:
@@ -1478,8 +1485,31 @@ class MapSession:
                     item["children"] = [dict(c, level=2) for c in self._border_ends(current, area, heading)]
             items.append(item)
         items = self._sorted("bordering", items)
-        return items + self._shores_and_coast(shores, kept, coast_km, nears, heading, current, rel), \
+        return items + self._shores_and_coast(shores, kept, coast_km, nears, heading, current, rel, shores_more), \
             say("bordering.none", name=current.name)
+
+    def _nearest_shores(self, stored) -> tuple[list, dict[str, int]]:
+        """The land round a lake or sea, as (area, km), of layers that are on, at most BORDERING_LIMIT of each layer:
+        those whose boxes come nearest you, in their stored order (P4-T17q). The Baltic Sea's 29,972 islands took
+        over 30 seconds to read and measure, and as long again in the shell's tree. Also how many of each layer are
+        left out. Each feature's layer is from the feature table, so no record of one left out is read."""
+        by_layer: dict[str, list] = {}
+        on: dict[str, bool] = {}
+        for n, (identifier, km) in enumerate(stored):
+            layer_id = self.store.layer_of(identifier) or ""
+            if layer_id not in on:
+                on[layer_id] = self.layers.is_on(layer_id)
+            if on[layer_id]:
+                by_layer.setdefault(layer_id, []).append((n, identifier, km))
+        w = self.world
+        kept, more = [], {}
+        for layer_id, rows in by_layer.items():
+            places = self.store.nearest_boxes([i for _n, i, _km in rows], w.lat, w.lon, BORDERING_LIMIT)
+            if len(places) < len(rows):
+                more[layer_id] = len(rows) - len(places)
+            kept.extend(rows[k] for k in places)
+        kept.sort(key=lambda row: row[0])
+        return [(area, km) for area, km in (self._on_feature(i, km) for _n, i, km in kept) if area], more
 
     def _neighbours(self, rel: dict, identifier: str) -> list[tuple[str, object, float]]:
         """The current feature's neighbours in layers that are on, as (template, area, km): those sharing a border,
@@ -1594,7 +1624,7 @@ class MapSession:
         return listed, kept, whole
 
     def _shores_and_coast(self, shores: list, kept: list, whole: float, nears: dict, heading, current=None,
-                          rel: dict | None = None) -> list[dict]:
+                          rel: dict | None = None, shores_more: dict | None = None) -> list[dict]:
         """Bordering's two headings for land and water (P3-T24e, DP200): for a lake or sea, "Shores", the land
         round it, a heading for each layer, with its length of shore; for land, "Coast", the oceans and seas it
         touches (_coast_of's kept, and its whole length), with its length of coast. Longest first. Each is said at
@@ -1610,8 +1640,13 @@ class MapSession:
         for layer in self.layers.layers():
             children = by_layer.get(layer.id)
             if children:
-                out.append(panel_table.heading("shores:" + layer.id, say("bordering.shores_heading", layer=layer.name,
-                                                                         count=len(children)), children))
+                label = say("bordering.shores_heading", layer=layer.name, count=len(children))
+                more = (shores_more or {}).get(layer.id)
+                if more:   # the last line, which is not a feature, as Contains' is (P4-T17q)
+                    text = say("bordering.more", count=f"{more:,}")
+                    children = children + [{"id": f"{panel_table.HEADING_PREFIX}more:shores:{layer.id}", "label": text,
+                                            "level": 2, "name": text}]
+                out.append(panel_table.heading("shores:" + layer.id, label, children))
         stretches = (rel or {}).get("coast_stretches") or {}
         if stretches.get("stretches") and current is not None and whole > 0:
             coast = self._coast_stretch_items(current, stretches, whole, heading)
@@ -1744,17 +1779,30 @@ class MapSession:
         # A feature whose bounding box does not meet the current feature's cannot be inside it, and one whose box
         # does not reach the view cannot be in it, so the boxes are a first filter only (P3-T20b); the view's edge
         # is decided by each feature's nearest point, below.
-        candidates = (self.visible.features_meeting(lat, lon, zoom, box) if box is not None
+        layer_of: list[str] = []   # each candidate's layer, from the feature table, as it is found (P4-T17q)
+        candidates = (self.visible.features_meeting(lat, lon, zoom, box, layer_of) if box is not None
                       else self.visible.features(lat, lon, zoom, any_zoom_range=True))
+        if len(layer_of) != len(candidates):
+            layer_of = [self.store.layer_of(i) for i in candidates]
         rank: dict[str, int] = {}
         for k, layer in enumerate(self.layers.layers()):
             rank.setdefault(layer.id, k)
         by_kind: dict = {}
-        for identifier in dict.fromkeys(candidates):   # nearest box first (features_meeting)
-            if identifier == current.id:
+        listed_ids = set()
+        for identifier, layer_id in zip(candidates, layer_of):   # nearest box first (features_meeting)
+            if identifier == current.id or identifier in listed_ids:
                 continue
-            layer_id = self.store.layer_of(identifier)
-            by_kind.setdefault(CONTAINS_KIND.get(layer_id, layer_id), []).append(identifier)
+            listed_ids.add(identifier)
+            if contents.water_may_hold(current.layer, layer_id):
+                by_kind.setdefault(CONTAINS_KIND.get(layer_id, layer_id), []).append(identifier)
+        held = self.store.held_numbers(current)   # read once, for every candidate (P4-T17q)
+        if box is not None and current.layer not in contents.HOLDER_LAYERS and zoom <= OUTSIDE_ZOOM_M:
+            # With nothing stored of what it holds, as for a national park, a feature whose box does not meet the
+            # current feature's shape at all is left out before its relationships are read (P4-T17q). Only at a
+            # close zoom, as the shape is read from the exact pack tiles across the view: England's, at 500 km, took
+            # 18 seconds.
+            outside = self.store.boxes_outside(current, [i for k, ids in by_kind.items() if k in rank for i in ids])
+            by_kind = {k: [i for i in ids if i not in outside] for k, ids in by_kind.items()}
         found: dict[str, list] = {}
         rest: list[str] = []
         seen: set[str] = set()
@@ -1762,7 +1810,7 @@ class MapSession:
         # pack inside Exmoor of the world pack's mountain ranges, has nothing stored about it, so its shape decides
         # (P4-T17g).
         holder_packs = self.store.packs_of(current.id)
-        listed_nears = self._world_list_inside(current, seen, holder_packs)
+        listed_nears = self._world_list_inside(current, seen, holder_packs, held)
         listed = len(listed_nears)
         for kind in sorted(by_kind, key=lambda k: rank.get(k, len(rank))):
             if kind not in rank:
@@ -1774,7 +1822,7 @@ class MapSession:
                 room = None if limit is None else limit - listed - len(nears)
                 batch, by_shape = [], []
                 while i < len(ids) and (room is None or len(batch) + len(by_shape) < room):
-                    area, stored = self._wholly_in_current(current, ids[i], seen, holder_packs)
+                    area, stored = self._wholly_in_current(current, ids[i], seen, holder_packs, held)
                     i += 1
                     if area is not None:
                         (batch if stored else by_shape).append(area)
@@ -1795,9 +1843,9 @@ class MapSession:
         for near in listed_nears:
             found.setdefault(CONTAINS_KIND.get(near.area.layer, near.area.layer), []).append(near)
         found = {k: found[k] for k in sorted(found, key=lambda k: rank.get(k, len(rank))) if k in rank}
-        return found, (self.store.count_wholly_in(current, rest) if rest else 0)
+        return found, (self.store.count_wholly_in(current, rest, held) if rest else 0)
 
-    def _world_list_inside(self, current, seen: set, holder_packs) -> list:
+    def _world_list_inside(self, current, seen: set, holder_packs, held: dict | None = None) -> list:
         """The areas the World list puts under the current feature (Store.tree_children) and wholly inside it, of
         layers that are on, each measured to its nearest point at any distance (P4-T17i): Contains and Down list
         them whatever the view, so they agree with the World list. Malaysia, under Asia, was left out of Asia's
@@ -1808,7 +1856,7 @@ class MapSession:
         for identifier, _name in self.store.tree_children(current.id):
             if identifier == current.id or not self._on(identifier):
                 continue
-            area, stored = self._wholly_in_current(current, identifier, seen, holder_packs)
+            area, stored = self._wholly_in_current(current, identifier, seen, holder_packs, held)
             if area is not None:
                 (areas if stored else by_shape).append(area)
         if by_shape:
@@ -1822,18 +1870,31 @@ class MapSession:
         nears = self._measured(areas)
         return [nears[a.id] for a in areas if a.id in nears]
 
-    def _wholly_in_current(self, current, identifier: str, seen: set, holder_packs=None):
+    def _wholly_in_current(self, current, identifier: str, seen: set, holder_packs=None, held: dict | None = None):
         """(the feature, True) if it may be listed in Contains of the current feature: wholly inside it, the
         stored "in", made by the build from the real shapes, allowing 0.5 percent, or, for an island, a water round
         it, by its shore (P3-T32g). A feature only partly inside ("partly" for a line, "overlaps" for an area) is not
         listed here: Overlapping lists it (P3-T29e). One already listed under another identifier is not again.
         (the feature, False) for one that no pack holds together with the current feature, of `holder_packs`, so
-        nothing stored says: Store.wholly_in_by_shape decides (P4-T17g). Else (None, False)."""
+        nothing stored says: Store.wholly_in_by_shape decides (P4-T17g). Else (None, False).
+        One that what each pack stores as inside the current feature leaves out is not inside, so neither its record
+        nor its relationships are read (Store.not_held, P4-T17q); `held` is Store.held_numbers of it, if read."""
+        held = self.store.held_numbers(current) if held is None else held
+        if self.store.not_held(held, identifier):
+            return None, False
+        # An area or a place it stores as inside it, not only partly, and not the same land, is wholly inside with no
+        # relationships of its own read: a line stored so may only cross it (P4-T17q).
+        surely = (self.store.surely_held(held, identifier)
+                  and self.store._geometry_of(self.store.layer_of(identifier) or "") != "line"
+                  and identifier not in self.store.relationships(current.id).get("same", ()))
         area = self.store.feature(identifier)
         if area is None or area.id in seen:
             return None, False
         if not contents.water_may_hold(current.layer, area.layer):   # P3-T29d
             return None, False
+        if surely:
+            seen.add(area.id)
+            return area, True
         if not contents.wholly_in(self.store.relationships(identifier), current.id, area.layer):
             if holder_packs is not None and self.store.packs_of(identifier).isdisjoint(holder_packs):
                 return area, False

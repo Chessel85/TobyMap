@@ -333,19 +333,21 @@ class VisibleRule:
                        for n in by_shape)
         return frozenset(out)
 
-    def features_meeting(self, lat: float, lon: float, zoom_m: float, box) -> list[str]:
+    def features_meeting(self, lat: float, lon: float, zoom_m: float, box, layers: list | None = None) -> list[str]:
         """The ids of the features whose bounding boxes reach into the view and meet `box` (west, south, east,
         north; west greater than east across the 180 degree line), passing the size rule at any zoom range: the
         candidates for what a feature with that box contains (P3-T20b). The boxes are only a first filter: no
         shapes are looked at here, as features() does, which loaded thousands of pack tiles for Down from Europe.
         The caller checks each candidate against the stored relationships, then measures the nearest point of
         those inside on their real shapes (Store.nearest_many, P3-T29c), which decides the edge of the view.
-        Nearest box first, so a caller that stops at a limit keeps the nearest (Contains, P4-T17a)."""
+        Nearest box first, so a caller that stops at a limit keeps the nearest (Contains, P4-T17a). `layers`, when
+        given, a list, is filled with each one's layer in the same order, from the feature table (P4-T17q)."""
         lon = geodesy.wrap_lon(lon)
         rho = zoom_m / geodesy.R_MEAN_M
         west, south, east, north = box
         spans = [(west, east)] if west <= east else [(west, 180.0), (-180.0, east)]
         out: list[str] = []
+        layer_of: list[str] = []
         nearness: list[np.ndarray] = []
         drawn = self.drawn(lat, lon, zoom_m, rho * MARGIN)
         for p in drawn:
@@ -366,10 +368,17 @@ class VisibleRule:
                     w = b[:, 0] + shift
                     meets |= (w <= x1) & (w + b_spans >= x0)
             out.extend(self.store._indexes[p].ids[rows[keep & meets]].tolist())
+            if layers is not None:
+                names, codes = self._layer_codes(p)
+                layer_of.extend(names[c] for c in codes[rows[keep & meets]].tolist())
             nearness.append(near[keep & meets])
         if len(nearness) > 0 and len(out) > 1:
-            order = np.argsort(np.concatenate(nearness), kind="stable")
-            out = [out[i] for i in order.tolist()]
+            order = np.argsort(np.concatenate(nearness), kind="stable").tolist()
+            out = [out[i] for i in order]
+            if layers is not None:
+                layer_of = [layer_of[i] for i in order]
+        if layers is not None:
+            layers.extend(layer_of)
         return out
 
     def numbers(self, lat: float, lon: float, zoom_m: float) -> set:

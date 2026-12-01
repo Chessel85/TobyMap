@@ -895,6 +895,8 @@ bordering:
   # The land round a lake or sea, under a heading for each layer, and the seas round land (P3-T24e, DP200).
   shores_heading: "Shores, {layer} {count}"
   shore: "{name}, {where}, {length} of shore"
+  # The last line under a Shores heading with more than 500 (P4-T17q): only the nearest 500 are listed.
+  more: "{count} more, farther away, not listed."
   # The heading gives the whole coast's length, and its items only the most detailed water (P3-T28b).
   coast_heading: "Coast, {length}"
   coast: "{name}, {where}, {length} of coast"

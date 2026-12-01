@@ -38,6 +38,8 @@ import zlib
 from collections import OrderedDict
 from pathlib import Path
 
+import numpy as np
+
 from mapcore import memory
 from mapcore.describe import say
 from mapcore.packs import coords, table, tiles
@@ -54,6 +56,7 @@ GROUP_SIZE = 256  # feature records per group, on average
 SEARCH_KEPT = 32  # search records kept after reading (P3-T8b)
 GROUPS_KEPT = 64   # feature groups kept after reading, the least recently used let go first (P4-T3f): about 256
                    # records each, so some tens of MB at most, where keeping every group read took 10.4 GB for England
+NUMBERS_KEPT = 200_000   # identifiers' feature numbers kept (P4-T17q): about 30 MB at most
 FEATURES_KEPT = 50_000   # feature records kept one by one, the least recently used let go first (P4-T3f): the
                          # features of the views and places lately asked about, whose groups are scattered
 
@@ -585,6 +588,9 @@ class Pack:
         self._records: OrderedDict[int, dict] = OrderedDict()   # by feature number, at most FEATURES_KEPT
         self._groups_lock = threading.Lock()
         self._relations: dict[int, dict] = {}
+        # Identifiers looked up in the feature table, at most NUMBERS_KEPT (P4-T17q): a long list, such as the
+        # Baltic Sea's 29,972 islands, is looked up for its layers, its boxes and its records in turn.
+        self._numbers: dict[str, int | None] = {}
         self._table: table.FeatureTable | None = None
         self._table_tried = False
         self._table_lock = threading.Lock()
@@ -838,8 +844,15 @@ class Pack:
         g = feature_group(identifier, len(self.group_starts))
         found = self.table()
         if found is not None:   # a binary search of the group's part of the table, with no record read (P4-T3f)
+            number = self._numbers.get(identifier, -1)   # safe while another thread clears it
+            if number != -1:
+                return number
             end = self.group_starts[g + 1] if g + 1 < len(self.group_starts) else self.feature_count
-            return found.ids.find(identifier, self.group_starts[g], end)
+            number = found.ids.find(identifier, self.group_starts[g], end)
+            if len(self._numbers) >= NUMBERS_KEPT:
+                self._numbers.clear()
+            self._numbers[identifier] = number
+            return number
         ids = self._group_ids.get(g)
         if ids is None:   # made once for each group kept, so a look-up is not a search through the group (P3-T20b)
             ids = {}
@@ -873,6 +886,19 @@ class Pack:
         got = (self.get_json(f"holds/{g}") or {}).get(identifier, {})
         return {layer: (contents.from_steps(every), set(contents.from_steps(partly)))
                 for layer, (every, partly) in got.items()}
+
+    def holds_numbers(self, identifier: str) -> tuple[np.ndarray, np.ndarray] | None:
+        """holds() of every layer together, as two sorted arrays of feature numbers: those inside the area fully or
+        partly, and those only partly (P4-T17q). Arrays, not sets: England holds 6.3 million features. None for a
+        pack that does not store them."""
+        if not self.has_contents:
+            return None
+        g = feature_group(identifier, len(self.group_starts))
+        got = (self.get_json(f"holds/{g}") or {}).get(identifier, {})
+        every = [np.cumsum(np.asarray(e, dtype=np.intp)) for e, _p in got.values() if e]
+        partly = [np.cumsum(np.asarray(q, dtype=np.intp)) for _e, q in got.values() if q]
+        return (np.unique(np.concatenate(every)) if every else np.zeros(0, np.intp),
+                np.unique(np.concatenate(partly)) if partly else np.zeros(0, np.intp))
 
     def relationships(self, identifier: str) -> dict:
         """A feature's relationships, from format 4 (P3-T3e): what it is inside, beside, overlapping and crossing,

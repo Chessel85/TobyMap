@@ -71,6 +71,7 @@ MAINLAND_M = 1_500.0
 FULL_SHARE = 0.995   # a feature is wholly inside an area by its shape with this share inside, as the build's full_share (P4-T17g)
 MERGED_KEPT = 4096   # the merged relationships kept, the oldest let go first (P4-T3b)
 SAME_PLACE_M = 5.0   # two features of one name and kind whose points are this close are one thing at one place (P4-T17c)
+HELD_READ_MOST = 500_000   # held_numbers reads what an area holds only up to this many features (P4-T17q)
 
 
 @dataclass(frozen=True)
@@ -668,6 +669,12 @@ class _PackIndex:
         keep = (xs >= x0) & (xs <= x1) & (ys >= y0) & (ys <= y1)
         return list(zip(xs[keep].tolist(), ys[keep].tolist()))
 
+
+
+def _sorted_has(numbers: np.ndarray, number: int) -> bool:
+    """Whether a sorted array of feature numbers holds this one (Store.held_numbers)."""
+    k = int(np.searchsorted(numbers, number))
+    return k < len(numbers) and int(numbers[k]) == number
 
 class Store:
     """Questions about the places in the installed packs.
@@ -1746,50 +1753,79 @@ class Store:
                 held[layer] = held.get(layer, 0) + not_held
         return counts, held
 
-    def count_wholly_in(self, holder: Area, identifiers) -> int:
+    def count_wholly_in(self, holder: Area, identifiers, held: dict | None = None) -> int:
         """How many of the features are wholly inside the holder, as Contains' last line counts those it leaves out
         (P4-T17a), reading no feature record where it can: a pack that stores what each area of the tree's layers
         holds (holds/G) answers for the features it has, those inside it and not only partly; any other feature
-        has its relationships read (contents.wholly_in). A feature no pack holds together with the holder is
-        inside when its box, from the feature table, lies wholly in the holder's shape (P4-T17g). Near enough for
-        "about": the stored contents count the same land as inside too (contents.partly_in), and a feature whose
-        box only crosses the holder's edge is not measured."""
-        holder_packs = self.packs_of(holder.id)
+        is inside when its box, from the feature table, lies wholly in the holder's shape (P4-T17g), with no record
+        read (P4-T17q): reading the relationships of the South Downs' thousands took 10 of Contains' 16 seconds.
+        Near enough for "about": the stored contents count the same land as inside too (contents.partly_in), and a
+        feature whose box only crosses the holder's edge is not counted. `held` is held_numbers, if read."""
         by_shape: list[str] = []
-        stored: list[set | None] = []
-        for index in self._indexes:
-            held = None
-            if holder.layer in contents.HOLDER_LAYERS:
-                try:
-                    held = index.pack.holds(holder.id)
-                except DamagedRecord as exc:
-                    self._note(exc)
-            stored.append(None if held is None else
-                          {n for every, partly in held.values() for n in every if n not in partly})
+        held = self.held_numbers(holder) if held is None else held
         count = 0
         for identifier in dict.fromkeys(identifiers):
             if identifier == holder.id:
                 continue
             inside = None
-            for index, numbers in zip(self._indexes, stored):
-                if numbers is None:
-                    continue
+            for p, (every, partly) in held.items():
                 try:
-                    number = index.pack.feature_number(identifier)
+                    number = self._indexes[p].pack.feature_number(identifier)
                 except DamagedRecord:
                     continue
                 if number is not None:
-                    inside = number in numbers
+                    inside = _sorted_has(every, number) and not _sorted_has(partly, number)
                     break
             if inside is None:
-                inside = contents.wholly_in(self.relationships(identifier), holder.id, self.layer_of(identifier))
-                if not inside and self.packs_of(identifier).isdisjoint(holder_packs):
-                    by_shape.append(identifier)   # no pack holds both, so nothing stored says (P4-T17g)
-                    continue
+                by_shape.append(identifier)   # by its box (P4-T17q)
+                continue
             count += inside
         if by_shape:
             count += int(self._boxes_in_holder(holder, self._table_boxes(by_shape))[0].sum())
         return count
+
+    def held_numbers(self, holder: Area) -> dict[int, tuple[np.ndarray, np.ndarray]]:
+        """What the packs holding an area of the tree's layers store as inside it (holds/G), by pack: (the feature
+        numbers inside it fully or partly, or the same land; those only partly), each sorted (Pack.holds_numbers).
+        Only from a pack that holds the area and stores them; empty for an area of another layer (P4-T17q), and for
+        one holding more than HELD_READ_MOST, whose list takes longer to read than it saves: England's 6.3 million
+        took 3 seconds, where Somerset's 100,000 take 30 milliseconds."""
+        if holder.layer not in contents.HOLDER_LAYERS:
+            return {}
+        rel = self.relationships(holder.id)
+        if sum((rel.get("held") or rel.get("counts") or {}).values()) > HELD_READ_MOST:
+            return {}
+        out = {}
+        for p in sorted(self.packs_of(holder.id)):
+            try:
+                got = self._indexes[p].pack.holds_numbers(holder.id)
+            except DamagedRecord as exc:
+                self._note(exc)
+                continue
+            if got is not None:
+                out[p] = got
+        return out
+
+    def not_held(self, held: dict[int, tuple[np.ndarray, np.ndarray]], identifier: str) -> bool:
+        """Whether, by held_numbers, a feature is surely not inside the area: every pack holding the feature stores
+        what the area holds, and none lists it (P4-T17q). So Contains reads no relationships of a feature outside
+        Somerset whose box meets Somerset's. False where any pack holding it does not say."""
+        if not held:
+            return False
+        holding = self._holding(identifier)
+        return bool(holding) and all(p in held and not _sorted_has(held[p][0], n) for p, n in holding)
+
+    def surely_held(self, held: dict[int, tuple[np.ndarray, np.ndarray]], identifier: str) -> bool:
+        """Whether, by held_numbers, a feature one pack alone holds is inside the area and not only partly: its
+        stored "in" or "same" holds the area, or it crosses it (P4-T17q). For an area or a place, the caller leaves
+        out the same land, from the area's own "same", and has it wholly inside with no relationships of its own
+        read."""
+        holding = self._holding(identifier)
+        if len(holding) != 1 or holding[0][0] not in held:
+            return False
+        p, number = holding[0]
+        every, partly = held[p]
+        return _sorted_has(every, number) and not _sorted_has(partly, number)
 
     def packs_of(self, identifier: str) -> frozenset:
         """The packs holding a feature (P4-T17g). Two features no pack holds both of, such as Exmoor of the world
@@ -1827,6 +1863,42 @@ class Store:
             if share >= FULL_SHARE:
                 out.add(a.id)
         return out
+
+    def nearest_boxes(self, identifiers, lat: float, lon: float, limit: int) -> list[int]:
+        """The places in `identifiers` of the `limit` features whose boxes, from the feature table with no record
+        read, come nearest the point, in their own order (P4-T17q): how a long list, such as the Baltic Sea's 29,972
+        islands, is cut to the nearest before any record is read or shape measured. A feature not found comes last."""
+        if len(identifiers) <= limit:
+            return list(range(len(identifiers)))
+        boxes = self._table_boxes(identifiers)
+        gap = self._box_distance_m(boxes, lat, geodesy.wrap_lon(lon))
+        gap[(boxes[:, 0] == 1.0) & (boxes[:, 1] == 0.0) & (boxes[:, 2] == -1.0) & (boxes[:, 3] == 0.0)] = np.inf
+        return sorted(np.argsort(gap, kind="stable")[:limit].tolist())
+
+    def boxes_outside(self, holder: Area, identifiers) -> set[str]:
+        """Those features whose boxes, from the feature table, lie within the holder's box but do not meet its shape
+        at all, so they cannot be inside it, nor stored as inside it (P4-T17q): what Contains need not read the
+        relationships of. The South Downs, 140 kilometres long and narrow, have thousands of features inside their
+        box and outside the park. A box reaching beyond the holder's box is not decided here."""
+        identifiers = list(identifiers)
+        if not identifiers:
+            return set()
+        boxes = self._table_boxes(identifiers)
+        own = holder.record.get("bbox")
+        if own is None:
+            return set()
+        inside, edge, land = self._boxes_in_holder(holder, boxes)
+        if land.is_empty:
+            return set()
+        usable = boxes[:, 0] <= boxes[:, 2]
+        usable &= (boxes[:, 1] >= own[1]) & (boxes[:, 3] <= own[3])
+        if own[0] <= own[2]:
+            usable &= (boxes[:, 0] >= own[0]) & (boxes[:, 2] <= own[2])
+        else:
+            usable &= (boxes[:, 0] >= own[0]) | (boxes[:, 2] <= own[2])
+        # A flat box, as of a line along a parallel, is not decided; a box of one point is.
+        usable &= (boxes[:, 0] == boxes[:, 2]) == (boxes[:, 1] == boxes[:, 3])
+        return {identifiers[k] for k in np.flatnonzero(usable & ~inside & ~edge).tolist()}
 
     def _table_boxes(self, identifiers) -> np.ndarray:
         """Each feature's box from its pack's feature table, with no record read; a feature not found has a box

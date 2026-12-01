@@ -1545,3 +1545,18 @@ def test_go_to_opens_with_the_coordinates_filled_in_and_selected(window):
     box = click_dialog(window, InputDialog)
     assert box.field.text() == window.session.run("goto.coordinates").dialog["value"]
     assert box.field.selectedText() == box.field.text() != ""
+
+
+def test_cancel_in_search_leaves_the_search_group_as_it_was(window):
+    """P4-T17ah (checklist 8.5): Cancel, like Escape, puts the Search group back as it was."""
+    from desktop.dialogs import SearchDialog
+
+    window.session.search("austria")
+    before = tuple(window.session.search_found)
+    window.dispatch("search.open")
+    box = click_dialog(window, SearchDialog)
+    window.session.run("search.query", text="germany", scope="all")
+    assert tuple(window.session.search_found) != before
+    box.cancel_button.click()
+    QApplication.processEvents()
+    assert tuple(window.session.search_found) == before

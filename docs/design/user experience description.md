@@ -602,7 +602,7 @@ Every distance is measured along the Earth's surface. Every bearing uses the use
 
 ## 7. Search, browse and layers
 
-* Ctrl+F opens a search box. Typing shows matching results as the user types, and pressing Down moves into them. Enter jumps.
+* Ctrl+F opens a search box. Typing shows matching results as the user types, and pressing Down moves into them. Enter jumps. Cancel or Escape leaves the Information panel's Search group exactly as it was before the box opened; results seen while typing are not kept (P4-T17ah).
 * Matching ignores accents, catches common misspellings, and finds names in other languages. Places with the same name are told apart by their parents, for example: "Paris, Île-de-France, France" and "Paris, Texas, United States".
 * A filter control limits results to the current area, near the location, or one layer.
 * T opens the world as a tree view (SRB-3): World, then continents, then countries, and so on. It works like Windows Explorer's folder tree.

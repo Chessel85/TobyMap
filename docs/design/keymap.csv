@@ -117,6 +117,7 @@ Go to the typed coordinates,the map,No key,No key,No key,No key,None known,No pr
 Go to a place in the location history,anywhere,No key,No key,No key,No key,None known,No problem known.
 Choose from the ambiguous up or a down list in hierarchy mode,anywhere,No key,No key,No key,No key,None known,No problem known.
 Search for what was typed,anywhere,No key,No key,No key,No key,None known,No problem known.
+Cancel a search and keep the Search group as it was,anywhere,No key,No key,No key,No key,None known,No problem known.
 Go to a search result,anywhere,No key,No key,No key,No key,None known,No problem known.
 Open a branch of the world tree,anywhere,No key,No key,No key,No key,None known,No problem known.
 Go to an item of the world tree,anywhere,No key,No key,No key,No key,None known,No problem known.

@@ -355,6 +355,7 @@ class MapSession:
         self._tree_path: list[str] = []   # the world tree's focused item, from World down, until TobyMap closes (P3-T19e)
         # The last search's results, by identifier (P3-T8b), so Enter says the same description.
         self.search_found: dict = {}
+        self._search_before = None             # the Search group as the search dialog found it (P4-T17ah)
         self.search_title: str | None = None   # the Search group's heading after a query (P3-T10a), else None
         # The order the Search group's items came in (P3-T32k): "relevance" for a search, "nearest" for a query within
         # a distance, "from_start" for a line's areas, "name" for browsing and the other queries.
@@ -476,6 +477,7 @@ class MapSession:
             "search.open": self._search_open,
             "search.query": self._search_query,
             "search.go": self._search_go,
+            "search.cancel": self._search_cancel,
             "tree.open": self._tree_open,
             "tree.children": self._tree_children,
             "tree.go": self._tree_go,
@@ -2292,7 +2294,16 @@ class MapSession:
         search.go with its identifier. Every word is from the templates; Cancel runs nothing (ACC-7).
         Opened afresh, it ends any wait of the query builder for a feature (P3-T28q)."""
         self._query_form = None
+        self._search_before = (self.search_found, self.search_title, self.search_order)   # for Cancel (P4-T17ah)
         return self._search_dialog()
+
+    def _search_cancel(self, **_a) -> Response:
+        """Cancel in the search dialog: the Search group is as it was when the dialog opened, so results seen
+        while typing are not kept (P4-T17ah, checklist 8.5)."""
+        if self._search_before is not None:
+            self.search_found, self.search_title, self.search_order = self._search_before
+            self._search_before = None
+        return Response(panel_stale=True)
 
     def _search_dialog(self, back: str = "") -> Response:
         scopes = [{"id": "all", "label": say("search.scope_all")}]
@@ -2308,6 +2319,7 @@ class MapSession:
             "kind": "search", "title": say("search.title"), "label": say("search.label"),
             "scope_label": say("search.scope_label"), "scopes": scopes, "results_label": say("search.results_label"),
             "help": say("search.help"), "delay_ms": SEARCH_DELAY_MS, "query": "search.query", "go": "search.go",
+            "cancel_command": "search.cancel",
             "text": "", "cancel": say("ui.cancel"), "go_label": say("search.go_button"),
             **({"back": back} if back else {})})
 
@@ -2340,6 +2352,7 @@ class MapSession:
         """Enter on a result: go there (search_go). An unknown identifier is refused, so the box stays open."""
         if id not in self.search_found:
             return Response(error=say("place.none"))
+        self._search_before = None   # chosen: what the search found stays
         form = self._query_form
         if form is not None:   # searching for the query builder's feature: back to the form, nothing moves
             self._query_form = None

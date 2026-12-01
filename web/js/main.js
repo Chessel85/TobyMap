@@ -1690,10 +1690,11 @@ function openSearch(d) {
   const goButton = button(d.go_label, go, "search-go");
   const cancel = button(d.cancel, () => {
     clearTimeout(timer); newest++; box.close();
+    run(d.cancel_command);   // the Search group as it was (P4-T17ah)
     if (d.back) run(d.back);   // opened by the query builder: back to it (P3-T28q)
   }, "search-cancel");
   // Escape does the same as Cancel; the box is shared, so this is set on every opening.
-  box.oncancel = d.back ? () => { clearTimeout(timer); newest++; run(d.back); } : null;
+  box.oncancel = () => { clearTimeout(timer); newest++; run(d.cancel_command); if (d.back) run(d.back); };
   box.append(title, label, field, help, scopeLabel, scope, listLabel, list, message, goButton, cancel);
   box.showModal();
   field.focus();

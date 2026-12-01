@@ -765,3 +765,15 @@ def test_go_to_opens_with_the_current_coordinates_in_a_form_it_accepts(session):
     lat, lon = parse.parse_coordinates(value)
     assert abs(lat - session.world.lat) < 1e-4 and abs(lon - session.world.lon) < 1e-4
     assert session.run("goto.set", text=value).error is None
+
+
+def test_cancel_in_search_leaves_the_search_group_as_it_was(session):
+    """P4-T17ah (checklist 8.5): results seen while typing are not kept when you cancel."""
+    session.search("austria")
+    before = (dict(session.search_found), session.search_title, session.search_order)
+    assert before[0]
+    d = session.run("search.open").dialog
+    session.run(d["query"], text="germany", scope="all")
+    assert tuple(session.search_found) != tuple(before[0])
+    session.run(d["cancel_command"])
+    assert (dict(session.search_found), session.search_title, session.search_order) == before

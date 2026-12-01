@@ -224,6 +224,12 @@ class SearchDialog(QDialog):
                 return True
         return super().eventFilter(obj, event)
 
+    def reject(self) -> None:
+        """Cancel, or Escape: the core puts the Search group back as it was (P4-T17ah)."""
+        self._timer.stop()
+        self._run(self._dialog["cancel_command"])
+        super().reject()
+
     def _flush(self) -> None:
         """Search at once if a search is waiting for the pause to end."""
         if self._timer.isActive():

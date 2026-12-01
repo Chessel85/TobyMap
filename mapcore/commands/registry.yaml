@@ -234,6 +234,7 @@ commands:
   - {name: history.go, label: Go to a place in the location history, region: global, pointer: true}
   - {name: hierarchy.choose, label: Choose from the ambiguous up or a down list in hierarchy mode, region: global, pointer: true}
   - {name: search.query, label: Search for what was typed, region: global, pointer: true}
+  - {name: search.cancel, label: Cancel a search and keep the Search group as it was, region: global, pointer: true}
   - {name: search.go, label: Go to a search result, region: global, pointer: true}
   - {name: tree.children, label: Open a branch of the world tree, region: global, pointer: true}
   - {name: tree.go, label: Go to an item of the world tree, region: global, pointer: true}

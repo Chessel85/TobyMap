@@ -167,6 +167,7 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17r DONE, Opus, ce8f551. Desktop, both packs: first place said 4.7-5.9 s warm to 1.4-1.8 s; 5.4 s cold to 1.6 s (cold = fresh copies of the packs). Importing onnxruntime for the spatial voice held Python for 2.4 s before the window showed; it now starts 1.5 s after, keys wait, none lost. Then England's feature table 0.8-1.1 s, panel 0.2-0.35 s, sound device 0.3 s. Search index never read at start. Web unchanged. tools/time_pack_start.py has a parts mode. Report docs/plan/p4-t17r-start-up-report.md.
 * P4-T17p follow-up a1c0f63, Sonnet: the unavailable number box had lost Home and End (test_home_and_end_in_every_number_box failed); fixed. Full tests/desktop: 367 passed, 1 failed (that test), now passing.
 * P4-T17s DONE, Opus, no code change. One tap is one step. The two clicks are Moved and, 7 to 13 ms later, Something added (crossed-added.wav), when the search along the step's path finds an area crossed, such as the Guiana Highlands. Not a fault. Report docs/plan/p4-t17s-two-clicks-report.md, with two choices for the PO (switch Something added off, or a discussion point on ANN-2).
+* P4-T17t DONE, Sonnet, a423cf7. Delete, Ctrl+X and Ctrl+C act on the focused bookmark in the Bookmarks group (the core already knows the panel's focus), else the current bookmark. Cut says 'Cut.' No shell change.
 
 ### Decisions for review
 
@@ -180,6 +181,7 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17k: 'less than 0.1 square kilometres', not the plan's 'less than 1', as 0.1 is the smallest the rounding says (an area of 0.4 is said '0.4 square kilometres').
 * P4-T17q: what Contains lists at 10 km (land use crowding out villages) and the remaining slow first-time groups are left for the PO's Information panel conversation (informationPanelReview.txt).
 * P4-T17s: the PO to choose: keep Moved and Something added together, switch Something added off, or raise a discussion point on ANN-2 (docs/plan/p4-t17s-two-clicks-report.md).
+* P4-T17t: Ctrl+C (copy) also acts on the focused bookmark, for consistency with Delete and Cut.
 
 ## Current state
 

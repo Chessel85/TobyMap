@@ -95,12 +95,24 @@ def importance(rec: dict, sites: int | None, weights: dict) -> int:
     return int(round(1000 * score / (sum(w.values()) or 1.0)))
 
 
+ROAD_LAYERS = ("roads", "main-roads", "streets", "paths")
+
+
 def names_of(rec: dict, skip: set[str]) -> list[tuple[str, str]]:
-    """(plain name, name as written) for each of a feature's names, the English first, each plain name once."""
+    """(plain name, name as written) for each of a feature's names, the English first, each plain name once.
+
+    A road is filed under its name and its number (P4-T17d): a numbered road also under the names of the streets it
+    runs along (street_names, the osm-streets stage), and a named street under its number (ref). Each is one feature
+    with several rows, which search lists once, found as the name typed."""
     names = rec.get("names") or {}
     english = names.get("en") or rec.get("name")
     found = [english, names.get("local"),
-             ((rec.get("facts") or {}).get("official_name") or {}).get("value")]
+             ((rec.get("facts") or {}).get("official_name") or {}).get("value"),
+             *(rec.get("street_names") or ())]
+    ref = rec.get("ref")
+    if (ref and isinstance(ref, str) and rec.get("layer") in ROAD_LAYERS
+            and search.normalise(ref).split()[:1] != search.normalise(english or "").split()[:1]):
+        found.append(ref)   # not when the name starts with it, as "A33, Basingstoke Road" does
     out, seen = [], set()
     for n in found:
         if not n or not isinstance(n, str) or n in skip:

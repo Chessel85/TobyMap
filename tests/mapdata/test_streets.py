@@ -216,6 +216,22 @@ def test_a_road_numbered_a33_has_the_number_in_its_name():
     assert w == [11, 12, 13]
 
 
+def test_a_numbered_road_keeps_the_names_of_the_streets_it_runs_along():
+    """The B3040 in Winchester (P4-T17d): no one name is on most of its ways, so it is named by its number, and the
+    names of its streets are kept for search; a name already in the road's own name is not kept again."""
+    ways = [_way(21, "main-roads", "secondary", _east(0, 51, 200), ref="B3040", name="Jewry Street"),
+            _way(22, "main-roads", "secondary", _east(200 * E, 51, 200), ref="B3040", name="Jewry Street"),
+            _way(23, "main-roads", "secondary", _east(400 * E, 51, 200), ref="B3040", name="High Street"),
+            _way(24, "main-roads", "secondary", _east(600 * E, 51, 200), ref="B3040"),
+            _way(25, "main-roads", "secondary", _east(800 * E, 51, 200), ref="B3040"),
+            _way(31, "main-roads", "primary", _east(0, 52, 500), ref="A33", name="Basingstoke Road"),
+            _way(32, "main-roads", "primary", _east(500 * E, 52, 500), ref="A33", name="Basingstoke Road")]
+    out = _join(ways)
+    road = out["osm:w21"][0]
+    assert road["name"] == "B3040" and road["street_names"] == ["Jewry Street", "High Street"]
+    assert out["osm:w31"][0]["name"] == "A33, Basingstoke Road" and "street_names" not in out["osm:w31"][0]
+
+
 def test_numbered_roads_join_by_number_and_an_unnamed_link_joins_its_road():
     """Ways of the A33 a kilometre apart are still one road, as in osm-lines; an unnamed slip road at its end joins
     it; the B3335 is another road."""

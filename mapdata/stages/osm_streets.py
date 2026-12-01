@@ -17,7 +17,8 @@ Each way's type is the plain words of its highway value, from the templates' det
 * A main road with a number is joined by its number, per country, with osm-lines' rules for stretches far apart
   (road_parts), so "A33" is one feature and "B3335" another. An unnamed main-road way with no number that meets a
   numbered road end to end, such as a slip road, joins it (osm-lines' link_unnamed). The name is the number, with
-  the name added where most of its ways carry it: "A33, Basingstoke Road".
+  the name added where most of its ways carry it: "A33, Basingstoke Road". The other names its ways carry are kept
+  in street_names, for search (P4-T17d): the B3040 in Winchester is Jewry Street and High Street.
 * A street or path with a name (and a main road with a name but no number) is joined with the ways of the same name
   and the same layer that meet it, or come within join_gap_m (30 metres) of it, again and again. So a street broken
   by a roundabout, or a dual carriageway's two sides, is one feature, and the High Streets of two towns are two:
@@ -236,6 +237,18 @@ def _numbered(ways: list[Way], countries: list[tuple[str, object]]) -> tuple[lis
     return groups, set(used)
 
 
+def street_names(tags: list[dict], own: str) -> list[str]:
+    """The names of the streets a numbered road runs along, for search (P4-T17d): each name its ways carry, English
+    or local, most ways first, then in alphabetical order, leaving out the one already in its own name. The B3040 is
+    named "B3040" as no one name is on most of its ways, but Jewry Street is one of them, so "jewry street" finds it."""
+    count: dict[str, int] = defaultdict(int)
+    for t in tags:
+        for n in dict.fromkeys(v.strip() for v in (t.get("name:en"), t.get("name")) if v and v.strip()):
+            count[n] += 1
+    in_own = own.split(", ", 1)[1] if ", " in own else None
+    return [n for n, _c in sorted(count.items(), key=lambda nc: (-nc[1], nc[0])) if n != in_own]
+
+
 def join_ways(ways: list[Way], parishes: list[tuple[str, object]], countries: list[tuple[str, object]],
               gap_m: float = JOIN_GAP_M, meet_m: float = MEET_M, words: dict | None = None) \
         -> list[tuple[dict, object, list[int]]]:
@@ -252,6 +265,9 @@ def join_ways(ways: list[Way], parishes: list[tuple[str, object]], countries: li
                           [ways[i].tags for i in idx], [words.get(ways[i].kind, ways[i].kind) for i in idx])
         if c:
             rec["country"] = c
+        names = street_names([ways[i].tags for i in idx], rec["name"])
+        if names:
+            rec["street_names"] = names
         out.append((rec, g, wids))
     rest = [i for i in range(len(ways)) if i not in used]
     mids = [shapely.line_interpolate_point(ways[i].shape, 0.5, normalized=True) for i in rest]

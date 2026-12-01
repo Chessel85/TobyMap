@@ -175,6 +175,7 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17w DONE, Opus, ed8ed77 (core part, committed by mistake with a ledger update) and 37202e0 (shells, tests, docs). Changes held by snapshot and restore until the manager's OK; Cancel restores; list dialog's Cancel drops; four OK/Cancel commands added to the registry; Alt keys; Delete still asks first; Enter in the list dialog presses OK. Move to list never renamed: '_1' came from Copy to list (numbered against every list) or the old Ctrl+Enter; a moved bookmark is now numbered only if its target list has the name. 356 targeted tests passed; tests/web/test_bookmarks_page.py changed, not run (CI).
 * P4-T17x DONE, Opus, 9beb406. Core only. Ctrl+Shift+M on the map sets the start where you are (named for the current bookmark or feature), on an item sets it to the item; again within 1 m ends ('Measuring ended.'). Shift+M on the map says where you are from the start. Words: 'Measuring from here.', '4.3 kilometres south of X', 'X, here'; direction always compass. Checklist 11, UX description, INF-3, USR-4 updated. 90 targeted tests passed; web bookmarks test changed, not run (CI). The PO's panel failure not reproduced (desktop test with both keys on a Nearby item passes).
 * P4-T17y DONE, Sonnet, cfdac5f. Core only (_heard_from): a label within 1 m (HERE_M) is placed ahead at 0 m, pan 0, pitch 1, not behind; test fails before. Shift+M's 'X, here' already plain speech. The item's own sound unchanged.
+* P4-T17z DONE, Opus, 3b406fd. Cause: _beacon_fade (pole fade, silent within 100 km) applied to bookmarks too. A bookmark never fades; within 1 m it plays ahead (bearing = facing) at usual pitch. 5 tests fail before; 39 beacon tests pass. UX description 8.4, checklist 10.3 updated. Could be Sonnet.
 
 ### Decisions for review
 
@@ -189,13 +190,14 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17q: what Contains lists at 10 km (land use crowding out villages) and the remaining slow first-time groups are left for the PO's Information panel conversation (informationPanelReview.txt).
 * P4-T17s: the PO to choose: keep Moved and Something added together, switch Something added off, or raise a discussion point on ANN-2 (docs/plan/p4-t17s-two-clicks-report.md).
 * P4-T17t: Ctrl+C (copy) also acts on the focused bookmark, for consistency with Delete and Cut.
+* P4-T17z: pole and equator beacons still fade to silence within 100 km (SON-10, as designed); only bookmarks changed.
 * Orchestrator's lesson, 1 December 2026: never 'git commit -a' while a subagent is working; add only the ledger file by name.
 
 ## Current state
 
 ### P4-T17 resume point, 1 December 2026 (the PO clearing the session)
 
-Read the "## P4-T17 tidy-up" section above: its stop point and held-back list. Done: P4-T17a to y (o parked, v folded into w). Next: P4-T17z, then af to an, ao to aq, ax, ay, P4-T0a, ar. Held: aa to ae, aw, as to av. The PO wants a conversation on the Information panel (informationPanelReview.txt) before any rebuild. The ledger helper is a scratch script (ledger_t17.py); recreate it if the scratchpad is gone.
+Read the "## P4-T17 tidy-up" section above: its stop point and held-back list. Done: P4-T17a to z (o parked, v folded into w). Next: P4-T17af, then ag to an, ao to aq, ax, ay, P4-T0a, ar. Held: aa to ae, aw, as to av. The PO wants a conversation on the Information panel (informationPanelReview.txt) before any rebuild. The ledger helper is a scratch script (ledger_t17.py); recreate it if the scratchpad is gone.
 
 Last updated 28 November 2026, morning. Read this first to resume.
 

@@ -4407,10 +4407,19 @@ class MapSession:
             say("bookmark_current.moved", name=name, list=list_name))
         return self.bookmarks_changed(Response(details_stale=True).speak(text, ASSERTIVE))
 
+    def _bookmark_target(self):
+        """The bookmark Delete, Ctrl+X and Ctrl+C act on: the one the Information panel's focus is on in the
+        Bookmarks group, when the key was pressed there; otherwise the current bookmark (P4-T17t)."""
+        if self._pressed_in == "panel" and self.panel_group == "bookmarks" and self.panel_on_item:
+            mark = self._bookmark_of_id(self.panel_item)
+            if mark is not None:
+                return mark
+        return self.current_bookmark
+
     def _bookmark_delete_ask(self, **_a) -> Response:
         """Delete: a question, "Delete the bookmark Rome from Castles?", with Delete and Cancel, Cancel first, as
         Reset all settings asks. Cancel runs nothing and says nothing."""
-        mark = self.current_bookmark
+        mark = self._bookmark_target()
         if mark is None:
             return self._no_current_bookmark()
         self._bookmark_deleting = mark
@@ -4434,15 +4443,15 @@ class MapSession:
         return self.bookmarks_changed(r.speak(say("bookmark_current.deleted", name=mark.name), ASSERTIVE))
 
     def _bookmark_clip_set(self, how: str) -> Response:
-        """Ctrl+C keeps a copy of the current bookmark, Ctrl+X the bookmark itself, to move it, until Ctrl+V."""
-        mark = self.current_bookmark
+        """Ctrl+C keeps a copy of the bookmark, Ctrl+X the bookmark itself, to move it, until Ctrl+V."""
+        mark = self._bookmark_target()
         if mark is None:
             return self._no_current_bookmark()
         if how == "copy":
             self._bookmark_clip = ("copy", copy.copy(mark))
             return Response().speak(say("bookmark_current.copied", name=mark.name), ASSERTIVE)
         self._bookmark_clip = ("cut", mark)
-        return Response().speak(say("bookmark_current.cut", name=mark.name), ASSERTIVE)
+        return Response().speak(say("bookmark_current.cut"), ASSERTIVE)
 
     def _bookmark_list_focused(self) -> int | None:
         """The bookmark list the Information panel's focus is in: on a list's heading or on a bookmark in it."""

@@ -766,7 +766,7 @@ bookmark_current:
   renamed_moved: "Renamed {old} to {name} and moved it to {list}."
   # Ctrl+C, Ctrl+X and Ctrl+V. The copy is kept in TobyMap, not on the clipboard.
   copied: "Copied {name}."
-  cut: "{name} will move when pasted."
+  cut: "Cut."
   pasted: "Pasted {name} into {list}."
   already_there: "{name} is already in {list}."
   paste_where: "To paste, go to a bookmark list in the Bookmarks group, {key}."

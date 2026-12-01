@@ -242,7 +242,7 @@ def test_copy_and_paste_into_another_list(s):
 
 def test_cut_and_paste_on_a_bookmark_moves_it(s):
     make_alpha_current(s)
-    assert said(s.press("Ctrl+X", "panel")) == "Alpha will move when pasted."
+    assert said(s.press("Ctrl+X", "panel")) == "Cut."
     assert names(s, 0) == ["Winchester", "Alpha"]   # nothing moves until pasted
     focus_on(s, "bookmark:1:0")   # on Rome, in Holidays
     r = s.press("Ctrl+V", "panel")
@@ -277,3 +277,24 @@ def test_paste_on_the_map_or_elsewhere_says_where(s):
 
 def test_paste_with_nothing_copied(s):
     assert said(s.press("Ctrl+V", "map")) == "Nothing to paste. Copy or cut a bookmark first."
+
+
+# Delete and cut on the focused bookmark (P4-T17t) ------------------------------------------------------
+
+def test_delete_on_a_focused_bookmark_that_is_not_current(s):
+    make_alpha_current(s)
+    focus_on(s, "bookmark:0:0")   # Winchester
+    d = s.press("Delete", "panel").dialog
+    assert "Winchester" in d["text"]
+    s.run("bookmark.delete_confirm")
+    assert names(s, 0) == ["Alpha"]
+    assert s.current_bookmark.name == "Alpha"
+
+
+def test_cut_on_a_focused_bookmark_that_is_not_current(s):
+    make_alpha_current(s)
+    focus_on(s, "bookmark:0:0")
+    assert said(s.press("Ctrl+X", "panel")) == "Cut."
+    focus_on(s, "bookmark:1:0")
+    s.press("Ctrl+V", "panel")
+    assert names(s, 0) == ["Alpha"] and names(s, 1) == ["Rome", "Winchester"]

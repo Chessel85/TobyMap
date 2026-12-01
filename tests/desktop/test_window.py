@@ -1537,3 +1537,11 @@ def test_the_map_keeps_what_an_answer_said_until_the_focus_has_come_and_gone(win
     window.map.clearFocus()   # leaving the map names it after the place again, as ever
     QApplication.processEvents()
     assert window.map.accessibleName() != "Near Carlisle. Cumberland, England"
+
+
+def test_go_to_opens_with_the_coordinates_filled_in_and_selected(window):
+    """P4-T17aj: typing replaces what Go to starts with."""
+    window.dispatch("goto.coordinates")
+    box = click_dialog(window, InputDialog)
+    assert box.field.text() == window.session.run("goto.coordinates").dialog["value"]
+    assert box.field.selectedText() == box.field.text() != ""

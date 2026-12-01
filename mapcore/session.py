@@ -3660,7 +3660,9 @@ class MapSession:
 
     def _goto_coordinates(self, **_a) -> Response:
         self._answer_to = self._pressed_in
-        return Response(dialog={"kind": "input", "title": say("typing.goto_title"),
+        # Where you are, in a form the box reads back, chosen so typing replaces it (P4-T17aj)
+        here = f"{self.world.lat:.5f}, {self.world.lon:.5f}"
+        return Response(dialog={"kind": "input", "title": say("typing.goto_title"), "value": here,
                                 "label": say("typing.goto_label"), "help": say("typing.goto_help"),
                                 "submit": "goto.set", "ok": say("ui.ok"), "cancel": say("ui.cancel")})
 

@@ -755,3 +755,13 @@ def test_the_stretches_of_coast_wording_is_approved():
                                                                     direction="south-east"), length="35 kilometres") \
         == "Hayling Island, 36 kilometres south-east, 35 kilometres round"
     assert say("bordering.islands_none", length="1 kilometre") == "No island here with 1 kilometre of coast or more."
+
+
+def test_go_to_opens_with_the_current_coordinates_in_a_form_it_accepts(session):
+    """P4-T17aj: the box starts filled with where you are, and what it holds goes back in unchanged."""
+    from mapcore.geo import parse
+
+    value = session.run("goto.coordinates").dialog["value"]
+    lat, lon = parse.parse_coordinates(value)
+    assert abs(lat - session.world.lat) < 1e-4 and abs(lon - session.world.lon) < 1e-4
+    assert session.run("goto.set", text=value).error is None

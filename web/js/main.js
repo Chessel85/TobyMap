@@ -1568,6 +1568,7 @@ function openInput(d) {
   field.autocomplete = "off";
   field.spellcheck = false;
   label.htmlFor = field.id;
+  if (d.value) field.value = d.value;   // Go to starts with where you are, chosen below (P4-T17aj)
   const help = document.createElement("p");
   help.id = "input-help";
   help.textContent = d.help;
@@ -1593,6 +1594,7 @@ function openInput(d) {
   field.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
   box.showModal();
   field.focus();
+  if (d.value) field.select();
 }
 
 // Search (P3-T8c, P3-T8d; SRB-1, SRB-2): a field, a choice of where to search, and a list of results

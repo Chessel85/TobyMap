@@ -1722,8 +1722,9 @@ class MapSession:
     def _contained(self, current, limit: int | None = None) -> dict[str, list]:
         """What Contains lists and hierarchy mode's Down counts (P3-T29c, INF-4, the PO's answer R2): the visible
         features wholly inside the current feature whose nearest point, measured on their real shapes, is within
-        the zoom distance of you. Each is Store.nearest_many's Near: the feature, with its nearest point and the
-        distance and bearing to it. By kind, a layer id, in the layer order; bays and straits that are only places
+        the zoom distance of you; and, whatever the view, the areas the World list puts under it and wholly inside
+        it (P4-T17i, _world_list_inside). Each is Store.nearest_many's Near: the feature, with its nearest point and
+        the distance and bearing to it. By kind, a layer id, in the layer order; bays and straits that are only places
         are under the seas, bays and straits drawn as areas (CONTAINS_KIND). With a limit, at most that many
         (_contained_upto)."""
         return self._contained_upto(current, limit)[0]
@@ -1755,14 +1756,14 @@ class MapSession:
             layer_id = self.store.layer_of(identifier)
             by_kind.setdefault(CONTAINS_KIND.get(layer_id, layer_id), []).append(identifier)
         found: dict[str, list] = {}
-        listed = 0
         rest: list[str] = []
-        listed_nears: list = []
         seen: set[str] = set()
         # The packs holding the current feature: a feature no pack holds with it, such as a village of the England
         # pack inside Exmoor of the world pack's mountain ranges, has nothing stored about it, so its shape decides
         # (P4-T17g).
         holder_packs = self.store.packs_of(current.id)
+        listed_nears = self._world_list_inside(current, seen, holder_packs)
+        listed = len(listed_nears)
         for kind in sorted(by_kind, key=lambda k: rank.get(k, len(rank))):
             if kind not in rank:
                 continue   # a layer the catalogue does not have is never listed
@@ -1795,6 +1796,31 @@ class MapSession:
             found.setdefault(CONTAINS_KIND.get(near.area.layer, near.area.layer), []).append(near)
         found = {k: found[k] for k in sorted(found, key=lambda k: rank.get(k, len(rank))) if k in rank}
         return found, (self.store.count_wholly_in(current, rest) if rest else 0)
+
+    def _world_list_inside(self, current, seen: set, holder_packs) -> list:
+        """The areas the World list puts under the current feature (Store.tree_children) and wholly inside it, of
+        layers that are on, each measured to its nearest point at any distance (P4-T17i): Contains and Down list
+        them whatever the view, so they agree with the World list. Malaysia, under Asia, was left out of Asia's
+        Contains at Asia's point at 2,500 kilometres, beyond the view; Liechtenstein, under Europe, even at the zoom
+        that fits Europe, by the size rule. One only partly inside, such as Russia in Europe, is left to
+        Overlapping. Each is added to `seen`, so the view's search does not list it again."""
+        areas, by_shape = [], []
+        for identifier, _name in self.store.tree_children(current.id):
+            if identifier == current.id or not self._on(identifier):
+                continue
+            area, stored = self._wholly_in_current(current, identifier, seen, holder_packs)
+            if area is not None:
+                (areas if stored else by_shape).append(area)
+        if by_shape:
+            inside = self.store.wholly_in_by_shape(current, by_shape)
+            for area in by_shape:
+                if area.id in inside and area.id not in seen:
+                    seen.add(area.id)
+                    areas.append(area)
+        if not areas:
+            return []
+        nears = self._measured(areas)
+        return [nears[a.id] for a in areas if a.id in nears]
 
     def _wholly_in_current(self, current, identifier: str, seen: set, holder_packs=None):
         """(the feature, True) if it may be listed in Contains of the current feature: wholly inside it, the

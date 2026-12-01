@@ -143,6 +143,8 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 
 **Stop point (the PO, 1 December 2026):** stop before the Hampshire rehearsal, the Western Europe trial and the England and world rebuilds (P4-T17as, P4-T17at). The PO wants a conversation first about the Information panel, from informationPanelReview.txt at the repository top folder.
 
+**Held back (the PO, 1 December 2026):** nothing that depends on a pack rebuild, and not P4-T17aa to P4-T17ae (islands, borders and centres). So held: P4-T17aa, ab, ac, ad, ae, aw (buildings), as, at, au, av. Everything else is done: P4-T17w to z, af to an, ao to aq, ax, ay, P4-T0a, ar.
+
 ### Tasks
 
 (one line each: ID, status, model, commit, notes)

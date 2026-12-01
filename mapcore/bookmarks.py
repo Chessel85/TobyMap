@@ -109,12 +109,13 @@ class Bookmarks:
 
     # Names ----------------------------------------------------------------------------------------
 
-    def unique_name(self, name: str) -> str:
+    def unique_name(self, name: str, besides: Bookmark | None = None) -> str:
         """The name for a new bookmark, numbered if a bookmark in any list already has it: Rome,
         Rome_1, Rome_2, the first number free (USR-1, DP211). Every list is looked in, because a
         bookmark is said with its list only in the Bookmarks group; on the map, in Details and as the
-        current feature, two lists' Romes would sound the same. The user may still keep a used name."""
-        used = {m.name for l in self.lists for m in l.bookmarks}
+        current feature, two lists' Romes would sound the same. The user may still keep a used name.
+        `besides` is a bookmark whose own name does not count, as for a bookmark that moves (P4-T17w)."""
+        used = {m.name for l in self.lists for m in l.bookmarks if m is not besides}
         if name not in used:
             return name
         n = 1
@@ -173,10 +174,15 @@ class Bookmarks:
         marks.append(copy.copy(self.lists[li].bookmarks[bi]))
         return len(marks) - 1
 
-    def move_to(self, li: int, bi: int, target: int) -> int:
-        """Out of its list and onto the end of another. Returns its new place there."""
+    def move_to(self, li: int, bi: int, target: int, number: bool = True) -> int:
+        """Out of its list and onto the end of another. It keeps its name, unless another bookmark in the
+        other list has it: then it is numbered, Rome_1 (P4-T17w), unless `number` is False, as for a name the user
+        has just typed. Returns its new place there."""
         marks = self.lists[target].bookmarks
-        marks.append(self.lists[li].bookmarks.pop(bi))
+        mark = self.lists[li].bookmarks.pop(bi)
+        if number and any(m.name == mark.name for m in marks):
+            mark.name = self.unique_name(mark.name, besides=mark)
+        marks.append(mark)
         return len(marks) - 1
 
     # Lists ----------------------------------------------------------------------------------------
@@ -235,6 +241,27 @@ class Bookmarks:
     def use(self, li: int) -> None:
         self.lists[li]   # IndexError for a list that is not there
         self.last_used = li
+
+    # Held changes (P4-T17w) ----------------------------------------------------------------------
+
+    def snapshot(self) -> tuple:
+        """Everything as it is now, for restore(): the lists and bookmarks themselves, with each one's values, so
+        that a restore brings back the same objects (the current bookmark and a cut bookmark still name them)."""
+        return (self.last_used, [(l, l.name, l.on, l.min_zoom_m, l.max_zoom_m,
+                                  [(m, m.name, m.lat, m.lon, m.feature, m.note) for m in l.bookmarks])
+                                 for l in self.lists])
+
+    def restore(self, snapshot: tuple) -> None:
+        """Back to a snapshot(): every change since is undone."""
+        last_used, lists = snapshot
+        made = []
+        for lst, name, on, low, high, marks in lists:
+            lst.name, lst.on, lst.min_zoom_m, lst.max_zoom_m = name, on, low, high
+            for mark, *values in marks:
+                mark.name, mark.lat, mark.lon, mark.feature, mark.note = values
+            lst.bookmarks = [m[0] for m in marks]
+            made.append(lst)
+        self.lists, self.last_used = made, last_used
 
     # The file ------------------------------------------------------------------------------------
 

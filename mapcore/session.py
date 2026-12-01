@@ -4424,7 +4424,7 @@ class MapSession:
         if renamed:
             self.bookmarks.rename(old_li, bi, name)
         if moved:
-            self.bookmarks.move_to(old_li, bi, li)
+            self.bookmarks.move_to(old_li, bi, li, number=False)   # the name as typed
         list_name = self.bookmarks.lists[li].name
         text = say("bookmark_current.renamed_moved", old=old, name=name, list=list_name) if renamed and moved else (
             say("bookmark_current.renamed", old=old, name=name) if renamed else

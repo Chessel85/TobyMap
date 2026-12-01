@@ -254,7 +254,12 @@ commands:
   # The bookmark dialog's OK when it renames the current bookmark, and Delete in the question after Delete (P4-T8d).
   - {name: bookmark.rename, label: Rename the bookmark, region: global, pointer: true}
   - {name: bookmark.delete_confirm, label: Delete the bookmark, region: global, pointer: true}
-  # The bookmark manager's and the bookmark list dialog's buttons (P4-T8e): each change takes effect and is kept at once.
+  # The bookmark manager's and the bookmark list dialog's buttons (P4-T8e): each change is held until the manager's
+  # OK; each dialog's Cancel drops its own (P4-T17w).
+  - {name: bookmark.manager_ok, label: Keep the changes made in the bookmark manager, region: global, pointer: true}
+  - {name: bookmark.manager_cancel, label: Drop the changes made in the bookmark manager, region: global, pointer: true}
+  - {name: bookmark.list_ok, label: Keep the changes made in the bookmark list dialog, region: global, pointer: true}
+  - {name: bookmark.list_cancel, label: Drop the changes made in the bookmark list dialog, region: global, pointer: true}
   - {name: bookmark.manager_listing, label: The bookmark lists again, region: global, pointer: true}
   - {name: bookmark.manager_new, label: Make a bookmark list with the typed name, region: global, pointer: true}
   - {name: bookmark.manager_rename, label: Rename the chosen bookmark list, region: global, pointer: true}
@@ -264,7 +269,7 @@ commands:
   - {name: bookmark.manager_delete, label: Ask to delete the chosen bookmark list, region: global, pointer: true}
   - {name: bookmark.manager_delete_confirm, label: Delete the bookmark list, region: global, pointer: true}
   - {name: bookmark.manager_save_file, label: Save the bookmark lists to a file, region: global, pointer: true}
-  - {name: bookmark.manager_open_file, label: Open a bookmark file, region: global, pointer: true}
+  - {name: bookmark.manager_open_file, label: Load a bookmark file, region: global, pointer: true}
   # Save to a file's choice, and the text of the file chosen in the shell's Open box (P4-T9b, P4-T9c; USR-5).
   - {name: bookmark.manager_save_chosen, label: Save the chosen lists as the chosen kind of file, region: global, pointer: true}
   - {name: bookmark.manager_file_opened, label: Add the lists in an opened bookmark file, region: global, pointer: true}

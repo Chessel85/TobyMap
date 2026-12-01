@@ -773,12 +773,11 @@ bookmark_current:
   paste_nothing: "Nothing to paste. Copy or cut a bookmark first."
 
 # The bookmark manager, on Ctrl+Shift+B and in the Tools menu (P4-T8e; USR-3, DP219 point 7): the bookmark lists
-# themselves. Every change takes effect and is kept at once; Close is the only way out (ACC-7). A line is said with
-# its bookmark count and zoom range; whether it is on is the check box. A message is said only where the focus does not
-# tell it.
+# themselves. OK keeps every change; Cancel or Escape leaves the bookmarks as they were when it opened (ACC-7,
+# P4-T17w). It opens saying only its title. A line is said with its bookmark count and zoom range; whether it is on is
+# the check box. A message is said only where the focus does not tell it.
 bookmark_manager:
   title: "Bookmark manager"
-  help: "Your bookmark lists. Space switches a list on or off. Open list shows the list's bookmarks. Every change takes effect at once. Close when you have finished."
   list: "Bookmark lists"
   new: "New list"
   rename: "Rename"
@@ -788,7 +787,18 @@ bookmark_manager:
   delete: "Delete list"
   zoom: "Zoom range"
   save_file: "Save to a file"
-  open_file: "Open a file"
+  open_file: "Load a file"
+  # Each button's access letter, pressed with Alt (P4-T17w). OK is Enter's button and Cancel is Escape's.
+  access:
+    open_list: "O"
+    new: "N"
+    rename: "R"
+    up: "U"
+    down: "D"
+    delete: "T"
+    zoom: "Z"
+    save_file: "S"
+    open_file: "L"
   new_title: "New bookmark list"
   rename_title: "Rename the bookmark list {name}"
   name_label: "Name of the list"
@@ -818,10 +828,10 @@ bookmark_manager:
   delete_ok: "Delete"
 
 # The bookmark list dialog, opened by Open list in the bookmark manager and from the Tools menu (P4-T8e; USR-3, DP219
-# point 7): one list's bookmarks. Changes take effect at once; Close is the only way out (ACC-7).
+# point 7): one list's bookmarks. OK keeps its changes for the manager; Cancel or Escape drops them (ACC-7, P4-T17w).
 bookmark_list_dialog:
   title: "Bookmarks in {name}"
-  help: "The bookmarks of this list, in order. Move up and Move down change the order. Choose another list, then Copy to list keeps the bookmark in both, and Move to list takes it out of this one. Delete asks first. Every change takes effect at once. Close when you have finished."
+  help: "The bookmarks of this list, in order. Move up and Move down change the order. Choose another list, then Copy to list keeps the bookmark in both, and Move to list takes it out of this one. Delete asks first. OK keeps your changes, and Cancel drops them."
   list: "Bookmarks"
   empty: "This list has no bookmarks."
   up: "Move up"
@@ -831,15 +841,21 @@ bookmark_list_dialog:
   copy: "Copy to list"
   move: "Move to list"
   delete: "Delete"
-  copied: "Copied {name} to {list} as {copy}."  # a copy is numbered, as the original keeps its name (Rome_1)
-  moved: "Moved {name} to {list}."
+  # Access letters, pressed with Alt (P4-T17w): Other list, Copy to list, Move to list, Delete. Copy, Move and Delete
+  # say nothing: the list you are on tells it.
+  access:
+    target_label: "O"
+    copy: "C"
+    move: "M"
+    delete: "T"
 
 # The bookmarks file (P4-T8a, USR-5, DP219): all the bookmark lists in one GeoJSON file.
 # Saving and opening bookmark files from the bookmark manager (P4-T9b, P4-T9c; USR-5, DP217, DP219).
 bookmark_files:
-  # Save to a file: a list to choose from, the chosen list or all lists, as GeoJSON or as GPX; Cancel saves nothing.
-  save_title: "Save to a file"
-  save_help: "Choose what to save, and as what. GeoJSON opens in QGIS and other map programs, and in TobyMap. GPX gives a waypoint for each bookmark, for GPS programs."
+  # Save to a file: a list to choose from, the chosen list or all lists, as GeoJSON or as GPX; Save opens the Save box,
+  # Cancel saves nothing. It opens saying only its title (P4-T17w).
+  save_title: "Select"
+  save: "Save"
   all_lists: "All lists"
   as_geojson: "{what}, as GeoJSON, for QGIS and other map programs"
   as_gpx: "{what}, as GPX waypoints"
@@ -855,7 +871,7 @@ bookmark_files:
   all_saved: "all lists"
   failed: "The file could not be saved."
   # The Open box.
-  open_title: "Open a bookmark file"
+  open_title: "Load a bookmark file"
   open_filter: "Bookmark files (*.geojson *.json *.gpx)"
   # What opening a file did: every list in it is added after yours, a used name numbered (Castles 2).
   opened: "Opened {count} bookmarks into {name}."
@@ -879,7 +895,7 @@ bookmarks:
     not_bookmarks: "This GeoJSON file is not a TobyMap bookmark file. Nothing is changed."
     newer: "This bookmark file was made by a newer TobyMap. Update TobyMap to open it. Nothing is changed."
     damaged: "This bookmark file is damaged, so it cannot be opened. Nothing is changed."
-    # Open a file in the bookmark manager (P4-T9b, P4-T9c): the file's content decides whether it is GeoJSON or GPX.
+    # Load a file in the bookmark manager (P4-T9b, P4-T9c): the file's content decides whether it is GeoJSON or GPX.
     neither: "This is not a bookmark file: it is neither GeoJSON nor GPX. Nothing is changed."
     no_waypoints: "This GPX file has no waypoints. TobyMap opens only a GPX file's waypoints, not its routes or tracks. Nothing is changed."
 

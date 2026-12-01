@@ -2,11 +2,17 @@
 
 The bookmark manager is for the bookmark lists themselves: new, rename, move up and down, delete, on or off, zoom
 range, and Open list, which opens the bookmark list dialog for the chosen list. The bookmark list dialog is for one
-list's bookmarks: move up and down, copy or move to another list, delete. Each has a Close button (ACC-7).
+list's bookmarks: move up and down, copy or move to another list, delete. Each has OK and Cancel (ACC-7).
 
-Changes take effect and are written at once, as there is no OK; deleting asks first. Every word is here, from the
-templates, and the shells only show what is described and press the commands named in each dialog (AD-2, rule 2).
-A message is said only where the focus does not tell it: a move says nothing, as the focus is on the moved item.
+Changes are held until the manager's OK (P4-T17w, the PO's decision of 30 November 2026): each change is made to the
+bookmarks at once, so the dialogs show it, but the file is not written and the map and panel are not told until OK.
+A snapshot taken as each dialog opens is restored by its Cancel: the manager's Cancel (or Escape) leaves the
+bookmarks as they were when it opened; the bookmark list dialog's Cancel drops only its own changes, and its OK
+keeps them for the manager to save. Opened from the Tools menu, with no manager, the list dialog's OK saves them.
+Save to a file writes the file at once, as it changes no bookmark. Deleting asks first. Every word is here, from
+the templates, and the shells only show what is described and press the commands named in each dialog (AD-2, rule
+2). A message is said only where the focus does not tell it: a move, copy or delete in the list dialog says nothing,
+as the list you are on tells it.
 """
 from __future__ import annotations
 
@@ -25,11 +31,18 @@ class BookmarkDialogs:
         self.Response = response_class
         self._deleting: tuple | None = None   # ("list", the list) or ("bookmark", the bookmark, its list), until answered
         self._saving = None   # the list chosen when Save to a file was pressed, until a line is chosen (P4-T9b)
+        # The dialogs open now, innermost last, each as ("manager" or "list", the bookmarks' snapshot as it opened,
+        # the file's text then), for OK and Cancel (P4-T17w).
+        self._held: list[tuple[str, tuple, str]] = []
 
     def handlers(self) -> dict:
         return {
             "bookmark.manager_open": self.manager_open,
             "bookmark.list_open": self.list_open,
+            "bookmark.manager_ok": self.manager_ok,
+            "bookmark.manager_cancel": self.manager_cancel,
+            "bookmark.list_ok": self.list_ok,
+            "bookmark.list_cancel": self.list_cancel,
             "bookmark.manager_listing": lambda **a: self.Response(bookmark_manager=self.manager_listing(int(a.get("index", 0)))),
             "bookmark.manager_new": self.new,
             "bookmark.manager_rename": self.rename,
@@ -54,10 +67,59 @@ class BookmarkDialogs:
         return self.s.bookmarks.lists
 
     def _changed(self, r):
-        """The file written and the Bookmarks group filled again, once the shell handles the response."""
-        r.panel_stale = True
-        r.details_stale = True
-        return self.s.bookmarks_changed(r)
+        """A change while a dialog is open: held, so nothing is written or told yet (P4-T17w)."""
+        return r
+
+    # Held changes: OK and Cancel (P4-T17w) ---------------------------------------------------------------
+
+    def _hold(self, kind: str) -> None:
+        b = self.s.bookmarks
+        held = (kind, b.snapshot(), b.to_text())
+        if kind == "list" and self._held and self._held[-1][0] == "manager":
+            self._held.append(held)
+        else:   # the manager, or the list dialog from the Tools menu: a fresh start
+            self._held = [held]
+
+    def _commit(self, before_text: str):
+        """The changes kept: the file written, the map, Bookmarks group and Details told; nothing when nothing
+        changed. Nothing is said: the focus goes back to where you were."""
+        b = self.s.bookmarks
+        if b.to_text() == before_text:
+            return self.Response()
+        current = self.s._current_bookmark
+        if current is not None and not any(m is current[0] for l in b.lists for m in l.bookmarks):
+            self.s._current_bookmark = None   # deleted in the dialog
+        return self.s.bookmarks_changed(self.Response(panel_stale=True, details_stale=True, redraw=True))
+
+    def _outer(self, kind: str):
+        held = self._held[0] if self._held and self._held[0][0] == kind else None
+        return held
+
+    def manager_ok(self, **_a):
+        """The manager's OK: every change made in it, and in the list dialogs opened from it, kept."""
+        held, self._held = self._outer("manager"), []
+        return self._commit(held[2]) if held else self.Response()
+
+    def manager_cancel(self, **_a):
+        """The manager's Cancel, or Escape: the bookmarks as they were when it opened."""
+        held, self._held = self._outer("manager"), []
+        if held:
+            self.s.bookmarks.restore(held[1])
+        return self.Response()
+
+    def list_ok(self, **_a):
+        """The list dialog's OK: its changes kept for the manager, or saved when it was opened with no manager."""
+        held = self._held.pop() if self._held and self._held[-1][0] == "list" else None
+        if held and not self._held:
+            return self._commit(held[2])
+        return self.Response()
+
+    def list_cancel(self, **_a):
+        """The list dialog's Cancel, or Escape: its own changes dropped; the manager's earlier ones stay."""
+        held = self._held.pop() if self._held and self._held[-1][0] == "list" else None
+        if held:
+            self.s.bookmarks.restore(held[1])
+        return self.Response()
 
     def _confirm(self, title: str, text: str, ok: str, submit: str) -> dict:
         return {"kind": "confirm", "title": title, "text": text, "ok": ok, "cancel": say("ui.cancel"), "submit": submit}
@@ -100,20 +162,22 @@ class BookmarkDialogs:
         for l in self.lists:
             values.update(z for z in (l.min_zoom_m, l.max_zoom_m) if z)
         zooms = [{"value": z, "label": words.distance_text(z, units)} for z in sorted(values)]
-        keys = ("title", "help", "list", "new", "rename", "open_list", "up", "down", "delete", "zoom", "save_file",
+        keys = ("title", "list", "new", "rename", "open_list", "up", "down", "delete", "zoom", "save_file",
                 "open_file", "new_title", "rename_title", "name_label", "name_help", "zoom_title", "min_zoom",
                 "max_zoom", "delete_ok")
-        w = {k: say(f"bookmark_manager.{k}") for k in keys} | {"ok": say("ui.ok"), "cancel": say("ui.cancel"),
-                                                              "close": say("ui.close")}
+        w = {k: say(f"bookmark_manager.{k}") for k in keys} | {"ok": say("ui.ok"), "cancel": say("ui.cancel")}
+        self._hold("manager")
+        # It opens saying only its title, with the focus on the first list: there is no help line (P4-T17w).
         return self.Response(dialog={
-            "kind": "bookmark_manager", "title": w["title"], "help": w["help"], "words": w,
+            "kind": "bookmark_manager", "title": w["title"], "words": w, "access": dict(say("bookmark_manager.access")),
             "zooms": zooms, "every_zoom": say("bookmark_manager.every_zoom"),
-            "lists": self.manager_listing(self.s.bookmarks.last_used),
+            "lists": self.manager_listing(0),
             "commands": {"new": "bookmark.manager_new", "rename": "bookmark.manager_rename",
                          "move": "bookmark.manager_move", "on": "bookmark.manager_on",
                          "zoom": "bookmark.manager_zoom", "delete": "bookmark.manager_delete",
                          "open_list": "bookmark.list_open", "save_file": "bookmark.manager_save_file",
-                         "open_file": "bookmark.manager_open_file", "listing": "bookmark.manager_listing"}})
+                         "open_file": "bookmark.manager_open_file", "listing": "bookmark.manager_listing",
+                         "ok": "bookmark.manager_ok", "cancel": "bookmark.manager_cancel"}})
 
     def _place(self, index) -> int | None:
         try:
@@ -234,9 +298,12 @@ class BookmarkDialogs:
         self._saving = self.lists[li]
         names = {"list": self.lists[li].name, "all": say("bookmark_files.all_lists")}
         lines = [say(f"bookmark_files.as_{kind}", what=names[what]) for what, kind in self._SAVE_CHOICES]
-        return self.Response(dialog={"kind": "choose", "title": say("bookmark_files.save_title"),
-                                     "help": say("bookmark_files.save_help"), "lines": lines, "text": "\n".join(lines),
-                                     "go": "bookmark.manager_save_chosen", "current": 0, "cancel": say("ui.cancel")})
+        # It opens saying only its title, "Select", with the focus on the first choice; Save opens the Save box
+        # (P4-T17w). "list" is the list's own name, empty so the title is not said twice.
+        return self.Response(dialog={"kind": "choose", "title": say("bookmark_files.save_title"), "help": "",
+                                     "list": "", "lines": lines, "text": "\n".join(lines),
+                                     "go": "bookmark.manager_save_chosen", "current": 0,
+                                     "ok": say("bookmark_files.save"), "cancel": say("ui.cancel")})
 
     def save_chosen(self, index: int = -1, **_a):
         """A line chosen: the shell is asked to save the file's text, under a suggested name (Response.save_file).
@@ -261,7 +328,7 @@ class BookmarkDialogs:
             "saved": say(f"bookmark_files.saved_{kind}", what=said), "failed": say("bookmark_files.failed")})
 
     def open_ask(self, **_a):
-        """Open a file: the shell is asked for a file (Response.open_file), and runs bookmark.manager_file_opened with its
+        """Load a file: the shell is asked for a file (Response.open_file), and runs bookmark.manager_file_opened with its
         text. GeoJSON or GPX is told from the text, so every bookmark file is offered together."""
         return self.Response(open_file={"title": say("bookmark_files.open_title"),
                                         "filter": say("bookmark_files.open_filter"),
@@ -308,13 +375,14 @@ class BookmarkDialogs:
             li = self.s.bookmarks.last_used
         lst = self.lists[li]
         keys = ("list", "up", "down", "target_label", "no_target", "copy", "move", "delete", "empty")
-        w = {k: say(f"bookmark_list_dialog.{k}") for k in keys} | {"close": say("ui.close")}
+        w = {k: say(f"bookmark_list_dialog.{k}") for k in keys} | {"ok": say("ui.ok"), "cancel": say("ui.cancel")}
         title = say("bookmark_list_dialog.title", name=lst.name)
+        self._hold("list")
         return self.Response(dialog={
             "kind": "bookmark_list", "title": title, "help": say("bookmark_list_dialog.help"), "words": w,
-            "list": li, "lists": self.list_listing(li),
+            "access": dict(say("bookmark_list_dialog.access")), "list": li, "lists": self.list_listing(li),
             "commands": {"move": "bookmark.list_move", "copy": "bookmark.list_copy", "move_to": "bookmark.list_move_to",
-                         "delete": "bookmark.list_delete"}})
+                         "delete": "bookmark.list_delete", "ok": "bookmark.list_ok", "cancel": "bookmark.list_cancel"}})
 
     def _mark(self, list: int, index: int):
         try:
@@ -341,8 +409,8 @@ class BookmarkDialogs:
         return target if 0 <= target < len(self.lists) and target != li else None
 
     def list_copy(self, list: int = -1, index: int = -1, target: int = -1, **_a):
-        """A copy at the end of another list, numbered as the original's name is used (Rome_1), the original staying: the
-        focus does not move, so this is said."""
+        """A copy at the end of another list, numbered as the original's name is used (Rome_1), the original staying.
+        Nothing is said: the list you are on tells it (P4-T17w)."""
         li, bi, mark = self._mark(list, index)
         target = self._target(li, target) if mark is not None else None
         if target is None:
@@ -350,18 +418,17 @@ class BookmarkDialogs:
         name = self.s.bookmarks.unique_name(mark.name)
         place = self.s.bookmarks.copy_to(li, bi, target)
         self.s.bookmarks.rename(target, place, name)
-        text = say("bookmark_list_dialog.copied", name=mark.name, list=self.lists[target].name, copy=name)
-        return self._changed(self.Response(bookmark_list=self.list_listing(li, bi)).speak(text, ASSERTIVE))
+        return self._changed(self.Response(bookmark_list=self.list_listing(li, bi)))
 
     def list_move_to(self, list: int = -1, index: int = -1, target: int = -1, **_a):
-        """Out of this list onto the end of another: the focus goes to the next bookmark here, so this is said."""
+        """Out of this list onto the end of another, keeping its name unless a bookmark there has it (P4-T17w). The
+        focus goes to the next bookmark here, and nothing is said: the list you are on tells it."""
         li, bi, mark = self._mark(list, index)
         target = self._target(li, target) if mark is not None else None
         if target is None:
             return self.Response().earcon("blocked")
         self.s.bookmarks.move_to(li, bi, target)
-        text = say("bookmark_list_dialog.moved", name=mark.name, list=self.lists[target].name)
-        return self._changed(self.Response(bookmark_list=self.list_listing(li, bi)).speak(text, ASSERTIVE))
+        return self._changed(self.Response(bookmark_list=self.list_listing(li, bi)))
 
     def list_delete_ask(self, list: int = -1, index: int = -1, **_a):
         """Delete: the same question as Delete on a current bookmark asks (P4-T8d)."""
@@ -383,7 +450,5 @@ class BookmarkDialogs:
         bi = next((i for i, m in enumerate(lst.bookmarks) if m is mark), None) if li is not None else None
         if bi is None:
             return self.Response().earcon("blocked")
-        self.s.bookmarks.delete(li, bi)
-        r = self.Response(bookmark_list=self.list_listing(li, bi), redraw=True).speak(
-            say("bookmark_current.deleted", name=mark.name), ASSERTIVE)
-        return self._changed(r)
+        self.s.bookmarks.delete(li, bi)   # nothing is said: the list you are on tells it (P4-T17w)
+        return self._changed(self.Response(bookmark_list=self.list_listing(li, bi)))

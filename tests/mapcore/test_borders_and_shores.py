@@ -379,3 +379,82 @@ def test_hierarchy_across_says_the_direction_of_the_nearest_point_in_bordering_o
     text = next(t for a, t in cycle if a.id == WEST_SUSSEX_ID)
     assert text.startswith(f"West Sussex, {words.direction_text(near.bearing_deg, s.settings['bearing'], None)}, ")
     s.store.close()
+
+
+# P4-T17h: England's border with Wales was about 30 crumbs, each a few hundred metres. England's shapes were the
+# England pack's, at 10 metres, and Wales's the world pack's, at 100 metres, so the two outlines only touched where
+# they kept the same points. The border is now read from one pack holding both, and its parts are joined across a
+# break (the tidal Tweed at Berwick, the Dee's marshes, a cut in the shapes) when no third area is there.
+WILTSHIRE_ID, PORTSMOUTH_ID = "osm:r57533", "osm:r127167"
+MONT_BLANC_ID, FRANCE_ID = "disputed:r1403916-r365331", "osm:r1403916"
+
+
+def _metres(lines) -> float:
+    import shapely
+    from mapcore.store.store import _ends_apart_m
+
+    return sum(float(_ends_apart_m(c[:-1], c[1:]).sum()) for c in (shapely.get_coordinates(g) for g in lines))
+
+
+def test_a_border_between_areas_of_two_packs_is_read_from_one_pack_holding_both(test_pack, test_region_pack):
+    """Hampshire as the regional pack's record, as England is the England pack's, and Wiltshire the world
+    pack's: the border is found whole, as from the world pack's Hampshire."""
+    from mapcore.store.store import Area
+
+    s = MapSession(packs=[test_pack, test_region_pack], saved_state=dict(WINCHESTER))
+    s.start()
+    st = s.store
+    wiltshire, hampshire = st.feature(WILTSHIRE_ID), st.feature(HAMPSHIRE_ID)
+    regional = next(p for p, _n in st._holding(HAMPSHIRE_ID, "counties") if p != hampshire.pack)
+    number = st._indexes[regional].pack.feature_number(HAMPSHIRE_ID)
+    record = st._indexes[regional].pack.feature(number)
+    assert record.get("partial")
+    from_region = Area(regional, number, record, st.naming)
+    whole = _metres(st.shared_border(hampshire, wiltshire))
+    assert whole > 90_000.0
+    assert abs(_metres(st.shared_border(from_region, wiltshire)) - whole) < 1.0
+    assert len(st.border_stretches(from_region, wiltshire)) == 1
+    st.close()
+
+
+def test_parts_of_a_border_with_a_break_and_nothing_else_between_are_one(test_pack):
+    """Hampshire and Wiltshire's border came in two parts, 250 metres apart, and Portsmouth and Hampshire's in
+    five, either side of the creek round Portsea Island: each is one border, with two ends."""
+    from mapcore.store.store import join_parts
+
+    s = _session(test_pack, WINCHESTER)
+    st = s.store
+    hampshire = st.feature(HAMPSHIRE_ID)
+    for other, parts_before in ((WILTSHIRE_ID, 2), (PORTSMOUTH_ID, 5)):
+        area = st.feature(other)
+        assert len(join_parts(st.shared_border(hampshire, area))) == parts_before
+        joined = st.border_stretches(hampshire, area)
+        assert len(joined) == 1
+    s.set_current_feature(HAMPSHIRE_ID)
+    wiltshire = next(i for i in _group(s, "bordering")["items"] if i["id"] == WILTSHIRE_ID)
+    ends = [c["label"] for c in _opened(s, "bordering", wiltshire["id"])["children"]]
+    assert len(ends) == 2
+    assert any("where Dorset meets it" in e for e in ends) and any("where West Berkshire meets it" in e for e in ends)
+    st.close()
+
+
+def test_parts_with_a_third_area_round_their_ends_stay_apart(test_pack):
+    """The land France and Italy both claim on Mont Blanc borders France in three parts, with Italy between."""
+    s = _session(test_pack, FRANCE)
+    st = s.store
+    assert len(st.border_stretches(st.feature(MONT_BLANC_ID), st.feature(FRANCE_ID))) == 3
+    st.close()
+
+
+def test_joining_tries_the_next_pair_of_ends_when_one_is_refused():
+    import shapely
+    from mapcore.store.store import join_parts
+
+    a = shapely.LineString([(0.0, 50.0), (0.01, 50.0)])
+    b = shapely.LineString([(0.012, 50.0), (0.02, 50.0)])            # 140 metres on from a
+    c = shapely.LineString([(0.0, 50.003), (-0.01, 50.003)])         # 330 metres from a's start
+    not_at_a_end = lambda p, q: 0.01 not in (round(p[0], 3), round(q[0], 3))   # noqa: E731
+    out = join_parts([a, b, c], 1_000.0, may_join=not_at_a_end)
+    assert len(out) == 2
+    ends = sorted(tuple(shapely.get_coordinates(g)[[0, -1]].round(3).ravel()) for g in out)
+    assert (0.012, 50.0, 0.02, 50.0) in ends   # b alone: its join to a was refused, a joined to c instead

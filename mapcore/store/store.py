@@ -63,6 +63,9 @@ SEARCH_GROWTH = 3.0
 PART_SKIP_MARGIN = 1.1   # a part whose box is a tenth further than the best point found is not measured
 M_PER_DEG_LAT_MIN = 110_574.0  # the shortest degree of latitude, at the equator
 JOIN_M = 100.0   # parts of a shared border whose ends are closer than this are one border (P3-T32c)
+WATER_GAP_M = 5_000.0   # parts this close, with only water between them, are one border too (P4-T17h)
+GAP_STEP_M = 200.0   # the way between two parts is looked at this often
+END_PROBE_M = 300.0   # how far round the end of a shared border is looked at, for what is there (P3-T24f)
 PARTED_M = 100.0   # an unnamed island bigger land comes this close to is barely parted from it (P3-T32e)
 MAINLAND_KM2 = 1.0   # land with no island, this big within MAINLAND_M of the gap, is a continent's (P3-T32e, DP169)
 MAINLAND_M = 1_500.0
@@ -337,26 +340,36 @@ def _ends_apart_m(p, q) -> np.ndarray:
     return np.hypot(dx, dy)
 
 
-def join_parts(lines: list, metres: float = JOIN_M) -> list:
+def join_parts(lines: list, metres: float = JOIN_M, may_join=None) -> list:
     """Parts of one shared border joined where their ends meet (P3-T32c): two areas' outlines can miss each other
     by a metre or so, which leaves the border in parts, and the ends where they meet are not ends. The closest
-    pair of ends under `metres` apart is joined first, until none is left; then a line whose own two ends meet,
-    and that is longer than the gap many times over, is closed into a ring. Lines in longitude and latitude."""
+    pair of ends under `metres` apart is joined first, until none is left; then a line whose own two ends meet
+    (under JOIN_M), and that is longer than the gap many times over, is closed into a ring. Lines in longitude and
+    latitude. With may_join(p, q), two ends (lon, lat) are joined only if it says so (P4-T17h), the next closest
+    pair tried in their place."""
     import shapely
 
     rings = [g for g in lines if shapely.is_closed(g)]
     parts = [shapely.get_coordinates(g) for g in lines if not shapely.is_closed(g)]
     parts = [c for c in parts if len(c) >= 2]
+    refused = set()
     while len(parts) > 1:
         ends = np.array([[c[0], c[-1]] for c in parts])   # part, which end, (lon, lat)
         flat = ends.reshape(-1, 2)
         apart = _ends_apart_m(flat[:, None, :], flat[None, :, :])
         owner = np.repeat(np.arange(len(parts), dtype=np.intp), 2)
         apart[owner[:, None] == owner[None, :]] = np.inf
+        if may_join is not None:
+            for p, q in refused:   # pairs of ends already refused are not asked again
+                hit = np.all(flat == p, axis=1)[:, None] & np.all(flat == q, axis=1)[None, :]
+                apart[hit | hit.T] = np.inf
         k = int(np.argmin(apart))
         i, j = divmod(k, len(flat))
         if apart[i, j] >= metres:
             break
+        if may_join is not None and not may_join(flat[i], flat[j]):
+            refused.add((tuple(flat[i]), tuple(flat[j])))
+            continue
         (pi, ei), (pj, ej) = divmod(i, 2), divmod(j, 2)
         a = parts[pi] if ei == 1 else parts[pi][::-1]   # runs to the meeting end
         b = parts[pj] if ej == 0 else parts[pj][::-1]   # runs from it
@@ -366,7 +379,8 @@ def join_parts(lines: list, metres: float = JOIN_M) -> list:
     out = list(rings)
     for c in parts:
         length = float(_ends_apart_m(c[:-1], c[1:]).sum())
-        if len(c) >= 3 and _ends_apart_m(c[0], c[-1]) < metres and length > 10.0 * metres:
+        close = min(metres, JOIN_M)
+        if len(c) >= 3 and _ends_apart_m(c[0], c[-1]) < close and length > 10.0 * close:
             c = np.concatenate([c, c[:1]])
         out.append(shapely.LineString(c))
     return out
@@ -2060,7 +2074,76 @@ class Store:
     def shared_border(self, a: Area, b: Area) -> list:
         """The border two areas share, as lines in longitude and latitude, each stretch whole (P3-T24f, DP201):
         a stretch with two ends, or a closed ring with none, as round an enclave. Only the pack tiles where both
-        have shapes are read, and the cuts along pack tile edges are left out."""
+        have shapes are read, and the cuts along pack tile edges are left out.
+
+        Both shapes are read from one pack (P4-T17h): each pack simplifies a layer as one coverage, so there two
+        neighbours' outlines meet exactly, but a 10 metre outline of one pack and a 100 metre outline of another
+        only touch at the points they keep alike, which left England and Wales about 30 crumbs of border, each a
+        few hundred metres. A pack holding both whole comes first, the most detailed of those, as a partial record
+        may be cut short at its pack's edge; then any pack holding both; else each from its own pack."""
+        for p, (na, ra), (nb, rb) in self._packs_holding_both(a, b):
+            found = self._shared_border_of(Area(p, na, ra, self.naming), Area(p, nb, rb, self.naming))
+            if found:
+                return found
+        return self._shared_border_of(a, b)
+
+    def border_stretches(self, a: Area, b: Area) -> list:
+        """The border two areas share as Bordering says it (P3-T32c, P4-T17h): its parts joined where their ends
+        meet; then the parts either side of a break joined across it, when they are under WATER_GAP_M apart and
+        no third area of their layer is round either end or on the way between: where the border leaves the land
+        and rejoins it, as across the tidal Tweed at Berwick or the Dee's marshes, or a break in the map's shapes.
+        So each neighbour has one border with two ends, unless a third area, such as Andorra between France and
+        Spain, parts it. A crumb under JOIN_M long beside a longer stretch, such as a spike where a pack tile's edge
+        cut the shapes, is a slip of the shapes and left out."""
+        import shapely
+
+        lines = join_parts(self.shared_border(a, b))
+        lines = join_parts(lines, WATER_GAP_M, may_join=lambda p, q: self._nothing_else_between(a, b, p, q))
+        lengths = [float(_ends_apart_m(c[:-1], c[1:]).sum()) for c in (shapely.get_coordinates(g) for g in lines)]
+        if any(m >= JOIN_M for m in lengths):
+            lines = [g for g, m in zip(lines, lengths) if m >= JOIN_M]
+        return lines
+
+    def _nothing_else_between(self, a: Area, b: Area, p, q) -> bool:
+        """Whether two ends (lon, lat) of parts of a and b's border have no third area of their layer round either
+        (within END_PROBE_M, as where three borders meet) or on the straight way between. The layer covers the
+        land, so what is left between is water, or a and b themselves."""
+        for lon, lat in (p, q):
+            for bearing in range(0, 360, 45):
+                probe = geodesy.WGS84.Direct(float(lat), float(lon), bearing, END_PROBE_M)
+                if self._third_at(a, b, probe["lat2"], geodesy.wrap_lon(probe["lon2"])):
+                    return False
+        metres = float(_ends_apart_m(p, q))
+        n = max(2, int(np.ceil(metres / GAP_STEP_M)))
+        dlon = (float(q[0]) - float(p[0]) + 180.0) % 360.0 - 180.0
+        for t in np.arange(1, n) / n:
+            lon = (float(p[0]) + t * dlon + 180.0) % 360.0 - 180.0
+            if self._third_at(a, b, float(p[1]) + t * (float(q[1]) - float(p[1])), lon):
+                return False
+        return True
+
+    def _third_at(self, a: Area, b: Area, lat: float, lon: float) -> bool:
+        """Whether an area of a's layer other than a and b is at a point."""
+        return any(f.id not in (a.id, b.id) for f in self.at(lat, lon, layers={a.layer}))
+
+    def _packs_holding_both(self, a: Area, b: Area) -> list[tuple]:
+        """The packs holding both areas, as (pack, (number, record) of a, (number, record) of b): those holding
+        both whole first, then the rest, each in the order of _holding, the most detailed first."""
+        theirs = dict(self._holding(b.id, b.layer))
+        both = []
+        for p, na in self._holding(a.id, a.layer):
+            if p not in theirs:
+                continue
+            try:
+                ra, rb = self._indexes[p].pack.feature(na), self._indexes[p].pack.feature(theirs[p])
+            except DamagedRecord as exc:
+                self._note(exc)
+                continue
+            both.append((p, (na, ra), (theirs[p], rb)))
+        return sorted(both, key=lambda t: bool(t[1][1].get("partial") or t[2][1].get("partial")))
+
+    def _shared_border_of(self, a: Area, b: Area) -> list:
+        """The border two areas share, from the pack tiles each area's own pack holds (see shared_border)."""
         import shapely
 
         boxes_a = _grown_boxes(b.record["bbox"], 1000.0)

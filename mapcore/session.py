@@ -41,7 +41,7 @@ from mapcore.layers import LayerCatalogue
 from mapcore.layers.catalogue import own_layers
 from mapcore.layers.visible import VisibleRule
 from mapcore.store import contents
-from mapcore.store.store import Found, join_parts, listed_as, special_kind
+from mapcore.store.store import END_PROBE_M, Found, listed_as, special_kind
 from mapcore.world import WorldState
 from mapcore.sound.stretch import split_rate
 from mapcore.world.state import nearest_index
@@ -59,7 +59,6 @@ SEARCH_MEASURE_M = 100_000.0
 SEARCH_DELAY_MS = 300   # the pause in typing before the search dialog searches (P3-T8c)
 QUERY_RELATIONS = ("inside", "crossing", "bordering", "near")   # the query builder's relations (P3-T10a, INF-9)
 QUERY_SEARCH = "search"   # the Of entry that opens search for the feature (P3-T28q)
-END_PROBE_M = 300.0   # how far round the end of a shared border is looked at, for what is there (P3-T24f)
 SAME_END_M = 100.0   # ends of a shared border closer than this are one end, said once (P3-T32c)
 ISLAND_LEAST_KM = 1.0   # Coast of islands opens to the islands with at least this much coast (P3-T30b)
 DRAW_LIMIT = 15000   # features a drawing holds at most; the smallest are left out (P3-T24a, DP202)
@@ -1502,8 +1501,9 @@ class MapSession:
 
         units = self._units()
         out, said = [], []
-        # Parts whose ends meet are one border, so where they meet is not an end (P3-T32c).
-        for k, line in enumerate(join_parts(self.store.shared_border(current, other))):
+        # Parts whose ends meet, or with only water or a break in the shapes between, are one border, so where they
+        # meet is not an end (P3-T32c, P4-T17h).
+        for k, line in enumerate(self.store.border_stretches(current, other)):
             coords = shapely.get_coordinates(line)
             if shapely.is_closed(line) or len(coords) < 2:
                 from mapcore.store.projection import Flat

@@ -176,6 +176,7 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17x DONE, Opus, 9beb406. Core only. Ctrl+Shift+M on the map sets the start where you are (named for the current bookmark or feature), on an item sets it to the item; again within 1 m ends ('Measuring ended.'). Shift+M on the map says where you are from the start. Words: 'Measuring from here.', '4.3 kilometres south of X', 'X, here'; direction always compass. Checklist 11, UX description, INF-3, USR-4 updated. 90 targeted tests passed; web bookmarks test changed, not run (CI). The PO's panel failure not reproduced (desktop test with both keys on a Nearby item passes).
 * P4-T17y DONE, Sonnet, cfdac5f. Core only (_heard_from): a label within 1 m (HERE_M) is placed ahead at 0 m, pan 0, pitch 1, not behind; test fails before. Shift+M's 'X, here' already plain speech. The item's own sound unchanged.
 * P4-T17z DONE, Opus, 3b406fd. Cause: _beacon_fade (pole fade, silent within 100 km) applied to bookmarks too. A bookmark never fades; within 1 m it plays ahead (bearing = facing) at usual pitch. 5 tests fail before; 39 beacon tests pass. UX description 8.4, checklist 10.3 updated. Could be Sonnet.
+* P4-T17af DONE, Sonnet, 91a3320. 'Current layer: {layer}.'; reset says '{place}.'; presets 'Terse.' etc.; hierarchy Enter silent (hierarchy.round removed); 'Facing' after Type a bearing already so. display.isolated had no answer, unchanged. 128 targeted tests passed (250 by the subagent); tests/web/test_shell_page.py changed, not run.
 
 ### Decisions for review
 
@@ -197,7 +198,7 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 
 ### P4-T17 resume point, 1 December 2026 (the PO clearing the session)
 
-Read the "## P4-T17 tidy-up" section above: its stop point and held-back list. Done: P4-T17a to z (o parked, v folded into w). Next: P4-T17af, then ag to an, ao to aq, ax, ay, P4-T0a, ar. Held: aa to ae, aw, as to av. The PO wants a conversation on the Information panel (informationPanelReview.txt) before any rebuild. The ledger helper is a scratch script (ledger_t17.py); recreate it if the scratchpad is gone.
+Read the "## P4-T17 tidy-up" section above: its stop point and held-back list. Done: P4-T17a to z (o parked, v folded into w). Next: P4-T17an (taken early, same subagent), then ag to an, ao to aq, ax, ay, P4-T0a, ar. Held: aa to ae, aw, as to av. The PO wants a conversation on the Information panel (informationPanelReview.txt) before any rebuild. The ledger helper is a scratch script (ledger_t17.py); recreate it if the scratchpad is gone.
 
 Last updated 28 November 2026, morning. Read this first to resume.
 

@@ -8,7 +8,7 @@ For each part, do the steps in order and say what you heard. Write your answers 
 
 Requirements: NAV-1, ANN-1, LOC-2.
 
-Start at latitude 66.0, longitude -170.0, with the zoom and step as given in the script file (the test pack).
+Start at latitude 66.0, longitude -170.0, with the scale and step as given in the script file (the test pack).
 
 1. Press Left. You hear: "Providensky urban district, Chukotka Autonomous Okrug, Russia".
 2. Press Left. You hear: "Anadyrsky District".
@@ -18,7 +18,7 @@ Start at latitude 66.0, longitude -170.0, with the zoom and step as given in the
 
 Requirements: ANN-1, LOC-2, NAV-1, NAV-2.
 
-Start at latitude 51.2, longitude 1.2, with the zoom and step as given in the script file (the test pack).
+Start at latitude 51.2, longitude 1.2, with the scale and step as given in the script file (the test pack).
 
 1. Press Down. You hear: "North Atlantic Ocean".
 2. Press Right. You hear the tick sound.
@@ -33,7 +33,7 @@ Start at latitude 51.2, longitude 1.2, with the zoom and step as given in the sc
 
 Requirements: NAV-1, ANN-1, LOC-2.
 
-Start at latitude -16.5, longitude 179.99, with the zoom and step as given in the script file (the test pack).
+Start at latitude -16.5, longitude 179.99, with the scale and step as given in the script file (the test pack).
 
 1. Press Right. You hear the tick sound.
 2. Press Right. You hear the tick sound.
@@ -46,7 +46,7 @@ Start at latitude -16.5, longitude 179.99, with the zoom and step as given in th
 
 Requirements: INF-3, INF-7, LOC-2.
 
-Start at latitude 43.08, longitude -79.08, with the zoom and step as given in the script file (the test pack).
+Start at latitude 43.08, longitude -79.08, with the scale and step as given in the script file (the test pack).
 
 1. Press Space. You hear: "Niagara Region, Ontario, Canada".
 2. Choose the command settings.set with {'field': 'units', 'value': 'imperial'}. Nothing is spoken.
@@ -57,7 +57,7 @@ Start at latitude 43.08, longitude -79.08, with the zoom and step as given in th
 
 Requirements: NAV-1.
 
-Start at latitude 89.9, longitude 0, with the zoom and step as given in the script file (the world pack).
+Start at latitude 89.9, longitude 0, with the scale and step as given in the script file (the world pack).
 
 1. Press Up. Nothing is spoken. You hear the blocked sound.
 2. Press Up. Nothing is spoken. You hear the blocked sound.
@@ -66,7 +66,7 @@ Start at latitude 89.9, longitude 0, with the zoom and step as given in the scri
 
 Requirements: ANN-4, SON-7.
 
-Start at latitude 51.2, longitude 1.2, with the zoom and step as given in the script file (the test pack).
+Start at latitude 51.2, longitude 1.2, with the scale and step as given in the script file (the test pack).
 
 1. Press Down. You hear: "North Atlantic Ocean".
 2. Press Space. You hear: "North Atlantic Ocean".
@@ -80,7 +80,7 @@ Start at latitude 51.2, longitude 1.2, with the zoom and step as given in the sc
 
 Requirements: NAV-1.
 
-Start at latitude -89.9, longitude 0, with the zoom and step as given in the script file (the test pack).
+Start at latitude -89.9, longitude 0, with the scale and step as given in the script file (the test pack).
 
 1. Press Down. Nothing is spoken. You hear the blocked sound.
 2. Press Down. Nothing is spoken. You hear the blocked sound.
@@ -90,31 +90,31 @@ Start at latitude -89.9, longitude 0, with the zoom and step as given in the scr
 
 Requirements: LOC-1, LOC-2, LOC-7, ANN-5.
 
-Start at latitude 51.2, longitude 1.2, with the zoom and step as given in the script file (the test pack).
+Start at latitude 51.2, longitude 1.2, with the scale and step as given in the script file (the test pack).
 
 1. Press Space. You hear: "Kent, England, United Kingdom".
 2. Press C. You hear: "51.20000 degrees north, 1.20000 degrees east".
 3. Choose the command settings.set with {'field': 'coordinates', 'value': 'dms'}. Nothing is spoken.
 4. Press C. You hear: "51 degrees 12 minutes 0.0 seconds north, 1 degrees 12 minutes 0.0 seconds east".
-5. Press H. You hear: "Facing north. North-fixed. Stepping. Zoom 5 kilometres, step 250 metres.".
+5. Press H. You hear: "Facing north. North-fixed. Stepping. Scale 5 kilometres, step 250 metres.".
 6. Choose the command settings.set with {'field': 'units', 'value': 'imperial'}. Nothing is spoken.
-7. Press H. You hear: "Facing north. North-fixed. Stepping. Zoom 2.5 miles, step 250 yards.".
+7. Press H. You hear: "Facing north. North-fixed. Stepping. Scale 2.5 miles, step 250 yards.".
 
-## Part 9: Zoom and step changes, linked and not
+## Part 9: Scale and step changes, linked and not
 
 Requirements: NAV-2, NAV-13, LOC-7.
 
-Start at latitude 51.2, longitude 1.2, with the zoom and step as given in the script file (the test pack).
+Start at latitude 51.2, longitude 1.2, with the scale and step as given in the script file (the test pack).
 
-1. Press Page Down. You hear: "Zoom 2.5 kilometres, step 100 metres.".
-2. Press Page Up. You hear: "Zoom 5 kilometres, step 100 metres.".
-3. Press Shift+Page Up. You hear: "Zoom 5 kilometres, step 250 metres.".
-4. Press Shift+Page Down. You hear: "Zoom 5 kilometres, step 100 metres.".
-5. Choose the command step.link. You hear: "Step linked to zoom. Zoom 5 kilometres, step 1 kilometre.".
-6. Press Page Down. You hear: "Zoom 2.5 kilometres, step 500 metres.".
-7. Press Shift+Page Up. You hear: "Zoom 5 kilometres, step 1 kilometre.".
-8. Choose the command step.link. You hear: "Step no longer linked to zoom. Zoom 5 kilometres, step 1 kilometre.".
-9. Press Page Down. You hear: "Zoom 2.5 kilometres, step 1 kilometre.".
+1. Press Page Down. You hear: "Scale 2.5 kilometres, step 100 metres.".
+2. Press Page Up. You hear: "Scale 5 kilometres, step 100 metres.".
+3. Press Shift+Page Up. You hear: "Scale 5 kilometres, step 250 metres.".
+4. Press Shift+Page Down. You hear: "Scale 5 kilometres, step 100 metres.".
+5. Choose the command step.link. You hear: "Step linked to scale. Scale 5 kilometres, step 1 kilometre.".
+6. Press Page Down. You hear: "Scale 2.5 kilometres, step 500 metres.".
+7. Press Shift+Page Up. You hear: "Scale 5 kilometres, step 1 kilometre.".
+8. Choose the command step.link. You hear: "Step no longer linked to scale. Scale 5 kilometres, step 1 kilometre.".
+9. Press Page Down. You hear: "Scale 2.5 kilometres, step 1 kilometre.".
 
 ## Part 10: Installing and opening
 

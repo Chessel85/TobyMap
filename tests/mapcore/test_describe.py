@@ -80,7 +80,7 @@ def test_a_place_is_never_blank():
 
 def test_the_heading_report():
     w = WorldState(zoom_index=5, step_index=4)
-    assert describer.heading_report(w, "metric") == "Facing north. North-fixed. Stepping. Zoom 5 kilometres, step 250 metres."
+    assert describer.heading_report(w, "metric") == "Facing north. North-fixed. Stepping. Scale 5 kilometres, step 250 metres."
 
 
 def test_areas_in_square_kilometres_or_miles():

@@ -4,11 +4,11 @@ Step south or back,the map,Down,Down,Down,Down,None known,No problem known.
 Step west or turn left,the map,Left,Left,Left,Left,None known,No problem known.
 Step east or turn right,the map,Right,Right,Right,Right,None known,No problem known.
 Hierarchy mode,the map,M,M,M,M,None known,No problem known.
-Zoom out,the map,Page Up,Page Up,Page Up,Page Up,None known,No problem known.
-Zoom in,the map,Page Down,Page Down,Page Down,Page Down,None known,No problem known.
+Scale out,the map,Page Up,Page Up,Page Up,Page Up,None known,No problem known.
+Scale in,the map,Page Down,Page Down,Page Down,Page Down,None known,No problem known.
 Larger step,the map,Shift+Page Up,Shift+Page Up,Shift+Page Up,Shift+Page Up,None known,No problem known.
 Smaller step,the map,Shift+Page Down,Shift+Page Down,Shift+Page Down,Shift+Page Down,None known,No problem known.
-Link step to zoom,the map,S,S,S,S,None known,No problem known.
+Link step to scale,the map,S,S,S,S,None known,No problem known.
 "Change orientation: north-fixed, cardinal facing, free facing",the map,O,O,O,O,None known,No problem known.
 "Change orientation the other way: free facing, cardinal facing, north-fixed",the map,Shift+O,Shift+O,Shift+O,Shift+O,None known,No problem known.
 Large turn left in free facing,the map,Shift+Left,Shift+Left,Shift+Left,Shift+Left,None known,No problem known.
@@ -100,7 +100,7 @@ Copy diagnostics,anywhere,No key,No key,No key,No key,None known,No problem know
 Drawing speed,anywhere,No key,No key,No key,No key,None known,No problem known.
 Go to the menu bar,anywhere,Not in this version,Not in this version,Ctrl+Alt+M,Ctrl+Shift+M,"US International; German; Nordic (Swedish, Norwegian, Danish, Finnish)","US International: Ctrl+Alt+M is AltGr+M, which types micro sign (unsure). German: Ctrl+Alt+M is AltGr+M, which types micro sign. Nordic (Swedish, Norwegian, Danish, Finnish): Ctrl+Alt+M is AltGr+M, which types micro sign (unsure). Use the Alternative key map, which has Windows browser: Ctrl+F2."
 Move the location to a clicked point,the map,No key,No key,No key,No key,None known,No problem known.
-Zoom with the wheel or a pinch,the map,No key,No key,No key,No key,None known,No problem known.
+Scale with the wheel or a pinch,the map,No key,No key,No key,No key,None known,No problem known.
 Turn the globe by dragging,the map,No key,No key,No key,No key,None known,No problem known.
 Describe the point under the mouse,the map,No key,No key,No key,No key,None known,No problem known.
 Select an item in the Information panel,anywhere,No key,No key,No key,No key,None known,No problem known.
@@ -111,7 +111,7 @@ Use the keys of a key file,anywhere,No key,No key,No key,No key,None known,No pr
 Play a sound from the list of sounds,anywhere,No key,No key,No key,No key,None known,No problem known.
 Change a setting,anywhere,No key,No key,No key,No key,None known,No problem known.
 Change a layer,anywhere,No key,No key,No key,No key,None known,No problem known.
-Check a layer's zoom range,anywhere,No key,No key,No key,No key,None known,No problem known.
+Check a layer's scale range,anywhere,No key,No key,No key,No key,None known,No problem known.
 Face the typed bearing,the map,No key,No key,No key,No key,None known,No problem known.
 Go to the typed coordinates,the map,No key,No key,No key,No key,None known,No problem known.
 Go to a place in the location history,anywhere,No key,No key,No key,No key,None known,No problem known.
@@ -144,7 +144,7 @@ Make a bookmark list with the typed name,anywhere,No key,No key,No key,No key,No
 Rename the chosen bookmark list,anywhere,No key,No key,No key,No key,None known,No problem known.
 Move the chosen bookmark list up or down,anywhere,No key,No key,No key,No key,None known,No problem known.
 Switch the chosen bookmark list on or off,anywhere,No key,No key,No key,No key,None known,No problem known.
-Set the chosen bookmark list's zoom range,anywhere,No key,No key,No key,No key,None known,No problem known.
+Set the chosen bookmark list's scale range,anywhere,No key,No key,No key,No key,None known,No problem known.
 Ask to delete the chosen bookmark list,anywhere,No key,No key,No key,No key,None known,No problem known.
 Delete the bookmark list,anywhere,No key,No key,No key,No key,None known,No problem known.
 Save the bookmark lists to a file,anywhere,No key,No key,No key,No key,None known,No problem known.

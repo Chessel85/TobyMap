@@ -269,7 +269,7 @@ def test_a_jump_keeps_the_zoom_and_says_the_place(session):
 
 def test_jump_step_three_times_back_returns_with_the_zoom(session):
     session.run("goto.set", text="52.1, -1.3")
-    session.press("Page Up")   # zoom out, so the jump's place has a different zoom from the start
+    session.press("Page Up")   # zoom out, so the jump's place has a different scale from the start
     for _ in range(3):
         session.press("Right")
     for _ in range(3):         # every step is a place: back through each of them (DP142)
@@ -417,7 +417,7 @@ def test_only_places_go_into_it_not_other_announcements(session):
 
 
 def test_enter_on_a_place_goes_there_as_alt_comma_would(session):
-    session.press("Page Up")                        # Kent is kept at this zoom by the step after it
+    session.press("Page Up")                        # Kent is kept at this scale by the step after it
     zoom = session.world.zoom_m
     walk_to_france(session)
     lines = session.run("history.list").dialog["lines"]

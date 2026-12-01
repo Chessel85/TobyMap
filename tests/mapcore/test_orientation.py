@@ -246,4 +246,4 @@ def test_crossing_a_pole_says_so(test_pack):
 def test_h_says_the_orientation(session):
     session.world.set_orientation("free")
     session.world.turn(47)
-    assert spoken(session.press("H")) == ["Facing 47 degrees. Free facing. Stepping. Zoom 25 kilometres, step 25 kilometres."]
+    assert spoken(session.press("H")) == ["Facing 47 degrees. Free facing. Stepping. Scale 25 kilometres, step 25 kilometres."]

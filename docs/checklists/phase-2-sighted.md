@@ -26,12 +26,12 @@ In Settings, Display:
 
 * 3.1 Press Ctrl+I. TobyMap says "Isolated: England. Only it is on the map. Press Ctrl+I again to show everything." Only England and its outline are drawn.
 * 3.2 Press Ctrl+I again. TobyMap says "Showing everything." The map is whole again.
-* 3.3 Start at `--at -16.5,179.99` (Fiji), zoom 1,000 kilometres, and press Ctrl+I. The region is one shape, across the 180 degree line, with no line along it.
+* 3.3 Start at `--at -16.5,179.99` (Fiji), scale 1,000 kilometres, and press Ctrl+I. The region is one shape, across the 180 degree line, with no line along it.
 
 ## 4. Names on the map (VIS-3)
 
 * 4.1 Names of countries, regions and seas are on the map, inside their areas, with no two overlapping, and none over the centre cross.
-* 4.2 Zoom in with Page Down. Names grow as their areas grow on the map, up to a limit.
+* 4.2 Scale in with Page Down. Names grow as their areas grow on the map, up to a limit.
 * 4.3 In Settings, Display, set "Size of the names, in percent" to 200. Names are twice the size; fewer fit.
 * 4.4 Hold an arrow key. The names go while it is held and come back when it is let go.
 * 4.5 Switch "Show names on the map" off. The names go.
@@ -46,7 +46,7 @@ In Settings, Display:
 ## 6. Magnifiers (ACC-8, DP146)
 
 * 6.1 Start Windows Magnifier with Windows+Plus, in full screen view. In its settings, Ctrl+Windows+M, under "Have Magnifier follow", switch on "The text cursor" and "Keyboard focus".
-* 6.2 Desktop: put the map in focus, zoom Magnifier in, and move the magnified view away from the map with the mouse. Then press an arrow key. Magnifier should bring the centre of the map, with the cross, back into view.
+* 6.2 Desktop: put the map in focus, scale Magnifier in, and move the magnified view away from the map with the mouse. Then press an arrow key. Magnifier should bring the centre of the map, with the cross, back into view.
 * 6.3 Desktop: Tab to the Information panel and back to the map. Magnifier should show the centre of the map, not its top corner.
 * 6.4 Web version, in Chrome or Edge, then in Firefox: the same as 6.2 and 6.3. In the web version the map's focus point is at its centre; whether Magnifier follows it after a step, as well as when focus arrives, depends on the browser. Write down what each one does, and it goes into Help and the release notes.
-* 6.5 If you have ZoomText or another magnifier, the same steps with it.
+* 6.5 If you have ScaleText or another magnifier, the same steps with it.

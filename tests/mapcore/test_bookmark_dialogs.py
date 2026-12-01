@@ -82,9 +82,9 @@ def test_each_button_has_words_and_an_access_letter_and_there_are_ok_and_cancel(
     w, a = d["words"], d["access"]
     assert [w[k] for k in ("new", "rename", "open_list", "up", "down", "delete", "zoom", "save_file", "open_file", "ok",
                            "cancel")] == \
-        ["New list", "Rename", "Open list", "Move up", "Move down", "Delete list", "Zoom range", "Save to a file",
+        ["New list", "Rename", "Open list", "Move up", "Move down", "Delete list", "Scale range", "Save to a file",
          "Load a file", "OK", "Cancel"]
-    assert a == {"open_list": "O", "new": "N", "rename": "R", "up": "U", "down": "D", "delete": "T", "zoom": "Z",
+    assert a == {"open_list": "O", "new": "N", "rename": "R", "up": "U", "down": "D", "delete": "T", "zoom": "C",
                  "save_file": "S", "open_file": "L"}
     assert all(w[k].lower().find(letter.lower()) >= 0 for k, letter in a.items())   # each letter is in its word
     assert (d["commands"]["ok"], d["commands"]["cancel"]) == ("bookmark.manager_ok", "bookmark.manager_cancel")
@@ -98,7 +98,7 @@ def test_move_up_and_down_are_unavailable_at_the_ends(s):
 def test_a_zoom_range_is_in_the_line_and_a_list_with_none_has_no_words_for_it(s):
     s.run("bookmark.manager_zoom", index=0, low=1000, high=100000)
     items = s.run("bookmark.manager_open").dialog["lists"]["items"]
-    assert items[0]["label"] == "Castles, 3 bookmarks, zoom from 1 kilometre to 100 kilometres"
+    assert items[0]["label"] == "Castles, 3 bookmarks, scale from 1 kilometre to 100 kilometres"
     assert items[1]["label"] == "Holidays, 1 bookmark"
 
 
@@ -153,13 +153,13 @@ def test_on_and_off_is_the_check_box_and_says_nothing(s):
 
 def test_the_zoom_range_is_set_and_said_and_a_minimum_over_the_maximum_is_refused(s):
     r = s.run("bookmark.manager_zoom", index=1, low=0, high=50000)
-    assert said(r) == "Zoom range of Holidays: up to 50 kilometres." and s.bookmarks.lists[1].max_zoom_m == 50000
+    assert said(r) == "Scale range of Holidays: up to 50 kilometres." and s.bookmarks.lists[1].max_zoom_m == 50000
     assert r.bookmark_manager["items"][1]["max_zoom_m"] == 50000
     r = s.run("bookmark.manager_zoom", index=1, low=5000, high=1000)
     assert r.error == s.run("layers.check", low=5000, high=1000).error   # the layers' words
     assert s.bookmarks.lists[1].max_zoom_m == 50000 and r.bookmarks is None
     r = s.run("bookmark.manager_zoom", index=1, low=0, high=None)
-    assert said(r) == "Zoom range of Holidays: every zoom."
+    assert said(r) == "Scale range of Holidays: every scale."
 
 
 def test_the_zoom_dialog_offers_the_zooms_the_layers_dialog_does(s):

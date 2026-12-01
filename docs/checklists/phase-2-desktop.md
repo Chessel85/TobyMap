@@ -18,7 +18,7 @@ Close TobyMap if it is running, press Windows+R, and type the line given, such a
 
 `%LOCALAPPDATA%\Programs\TobyMap\TobyMap.exe --at 51.2,1.2`
 
-TobyMap keeps your last zoom and step size. Page Up and Page Down change the zoom, and Shift+Page Up and Shift+Page Down change the step. Several sections need a zoom and step of 25 kilometres; others give their own.
+TobyMap keeps your last scale and step size. Page Up and Page Down change the scale, and Shift+Page Up and Shift+Page Down change the step. Several sections need a scale and step of 25 kilometres; others give their own.
 
 ## 1. Install (DEL-5, PLT-1)
 
@@ -29,7 +29,7 @@ TobyMap keeps your last zoom and step size. Page Up and Page Down change the zoo
 
 ## 2. Orientations and turning (NAV-3, NAV-11, NAV-12)
 
-Start with `--at 51.2,1.2`, zoom and step 25 kilometres. You hear "England, United Kingdom".
+Start with `--at 51.2,1.2`, scale and step 25 kilometres. You hear "England, United Kingdom".
 
 * 2.1 Press Shift+Right, then Ctrl+Right. In north-fixed, both do nothing: no words and no sound.
 * 2.2 Press O. You hear "Cardinal facing, north."
@@ -49,7 +49,7 @@ Still at the same place, in north-fixed.
 
 * 3.1 Press Ctrl+B. A box opens to type a bearing, with a line saying what you can type.
 * 3.2 Type 47 and press Enter. You hear "Free facing, 47 degrees."
-* 3.3 Press H. You hear "Facing 47 degrees. Free facing. Stepping. Zoom 25 kilometres, step 25 kilometres."
+* 3.3 Press H. You hear "Facing 47 degrees. Free facing. Stepping. Scale 25 kilometres, step 25 kilometres."
 * 3.4 Press Ctrl+B, type north-east, and press Enter. You hear "Facing 45 degrees."
 * 3.5 Press Ctrl+B, type hello, and press Enter. The box stays open and says what it accepts. Press Cancel.
 * 3.6 Press O until you hear "North-fixed."
@@ -86,7 +86,7 @@ Start with `--at 51.2,1.2`, step 25 kilometres. You hear "England, United Kingdo
 
 * 6.1 Press Ctrl+G and go to 48.85, 2.35. You hear "Ile-de-France, France".
 * 6.2 Press Right once. It ticks or says a place.
-* 6.3 Press Alt+Comma. You are back where you were before that step, in Paris, with the same zoom and step. The place is said.
+* 6.3 Press Alt+Comma. You are back where you were before that step, in Paris, with the same scale and step. The place is said.
 * 6.4 Press Alt+Comma again. You hear "England, United Kingdom": back to before the jump.
 * 6.5 Press Alt+Full stop twice: first Paris, then the place after the step. Press it once more: the blocked sound, as there is nowhere further forward.
 * 6.6 Hold Right for about three seconds and let go. Press Alt+Comma once. You are back where the hold started, in one press.
@@ -117,11 +117,11 @@ Start with `--at 51.2,1.2`.
 * 8.3 Press Space on the map. You hear "United Kingdom": England is gone, because it is a region.
 * 8.4 Open the list again and switch Countries off too. Press OK. Space now says "Every layer here is switched off".
 * 8.5 Switch both back on. In the list, Space ticks a box and Enter presses OK, wherever you are in the list.
-* 8.6 Open the list, move to a layer and press "Settings for this layer": its closest zoom, farthest zoom and crossing sound. Enter there presses that OK and goes back to the list. Cancel goes back to the list too.
+* 8.6 Open the list, move to a layer and press "Settings for this layer": its closest scale, farthest scale and crossing sound. Enter there presses that OK and goes back to the list. Cancel goes back to the list too.
 
 ## 9. The Information panel's groups (INF-10)
 
-Start with `--at 51.2,1.2`, zoom 100 kilometres.
+Start with `--at 51.2,1.2`, scale 100 kilometres.
 
 * 9.1 On the map, press Shift+1. Focus goes to Within in the Information panel.
 * 9.2 Press Shift+2. Focus goes to Nearby.
@@ -132,7 +132,7 @@ Start with `--at 51.2,1.2`, zoom 100 kilometres.
 
 ## 10. Crossed and passed (ANN-2, DP148)
 
-Start with `--at 49.7,5.3`. Set the zoom to 1,000 kilometres and the step to 100 kilometres. You hear "Wallonia, Belgium".
+Start with `--at 49.7,5.3`. Set the scale to 1,000 kilometres and the step to 100 kilometres. You hear "Wallonia, Belgium".
 
 * 10.1 Press Right. You hear "Rhineland-Palatinate, Germany", and then a soft earcon: something was added to Crossed and passed. Nothing about it is spoken.
 * 10.2 Press Shift+3. Focus goes to Crossed and passed. It lists "Luxembourg, passed over, 15 kilometres west" and "Moselle condominium, passed over, 15 kilometres west".
@@ -143,7 +143,7 @@ Start with `--at 49.7,5.3`. Set the zoom to 1,000 kilometres and the step to 100
 
 ## 11. Hear its direction (SON-3, DP143)
 
-Start with `--at 51.2,1.2`, zoom 100 kilometres. Use headphones if you can.
+Start with `--at 51.2,1.2`, scale 100 kilometres. Use headphones if you can.
 
 * 11.1 Press Shift+2 for Nearby. The first items are "North Atlantic Ocean, 11 kilometres south" and "France, 45 kilometres south-east".
 * 11.2 On North Atlantic Ocean, press Space. The item's direction sound plays from behind you, lower in pitch, then the Alba voice says "North Atlantic Ocean, 11 kilometres" from the same place. The voice behind you is a little lower, but at its ordinary speed.
@@ -170,7 +170,7 @@ Start with `--at 51.2,1.2`. Headphones help.
 
 ## 13. The graticule and its crossing sounds (DAT-13, SCP-7)
 
-Start with `--at 0.5,-0.5`, zoom 1,000 kilometres, step 100 kilometres. You hear "North Atlantic Ocean".
+Start with `--at 0.5,-0.5`, scale 1,000 kilometres, step 100 kilometres. You hear "North Atlantic Ocean".
 
 * 13.1 Press Ctrl+Shift+L, go to the Graticule group, and switch on "Lines of latitude and longitude" and "Special lines". Press OK.
 * 13.2 Press Right. You cross the prime meridian: your meridianCrossed sound plays.
@@ -188,24 +188,24 @@ Start with `--at 51.2,1.2`, step 25 kilometres.
 
 ## 15. How much is said: the verbosity presets (ACC-5, DP144)
 
-Start with `--at 51.2,1.2`, zoom and step 25 kilometres.
+Start with `--at 51.2,1.2`, scale and step 25 kilometres.
 
-* 15.1 Press A. You hear "Detailed. The whole place is said when an area changes, and the heading after each step in free facing." Press A again: "Terse. Only the smallest area that changed is said." Again: "Normal. Every area that changed is said, and the zoom, the step and the heading."
+* 15.1 Press A. You hear "Detailed. The whole place is said when an area changes, and the heading after each step in free facing." Press A again: "Terse. Only the smallest area that changed is said." Again: "Normal. Every area that changed is said, and the scale, the step and the heading."
 * 15.2 Normal first. Start with `--at 49.9,2.3`, step 100 kilometres. You hear "Hauts-de-France, France". Press Left. You hear "Normandy": only what changed.
 * 15.3 Press A once, for detailed. Start again at 49.9,2.3 and press Left. You hear "Normandy, France": the whole place. Press O twice for free facing and press Up: the heading is said after the place, or alone if no area changed. Press O for north-fixed.
-* 15.4 Press A for terse. Start with `--at 51.2,1.2`, step 25 kilometres, and do Down, Right, Right. At the third you hear only "Hauts-de-France", where normal says "Hauts-de-France, France". Page Up only ticks: the zoom is not said, but H still says it.
+* 15.4 Press A for terse. Start with `--at 51.2,1.2`, step 25 kilometres, and do Down, Right, Right. At the third you hear only "Hauts-de-France", where normal says "Hauts-de-France, France". Page Up only ticks: the scale is not said, but H still says it.
 * 15.5 Press A for normal. Open Settings, Speech. The preset is first, then its four switches. Change one: when you press OK, the preset is Custom. Choose Normal again.
-* 15.6 Press F3 to go to the Information panel, and press A. The verbosity does not change, and the step is not linked to the zoom: in the panel, a letter goes to the next item starting with it. If you hear anything about the zoom or the step, tell me exactly what.
+* 15.6 Press F3 to go to the Information panel, and press A. The verbosity does not change, and the step is not linked to the scale: in the panel, a letter goes to the next item starting with it. If you hear anything about the scale or the step, tell me exactly what.
 
-## 16. Link step to zoom (NAV-13)
+## 16. Link step to scale (NAV-13)
 
 Start with `--at 51.2,1.2`.
 
-* 16.1 On the map, press S. You hear "Step linked to zoom.", then the zoom and step.
-* 16.2 Press Page Up. The zoom and the step both change, and both are said.
-* 16.3 Press S again. You hear "Step no longer linked to zoom.", then the zoom and step. Page Up now changes only the zoom.
+* 16.1 On the map, press S. You hear "Step linked to scale.", then the scale and step.
+* 16.2 Press Page Up. The scale and the step both change, and both are said.
+* 16.3 Press S again. You hear "Step no longer linked to scale.", then the scale and step. Page Up now changes only the scale.
 * 16.4 Press F3 and press S in the Information panel. It goes to the next item starting with S, if there is one, and does not link the step.
-* 16.5 The Map menu has "Link step to zoom", with S.
+* 16.5 The Map menu has "Link step to scale", with S.
 
 ## 17. Earcons (SON-6, SON-7, SON-8, DP123, DP163)
 

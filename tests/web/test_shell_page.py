@@ -113,7 +113,7 @@ def test_arrow_keys_step_and_speak_and_tick(app):
     assert len(said(app)) == 1          # a step that changes nothing is only the tick
     app.keyboard.press("PageDown")
     wait_said(app, 2)
-    assert said(app)[-1] == "Zoom 10 kilometres."      # only what changed (checklist 7, second pass)
+    assert said(app)[-1] == "Scale 10 kilometres."      # only what changed (checklist 7, second pass)
 
 
 def test_holding_an_arrow_key_speaks_only_the_final_place_after_release(app):
@@ -366,7 +366,7 @@ def test_settings_dialog_has_ok_and_cancel_and_the_settings_are_kept(app, page, 
     app.wait_for_function("!document.getElementById('settings').open")
     app.keyboard.press("h")
     app.wait_for_function("window.tobymap.announcements.some(a => a.text.includes('miles'))")
-    assert "Zoom 15.5 miles" in said(app)[-1] or "miles" in said(app)[-1]
+    assert "Scale 15.5 miles" in said(app)[-1] or "miles" in said(app)[-1]
     stored = json.loads(app.evaluate("localStorage.getItem('tobymap')"))
     assert stored["settings"]["values"]["units"] == "imperial"
     app.reload()
@@ -477,7 +477,7 @@ def test_the_wheel_changes_the_zoom(app):
     app.mouse.move(box["x"] + 100, box["y"] + 100)
     app.mouse.wheel(0, -120)
     wait_said(app, 1)
-    assert said(app)[-1].startswith("Zoom 10 kilometres")
+    assert said(app)[-1].startswith("Scale 10 kilometres")
 
 
 def test_announcer_alternates_live_regions(page, site_url):
@@ -722,7 +722,7 @@ def test_cancel_in_the_layers_dialog_changes_nothing_and_a_wrong_range_is_refuse
     app.click("#layers-settings")
     app.select_option("#layersdialog select >> nth=0", label="250 kilometres")
     app.click("#layer-settings-ok")
-    app.wait_for_function("document.querySelector('#layer-settings-message').textContent.startsWith('The maximum zoom must not be a larger distance')")
+    app.wait_for_function("document.querySelector('#layer-settings-message').textContent.startsWith('The maximum scale must not be a larger distance')")
     app.click("#layer-settings-cancel")
     app.click("#layers-cancel")
     app.wait_for_function("!document.getElementById('layersdialog').open")
@@ -983,13 +983,13 @@ def test_page_up_with_the_step_linked_says_the_zoom_and_the_step(app):
     5 to 10 kilometres, a step size since P3-T0f (DP166); from 50 to 100 kilometres, to 25."""
     app.keyboard.press("s")
     wait_said(app, 1)
-    assert said(app)[-1].startswith("Step linked to zoom.")
+    assert said(app)[-1].startswith("Step linked to scale.")
     app.keyboard.press("PageUp")
     wait_said(app, 2)
-    assert said(app)[-1] == "Zoom 50 kilometres, step 10 kilometres."
+    assert said(app)[-1] == "Scale 50 kilometres, step 10 kilometres."
     app.keyboard.press("PageUp")
     wait_said(app, 3)
-    assert said(app)[-1] == "Zoom 100 kilometres, step 25 kilometres."
+    assert said(app)[-1] == "Scale 100 kilometres, step 25 kilometres."
     stored = json.loads(app.evaluate("localStorage.getItem('tobymap')"))
     assert stored["state"]["link"] is True and stored["state"]["step_m"] == 25000
 

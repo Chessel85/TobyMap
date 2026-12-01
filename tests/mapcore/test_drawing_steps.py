@@ -109,7 +109,7 @@ def test_the_limit_draws_the_largest_and_the_status_line_says_some_are_left_out(
     assert kept <= drawn
     # The largest are kept: the places, which have no size, go first.
     assert not small["marker_area"]
-    assert session.controls()["status"].endswith("Some small areas are not drawn at this zoom.")
+    assert session.controls()["status"].endswith("Some small areas are not drawn at this scale.")
     monkeypatch.undo()
     session.scene(800, 600)
     assert "not drawn" not in session.controls()["status"]

@@ -146,14 +146,14 @@ def test_with_every_list_outside_its_range_the_group_says_so(s):
         s.bookmarks.set_zoom(li, 0.0, 50000)
     s.bookmarks_changed(s.start())
     g = group(s)
-    assert g["items"] == [] and g["empty"] == "No bookmarks at this zoom level."
+    assert g["items"] == [] and g["empty"] == "No bookmarks at this scale level."
 
 
 def test_the_layers_own_zoom_range_applies_too(s):
     stocked(s)
     s.run("layers.set", layer="bookmarks", field="max_zoom_m", value=50000)
     assert marks(s) == []
-    assert group(s)["empty"] == "No bookmarks at this zoom level."
+    assert group(s)["empty"] == "No bookmarks at this scale level."
 
 
 def test_a_change_in_the_bookmark_manager_redraws_the_map_on_ok(s):

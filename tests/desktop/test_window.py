@@ -197,7 +197,7 @@ def test_menus_come_from_the_registry(window):
     texts = [a.text() for a in bar.actions()[0].menu().actions()]
     assert "Exit" in texts and "" in texts   # "": a line between two sections
     texts = [a.text() for a in bar.actions()[1].menu().actions()]
-    assert "North\tUp" in texts and "Link step to zoom\tS" in texts
+    assert "North\tUp" in texts and "Link step to scale\tS" in texts
     assert window.actions_by_name["step.link"].isCheckable()
 
 
@@ -216,18 +216,18 @@ def test_menu_command_runs_through_the_core(window):
 def test_the_link_menu_item_shows_its_state(window):
     window.actions_by_name["step.link"].trigger()
     assert window.session.world.link and window.actions_by_name["step.link"].isChecked()
-    assert window.announcer.texts[-1].startswith("Step linked to zoom.")
+    assert window.announcer.texts[-1].startswith("Step linked to scale.")
 
 
 def test_s_then_page_up_says_the_zoom_and_the_step(window, qtbot):
     """Desktop and web checklist 16.2 (P2-T17j, NAV-2, NAV-13): linked by S, Page Up says
     both, even from 25 to 50 kilometres, where the step stays at 5 kilometres."""
     qtbot.keyClick(window.map, Qt.Key.Key_S)
-    assert window.announcer.texts[-1].startswith("Step linked to zoom.")
+    assert window.announcer.texts[-1].startswith("Step linked to scale.")
     qtbot.keyClick(window.map, Qt.Key.Key_PageUp)
-    assert window.announcer.texts[-1] == "Zoom 50 kilometres, step 10 kilometres."
+    assert window.announcer.texts[-1] == "Scale 50 kilometres, step 10 kilometres."
     qtbot.keyClick(window.map, Qt.Key.Key_PageUp)
-    assert window.announcer.texts[-1] == "Zoom 100 kilometres, step 25 kilometres."
+    assert window.announcer.texts[-1] == "Scale 100 kilometres, step 25 kilometres."
 
 
 def test_braille_test_falls_back_to_speech_without_nvda(window):
@@ -646,7 +646,7 @@ def test_the_wheel_changes_the_zoom(window, qtbot):
     e = QWheelEvent(QPointF(100, 100), QPointF(100, 100), QPoint(0, 0), QPoint(0, 120), Qt.MouseButton.NoButton,
                     Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)
     QApplication.sendEvent(window.map, e)
-    assert window.announcer.texts[-1].startswith("Zoom 10 kilometres")
+    assert window.announcer.texts[-1].startswith("Scale 10 kilometres")
 
 
 def test_dragging_turns_the_globe_and_speaks_only_at_the_end(window, qtbot):

@@ -38,7 +38,7 @@ The Information panel's keys are as on the desktop: Shift+1 Within, Shift+2 Near
 
 ## 2. Where am I, stand-in areas and exclaves
 
-* 2.1 Do desktop section 1, the town you are near. Step 1.6, only Space names the town, and 1.8 to 1.10, the zoom, are the ones most worth hearing in the browser.
+* 2.1 Do desktop section 1, the town you are near. Step 1.6, only Space names the town, and 1.8 to 1.10, the scale, are the ones most worth hearing in the browser.
 * 2.2 Do desktop section 2, the stand-in areas, and section 13, exclaves by their own names.
 * 2.3 Does the browser add any delay to Space compared with the desktop?
 
@@ -114,7 +114,7 @@ You may have done these already. Skip any you did.
 
 * 10.1 Names in another language, from docs/checklists/phase-3-web.md section 8. With NVDA's automatic language switching on (NVDA+Ctrl+V, "Automatic language switching (when supported)"), set Names to "Always the local name" and press F3 at 51.0,10.0. Does NVDA switch to a German voice for Deutschland and Hessen, in focus mode and in browse mode? Set Names back to "English where there is one".
 * 10.2 A browser cannot send text to Braille without speaking it, so labels reach your Braille display only with "Also speak spatial labels through the screen reader" on, in Settings, Sound tab.
-* 10.3 Tab never lands on the status line or the move and zoom buttons, and NVDA in browse mode reads the status line only if you move to it yourself.
+* 10.3 Tab never lands on the status line or the move and scale buttons, and NVDA in browse mode reads the status line only if you move to it yourself.
 
 ## 11. Chrome or Edge
 

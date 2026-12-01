@@ -48,7 +48,7 @@ tabs:
     label: Movement
     fields:
       - id: link
-        label: Link step to zoom
+        label: Link step to scale
         kind: yes_no
         default: false
       - id: repeat_delay_ms
@@ -127,7 +127,7 @@ tabs:
         default: normal
         choices:
           - [terse, "Terse: only the smallest area that changed"]
-          - [normal, "Normal: every area that changed, the zoom, the step and the heading"]
+          - [normal, "Normal: every area that changed, the scale, the step and the heading"]
           - [detailed, "Detailed: the whole place when an area changes, and the heading after each step in free facing"]
           - [custom, "Custom: your own choice of the switches below"]
       - id: say_area
@@ -140,7 +140,7 @@ tabs:
           - [whole, "Say the whole place when an area changed"]
           - ["off", "Say nothing, only the tick"]
       - id: say_zoom_step
-        label: Say the zoom and the step when they change
+        label: Say the scale and the step when they change
         kind: yes_no
         default: true
       - id: say_heading
@@ -396,7 +396,7 @@ tabs:
         default: true
       # The status line and the move and zoom buttons under the map, for sighted users (P3-T18, VIS-1, SCP-2).
       - id: show_controls
-        label: Show the status line and the move and zoom buttons under the map
+        label: Show the status line and the move and scale buttons under the map
         kind: yes_no
         default: true
       - id: hover_announce

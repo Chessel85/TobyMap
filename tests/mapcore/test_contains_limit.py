@@ -7,7 +7,7 @@ a minute: Contains ignored every layer's zoom range (DP188), and the size rule t
 * line and point layers keep their zoom ranges in Contains and Down; area layers still ignore them, with the size
   rule, so Down from England still lists its counties (DP188, test_hierarchy_mode);
 * Contains lists at most CONTAINS_LIMIT items, in the layer order and nearest first within a kind, with a last line
-  "About 1,349 more not listed. Zoom in to list them."; the features after the limit are counted from the stored
+  "About 1,349 more not listed. Scale in to list them."; the features after the limit are counted from the stored
   contents, with no record read or shape measured.
 """
 import pytest

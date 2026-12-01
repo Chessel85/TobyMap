@@ -70,7 +70,7 @@ With NVDA's automatic language switching on, as in "Before you start".
 ## 9. Saying the place, layers and the controls
 
 * 9.1 Do desktop sections 16, 17 and 18.
-* 9.2 Tab never lands on the status line or the move and zoom buttons, and NVDA in browse mode reads the status line only if you move to it yourself.
+* 9.2 Tab never lands on the status line or the move and scale buttons, and NVDA in browse mode reads the status line only if you move to it yourself.
 
 ## 10. Chrome or Edge
 

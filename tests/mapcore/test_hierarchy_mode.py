@@ -65,7 +65,7 @@ def test_a_held_arrow_does_not_repeat_in_hierarchy_mode(hants):
 
 def test_up_from_hampshire_goes_to_england_then_the_united_kingdom_with_no_menu(hants):
     r = hants.run("move.north")
-    assert r.dialog is None and said(r).startswith("England. Zoom ")
+    assert r.dialog is None and said(r).startswith("England. Scale ")
     assert hants.current_feature.name == "England"
     england = hants.store.feature(hants.current_feature.id)
     lon, lat = england.record["point"]
@@ -121,7 +121,7 @@ def test_down_lists_the_kinds_inside_with_counts_then_their_features(test_pack):
     r = s.run("hierarchy.choose", index=kinds.index("Railway stations 1"))
     assert r.dialog["title"] == "Railway stations in Hampshire" and r.dialog["lines"][0].startswith("Brockenhurst, ")
     r = s.run("hierarchy.choose", index=0)
-    assert said(r) == "Brockenhurst. Zoom 100 kilometres." and s.current_feature.name == "Brockenhurst"
+    assert said(r) == "Brockenhurst. Scale 100 kilometres." and s.current_feature.name == "Brockenhurst"
     assert s.world.zoom_m == 100000   # a place keeps the zoom
     s.store.close()
 
@@ -223,7 +223,7 @@ def test_the_neighbours_of_france_clockwise_from_ahead(test_pack, orientation, h
 def test_a_neighbour_is_said_with_its_direction_border_and_zoom(test_pack):
     s = session(test_pack, FRANCE)
     spain = next(text for name, _, text in neighbours(s) if name == "Spain")
-    assert spain.startswith("Spain, south") and ", shared border " in spain and ". Zoom " in spain
+    assert spain.startswith("Spain, south") and ", shared border " in spain and ". Scale " in spain
 
 
 def test_left_goes_round_the_other_way(test_pack):
@@ -259,7 +259,7 @@ def test_a_line_says_how_many_are_shown_and_how_many_are_inside_in_all(continent
         # Bays and straits that are only places count with the seas, bays and straits (P3-T29c).
         total = sum(counts.get(x, 0) for x in (layer_id, *(x for x, k in CONTAINS_KIND.items() if k == layer_id)))
         if total > len(areas):
-            assert line == f"{name}: {len(areas):,} shown at this zoom, {total:,} in all"
+            assert line == f"{name}: {len(areas):,} shown at this scale, {total:,} in all"
             both += 1
         else:
             assert line == f"{name} {len(areas)}"
@@ -287,7 +287,7 @@ def test_in_all_counts_only_what_is_wholly_inside(continents_pack, where, name):
         layer_name = s.layers.get(layer_id).name
         total = sum(len(wholly_inside(s, x)) for x in (layer_id, *(x for x, k in CONTAINS_KIND.items() if k == layer_id)))
         assert total >= len(areas), (layer_id, total, len(areas))
-        assert line == (f"{layer_name}: {len(areas):,} shown at this zoom, {total:,} in all" if total > len(areas)
+        assert line == (f"{layer_name}: {len(areas):,} shown at this scale, {total:,} in all" if total > len(areas)
                         else f"{layer_name} {len(areas)}")
     s.store.close()
 

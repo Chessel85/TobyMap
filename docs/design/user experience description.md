@@ -1,6 +1,6 @@
 # User Experience Description
 
-Version 0.39, 1 December 2026. Measuring as you agreed in R1: Ctrl+Shift+M sets the start, on the map where you are, or on the item or bookmark the focus is on; Shift+M on the map says where you are from the start; both keys work in the map and in the Information panel; Ctrl+Shift+M again in the same place ends measuring (sections 6.3 and 9; P4-T17x). Version 0.38, 30 November 2026. The menus as you set them out: Map, Navigation, Jump, Orientation aids, Tools, Speech and Help, with lines between sections; the Navigation menu names the arrow keys for the way you are moving; the Information panel's Shift and number keys are in F1 help, not in a menu; and Reset all settings is a button in Settings, after Cancel (sections 2, 8.4, 9 and 13). Version 0.37, 21 November 2026. Saving and opening bookmark files as built in the core: Save to a file offers the chosen list or all lists, each as GeoJSON or as GPX, in a list to choose from; Open a file takes either kind, told by its content; a GeoJSON file of points from another program opens too; and what each says (section 9; P4-T9b, P4-T9c). Version 0.36, 21 November 2026. The measure start as built: what Ctrl+Shift+M says, "from Winchester" added to what Shift+M says, not saved between sessions, a deleted bookmark says so once, and the Mac keys (section 9; P4-T9a). Version 0.35, 21 November 2026. The beacon from a bookmark as built: any bookmark is in the Sound tab's list of sources as "List: Name", Shift+B makes the current bookmark the source, and a source that is deleted or switched off falls back to the North Pole, said once (section 8.4; P4-T8g). Version 0.34, 21 November 2026. Bookmarks on the map as built: the Bookmarks layer in a group of its own in Layers, the mark a diamond with its name to its right, its colour in each theme, and what the Bookmarks group says when the layer is off or no list is in its zoom range (sections 9 and 11.2; P4-T8f). Version 0.33, 21 November 2026. The bookmark manager and the bookmark list dialog as built: Ctrl+Shift+B and the Map menu, no OK, each change kept at once, deleting asks first (section 9; P4-T8e). Version 0.32, 21 November 2026. A bookmark as the current feature, as built: the question before Delete, the rename dialog, what Ctrl+X, Ctrl+C and Ctrl+V say, Cmd+Backspace on a Mac, and what Space, Details, Shift+M and the groups about a feature do with a current bookmark (section 9; P4-T8d). Version 0.31, 21 November 2026. The bookmark dialog as built: the confirmation is "Bookmarked Rome in Bookmarks.", the feature box is labelled Feature, and New list asks for a name and makes the list only when you press OK (section 9; P4-T8b). Version 0.30, 21 November 2026. Bookmarks as you described them in DP209 to DP217 and agreed in DP219: a bookmark is always a point, made with Ctrl+Enter in a bookmark dialog; a Bookmarks group on Shift+8; a measure start on Ctrl+Shift+M; two dialogs for the lists; files as GeoJSON and GPX (sections 5.7, 6.1 to 6.3, 7.1, 8.4, 9 and 12; P4-T0d). Version 0.29, 21 November 2026. Passed over has no order "along the path": it opens by distance, nearest first, and Ctrl+S offers by distance, by name and by bearing (section 6; P4-T14h). Version 0.28, 21 November 2026. The map views dialog: Save changes, Rename and Delete stay in the Tab order but are unavailable where they cannot be used, and Save changes puts the layers as they are now into a view of your own (section 7.2; P4-T14g). Version 0.27, 21 November 2026. After Enter on an item in the Information panel, the focus goes to the heading of the group the item was in (section 6; P4-T14e). Version 0.26, 21 November 2026. The current feature: Space starts with a line or place you are at, Enter on a line or a crossing point makes the line current, Shift+Enter on the smallest area goes back to the usual rule, and a zoom that changes the place moves the current feature with it (sections 3.3, 4.1 and 6; P4-T14d). Version 0.25, 21 November 2026. Space and Go to name a town you are near; a step never does (section 3.3; P4-T14b). Version 0.24, 21 November 2026. A zoom says only what changed in the place (section 4.1; P4-T14a). Version 0.23, 13 November 2026. Hierarchy mode as built in the core (section 5.4; P3-T6a): M switches it on and off, a move says the feature and its zoom, and Left and Right go round the neighbours of the feature you started from. Version 0.22, 10 November 2026. The special lines are drawn thicker and in a colour of their own, and a setting in the Display tab chooses when the current area is outlined (section 11.2; P2-T17v). Version 0.21, 10 November 2026. A switch in the Speech tab says the place after every step, even when it has not changed, instead of the tick (section 3.1; P2-T17q, DP162). Version 0.20, 10 November 2026. Your notes on the Phase 2 sweep (P2-T18): Space and Enter on a group heading in the Information panel say and do nothing (section 6.3); the layers list is a tree whose groups close and open, and the maximum zoom is the closest (section 7.1); an item under a metre away is "here", and a line you are on is not nearby (section 6); the beacon can come from either pole or the equator (section 8.4); and Reset all settings is in the Map menu (section 13). Version 0.19, 10 November 2026. The announcement history is now the location history: the places you stopped at, which Alt+Comma and Alt+Full stop go through, as a list (sections 2, 8.5 and 12; P2-T17t, DP158). Version 0.18: section 5.1 now says that directions are compass directions in every orientation unless you ask for them from the way you face, said with "at your" (P2-T17s, DP159). Section 5.7 has forward and back in Go to (P2-T17r, DP161). Version 0.17: section 8.6 now describes the simpler Earcons tab: one list with a check box for each earcon, and below it the chosen earcon's own volume and file. There is no volume for all the earcons together, and the beacon's own file is in the Sound tab (P2-T17p, DP163). Version 0.16: section 2 now says that a wrong entry in Type a bearing or Go to opens a message box, and that the bearing box has only its label (P2-T17o). Version 0.15: section 12 has the rule that Shift goes the other way round a list, with Shift+O and Shift+A (P2-T17l). Version 0.14: section 6 says what the Information panel does in Phase 2: counts on the group headings, Within's distances, Enter to go to an item, and Go to and Type a bearing from the panel and Details (P2-T17k).
+Version 0.39, 1 December 2026. Measuring as you agreed in R1: Ctrl+Shift+M sets the start, on the map where you are, or on the item or bookmark the focus is on; Shift+M on the map says where you are from the start; both keys work in the map and in the Information panel; Ctrl+Shift+M again in the same place ends measuring (sections 6.3 and 9; P4-T17x). Version 0.38, 30 November 2026. The menus as you set them out: Map, Navigation, Jump, Orientation aids, Tools, Speech and Help, with lines between sections; the Navigation menu names the arrow keys for the way you are moving; the Information panel's Shift and number keys are in F1 help, not in a menu; and Reset all settings is a button in Settings, after Cancel (sections 2, 8.4, 9 and 13). Version 0.37, 21 November 2026. Saving and opening bookmark files as built in the core: Save to a file offers the chosen list or all lists, each as GeoJSON or as GPX, in a list to choose from; Open a file takes either kind, told by its content; a GeoJSON file of points from another program opens too; and what each says (section 9; P4-T9b, P4-T9c). Version 0.36, 21 November 2026. The measure start as built: what Ctrl+Shift+M says, "from Winchester" added to what Shift+M says, not saved between sessions, a deleted bookmark says so once, and the Mac keys (section 9; P4-T9a). Version 0.35, 21 November 2026. The beacon from a bookmark as built: any bookmark is in the Sound tab's list of sources as "List: Name", Shift+B makes the current bookmark the source, and a source that is deleted or switched off falls back to the North Pole, said once (section 8.4; P4-T8g). Version 0.34, 21 November 2026. Bookmarks on the map as built: the Bookmarks layer in a group of its own in Layers, the mark a diamond with its name to its right, its colour in each theme, and what the Bookmarks group says when the layer is off or no list is in its scale range (sections 9 and 11.2; P4-T8f). Version 0.33, 21 November 2026. The bookmark manager and the bookmark list dialog as built: Ctrl+Shift+B and the Map menu, no OK, each change kept at once, deleting asks first (section 9; P4-T8e). Version 0.32, 21 November 2026. A bookmark as the current feature, as built: the question before Delete, the rename dialog, what Ctrl+X, Ctrl+C and Ctrl+V say, Cmd+Backspace on a Mac, and what Space, Details, Shift+M and the groups about a feature do with a current bookmark (section 9; P4-T8d). Version 0.31, 21 November 2026. The bookmark dialog as built: the confirmation is "Bookmarked Rome in Bookmarks.", the feature box is labelled Feature, and New list asks for a name and makes the list only when you press OK (section 9; P4-T8b). Version 0.30, 21 November 2026. Bookmarks as you described them in DP209 to DP217 and agreed in DP219: a bookmark is always a point, made with Ctrl+Enter in a bookmark dialog; a Bookmarks group on Shift+8; a measure start on Ctrl+Shift+M; two dialogs for the lists; files as GeoJSON and GPX (sections 5.7, 6.1 to 6.3, 7.1, 8.4, 9 and 12; P4-T0d). Version 0.29, 21 November 2026. Passed over has no order "along the path": it opens by distance, nearest first, and Ctrl+S offers by distance, by name and by bearing (section 6; P4-T14h). Version 0.28, 21 November 2026. The map views dialog: Save changes, Rename and Delete stay in the Tab order but are unavailable where they cannot be used, and Save changes puts the layers as they are now into a view of your own (section 7.2; P4-T14g). Version 0.27, 21 November 2026. After Enter on an item in the Information panel, the focus goes to the heading of the group the item was in (section 6; P4-T14e). Version 0.26, 21 November 2026. The current feature: Space starts with a line or place you are at, Enter on a line or a crossing point makes the line current, Shift+Enter on the smallest area goes back to the usual rule, and a scale that changes the place moves the current feature with it (sections 3.3, 4.1 and 6; P4-T14d). Version 0.25, 21 November 2026. Space and Go to name a town you are near; a step never does (section 3.3; P4-T14b). Version 0.24, 21 November 2026. A scale says only what changed in the place (section 4.1; P4-T14a). Version 0.23, 13 November 2026. Hierarchy mode as built in the core (section 5.4; P3-T6a): M switches it on and off, a move says the feature and its scale, and Left and Right go round the neighbours of the feature you started from. Version 0.22, 10 November 2026. The special lines are drawn thicker and in a colour of their own, and a setting in the Display tab chooses when the current area is outlined (section 11.2; P2-T17v). Version 0.21, 10 November 2026. A switch in the Speech tab says the place after every step, even when it has not changed, instead of the tick (section 3.1; P2-T17q, DP162). Version 0.20, 10 November 2026. Your notes on the Phase 2 sweep (P2-T18): Space and Enter on a group heading in the Information panel say and do nothing (section 6.3); the layers list is a tree whose groups close and open, and the maximum scale is the closest (section 7.1); an item under a metre away is "here", and a line you are on is not nearby (section 6); the beacon can come from either pole or the equator (section 8.4); and Reset all settings is in the Map menu (section 13). Version 0.19, 10 November 2026. The announcement history is now the location history: the places you stopped at, which Alt+Comma and Alt+Full stop go through, as a list (sections 2, 8.5 and 12; P2-T17t, DP158). Version 0.18: section 5.1 now says that directions are compass directions in every orientation unless you ask for them from the way you face, said with "at your" (P2-T17s, DP159). Section 5.7 has forward and back in Go to (P2-T17r, DP161). Version 0.17: section 8.6 now describes the simpler Earcons tab: one list with a check box for each earcon, and below it the chosen earcon's own volume and file. There is no volume for all the earcons together, and the beacon's own file is in the Sound tab (P2-T17p, DP163). Version 0.16: section 2 now says that a wrong entry in Type a bearing or Go to opens a message box, and that the bearing box has only its label (P2-T17o). Version 0.15: section 12 has the rule that Shift goes the other way round a list, with Shift+O and Shift+A (P2-T17l). Version 0.14: section 6 says what the Information panel does in Phase 2: counts on the group headings, Within's distances, Enter to go to an item, and Go to and Type a bearing from the panel and Details (P2-T17k).
 
 This document describes what using the application is like: what the user does, what they hear, what they see, and why. It does not cover how the application is built. Requirement IDs, such as NAV-3, refer to "requirements catalogue.md". Points that need a decision from you are marked "Decision needed" and cross-referenced to the discussion points file.
 
@@ -39,7 +39,7 @@ After Enter on an item in the Information panel, the focus goes to the heading o
 Made in P4-T14d, from your notes on steps 3.3, 6.3, 6.5, 7.4 and 14.1 of the Phase 3 tidy-up 2 desktop checklist, 21 November 2026.
 
 * Section 3.3: when the current feature is a line or a place you are at, Space starts with it, as Within lists it first: "River Itchen, here. Near Winchester. Hampshire, England, United Kingdom".
-* Section 4.1: when a zoom changes what Space says, the current feature follows it. Made current at 25 kilometres, North Yorkshire is let go when you zoom out to 2,500 kilometres, and Bordering is about the United Kingdom.
+* Section 4.1: when a scale changes what Space says, the current feature follows it. Made current at 25 kilometres, North Yorkshire is let go when you scale out to 2,500 kilometres, and Bordering is about the United Kingdom.
 * Section 6: Enter on a line in any group makes it the current feature, as Enter on an area does. Enter on a crossing point makes its line the current feature, so Within then says "M3, here".
 * Section 6: Shift+Enter on the smallest area here says "No current layer. The current feature is the smallest area here, Hampshire." the first time, even when another layer is current.
 
@@ -47,21 +47,21 @@ Made in P4-T14d, from your notes on steps 3.3, 6.3, 6.5, 7.4 and 14.1 of the Pha
 
 Made in P4-T14b, from your notes on steps 1.1, 1.2 and 1.6 of the Phase 3 tidy-up 2 desktop checklist, 21 November 2026.
 
-* Section 3.3: Space and Go to (Ctrl+G) both say the place with a town you are near in front, "Near Winchester. Hampshire, England, United Kingdom". A step, a zoom and a held key never say the town. How near counts as near is in explanation.md, "How TobyMap decides you are near a town".
+* Section 3.3: Space and Go to (Ctrl+G) both say the place with a town you are near in front, "Near Winchester. Hampshire, England, United Kingdom". A step, a scale and a held key never say the town. How near counts as near is in explanation.md, "How TobyMap decides you are near a town".
 
 ## Changes in version 0.24
 
 Made in P4-T14a, from your notes on steps 1.9 and 1.10 of the Phase 3 tidy-up 2 desktop checklist, 21 November 2026.
 
-* Section 4.1: when a zoom changes what Space would say, you hear only what changed, not the whole place. Zooming out so that Hampshire is no longer said, you hear "Zoom 250 kilometres. England". Zooming back in, you hear "Zoom 100 kilometres. Hampshire". Space still says the whole place.
-* Section 4.4: the old sentence saying that a zoom says nothing more about the place is corrected.
+* Section 4.1: when a scale changes what Space would say, you hear only what changed, not the whole place. Scaled out so that Hampshire is no longer said, you hear "Scale 250 kilometres. England". Scaleing back in, you hear "Scale 100 kilometres. Hampshire". Space still says the whole place.
+* Section 4.4: the old sentence saying that a scale says nothing more about the place is corrected.
 
 ## Changes in version 0.23
 
 Made in P3-T6a, 13 November 2026.
 
 * Section 5: M switches between stepping and hierarchy mode, as your key list chose, in place of 1 and 2. Neither moves you.
-* Section 5.4: how a move is said, how Left and Right go round, and what is offered when Up is ambiguous. The questions this raised are DP187 to DP191. Your answers: measuring gets Shift+M (DP187); Down lists layers outside their zoom range (DP188); no World step (DP189); France and French Guiana count as separate countries (DP190), asked as DP191.
+* Section 5.4: how a move is said, how Left and Right go round, and what is offered when Up is ambiguous. The questions this raised are DP187 to DP191. Your answers: measuring gets Shift+M (DP187); Down lists layers outside their scale range (DP188); no World step (DP189); France and French Guiana count as separate countries (DP190), asked as DP191.
 
 ## Changes in version 0.22
 
@@ -83,7 +83,7 @@ Made in P2-T17q, from the answer to DP162.
 Made in P2-T17t, from the answer to DP158.
 
 * Section 12: Ctrl+Shift+Space opens the location history, not the announcement history. It lists the places you stopped at, newest first: the places Alt+Comma and Alt+Full stop go through. Where you are now is marked "Here" and chosen as the list opens. Enter on a place goes there as Alt+Comma or Alt+Full stop would, so no place is added and the way forward is kept.
-* A place whose areas are all in layers not shown, switched off or outside their zoom range, is left out of the list, and Alt+Comma and Alt+Full stop pass over it. It is kept, and comes back when the layer is shown again.
+* A place whose areas are all in layers not shown, switched off or outside their scale range, is left out of the list, and Alt+Comma and Alt+Full stop pass over it. It is kept, and comes back when the layer is shown again.
 * Sections 2 and 8.5: what is said is not kept in a list any more. Shift+Space still repeats the last thing said, including a spoken label.
 
 ## Changes in version 0.18
@@ -170,36 +170,36 @@ These bring the sound sections into line with what you chose after the Phase 1 l
 
 These come from your answer to DP80 and your agreement that look around plays the Nearby list. All discussion points are now answered.
 
-* Section 4.4: the visible rule is agreed. It now has a size rule for areas, as well as a zoom range for points and lines (DP80).
-* Section 8.3: how a feature beyond the view sounds, such as a bordering country while zoomed in to a street (DP80).
+* Section 4.4: the visible rule is agreed. It now has a size rule for areas, as well as a scale range for points and lines (DP80).
+* Section 8.3: how a feature beyond the view sounds, such as a bordering country while scaled in to a street (DP80).
 * Section 8.5: look around plays the Nearby list.
 
 ## Changes in version 0.5
 
 These come from your answers to DP76, DP77 and DP79. DP78 is still open.
 
-* Section 4.1: the zoom is a distance, so the window size never changes what is heard (DP76, agreed).
-* Sections 5.4 and 5.7: moving to a feature in hierarchy mode, or jumping to an area, zooms to fit it (DP77, agreed).
-* Section 4.3: when linked, the step is one quarter of the zoom distance (DP79).
-* Section 12: the zoom, step and sort keys are agreed (DP79).
+* Section 4.1: the scale is a distance, so the window size never changes what is heard (DP76, agreed).
+* Sections 5.4 and 5.7: moving to a feature in hierarchy mode, or jumping to an area, scales to fit it (DP77, agreed).
+* Section 4.3: when linked, the step is one quarter of the scale distance (DP79).
+* Section 12: the scale, step and sort keys are agreed (DP79).
 
 ## Changes in version 0.4
 
 These come from your answers to DP63 to DP75, and your confirmation that switching off a layer removes it both visually and sonically.
 
 * Section 1: the separate focus is gone (DP63, agreed).
-* Section 3: "Where am I" is never filtered by zoom or step. If you are in a field, you hear "Field" (DP66). I had misunderstood the point; see section 4.4.
-* Section 4 is rewritten. Zoom and step are now separate controls, with an option to link them (DP65).
-  * Zoom sets what you see and hear: the map zoom, the hearing range, the Nearby radius and which layers are visible.
+* Section 3: "Where am I" is never filtered by scale or step. If you are in a field, you hear "Field" (DP66). I had misunderstood the point; see section 4.4.
+* Section 4 is rewritten. Scale and step are now separate controls, with an option to link them (DP65).
+  * Scale sets what you see and hear: the map scale, the hearing range, the Nearby radius and which layers are visible.
   * Step sets how far you move: the step size, where network travel stops, driving speed, and the passed nearby distance.
-* Section 4.3: a new idea, "visible", used by the lists. A feature is visible when its layer is on, the zoom is inside the layer's zoom range, and part of the feature is in view.
-* Section 5.4: hierarchy "down" lists only visible features. Partly inside features count, with no "partly" label (DP70). Proposed: moving to a feature in hierarchy mode zooms to fit it (DP77).
+* Section 4.3: a new idea, "visible", used by the lists. A feature is visible when its layer is on, the scale is inside the layer's scale range, and part of the feature is in view.
+* Section 5.4: hierarchy "down" lists only visible features. Partly inside features count, with no "partly" label (DP70). Proposed: moving to a feature in hierarchy mode scales to fit it (DP77).
 * Section 6: every list in the Information panel can be sorted by name, distance or bearing (DP70).
 * Section 7: a layer's definition includes its sounds (DP74).
-* Section 8.3: distance in sound follows the zoom, not the step (DP67). Proposed: the window size does not change what is heard (DP76).
+* Section 8.3: distance in sound follows the scale, not the step (DP67). Proposed: the window size does not change what is heard (DP76).
 * Section 8.4: the beacon can point at any pin (DP72).
 * Section 11: the centre marker is a plus-shaped cross (DP73).
-* Section 12: new keys for zoom, step and sorting (DP79).
+* Section 12: new keys for scale, step and sorting (DP79).
 * Agreed with no change to the design: the Information panel (DP64), network travel stopping (DP68), the turning keys and cardinal facing east and west (DP69), identical boundaries (DP71), driving and tours (DP72), the globe projection (DP73) and the graticule layer (DP74).
 
 ---
@@ -235,8 +235,8 @@ The window has four regions. Tab and Shift+Tab move between the first three, wra
 
 The menus are in this order, as you set them out on 30 November 2026. A line divides the sections of a menu.
 
-* Map: Zoom out and Zoom in. Then Hierarchy mode, Layers, Map views, Next theme, Previous theme and Isolate the current area. Then Settings. Then Exit, on the desktop only.
-* Navigation: the four arrow keys, named for what they do now, then the turns. In north-fixed they are North, East, South and West. In cardinal facing they are Forward, Back, Turn left and Turn right. Free facing adds the large turns (Shift with Left and Right) and the fine turns (Ctrl with Left and Right), which do nothing in cardinal facing. In hierarchy mode they are Up, Down, Previous neighbour and Next neighbour. The menu changes as soon as the orientation or hierarchy mode changes. Then Larger step, Smaller step and Link step to zoom. Then the orientation, both ways round, Type a bearing, and Heading.
+* Map: Scale out and Scale in. Then Hierarchy mode, Layers, Map views, Next theme, Previous theme and Isolate the current area. Then Settings. Then Exit, on the desktop only.
+* Navigation: the four arrow keys, named for what they do now, then the turns. In north-fixed they are North, East, South and West. In cardinal facing they are Forward, Back, Turn left and Turn right. Free facing adds the large turns (Shift with Left and Right) and the fine turns (Ctrl with Left and Right), which do nothing in cardinal facing. In hierarchy mode they are Up, Down, Previous neighbour and Next neighbour. The menu changes as soon as the orientation or hierarchy mode changes. Then Larger step, Smaller step and Link step to scale. Then the orientation, both ways round, Type a bearing, and Heading.
 * Jump: Go to coordinates, Search, Location history, Back to the previous place, Forward to the next place, List every feature of a kind in the current feature, World tree and Query builder. Then Go to the map, Go to the Information panel and Go to Details.
 * Orientation aids: Orientation beacon, Orientation beacon from the current bookmark, Look around, Go to the item look around is playing, and Size of the visible map. Then Where am I and Coordinates.
 * Tools: Bookmark here, Bookmark manager, Bookmark list, Measure to the item, or from the start to where you are, Start measuring from where you are, Pack manager, and Open the current feature's Wikipedia article.
@@ -268,7 +268,7 @@ After each move, the user hears only what has changed (ANN-1). The rule is:
 
 Holding an arrow key, each step clicks, and the place is said when you let go. Letting go adds no tick: if nothing changed, you hear nothing more. In the web version, a step not yet due when you let go is not made, and its click is taken back.
 
-This uses every active layer, whatever the zoom and whatever the step size (ANN-7, DP66). If you are in a field, you hear "Field", even when zoomed out to a whole continent and taking 25 km steps.
+This uses every active layer, whatever the scale and whatever the step size (ANN-7, DP66). If you are in a field, you hear "Field", even when scaled out to a whole continent and taking 25 km steps.
 
 Anything the move jumped over or passed close to is not spoken. It goes into the crossed and passed list (section 3.2), and an earcon says that something was added.
 
@@ -283,11 +283,11 @@ Crossing a border needs no special earcon, because the new name says it. The sam
 
 How much is said is chosen with a verbosity preset, in the Speech tab of Settings, or with A on the map, which goes to the next one and says what it does, and Shift+A, which goes back (ACC-5, DP144):
 
-* Terse: only the smallest area that changed, such as "Somme" instead of "Somme, Hauts-de-France". The zoom, the step and the heading are not said when they change; the tick plays instead.
-* Normal, the default: the rule above, and the zoom, the step and the heading when they change.
+* Terse: only the smallest area that changed, such as "Somme" instead of "Somme, Hauts-de-France". The scale, the step and the heading are not said when they change; the tick plays instead.
+* Normal, the default: the rule above, and the scale, the step and the heading when they change.
 * Detailed: the whole place, as Where am I says it, whenever an area changed, and in free facing the heading after every step.
 
-Under the preset are its four switches: what to say after a step (only the smallest area that changed, every area that changed, the whole place, or nothing), the zoom and step, the heading after a turn, and the heading after every step in free facing. Changing one makes the preset "Custom". The tick, for a step that changed nothing, has its own switch in the Earcons tab.
+Under the preset are its four switches: what to say after a step (only the smallest area that changed, every area that changed, the whole place, or nothing), the scale and step, the heading after a turn, and the heading after every step in free facing. Changing one makes the preset "Custom". The tick, for a step that changed nothing, has its own switch in the Earcons tab.
 
 After the four switches is one more, outside the presets, so changing it never makes the preset Custom: "Say the place after every step, even when it has not changed" (DP162). It is off at first. With it on, a step that changed nothing says the place instead of the tick, as much as "After a step" asks: only the smallest area, such as "Kent"; every area, which says the smallest area and its country, such as "Kent, United Kingdom"; or the whole place, "Kent, England, United Kingdom". At sea, with no country, the smallest area is said alone. With "Say nothing, only the tick", it still only ticks. A step that changes an area is said as before. Holding an arrow key, each step still clicks, and only the place where you let go is said. Where am I, H, the orientation key and crossing a pole are always said.
 
@@ -301,7 +301,7 @@ Large steps jump over things. A 25 km step can cross several rivers and a railwa
 
 The passed nearby distance is 10% of the step size by default. The user can change the percentage or set a fixed distance (DP58).
 
-Which layers count follows the zoom (section 4.3). Zoomed out to 250 km, the list holds motorways, main railways and rivers, not every lane the step crossed. Zoomed in to 1 km, it holds minor roads and bus stops too.
+Which layers count follows the scale (section 4.3). Scaled out to 250 km, the list holds motorways, main railways and rivers, not every lane the step crossed. Scaled in to 1 km, it holds minor roads and bus stops too.
 
 When a move adds anything to the list, a soft earcon plays. It is on by default and can be switched off (DP58).
 
@@ -309,12 +309,12 @@ Each item gives its closest distance and its bearing from the new position.
 
 ### 3.3 Asking on demand
 
-* Space: "where am I". Speaks the smallest area plus its main parents, for example: "Lake, in Long Meadow, Wiltshire, England, United Kingdom". When a town is near, it begins with it: "Near Winchester. Hampshire, England, United Kingdom" (LOC-5). Go to (Ctrl+G) says the same when you arrive. A step, a zoom or a held key never says the town.
+* Space: "where am I". Speaks the smallest area plus its main parents, for example: "Lake, in Long Meadow, Wiltshire, England, United Kingdom". When a town is near, it begins with it: "Near Winchester. Hampshire, England, United Kingdom" (LOC-5). Go to (Ctrl+G) says the same when you arrive. A step, a scale or a held key never says the town.
 * When the current feature is a line or a place you are at, such as the River Itchen after Enter on it in Nearby, Space starts with it, as Within lists it first: "River Itchen, here. Near Winchester. Hampshire, England, United Kingdom" (P4-T14d). It comes before the town as it is the most exact thing about where you are. A place you are at is not named again as a town you are near: "Winchester, here. Hampshire, England, United Kingdom". One step away, Space no longer names it.
 * F3: goes to the Information panel, where the Within group is the full list of areas containing the location (LOC-3).
 * C: the coordinates, for example: "50.9312 north, 1.6124 west".
 * Shift+C: the plain-language position (LOC-5), for example: "South-west England, 9 kilometres north-west of Southampton city centre".
-* H: the heading, orientation, movement mode, zoom and step, for example: "Facing 45 degrees, north-east. Free facing. Stepping. Zoom 5 kilometres, step 250 metres".
+* H: the heading, orientation, movement mode, scale and step, for example: "Facing 45 degrees, north-east. Free facing. Stepping. Scale 5 kilometres, step 250 metres".
 
 ### 3.4 Never nowhere
 
@@ -324,36 +324,36 @@ Water is a hierarchy, just like land. Oceans contain seas. Seas can contain othe
 
 Only the data that is present is announced. In an area with only the base pack installed, the user hears the base data names and nothing about missing detail. The Details panel and the pack manager show what data covers the location, for anyone who wants to check.
 
-## 4. Zoom and step
+## 4. Scale and step
 
-You pointed out that zoom and step are different things (DP65). Zoom is how much of the world you are looking at and listening to. Step is how far you move each time. A sighted user can look at a whole county and still click just next to the centre, so a blind user can too.
+You pointed out that scale and step are different things (DP65). Scale is how much of the world you are looking at and listening to. Step is how far you move each time. A sighted user can look at a whole county and still click just next to the centre, so a blind user can too.
 
-### 4.1 Zoom: what you see and hear
+### 4.1 Scale: what you see and hear
 
-Page Up zooms out and Page Down zooms in (NAV-13). The zoom is announced as a distance, for example "Zoom 5 kilometres". It means that everything within 5 km of the location is in view (DP76). The default list runs from 100 metres to 10,000 kilometres, which shows a whole hemisphere of the globe.
+Page Up scales out and Page Down scales in (NAV-13). The scale is announced as a distance, for example "Scale 5 kilometres". It means that everything within 5 km of the location is in view (DP76). The default list runs from 100 metres to 10,000 kilometres, which shows a whole hemisphere of the globe.
 
-The zoom sets:
+The scale sets:
 
-* the zoom of the visual map
+* the scale of the visual map
 * the hearing range: everything in view can be heard (section 8.3)
 * the Nearby radius, and the range of look around
 * which layers are visible, and so what appears in Contains, Nearby, and Crossed and passed (section 4.3)
 
-When a sighted user zooms with the mouse wheel or a pinch, the zoom changes in the same way, and the blind user hears the new zoom.
+When a sighted user scales with the mouse wheel or a pinch, the scale changes in the same way, and the blind user hears the new scale.
 
-A zoom can change what Space would say, because each layer has a zoom range (section 4.4). Counties, for example, are said only up to 100 kilometres. When the place changes, you hear the zoom and then only what changed (P4-T14a):
+A scale can change what Space would say, because each layer has a scale range (section 4.4). Counties, for example, are said only up to 100 kilometres. When the place changes, you hear the scale and then only what changed (P4-T14a):
 
-* If an area is now said that was not before, you hear the smallest such area. Zooming in from 250 to 100 kilometres near Winchester, you hear "Zoom 100 kilometres. Hampshire".
-* If no area was added but some are no longer said, you hear the smallest area still said. Zooming out from 100 to 250 kilometres there, you hear "Zoom 250 kilometres. England".
-* If no area is said any more, you hear why, such as "No data at this zoom level".
-* If nothing was said before the zoom, as at a zoom with no data, you hear the whole place, as Space says it.
+* If an area is now said that was not before, you hear the smallest such area. Scaled in from 250 to 100 kilometres near Winchester, you hear "Scale 100 kilometres. Hampshire".
+* If no area was added but some are no longer said, you hear the smallest area still said. Scaled out from 100 to 250 kilometres there, you hear "Scale 250 kilometres. England".
+* If no area is said any more, you hear why, such as "No data at this scale level".
+* If nothing was said before the scale, as at a scale with no data, you hear the whole place, as Space says it.
 
-When a zoom changes what Space says, the current feature follows it (P4-T14d). A feature you made current by Enter, a search or hierarchy mode is let go, and the current feature is the first area Space now says. At 54 north, 2 west, North Yorkshire at 25 kilometres becomes the United Kingdom at 2,500 kilometres, and Bordering is about the United Kingdom. A zoom that leaves what Space says unchanged keeps the current feature. A current layer, chosen with Shift+Enter, is kept at any zoom.
-* If the place is unchanged, you hear only the zoom, such as "Zoom 50 kilometres."
+When a scale changes what Space says, the current feature follows it (P4-T14d). A feature you made current by Enter, a search or hierarchy mode is let go, and the current feature is the first area Space now says. At 54 north, 2 west, North Yorkshire at 25 kilometres becomes the United Kingdom at 2,500 kilometres, and Bordering is about the United Kingdom. A scale that leaves what Space says unchanged keeps the current feature. A current layer, chosen with Shift+Enter, is kept at any scale.
+* If the place is unchanged, you hear only the scale, such as "Scale 50 kilometres."
 
-This is the same for Page Up and Page Down, the mouse wheel and a pinch. When several zooms come quickly, the place is compared with the one before the first of them. Space still says the whole place. Moves that also change the zoom, such as hierarchy mode or jumping to an area, say the place you arrive at, as before.
+This is the same for Page Up and Page Down, the mouse wheel and a pinch. When several scales come quickly, the place is compared with the one before the first of them. Space still says the whole place. Moves that also change the scale, such as hierarchy mode or jumping to an area, say the place you arrive at, as before.
 
-The zoom distance is how far you hear: everything within it is in view and in hearing range, whatever the size of the window. So making the window smaller never makes things go silent. The map is drawn at a fixed scale for each zoom, as on paper, so a bigger window shows more map round the edges (DP138). You said the application would normally be maximised, so this matters mostly for sighted users with a smaller window.
+The scale distance is how far you hear: everything within it is in view and in hearing range, whatever the size of the window. So making the window smaller never makes things go silent. The map is drawn at a fixed scale for each scale, as on paper, so a bigger window shows more map round the edges (DP138). You said the application would normally be maximised, so this matters mostly for sighted users with a smaller window.
 
 ### 4.2 Step: how far you move
 
@@ -366,31 +366,31 @@ The step sets:
 * driving speed, which is in steps per second (section 5.6)
 * the passed nearby distance, 10% of the step by default (section 3.2)
 
-Changing the step never changes the zoom, unless they are linked.
+Changing the step never changes the scale, unless they are linked.
 
 ### 4.3 Linking them
 
-The option "link step to zoom" is off by default. When it is on, they move together: the step is one quarter of the zoom distance (DP79). Zooming to 1 km makes the step 250 m, and both are announced: "Zoom 1 kilometre, step 250 metres". Where a quarter is not in the step list, the nearest step is used. Changing the step changes the zoom to match. This gives the single control from version 0.3 to anyone who prefers it.
+The option "link step to scale" is off by default. When it is on, they move together: the step is one quarter of the scale distance (DP79). Scaleing to 1 km makes the step 250 m, and both are announced: "Scale 1 kilometre, step 250 metres". Where a quarter is not in the step list, the nearest step is used. Changing the step changes the scale to match. This gives the single control from version 0.3 to anyone who prefers it.
 
 ### 4.4 What is visible
 
 Many lists would be far too long without a limit. The United Kingdom has 2,570 railway stations and many thousands of bus stops. You said that lists should only include what is visible on the map (DP70). So a feature is visible when all of these are true:
 
 * its layer is switched on
-* the zoom is inside its layer's zoom range. Each layer has one. With the default settings, motorways are visible at every zoom, towns from 250 km in, fields from 10 km in, and bus stops from 1 km in.
+* the scale is inside its layer's scale range. Each layer has one. With the default settings, motorways are visible at every scale, towns from 250 km in, fields from 10 km in, and bus stops from 1 km in.
 * at least part of it is in view
-* for an area, it is large enough to see at this zoom (DP80). By default its width must be at least 2% of the zoom distance. At a 5 km zoom, a 50 m pond is not visible, but a 200 m lake is. Each area layer can set its own minimum size.
+* for an area, it is large enough to see at this scale (DP80). By default its width must be at least 2% of the scale distance. At a 5 km scale, a 50 m pond is not visible, but a 200 m lake is. Each area layer can set its own minimum size.
 
-This works like a sighted map: zoomed out to the whole United Kingdom, you do not see bus stops or fields, so they are not listed either. It also keeps the application fast, because it never has to gather tens of thousands of bus stops (DP80).
+This works like a sighted map: scaled out to the whole United Kingdom, you do not see bus stops or fields, so they are not listed either. It also keeps the application fast, because it never has to gather tens of thousands of bus stops (DP80).
 
 The lists split into two kinds (DP80):
 
-* Lists that gather many features in an area are limited to what is visible: Contains, Nearby, look around, and Crossed and passed. For Crossed and passed, only the zoom range and size rule apply, because a long step can reach beyond the view.
-* Lists about one feature's own relationships, or about what you asked for, always show everything from the layers that are switched on: Within, Bordering, Overlapping, Crossing and Search. Otherwise, zoomed in to a street in Paris, Bordering for France would be empty, and a search for Tokyo would find nothing.
+* Lists that gather many features in an area are limited to what is visible: Contains, Nearby, look around, and Crossed and passed. For Crossed and passed, only the scale range and size rule apply, because a long step can reach beyond the view.
+* Lists about one feature's own relationships, or about what you asked for, always show everything from the layers that are switched on: Within, Bordering, Overlapping, Crossing and Search. Otherwise, scaled in to a street in Paris, Bordering for France would be empty, and a search for Tokyo would find nothing.
 
-What is said about where you are follows the layers' zoom ranges, as the map does (DP160). This covers the place said after a step, "Where am I" and Within. A layer outside its zoom range is treated as switched off: with Counties visible to 100 km, at a 250 km zoom you hear "England, United Kingdom", not "Kent, England, United Kingdom". Zooming changes the place the map is named after, and says only what changed in it (section 4.1); Space says the whole new place. If every area here is in a layer outside its zoom range, you hear "No data at this zoom level".
+What is said about where you are follows the layers' scale ranges, as the map does (DP160). This covers the place said after a step, "Where am I" and Within. A layer outside its scale range is treated as switched off: with Counties visible to 100 km, at a 250 km scale you hear "England, United Kingdom", not "Kent, England, United Kingdom". Scaleing changes the place the map is named after, and says only what changed in it (section 4.1); Space says the whole new place. If every area here is in a layer outside its scale range, you hear "No data at this scale level".
 
-The step never limits what is said, and nor does the size rule (DP66). In version 0.3 I proposed skipping small areas, such as fields, after large steps. You rightly said that if you are in a field, you should hear "Field". A field layer's zoom range now decides when it is said, as it decides when it is drawn.
+The step never limits what is said, and nor does the size rule (DP66). In version 0.3 I proposed skipping small areas, such as fields, after large steps. You rightly said that if you are in a field, you should hear "Field". A field layer's scale range now decides when it is said, as it decides when it is drawn.
 
 ## 5. Moving around
 
@@ -442,11 +442,11 @@ The user moves between features rather than distances. M enters hierarchy mode, 
 
 As built in P3-T6a:
 
-* Each move is a jump to the feature's own point, zoomed to fit it, and says the feature and the zoom: "England. Zoom 250 kilometres." A place, such as a station, keeps the zoom. Alt+comma comes back with the zoom as it was, and to the feature you were on.
+* Each move is a jump to the feature's own point, scaled to fit it, and says the feature and the scale: "England. Scale 250 kilometres." A place, such as a station, keeps the scale. Alt+comma comes back with the scale as it was, and to the feature you were on.
 * At the top, Up plays the blocked sound and says "Nothing holds Europe." There is no World step above the continents and oceans (DP189).
 * When Up is ambiguous, the list offers each area with its type, smallest first, such as "New Forest National Park, national park" and "Hampshire, county of England", with Cancel.
-* Down offers the kinds, such as "Railway stations 1", then a kind's features, each with its direction, with Cancel. Down, and Contains, list a layer even outside its zoom range, so Down from England, fitted at 250 kilometres, still lists its counties; the size rule still leaves out what is too small to see at that zoom (DP188). The map and the speech keep the zoom ranges.
-* Left and Right go round the neighbours of the feature you started from, clockwise from ahead, each said as the Bordering group says it, then the zoom: "Spain, south-west, shared border 450 kilometres. Zoom 1,000 kilometres." Right after the last goes back to the first. The neighbours that only nearly touch come in the same round.
+* Down offers the kinds, such as "Railway stations 1", then a kind's features, each with its direction, with Cancel. Down, and Contains, list a layer even outside its scale range, so Down from England, fitted at 250 kilometres, still lists its counties; the size rule still leaves out what is too small to see at that scale (DP188). The map and the speech keep the scale ranges.
+* Left and Right go round the neighbours of the feature you started from, clockwise from ahead, each said as the Bordering group says it, then the scale: "Spain, south-west, shared border 450 kilometres. Scale 1,000 kilometres." Right after the last goes back to the first. The neighbours that only nearly touch come in the same round.
 * The current feature is outlined on the map, and Details is about it.
 
 Up goes to the parent, for example from Hampshire to England (NAV-4):
@@ -457,7 +457,7 @@ Up goes to the parent, for example from Hampshire to England (NAV-4):
 
 Down goes into the current feature in two stages:
 
-1. First, a list of the types of visible feature it contains, each with a count. For example, in the United Kingdom zoomed to fit: "Countries 4, Counties 92, National parks 15, Cities 76, …". Only types with something visible inside the feature are listed. If Kent contains no national park, "National parks" does not appear under Kent. Bus stops do not appear under the United Kingdom, because they are not visible at that zoom.
+1. First, a list of the types of visible feature it contains, each with a count. For example, in the United Kingdom scaled to fit: "Countries 4, Counties 92, National parks 15, Cities 76, …". Only types with something visible inside the feature are listed. If Kent contains no national park, "National parks" does not appear under Kent. Bus stops do not appear under the United Kingdom, because they are not visible at that scale.
 2. Choosing a type lists its features. Choosing a feature moves into it.
 
 These lists are the Contains group of the Information panel, so Down and the I key reach the same place.
@@ -470,7 +470,7 @@ Left and Right step through the neighbours of the current feature, ordered clock
 
 The location moves to a representative point inside each feature, so the visual map and the sound field stay in step.
 
-Because "down" only lists what is visible, the zoom matters in hierarchy mode. So moving to a feature in hierarchy mode zooms to fit it (DP77): "United Kingdom. Zoom 1000 kilometres". Moving down to a field zooms back in. The step does not change, unless it is linked to the zoom. The same would apply to jumping to an area (section 5.7).
+Because "down" only lists what is visible, the scale matters in hierarchy mode. So moving to a feature in hierarchy mode scales to fit it (DP77): "United Kingdom. Scale 1000 kilometres". Moving down to a field scales back in. The step does not change, unless it is linked to the scale. The same would apply to jumping to an area (section 5.7).
 
 ### 5.5 Network mode (3): junction to junction, along any line
 
@@ -507,7 +507,7 @@ Rivers have a direction. Links are described as upstream or downstream as well, 
 Driving moves the user continuously instead of in steps (NAV-14).
 
 * Ctrl+Up starts driving forward, and any movement key stops it. Ctrl+Page Up and Ctrl+Page Down change the speed.
-* Speed is measured in steps per second, so it follows the step size, not the zoom (DP72). With a 10 m step it is a walk along a street. With a 100 km step it is a flight across a country.
+* Speed is measured in steps per second, so it follows the step size, not the scale (DP72). With a 10 m step it is a walk along a street. With a 100 km step it is a flight across a country.
 * In network mode, driving follows the current link and stops at the next junction where a choice is needed. Bends and name-only junctions do not stop it.
 * In stepping mode, driving goes straight ahead along the heading, as a great circle. In north-fixed, it goes in the direction of the last arrow key pressed.
 * Changes of area are announced as usual. Passing within the passed nearby distance of a point of interest plays that layer's ding, and the point goes into the crossed and passed list.
@@ -520,9 +520,9 @@ Driving moves the user continuously instead of in steps (NAV-14).
 * Bookmarks (section 9) can be jumped to: Enter on one in the Bookmarks group goes there.
 * "Jump" on any item in the Information panel goes there.
 * A mouse click on the visual map moves the location and gives the normal announcement. This is the sighted user's equivalent of a step of any size.
-* Backspace goes back to the previous position and Shift+Backspace goes forward again (NAV-10). Going back also restores the zoom you had there.
+* Backspace goes back to the previous position and Shift+Backspace goes forward again (NAV-10). Going back also restores the scale you had there.
 
-Jumping to an area zooms to fit it (DP77). Jumping to a point, such as a railway station, or to coordinates keeps the current zoom.
+Jumping to an area scales to fit it (DP77). Jumping to a point, such as a railway station, or to coordinates keeps the current scale.
 
 ## 6. The Information panel
 
@@ -547,7 +547,7 @@ Every list can be sorted three ways: by name, by distance, or by bearing clockwi
 
 Each group heading says how many items it holds: "Nearby, 5 items", "Within, 1 item", or "Passed over, no items".
 
-Contains, Nearby, and Crossed and passed show only visible features (section 4.4). One exception: Contains, and hierarchy mode's Down, always list the areas the World tree puts under the current area and wholly inside it, at any zoom, from anywhere, however small, so Asia's Contains lists Malaysia even from Xinjiang at 2,500 kilometres (P4-T17i). A country only partly in a continent, such as Russia, is in Overlapping instead. Within follows the layers' zoom ranges, as the place does (DP160). The other groups are not limited by zoom (DP80).
+Contains, Nearby, and Crossed and passed show only visible features (section 4.4). One exception: Contains, and hierarchy mode's Down, always list the areas the World tree puts under the current area and wholly inside it, at any scale, from anywhere, however small, so Asia's Contains lists Malaysia even from Xinjiang at 2,500 kilometres (P4-T17i). A country only partly in a continent, such as Russia, is in Overlapping instead. Within follows the layers' scale ranges, as the place does (DP160). The other groups are not limited by scale (DP80).
 
 Each group is filled when it is opened, so it never slows down movement. After a move, the groups are refreshed the next time the user goes to the panel.
 
@@ -612,22 +612,22 @@ Every distance is measured along the Earth's surface. Every bearing uses the use
 
 Shift+L opens the layers list (SCP-6). Each layer, such as roads, railway stations, national parks or postcode areas, can be switched on or off. A layer that is off is gone both visually and sonically: it disappears from the visual map, and from announcements, hierarchy "up", Nearby, look around, network types, crossing earcons and the crossed and passed list. Sighted and blind users therefore always work with the same set of features.
 
-From Phase 4, your bookmarks are a layer too, "Bookmarks". Each bookmark list can also be switched on and off on its own, and has its own zoom range, in the bookmark manager (section 9).
+From Phase 4, your bookmarks are a layer too, "Bookmarks". Each bookmark list can also be switched on and off on its own, and has its own scale range, in the bookmark manager (section 9).
 
 Everything about a layer is defined in one place (SCP-7, DP74):
 
 * how it looks on the map
-* its zoom range, from its maximum zoom (the closest, the smaller distance) to its minimum zoom (the farthest), which decides when it is visible and said (P2-T18c)
+* its scale range, from its maximum scale (the closest, the smaller distance) to its minimum scale (the farthest), which decides when it is visible and said (P2-T18c)
 * its sounds: a crossing earcon, played when you cross one of its lines, or the border of one of its areas, the sound its features make in look around and "hear its direction", and the ding when one is passed while driving
 * whether it is a network type in network mode, and whether its points can be stop points
 
 The layers list is a tree, like the Information panel: each group, such as Boundaries, holds its layers, each a check box. Up and Down move, Left closes a group or goes up to it, Right opens it, Space ticks or clears a layer, and Enter presses OK (P2-T18b).
 
-The data manager chooses sensible defaults. In the layers list, each layer also has a settings button where the user can change its sounds and its zoom range. For example, to hear a sound every time you cross a railway, give the railways layer a crossing earcon.
+The data manager chooses sensible defaults. In the layers list, each layer also has a settings button where the user can change its sounds and its scale range. For example, to hear a sound every time you cross a railway, give the railways layer a crossing earcon.
 
 ### 7.2 Map views
 
-A map view decides, for each layer, whether it is shown, its zoom range, how it is filled and outlined, and the order in which the areas are said. Two views are built in, Political and Physical, and you can keep views of your own. Once you change a layer, the view in use is called Custom.
+A map view decides, for each layer, whether it is shown, its scale range, how it is filled and outlined, and the order in which the areas are said. Two views are built in, Political and Physical, and you can keep views of your own. Once you change a layer, the view in use is called Custom.
 
 Map views, in the Map menu, opens a list of the views on the one in use, with these buttons, in Tab order:
 
@@ -660,18 +660,18 @@ Speech says what something is. Sound says where it is, and what is changing as t
 * Which way is ahead follows the orientation (SON-2). North is ahead in north-fixed. The way the user faces is ahead in cardinal facing and free facing.
 * You tested this in the Phase 1 listening test, before the rest of the sound design was built on it (DP47).
 
-### 8.3 Distance follows the zoom
+### 8.3 Distance follows the scale
 
-Distance is always heard relative to the zoom, never the step (SON-9, DP67). Whatever is in view can be heard.
+Distance is always heard relative to the scale, never the step (SON-9, DP67). Whatever is in view can be heard.
 
-* The hearing range is the zoom distance. At a 1 km zoom you hear things up to 1 km away. At 1000 km, up to 1000 km away.
+* The hearing range is the scale distance. At a 1 km scale you hear things up to 1 km away. At 1000 km, up to 1000 km away.
 * Within the range, loudness falls evenly with distance, from full loudness at one twentieth of the range to the minimum volume at the edge (DP137). No sound is ever quieter than the minimum volume, a setting, 20% at first. The other curve, in which each doubling of distance is about equally quieter, is a setting too.
-* So a feature halfway to the edge of the view sounds the same at every zoom.
+* So a feature halfway to the edge of the view sounds the same at every scale.
 * Beyond the range, sounds play at the minimum volume, muffled as much as they ever are, so "far away" is still recognisable. A setting plays a brief fixed tone instead (DP80).
 * You asked how loud a bordering country should sound when it is not on the map (DP80). Items in Within, Bordering, Overlapping, Crossing and Search can be out of view. They play from their true direction, at the quiet, muffled "beyond the view" level, and the spoken label gives the real distance: "Spain, south, 680 kilometres". So the sound says "that way, and further than you can see", and the speech gives the figure. We will try this in the Phase 1 listening test. One alternative to try there is a brief fixed tone for anything beyond the view, instead of a quiet version of the normal sound.
 * The optional second cue is either reverb (farther sounds more distant) or a repeating click that speeds up as the user gets closer.
 * The spoken label always includes the distance, so sound gives the feel and speech gives the figure.
-* Because the zoom is a distance rather than a number of pixels (DP76), resizing the window does not change what is heard.
+* Because the scale is a distance rather than a number of pixels (DP76), resizing the window does not change what is heard.
 
 The range and the curve are settings, and you will try them in the Phase 1 listening test.
 
@@ -748,7 +748,7 @@ Enter on a bookmark, in the Bookmarks group, goes there and makes it the current
 * Ctrl+C copies it: "Copied Rome." Ctrl+X marks it to move: "Cut." In the Bookmarks group, Delete, Ctrl+X and Ctrl+C act on the bookmark the focus is on, even if it is not the current one; from the map they act on the current bookmark. The copy is kept in TobyMap, not on the clipboard. Ctrl+V, with the focus in the Bookmarks group on a list's heading or on a bookmark in a list, pastes into that list: "Pasted Rome into Castles." A copy is a new bookmark, numbered if its name is used (Rome_1), and can be pasted again; a cut bookmark moves, once. Ctrl+V anywhere else says where to paste.
 * Space starts with it: "Rome, here. Near ...". Details shows its name, "Type: bookmark", its list, its coordinates, the feature it was made at and its note. Shift+M with no item says "Rome, here".
 * Bordering, Contains and Overlapping are about features, and a bookmark is only a point, so they are empty and say "The current feature is the bookmark Rome, which is only a point." Hierarchy mode, search inside, browse, Q and Wikipedia use the smallest area here, as they would with no bookmark.
-* A step or a jump away from the bookmark ends it, as does Enter on another item or Shift+Enter. A zoom does not, as you are still at the bookmark.
+* A step or a jump away from the bookmark ends it, as does Enter on another item or Shift+Enter. A scale does not, as you are still at the bookmark.
 * These keys work only with the focus on the map or in the Information panel. In a text box, such as the search box or the bookmark dialog's Name box, and in Details, Delete, Ctrl+X, Ctrl+C and Ctrl+V edit or copy text, as usual. With no bookmark current, they say "No bookmark is the current feature. Enter on a bookmark in the Bookmarks group makes it current."
 
 ### The Bookmarks group
@@ -761,17 +761,17 @@ Enter on a bookmark, in the Bookmarks group, goes there and makes it the current
 
 Both are in the Tools menu, and both have OK and Cancel.
 
-* The bookmark manager and the bookmark list dialog as built (P4-T8e): the manager is on Ctrl+Shift+B (Cmd+Shift+B on a Mac) and in the Tools menu. The bookmark list dialog has no key: it opens from Open list in the manager, or from the Tools menu on the list you used last. Each has OK and Cancel (P4-T17w, your decision of 30 November 2026). Nothing you do in the manager, or in a bookmark list dialog opened from it, changes your bookmarks until you press the manager's OK. Cancel, or Escape, leaves them as they were when the manager opened. The bookmark list dialog's own OK keeps its changes for the manager to save, and its Cancel drops them; opened from the Tools menu, its OK saves them. Save to a file writes the file at once, as it changes no bookmark. OK is the default button: Enter in the manager's list still opens the list, and Enter in the bookmark list dialog's list is OK. The manager opens saying only "Bookmark manager", with the focus on the first list. Each button has an Alt key: in the manager, Alt+O Open list, Alt+N New list, Alt+R Rename, Alt+U Move up, Alt+D Move down, Alt+T Delete list, Alt+Z Zoom range, Alt+S Save to a file and Alt+L Load a file; in the bookmark list dialog, Alt+O the Other list box, Alt+C Copy to list, Alt+M Move to list and Alt+T Delete. Delete asks first. Move up, Move down, Copy to list, Move to list and Delete are unavailable where they cannot act, and stay in the Tab order. In the bookmark list dialog, a move, a copy and a delete say nothing: the list you are on tells you. A copy is numbered, as the original keeps its name (Rome_1); a bookmark moved to another list keeps its name, unless a bookmark in that list already has it. In the manager, each list is a line with a check box, "Castles, 3 bookmarks", with its zoom range when it has one; Zoom range has the same choices as a layer's. Deleting the only list says a new empty Bookmarks list follows. Save to a file and Load a file are under Files, below.
+* The bookmark manager and the bookmark list dialog as built (P4-T8e): the manager is on Ctrl+Shift+B (Cmd+Shift+B on a Mac) and in the Tools menu. The bookmark list dialog has no key: it opens from Open list in the manager, or from the Tools menu on the list you used last. Each has OK and Cancel (P4-T17w, your decision of 30 November 2026). Nothing you do in the manager, or in a bookmark list dialog opened from it, changes your bookmarks until you press the manager's OK. Cancel, or Escape, leaves them as they were when the manager opened. The bookmark list dialog's own OK keeps its changes for the manager to save, and its Cancel drops them; opened from the Tools menu, its OK saves them. Save to a file writes the file at once, as it changes no bookmark. OK is the default button: Enter in the manager's list still opens the list, and Enter in the bookmark list dialog's list is OK. The manager opens saying only "Bookmark manager", with the focus on the first list. Each button has an Alt key: in the manager, Alt+O Open list, Alt+N New list, Alt+R Rename, Alt+U Move up, Alt+D Move down, Alt+T Delete list, Alt+C Scale range, Alt+S Save to a file and Alt+L Load a file; in the bookmark list dialog, Alt+O the Other list box, Alt+C Copy to list, Alt+M Move to list and Alt+T Delete. Delete asks first. Move up, Move down, Copy to list, Move to list and Delete are unavailable where they cannot act, and stay in the Tab order. In the bookmark list dialog, a move, a copy and a delete say nothing: the list you are on tells you. A copy is numbered, as the original keeps its name (Rome_1); a bookmark moved to another list keeps its name, unless a bookmark in that list already has it. In the manager, each list is a line with a check box, "Castles, 3 bookmarks", with its scale range when it has one; Scale range has the same choices as a layer's. Deleting the only list says a new empty Bookmarks list follows. Save to a file and Load a file are under Files, below.
 * The bookmark list dialog works on one list's bookmarks: move up and down, copy or move to another list, and delete.
-* The bookmark manager works on the lists themselves: new, rename, move up and down, delete, on or off, zoom range, save to a file, and load a file. Deleting a list asks first, and says how many bookmarks it holds.
+* The bookmark manager works on the lists themselves: new, rename, move up and down, delete, on or off, scale range, save to a file, and load a file. Deleting a list asks first, and says how many bookmarks it holds.
 
 ### On the map
 
-* Bookmarks are a layer, "Bookmarks", in the layers list (section 7.1), and each bookmark list can be on or off, with its own zoom range, because a list of countries you have visited and a list of cafes in London need very different ranges (DP213).
-* A bookmark is drawn as a mark about 12 pixels across, the same at every zoom, with its name beside it, as a town is. Its size follows "Label size" in the Display tab, so there is no setting of its own (DP219).
-* A list that is off, or outside its zoom range, is gone from the map and from every announcement, as any layer is.
-* As built (P4-T8f): the Bookmarks layer is the last in the layers list, in a group of its own, also called Bookmarks, and is on at first. Like any layer, it has its own zoom range in Settings for this layer. Off, or outside its zoom range, it hides every bookmark, whatever its list's own switch. The towns on the map have no names beside their dots yet, so a bookmark is the only point with its name drawn.
-* In the Bookmarks group, a list switched off, or outside its zoom range, has no heading. With the layer off, the group is empty and says "The Bookmarks layer is switched off. Switch it on in Layers, in the Map menu." With bookmarks only in lists outside their zoom range, it says "No bookmarks at this zoom level."
+* Bookmarks are a layer, "Bookmarks", in the layers list (section 7.1), and each bookmark list can be on or off, with its own scale range, because a list of countries you have visited and a list of cafes in London need very different ranges (DP213).
+* A bookmark is drawn as a mark about 12 pixels across, the same at every scale, with its name beside it, as a town is. Its size follows "Label size" in the Display tab, so there is no setting of its own (DP219).
+* A list that is off, or outside its scale range, is gone from the map and from every announcement, as any layer is.
+* As built (P4-T8f): the Bookmarks layer is the last in the layers list, in a group of its own, also called Bookmarks, and is on at first. Like any layer, it has its own scale range in Settings for this layer. Off, or outside its scale range, it hides every bookmark, whatever its list's own switch. The towns on the map have no names beside their dots yet, so a bookmark is the only point with its name drawn.
+* In the Bookmarks group, a list switched off, or outside its scale range, has no heading. With the layer off, the group is empty and says "The Bookmarks layer is switched off. Switch it on in Layers, in the Map menu." With bookmarks only in lists outside their scale range, it says "No bookmarks at this scale level."
 * A bookmark that is the current feature stops being current when the layer or its list is switched off; one selected in the Information panel stops being selected when the layer is switched off.
 * Passing a bookmark makes no sound, and look around does not include bookmarks. Only the Bookmarks group and the map show them.
 
@@ -795,7 +795,7 @@ You set a start, move somewhere else, and Shift+M tells you how far you are from
 * TobyMap keeps all your bookmarks in one GeoJSON file of its own: in the settings folder on the desktop, and in the browser's private storage in the web version. Reset all settings does not touch it.
 * In the bookmark manager, Save writes one bookmark list, or all of them, to a file you choose, as GeoJSON, which opens in QGIS, or as GPX, one waypoint for each bookmark. Open reads a GeoJSON file, or the waypoints of a GPX file, which go into a new bookmark list (USR-5, DP209, DP217).
 * As built (P4-T9b, P4-T9c): Save to a file saves the list chosen in the manager, or all lists. It first opens a list to choose from, which opens saying only "Select", with the focus on the first of four lines, and Save and Cancel (P4-T17w); Save opens the Save box: "Castles, as GeoJSON, for QGIS and other map programs", "Castles, as GPX waypoints", "All lists, as GeoJSON, for QGIS and other map programs" and "All lists, as GPX waypoints". The kind of file is chosen there, not in the Save box, because the web version's download has no choice of type. The Save box then suggests the list's name as the file name, or "TobyMap bookmarks" for all lists, and afterwards you hear "Saved Castles as GeoJSON." or "Saved all lists as GPX waypoints."
-* A GeoJSON file holds a list's bookmarks with their names, notes and features, and the list's own settings: whether it is on, and its zoom range. A file of all lists is the same as TobyMap's own bookmarks file. A GPX file holds a waypoint for each bookmark, with its name and its note, and the list's name and the feature's name in a part of the file that other programs leave alone. A GPX file of all lists opens again as the same lists, apart from any list with no bookmarks.
+* A GeoJSON file holds a list's bookmarks with their names, notes and features, and the list's own settings: whether it is on, and its scale range. A file of all lists is the same as TobyMap's own bookmarks file. A GPX file holds a waypoint for each bookmark, with its name and its note, and the list's name and the feature's name in a part of the file that other programs leave alone. A GPX file of all lists opens again as the same lists, apart from any list with no bookmarks.
 * Load a file offers GeoJSON and GPX files together, and tells which one a file is from what is in it, not from its name. Every list in it goes after your lists, and the manager's focus goes to the first of them. You hear "Opened 12 bookmarks into Castles 2.", or for a file of several lists "Opened 3 lists with 20 bookmarks: Castles 2, Holidays, Walks."
 * A GPX file from another program opens into one list, named from the name inside the file, else from the file's name, else "Opened waypoints". A waypoint without a name is called "Waypoint 3", by its place in the file. Routes and tracks are left out, and you hear how many: "2 routes and tracks were left out, as TobyMap opens only waypoints." A GPX file with no waypoints opens nothing and says so.
 * A GeoJSON file of points from another program, such as QGIS, opens too, into one list named from the file. A GeoJSON file holding lines or areas is not a bookmark file.
@@ -833,8 +833,8 @@ Non-visual features never use a projection. Distances, bearings, stepping and gr
 The visual map is the Earth viewed from space, an orthographic projection (VIS-5, DP73):
 
 * The map is always centred on the current location, so the least distorted part of the view is always where the user is.
-* Zoomed out, the sighted user sees the globe as a ball, so crossing a pole looks natural and no part of the world is stretched.
-* Zoomed in to street level, the curve is too small to see, and it looks like an ordinary flat map.
+* Scaled out, the sighted user sees the globe as a ball, so crossing a pole looks natural and no part of the world is stretched.
+* Scaled in to street level, the curve is too small to see, and it looks like an ordinary flat map.
 * An option rotates the map so that the user's heading is at the top, in the facing orientations. North-up is the default.
 
 ### 11.2 The rest of the view
@@ -844,8 +844,8 @@ The visual map is the Earth viewed from space, an orthographic projection (VIS-5
 * Themes: standard, high contrast dark, high contrast light, and colour-blind safe (VIS-2). T goes to the next and Shift+T to the previous, and the theme is said. In the high contrast themes, every outline and name reaches at least 7 to 1 contrast against what it is drawn on. The colour-blind safe colours still differ for each of the three common kinds of colour blindness.
 * The map display setting, in the Display tab (DP108): the fill as different colours for neighbours (the default), one colour for all, or none, for outlines only; borders on or off; "Draw the borders of regions", off at first, which leaves the regions and constituent countries unpainted so the countries and counties are clearer, while they are still said and the current one is still outlined (P3-T17, DP165); and the colours of the fill, the borders and the current outline. "Outline the current area" chooses when the current outline is drawn: always (at first), not for the oceans, never for oceans and seas, or never (P2-T17v). In a high contrast theme, a colour that would fall below 7 to 1 is not used, and you are told.
 * Layers shown on the map are the same as the active layers in the layers list. Isolate, Ctrl+I, shows only the area you are in and its outline, and Ctrl+I again shows everything.
-* Bookmarks (P4-T8f, DP219): each bookmark that is shown is a small diamond, 12 pixels from corner to corner at a Label size of 100%, the same size at every zoom, with a thin outline, and its name to its right, on a halo, as the areas' names are. A town is a round dot, so the two shapes differ. Bookmarks are drawn on top of everything, the names of areas included; names of bookmarks close together may overlap. The bookmark selected in the Information panel is drawn in the highlight colours. The diamond's colour in each theme: standard, indigo with a white outline; high contrast dark, pale pink with a black outline; high contrast light, dark magenta with a white outline; colour-blind safe, dark blue with a white outline. It reaches 3 to 1 against every land and sea colour in the standard and colour-blind safe themes, and 7 to 1 in the high contrast themes. Its name is left out while a key is held and when names on the map are switched off, as the areas' names are. Isolate hides the bookmarks.
-* Names on the map: each area's name is placed inside it where the whole name fits, never over another name or the centre cross, larger areas first. A larger area on the map has a larger name, so names grow as you zoom in. The label size setting goes from 50% to 300% (VIS-3). Names are left out while a key is held.
+* Bookmarks (P4-T8f, DP219): each bookmark that is shown is a small diamond, 12 pixels from corner to corner at a Label size of 100%, the same size at every scale, with a thin outline, and its name to its right, on a halo, as the areas' names are. A town is a round dot, so the two shapes differ. Bookmarks are drawn on top of everything, the names of areas included; names of bookmarks close together may overlap. The bookmark selected in the Information panel is drawn in the highlight colours. The diamond's colour in each theme: standard, indigo with a white outline; high contrast dark, pale pink with a black outline; high contrast light, dark magenta with a white outline; colour-blind safe, dark blue with a white outline. It reaches 3 to 1 against every land and sea colour in the standard and colour-blind safe themes, and 7 to 1 in the high contrast themes. Its name is left out while a key is held and when names on the map are switched off, as the areas' names are. Isolate hides the bookmarks.
+* Names on the map: each area's name is placed inside it where the whole name fits, never over another name or the centre cross, larger areas first. A larger area on the map has a larger name, so names grow as you scale in. The label size setting goes from 50% to 300% (VIS-3). Names are left out while a key is held.
 * Magnifiers (ACC-8, DP146). On the desktop, while the map has focus, it holds an invisible text cursor at the map centre and moves it after every move, so a magnifier that follows the text cursor keeps the location in view. In the web version, the map's focused element is a small invisible point at the map centre, so a magnifier that follows the keyboard focus looks there.
 
 ## 12. Draft keyboard map
@@ -858,10 +858,10 @@ In every number box, such as those in Settings, Home sets the largest value and 
 
 Keys changed since version 0.3 (agreed, DP79):
 
-* Page Up and Page Down now change only the zoom.
+* Page Up and Page Down now change only the scale.
 * Shift+Page Up and Shift+Page Down are new, and change the step size.
 * Ctrl+S is new, in the Information panel, and cycles the sort order.
-* "Link step to zoom" is in the menu and in settings, with no default key.
+* "Link step to scale" is in the menu and in settings, with no default key.
 
 ### Movement
 * Arrow keys: move, with the meaning depending on the movement mode and orientation (section 5).
@@ -870,7 +870,7 @@ Keys changed since version 0.3 (agreed, DP79):
 * Shift+Left and Shift+Right: turn 90 degrees.
 * Ctrl+Left and Ctrl+Right: fine turn in free facing.
 * A: type a bearing.
-* Page Up and Page Down: zoom out and in.
+* Page Up and Page Down: scale out and in.
 * Shift+Page Up and Shift+Page Down: larger and smaller step.
 * Ctrl+Up: start driving. Any movement key stops.
 * Ctrl+Page Up and Ctrl+Page Down: driving speed.
@@ -881,7 +881,7 @@ Keys changed since version 0.3 (agreed, DP79):
 * Space: where am I.
 * C: coordinates.
 * Shift+C: plain-language position.
-* H: heading, orientation, movement mode, zoom and step.
+* H: heading, orientation, movement mode, scale and step.
 * Shift+Space: repeat the last announcement (Ctrl+Space if Shift+Space gets in the way of typing).
 * Ctrl+Shift+Space: the location history, the places Alt+Comma and Alt+Full stop go through, newest first. Enter goes to a place (DP158).
 
@@ -931,10 +931,10 @@ Settings are a standard accessible dialog with these tabs:
 
 * Speech: the verbosity preset and its four switches (built in Phase 2). The concise Braille format is parked until a Braille user can try it (DP145), and the preferred name language comes later.
 * Units: metric or imperial, nautical miles at sea, bearing format, and coordinate format.
-* Movement: default orientation, step list, link step to zoom, fine turn amount, driving speed, points of interest to stop at, and the passed nearby distance (percentage of the step, or fixed).
+* Movement: default orientation, step list, link step to scale, fine turn amount, driving speed, points of interest to stop at, and the passed nearby distance (percentage of the step, or fixed).
 * Sound: headphones or speakers, volumes for each sound type, the distance cue, the beacon target, the built-in voice's speed and volume, whether spatial labels are also spoken by the screen reader, per-earcon toggles, and custom earcon files.
-* Display: the centre cross, announcing places under the mouse, the theme, the map display setting, names on the map, the label size, and heading-up (built in Phase 2). The zoom list comes later.
-* Layers: the same list as Shift+L, with each layer's sounds, zoom range, and the graticule interval.
+* Display: the centre cross, announcing places under the mouse, the theme, the map display setting, names on the map, the label size, and heading-up (built in Phase 2). The scale list comes later.
+* Layers: the same list as Shift+L, with each layer's sounds, scale range, and the graticule interval.
 * Keys: view and change bindings.
 * Data: installed packs, and on-demand download on or off.
 
@@ -951,9 +951,9 @@ Reset all settings, a button in Settings after Cancel, puts everything back as o
 
 ## 15. First use and learning
 
-* A short guided tour starts on first run and can be repeated from Help. It covers stepping in north-fixed, "where am I", zoom and step, the Information panel, changing orientation with F, and the crossed and passed list.
+* A short guided tour starts on first run and can be repeated from Help. It covers stepping in north-fixed, "where am I", scale and step, the Information panel, changing orientation with F, and the crossed and passed list.
 * A practice mode limits movement to one familiar country and gives extra hints.
-* Help also includes a plain-language glossary of terms such as bearing, great circle, orientation, zoom, step, visible, layer, administrative level and grid layer.
+* Help also includes a plain-language glossary of terms such as bearing, great circle, orientation, scale, step, visible, layer, administrative level and grid layer.
 
 ## 16. The data manager's experience
 
@@ -967,15 +967,15 @@ A typical session, using illustrative command names:
 4. `mapdata report --pack great-britain` writes the quality reports as text and CSV: repaired geometries, unnamed features, coverage gaps, size by layer, and the difference from the last release.
 5. `mapdata publish --pack great-britain` uploads the pack to GitHub Releases and updates the manifest.
 
-Errors always say what went wrong, which source and feature were involved, and what to do next. Data corrections, such as renaming, excluding or reclassifying a feature, are rules in a configuration file, so they are repeatable and can be reviewed. Layer definitions, including their default zoom ranges and sounds, are also configuration files (SCP-7).
+Errors always say what went wrong, which source and feature were involved, and what to do next. Data corrections, such as renaming, excluding or reclassifying a feature, are rules in a configuration file, so they are repeatable and can be reviewed. Layer definitions, including their default scale ranges and sounds, are also configuration files (SCP-7).
 
 ## 17. Settled since version 0.3
 
 * DP63: no separate focus.
 * DP64: the Information panel and its groups, to be refined after testing.
-* DP65: zoom and step are separate, with an option to link them.
-* DP66: "where am I" is never filtered by zoom or step.
-* DP67: distance in sound follows the zoom.
+* DP65: scale and step are separate, with an option to link them.
+* DP66: "where am I" is never filtered by scale or step.
+* DP67: distance in sound follows the scale.
 * DP68: network travel stops at the next junction, stop point or step distance.
 * DP69: the turning keys, and cardinal facing east and west following the line of latitude.
 * DP70: lists show only visible features, partly inside features count with no label, and lists sort by name, distance or bearing.
@@ -983,10 +983,10 @@ Errors always say what went wrong, which source and feature were involved, and w
 * DP72: the beacon can point at any pin, driving speed is in steps per second, and tours are a later feature.
 * DP73: globe projection, and a plus-shaped centre cross.
 * DP74: the graticule as a layer, and sounds as part of every layer's definition.
-* DP76: the zoom is a distance, so the window size does not change what is heard.
-* DP77: moving to a feature in hierarchy mode, or jumping to an area, zooms to fit it.
-* DP79: the zoom, step and sort keys, with a linked step of one quarter of the zoom.
-* DP78 and DP80: lists that gather many features show only what is visible, using a zoom range for points and lines and a size rule for areas. Lists about one feature's relationships, and Search, always show everything.
+* DP76: the scale is a distance, so the window size does not change what is heard.
+* DP77: moving to a feature in hierarchy mode, or jumping to an area, scales to fit it.
+* DP79: the scale, step and sort keys, with a linked step of one quarter of the scale.
+* DP78 and DP80: lists that gather many features show only what is visible, using a scale range for points and lines and a size rule for areas. Lists about one feature's relationships, and Search, always show everything.
 * Look around plays the Nearby list as sound.
 
 ## 18. Open UX decisions

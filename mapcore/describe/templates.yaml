@@ -491,7 +491,7 @@ place:
   none: "No area here"
   layers_off: "Every layer here is switched off"
   # Every layer here is on, but none is in its zoom range (DP160).
-  out_of_zoom: "No data at this zoom level"
+  out_of_zoom: "No data at this scale level"
   sea: "Sea"
   # Enclaves and exclaves, said after the country (P3-T24g, DP207): "Spain, exclave in France".
   exclave_in: "exclave in {where}"
@@ -515,20 +515,20 @@ place:
 # so there are none here).
 
 movement:
-  zoom_step: "Zoom {zoom}, step {step}."
+  zoom_step: "Scale {zoom}, step {step}."
   # Only what changed is said (PO feedback on checklist 7, second pass). When
   # the step is linked to the zoom, both change, so both are said.
-  zoom_only: "Zoom {zoom}."
+  zoom_only: "Scale {zoom}."
   step_only: "Step {step}."
   # A zoom that changes what Space would say adds the place (P3-T28k, ANN-1, ANN-7): only what changed, the
   # smallest area added, or, with none added but some gone, the smallest left (P4-T14a).
   zoom_place: "{zoom_step} {place}"
-  zoom_end_out: "Widest zoom. {zoom_step}"
-  zoom_end_in: "Closest zoom. {zoom_step}"
+  zoom_end_out: "Widest scale. {zoom_step}"
+  zoom_end_in: "Closest scale. {zoom_step}"
   step_end_larger: "Largest step. {zoom_step}"
   step_end_smaller: "Smallest step. {zoom_step}"
-  link_on: "Step linked to zoom. {zoom_step}"
-  link_off: "Step no longer linked to zoom. {zoom_step}"
+  link_on: "Step linked to scale. {zoom_step}"
+  link_off: "Step no longer linked to scale. {zoom_step}"
   facing: "Facing {heading}."
   orientation:
     north-fixed: "North-fixed."
@@ -547,7 +547,7 @@ movement:
   mode:
     stepping: "Stepping."
     hierarchy: "Hierarchy mode."
-  heading: "{facing} {orientation} {mode} Zoom {zoom}, step {step}."
+  heading: "{facing} {orientation} {mode} Scale {zoom}, step {step}."
 
 # The status line and the move and zoom buttons under the map (P3-T18, VIS-1, SCP-2, ACC-2).
 # The line says what C and H say. Neither is in the Tab order or a live region.
@@ -556,10 +556,10 @@ status:
   # The current layer has no area here (P3-T24b, DP202).
   layer_none: "{line}. {layer}: none here."
   # The drawing's limit left out the smallest features (P3-T24a, DP202).
-  trimmed: "{line}. Some small areas are not drawn at this zoom."
+  trimmed: "{line}. Some small areas are not drawn at this scale."
 
 controls:
-  group: "Move and zoom"
+  group: "Move and scale"
   status: "Status"
   # Each button is named for what its key does now: the arrow keys mean different things in
   # north-fixed, in cardinal and free facing, and in hierarchy mode (NAV-3, NAV-4, NAV-11, NAV-12).
@@ -570,8 +570,8 @@ controls:
       move.south: "South"
       move.west: "West"
       move.east: "East"
-      zoom.in: "Zoom in"
-      zoom.out: "Zoom out"
+      zoom.in: "Scale in"
+      zoom.out: "Scale out"
       step.larger: "Larger step"
       step.smaller: "Smaller step"
     facing:
@@ -579,8 +579,8 @@ controls:
       move.south: "Back"
       move.west: "Turn left"
       move.east: "Turn right"
-      zoom.in: "Zoom in"
-      zoom.out: "Zoom out"
+      zoom.in: "Scale in"
+      zoom.out: "Scale out"
       step.larger: "Larger step"
       step.smaller: "Smaller step"
     hierarchy:
@@ -588,8 +588,8 @@ controls:
       move.south: "Down"
       move.west: "Previous neighbour"
       move.east: "Next neighbour"
-      zoom.in: "Zoom in"
-      zoom.out: "Zoom out"
+      zoom.in: "Scale in"
+      zoom.out: "Scale out"
       step.larger: "Larger step"
       step.smaller: "Smaller step"
 
@@ -603,14 +603,14 @@ layers:
   # The closest zoom a layer is shown at, the smaller distance, is its maximum zoom, and the
   # farthest its minimum zoom: zoomed in most is the most zoom (glossary; P2-T18c, the PO's
   # choice). The keys stay min_zoom and max_zoom, the smaller and larger distance, as stored.
-  min_zoom: "Maximum zoom"
-  max_zoom: "Minimum zoom"
+  min_zoom: "Maximum scale"
+  max_zoom: "Minimum scale"
   every_zoom: "No limit"
   # For an area layer, such as Countries, its border (P2-T17i).
   crossing: "Sound when a line or border of this layer is crossed"
   layer_sound: "Sound of this layer's features in look around and Hear its direction"
   no_sound: "No sound"
-  range_error: "The maximum zoom must not be a larger distance than the minimum zoom."
+  range_error: "The maximum scale must not be a larger distance than the minimum scale."
   choose_layer: "Choose a layer first. The settings are for one layer."
   item_off: "{layer}, off"
   item_on: "{layer}, on"
@@ -728,7 +728,7 @@ bookmarks_group:
   none: "No bookmarks. Press {key} to make one."
   # The Bookmarks layer switched off in Layers, or every list with bookmarks outside its zoom range (P4-T8f, SCP-6).
   layer_off: "The Bookmarks layer is switched off. Switch it on in Layers, in the Map menu."
-  out_of_zoom: "No bookmarks at this zoom level."
+  out_of_zoom: "No bookmarks at this scale level."
 
 # The bookmark dialog, on Ctrl+Enter on the map or on an item of the Information panel (P4-T8b, USR-1, DP219).
 bookmark:
@@ -791,7 +791,7 @@ bookmark_manager:
   up: "Move up"
   down: "Move down"
   delete: "Delete list"
-  zoom: "Zoom range"
+  zoom: "Scale range"
   save_file: "Save to a file"
   open_file: "Load a file"
   # Each button's access letter, pressed with Alt (P4-T17w). OK is Enter's button and Cancel is Escape's.
@@ -802,14 +802,14 @@ bookmark_manager:
     up: "U"
     down: "D"
     delete: "T"
-    zoom: "Z"
+    zoom: "C"
     save_file: "S"
     open_file: "L"
   new_title: "New bookmark list"
   rename_title: "Rename the bookmark list {name}"
   name_label: "Name of the list"
   name_help: "A name for the list, such as Castles."
-  zoom_title: "Zoom range of {name}"
+  zoom_title: "Scale range of {name}"
   min_zoom: "Show from"
   max_zoom: "Show up to"
   every_zoom: "No limit"
@@ -818,13 +818,13 @@ bookmark_manager:
   contents_one: "1 bookmark"
   contents: "{count} bookmarks"
   item: "{name}, {contents}"
-  item_zoom: "{name}, {contents}, zoom {range}"
+  item_zoom: "{name}, {contents}, scale {range}"
   range_from: "from {low}"
   range_to: "up to {high}"
   range_between: "from {low} to {high}"
-  range_every: "every zoom"
+  range_every: "every scale"
   renamed: "Renamed {old} to {name}."
-  zoom_set: "Zoom range of {name}: {range}."
+  zoom_set: "Scale range of {name}: {range}."
   deleted: "Deleted {name}."
   delete_title: "Delete bookmark list"
   delete_question_none: "Delete the list {name}?"
@@ -960,7 +960,7 @@ contains:
   none: "Nothing visible inside {name}."
   # Contains' last line when it holds more than its limit, 500 items (P4-T17a): those left out are counted, not
   # measured, so the count is "about".
-  more: "About {count} more not listed. Zoom in to list them."
+  more: "About {count} more not listed. Scale in to list them."
 # A share said as a percentage, in Overlapping and Bordering ({share}, {mine} and {theirs} there): whole percents,
 # and "less than 1 percent" for a share under 1 percent, as a line's is (P3-T32a).
 share:
@@ -1099,7 +1099,7 @@ hierarchy:
   down_title: "Inside {name}"
   down_help: "Choose a kind of feature, or Cancel to stay."
   # A kind of which the size rule leaves some out at this zoom, with how many are inside in all (P3-T25a, DP204).
-  down_line: "{layer}: {count} shown at this zoom, {total} in all"
+  down_line: "{layer}: {count} shown at this scale, {total} in all"
   kind_title: "{kind} in {name}"
   kind_help: "Choose a feature to go to it, or Cancel to stay."
   # Left and Right: a neighbour as you approved in DP190, without the distance the Bordering group now says.

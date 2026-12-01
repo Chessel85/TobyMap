@@ -93,7 +93,7 @@ def test_without_the_zoom_switch_page_up_only_ticks_and_h_still_says_it(session)
     assert spoken(r) == [] and r.earcons == ["tick"] and r.redraw
     r = session.press("Shift+Page Up")
     assert spoken(r) == [] and r.earcons == ["tick"]
-    assert "Zoom" in spoken(session.press("H"))[0]
+    assert "Scale" in spoken(session.press("H"))[0]
 
 
 def test_without_the_heading_switch_a_turn_only_ticks(session):

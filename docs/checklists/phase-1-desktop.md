@@ -17,7 +17,7 @@ Your second pass found these, and they are fixed in version 0.0.9. You need only
 * Keys with a symbol are said as a word, such as "Ctrl+Comma": steps 2.1, 2.7 and 2.8.
 * The first click after start is as loud as the others: step 3.2, straight after starting TobyMap.
 * Coordinates have only the decimal places the step needs, with a setting to always have them all: steps 7.2, 7.3 and 7.3a.
-* The zoom keys say only the zoom, and the step keys only the step: section 10.
+* The scale keys say only the scale, and the step keys only the step: section 10.
 * In Settings, OK comes before Cancel in the Tab order: step 11.4.
 * In Help, The sounds, Space plays the sound as well as Enter: step 12.7.
 
@@ -35,7 +35,7 @@ Many sections start at a given place. Close TobyMap if it is running, press Wind
 
 `%LOCALAPPDATA%\Programs\TobyMap\TobyMap.exe --at 51.2,1.2`
 
-TobyMap keeps your last zoom and step size. Several sections need a step of 25 kilometres: press Shift+Page Up or Shift+Page Down until you hear "step 25 kilometres".
+TobyMap keeps your last scale and step size. Several sections need a step of 25 kilometres: press Shift+Page Up or Shift+Page Down until you hear "step 25 kilometres".
 
 ## 1. Install and start (DEL-5, PLT-1, PLT-3)
 
@@ -92,16 +92,16 @@ Step 25 kilometres for both.
 
 ## 7. Where am I, coordinates, heading and size (LOC-1, LOC-2, LOC-7, ANN-5)
 
-Start with `--at 51.2,1.2`. Set the zoom to 5 kilometres and the step to 100 metres, with Page Up and Page Down for the zoom and Shift with them for the step.
+Start with `--at 51.2,1.2`. Set the scale to 5 kilometres and the step to 100 metres, with Page Up and Page Down for the scale and Shift with them for the step.
 
 * 7.1 Press Space. You hear: "England, United Kingdom".
 * 7.2 Press C. You hear: "51.2000 degrees north, 1.2000 degrees east". With a step of 100 metres, four decimal places are enough. Set the step to 25 kilometres and press C: "51.2 degrees north, 1.2 degrees east". Set the step back to 100 metres.
 * 7.3 In Settings, Units, set Coordinates to "Degrees, minutes and seconds", press OK, and press C. You hear: "51 degrees 12 minutes 0 seconds north, 1 degrees 12 minutes 0 seconds east". Seconds are whole unless the step is under about 30 metres. Set it back to decimal degrees.
 * 7.3a In Settings, Units, set "Decimal places in coordinates" to "Always 5, or a tenth of a second", press OK, and press C. You hear: "51.20000 degrees north, 1.20000 degrees east". Set it back to "Fit the step size".
-* 7.4 Press H. You hear: "Facing north. North-fixed. Stepping. Zoom 5 kilometres, step 100 metres."
+* 7.4 Press H. You hear: "Facing north. North-fixed. Stepping. Scale 5 kilometres, step 100 metres."
 * 7.5 Press V. You hear the visible map's width and height, such as "Visible map: 13 kilometres wide by 10 kilometres high." The numbers depend on the size of the window.
 * 7.6 Maximise the window (Windows+Up) and press V again. The numbers are larger. Restore it (Windows+Down) and they go back.
-* 7.7 In Settings, set Distances to Imperial and press OK. Press H. You hear: "Facing north. North-fixed. Stepping. Zoom 2.5 miles, step 100 yards."
+* 7.7 In Settings, set Distances to Imperial and press OK. Press H. You hear: "Facing north. North-fixed. Stepping. Scale 2.5 miles, step 100 yards."
 * 7.8 Press Page Up and Page Down a few times, and Shift+Page Up and Shift+Page Down. Every size is a round number, such as 5 miles, 10 miles, 250 yards or half a mile. Tell me any that are not.
 * 7.9 Set Distances back to Metric.
 
@@ -124,17 +124,17 @@ Start with `--at 51.2,1.2`.
 * 9.5 Press Left. You go back to "Nearby", level 1. Press Left again. Nearby closes. Tell me what NVDA says, and whether it says "collapsed".
 * 9.6 Press Up until you reach "Within", level 1. Each item is read once, with its level.
 
-## 10. Zoom and step (NAV-2, NAV-13, LOC-7)
+## 10. Scale and step (NAV-2, NAV-13, LOC-7)
 
-Start with `--at 51.2,1.2`. Set the zoom to 5 kilometres and the step to 100 metres.
+Start with `--at 51.2,1.2`. Set the scale to 5 kilometres and the step to 100 metres.
 
-* 10.1 Press Page Down. You hear: "Zoom 2.5 kilometres." Only the zoom is said, because only the zoom changed.
-* 10.2 Press Page Up. You hear: "Zoom 5 kilometres."
+* 10.1 Press Page Down. You hear: "Scale 2.5 kilometres." Only the scale is said, because only the scale changed.
+* 10.2 Press Page Up. You hear: "Scale 5 kilometres."
 * 10.3 Press Shift+Page Up. You hear: "Step 250 metres."
 * 10.4 Press Shift+Page Down. You hear: "Step 100 metres."
-* 10.5 From the Map menu, choose Link step to zoom. You hear: "Step linked to zoom. Zoom 5 kilometres, step 1 kilometre."
-* 10.6 Press Page Down. You hear: "Zoom 2.5 kilometres, step 500 metres." Both are said, because linked, both changed.
-* 10.7 Choose Link step to zoom again. You hear: "Step no longer linked to zoom. Zoom 2.5 kilometres, step 500 metres."
+* 10.5 From the Map menu, choose Link step to scale. You hear: "Step linked to scale. Scale 5 kilometres, step 1 kilometre."
+* 10.6 Press Page Down. You hear: "Scale 2.5 kilometres, step 500 metres." Both are said, because linked, both changed.
+* 10.7 Choose Link step to scale again. You hear: "Step no longer linked to scale. Scale 2.5 kilometres, step 500 metres."
 
 ## 11. Held keys (ANN-3, DP129)
 

@@ -100,7 +100,7 @@ def test_downs_in_all_counts_only_layers_that_are_on(s, monkeypatch):
     the seas), but only those that are on."""
     monkeypatch.setattr(session_mod, "CONTAINS_KIND", {"lakes": "stations"})
     monkeypatch.setattr(s.store, "contents_counts", lambda _i: ({}, {"stations": 1, "lakes": 4}))
-    assert s._hierarchy_down().dialog["lines"] == ["Railway stations: 1 shown at this zoom, 5 in all"]
+    assert s._hierarchy_down().dialog["lines"] == ["Railway stations: 1 shown at this scale, 5 in all"]
     off(s, "lakes")
     assert s._hierarchy_down().dialog["lines"] == ["Railway stations 1"]
 

@@ -29,7 +29,7 @@ Your first pass found these, and they are fixed. You need only do these steps, i
 
   Type it in the address bar (Alt+D or Ctrl+L) and press Enter.
 * The map is an application to NVDA, so NVDA should switch to focus mode by itself. If arrow keys move NVDA's browse cursor instead of the map, press NVDA+Space.
-* Several sections need a step of 25 kilometres: press Shift+Page Up or Shift+Page Down until you hear "step 25 kilometres". Your zoom and step are kept between visits.
+* Several sections need a step of 25 kilometres: press Shift+Page Up or Shift+Page Down until you hear "step 25 kilometres". Your scale and step are kept between visits.
 
 ## 1. First visit and loading (DEL-1, PLT-2)
 
@@ -69,13 +69,13 @@ Step 25 kilometres throughout.
 
 ## 5. Where am I, coordinates, heading and size (LOC-1, LOC-7, ANN-5)
 
-Start with `?at=51.2,1.2`. Set the zoom to 5 kilometres and the step to 100 metres.
+Start with `?at=51.2,1.2`. Set the scale to 5 kilometres and the step to 100 metres.
 
 * 5.1 Press Space. You hear: "England, United Kingdom".
 * 5.2 Press C. You hear: "51.2000 degrees north, 1.2000 degrees east". With a step of 100 metres, four decimal places are enough.
-* 5.3 Press H. You hear: "Facing north. North-fixed. Stepping. Zoom 5 kilometres, step 100 metres."
+* 5.3 Press H. You hear: "Facing north. North-fixed. Stepping. Scale 5 kilometres, step 100 metres."
 * 5.4 Press V. You hear the visible map's width and height, such as "Visible map: 13 kilometres wide by 10 kilometres high." The numbers depend on the size of the browser window.
-* 5.5 In Settings, set Distances to Imperial. Press H. You hear: "Facing north. North-fixed. Stepping. Zoom 2.5 miles, step 100 yards." Set it back to Metric.
+* 5.5 In Settings, set Distances to Imperial. Press H. You hear: "Facing north. North-fixed. Stepping. Scale 2.5 miles, step 100 yards." Set it back to Metric.
 
 ## 6. Nearby at Niagara Falls and the panel's levels (INF-3, INF-7, INF-10)
 
@@ -88,12 +88,12 @@ Start with `?at=43.08,-79.08`. In Settings, set Distances to Imperial and Direct
 * 6.5 Press Left twice: back to Nearby, then Nearby closes.
 * 6.6 Set Distances back to Metric and Directions back to your usual choice.
 
-## 7. Zoom and step (NAV-2, NAV-13)
+## 7. Scale and step (NAV-2, NAV-13)
 
-Start with `?at=51.2,1.2`, zoom 5 kilometres, step 100 metres.
+Start with `?at=51.2,1.2`, scale 5 kilometres, step 100 metres.
 
-* 7.1 Press Page Down. You hear: "Zoom 2.5 kilometres."
-* 7.2 Press Page Up. You hear: "Zoom 5 kilometres."
+* 7.1 Press Page Down. You hear: "Scale 2.5 kilometres."
+* 7.2 Press Page Up. You hear: "Scale 5 kilometres."
 * 7.3 Press Shift+Page Up. You hear: "Step 250 metres."
 * 7.4 Press Shift+Page Down. You hear: "Step 100 metres."
 

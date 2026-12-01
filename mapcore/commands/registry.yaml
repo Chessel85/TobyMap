@@ -72,13 +72,13 @@ commands:
   # Stepping or hierarchy mode (NAV-4, NAV-11): M, from the key list, in place of 1 and 2. It never moves you.
   - {name: mode.toggle, label: Hierarchy mode, region: map, toggle: true}
   # Zoom and step (NAV-2, NAV-13).
-  - {name: zoom.out, label: Zoom out, region: map}
-  - {name: zoom.in, label: Zoom in, region: map}
+  - {name: zoom.out, label: Scale out, region: map}
+  - {name: zoom.in, label: Scale in, region: map}
   - {name: step.larger, label: Larger step, region: map}
   - {name: step.smaller, label: Smaller step, region: map}
   # S, from the PO's note on checklist 13.6. On the map only, so letters in the Information panel
   # still go to the item starting with that letter.
-  - {name: step.link, label: Link step to zoom, region: map, toggle: true}
+  - {name: step.link, label: Link step to scale, region: map, toggle: true}
   # Orientation and turning (NAV-3, NAV-11, NAV-12). Left and Right also turn, in the facing orientations.
   - {name: orientation.cycle, label: "Change orientation: north-fixed, cardinal facing, free facing", region: map}
   # Every key that goes round a list goes back with Shift (P2-T17l, the PO's note on desktop checklist 4.4).
@@ -217,7 +217,7 @@ commands:
   - {name: focus.menu, label: Go to the menu bar, region: global, platforms: [web]}
   # Sent by the shells for the mouse, touch and the lists, so not in a menu and with no key.
   - {name: map.click, label: Move the location to a clicked point, region: map, pointer: true}
-  - {name: map.zoom_to, label: Zoom with the wheel or a pinch, region: map, pointer: true}
+  - {name: map.zoom_to, label: Scale with the wheel or a pinch, region: map, pointer: true}
   - {name: map.drag, label: Turn the globe by dragging, region: map, pointer: true}
   - {name: map.hover, label: Describe the point under the mouse, region: map, pointer: true}
   - {name: panel.select, label: Select an item in the Information panel, region: global, pointer: true}
@@ -228,7 +228,7 @@ commands:
   - {name: sound.preview, label: Play a sound from the list of sounds, region: global, pointer: true}
   - {name: settings.set, label: Change a setting, region: global, pointer: true}
   - {name: layers.set, label: Change a layer, region: global, pointer: true}
-  - {name: layers.check, label: Check a layer's zoom range, region: global, pointer: true}
+  - {name: layers.check, label: Check a layer's scale range, region: global, pointer: true}
   - {name: bearing.set, label: Face the typed bearing, region: map, pointer: true}
   - {name: goto.set, label: Go to the typed coordinates, region: map, pointer: true}
   - {name: history.go, label: Go to a place in the location history, region: global, pointer: true}
@@ -266,7 +266,7 @@ commands:
   - {name: bookmark.manager_rename, label: Rename the chosen bookmark list, region: global, pointer: true}
   - {name: bookmark.manager_move, label: Move the chosen bookmark list up or down, region: global, pointer: true}
   - {name: bookmark.manager_on, label: Switch the chosen bookmark list on or off, region: global, pointer: true}
-  - {name: bookmark.manager_zoom, label: Set the chosen bookmark list's zoom range, region: global, pointer: true}
+  - {name: bookmark.manager_zoom, label: Set the chosen bookmark list's scale range, region: global, pointer: true}
   - {name: bookmark.manager_delete, label: Ask to delete the chosen bookmark list, region: global, pointer: true}
   - {name: bookmark.manager_delete_confirm, label: Delete the bookmark list, region: global, pointer: true}
   - {name: bookmark.manager_save_file, label: Save the bookmark lists to a file, region: global, pointer: true}

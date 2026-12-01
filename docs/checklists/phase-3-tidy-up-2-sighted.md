@@ -10,51 +10,51 @@ In the web version, Ctrl+Alt+M is the menu bar and Ctrl+Comma is Settings.
 
 ## 1. Stand-in areas are drawn as part of the Counties layer (P3-T28a)
 
-Go to 55.76,-6.28, on Islay, at zoom 100 kilometres.
+Go to 55.76,-6.28, on Islay, at scale 100 kilometres.
 
 * 1.1 Press Ctrl+Shift+L for the layers list and make sure Counties is on. Close the list.
 * 1.2 Islay is inside the area "Argyll and Bute", which is outlined as the area you are in.
-* 1.3 Go to 58.0012,-6.4323, at zoom 25 kilometres, on a small island off the east coast of Lewis, in the Outer Hebrides. Scotland's land that is in no council area is a few small islands in the north-west, about 8 square kilometres in all, drawn as one area, "Part of Scotland in no county". Space says "Part of Scotland in no county, Scotland, United Kingdom, Eilean Liubhaird, Outer Hebrides, British Isles, Europe". Is it drawn beside the council area round it, with no gap between them?
-* 1.4 Go to 50.3625,-3.5790, at zoom 10 kilometres, by the mouth of the River Dart near Dartmouth in Devon. England's land in no county is here, about 2 square kilometres, drawn as an area named "Part of England in no county". Space says "Near Dartmouth. Part of England in no county, England, United Kingdom, Great Britain, British Isles, Europe". See whether the name appears on the screen as well as being spoken. There is none along Hampshire's coast.
+* 1.3 Go to 58.0012,-6.4323, at scale 25 kilometres, on a small island off the east coast of Lewis, in the Outer Hebrides. Scotland's land that is in no council area is a few small islands in the north-west, about 8 square kilometres in all, drawn as one area, "Part of Scotland in no county". Space says "Part of Scotland in no county, Scotland, United Kingdom, Eilean Liubhaird, Outer Hebrides, British Isles, Europe". Is it drawn beside the council area round it, with no gap between them?
+* 1.4 Go to 50.3625,-3.5790, at scale 10 kilometres, by the mouth of the River Dart near Dartmouth in Devon. England's land in no county is here, about 2 square kilometres, drawn as an area named "Part of England in no county". Space says "Near Dartmouth. Part of England in no county, England, United Kingdom, Great Britain, British Isles, Europe". See whether the name appears on the screen as well as being spoken. There is none along Hampshire's coast.
 * 1.5 In the layers list, switch off Counties. The stand-in areas go with the Counties layer: nothing of them is drawn. Switch it on again.
 * 1.6 Do the stand-in areas look the same as the real counties, in the same colour and with the same kind of border? They should: nothing marks them as different.
 
 ## 2. The two M3s (P3-T28d, P3-T21b)
 
-Press Ctrl+F, choose "Only Motorways and trunk roads", type m3 and press Enter on "M3, Northern Ireland, United Kingdom, road", second in the list. Zoom in to 10 kilometres.
+Press Ctrl+F, choose "Only Motorways and trunk roads", type m3 and press Enter on "M3, Northern Ireland, United Kingdom, road", second in the list. Scale in to 10 kilometres.
 
 * 2.1 A road is drawn in Belfast, in the colour of motorways and trunk roads. The highlight, if you press Shift+5 and move to it, is the same road.
-* 2.2 Go to the English M3 by searching again and choosing "M3, England, United Kingdom, road", first in the list, at zoom 100 kilometres. A long line is drawn running from near London, through Surrey and Hampshire, south-west to Southampton. It is a different line from the one in Belfast: there is no line drawn between Belfast and England.
-* 2.3 Zoom out to 2,500 kilometres. Is each M3 drawn, or only when zoomed in? Say which.
-* 2.4 Go to Belfast, at zoom 5 kilometres. The M3 crosses the River Lagan on a bridge. The road is drawn unbroken over the river, and the river is drawn under or over it in a way you can follow. How does it look?
+* 2.2 Go to the English M3 by searching again and choosing "M3, England, United Kingdom, road", first in the list, at scale 100 kilometres. A long line is drawn running from near London, through Surrey and Hampshire, south-west to Southampton. It is a different line from the one in Belfast: there is no line drawn between Belfast and England.
+* 2.3 Scale out to 2,500 kilometres. Is each M3 drawn, or only when scaled in? Say which.
+* 2.4 Go to Belfast, at scale 5 kilometres. The M3 crosses the River Lagan on a bridge. The road is drawn unbroken over the river, and the river is drawn under or over it in a way you can follow. How does it look?
 
 ## 3. Hatch Pool is gone, and bays are kept (P3-T28c)
 
-Go to 51.06,-1.46, by the River Test, at zoom 5 kilometres.
+Go to 51.06,-1.46, by the River Test, at scale 5 kilometres.
 
 * 3.1 There are no small areas drawn in the river's water, such as fishing pools. The river is a line only.
-* 3.2 Press Ctrl+F, type poole harbour and press Enter on it. Poole Harbour is drawn as water, at zoom 25 kilometres.
+* 3.2 Press Ctrl+F, type poole harbour and press Enter on it. Poole Harbour is drawn as water, at scale 25 kilometres.
 
 ## 4. The Moselle condominium (P3-T28f)
 
-Press Ctrl+F, type moselle condominium and press Enter on it. Zoom in to 10 kilometres.
+Press Ctrl+F, type moselle condominium and press Enter on it. Scale in to 10 kilometres.
 
 * 4.1 It is drawn as a long thin area along the river, between the land of Germany and of Luxembourg.
 * 4.2 Is it outlined as the area you are in, and is the outline easy to see, though it is thin?
 * 4.3 In each theme (press T), does it keep its place in the drawing order, as part of the Countries layer, above the countries? It should not hide the border of Germany or Luxembourg completely.
-* 4.4 Zoom out to 250 kilometres. Do you still see the condominium, or does it disappear? Say which.
+* 4.4 Scale out to 250 kilometres. Do you still see the condominium, or does it disappear? Say which.
 
 ## 5. The coast and the sea (P3-T28n)
 
-Go to 54.68,-5.78, in Belfast Lough, at zoom 25 kilometres.
+Go to 54.68,-5.78, in Belfast Lough, at scale 25 kilometres.
 
 * 5.1 Belfast Lough and the North Channel are drawn as sea. Is the sea in one colour with no line across it between the lough and the North Channel? There should be none.
 * 5.2 The outline "Sea of the Hebrides" is drawn, when you are in it, as one shape that reaches Belfast Lough. Does the outline look odd? The PO has a decision pending on this, in desktop step 16.4.
 
 ## 6. Exclaves (P3-T28j)
 
-* 6.1 Go to 42.465,1.98, in Llívia, at zoom 10 kilometres. A small area is drawn inside France with Spain's colour, and is outlined as the area you are in.
-* 6.2 Go to 47.697,8.69, in Büsingen, at zoom 10 kilometres. A small area is drawn inside Switzerland, in Germany's colour, and is outlined.
+* 6.1 Go to 42.465,1.98, in Llívia, at scale 10 kilometres. A small area is drawn inside France with Spain's colour, and is outlined as the area you are in.
+* 6.2 Go to 47.697,8.69, in Büsingen, at scale 10 kilometres. A small area is drawn inside Switzerland, in Germany's colour, and is outlined.
 
 ## 7. The Map views dialog (P3-T28h)
 
@@ -87,11 +87,11 @@ Go to 51.06,-1.31, and press Shift+1.
 * 9.1 The heading is "Within, 6 items, smallest first". The headings of Nearby, Bordering, Contains, Overlapping, Passed over and Search, Shift+2 to Shift+7, show their count and order in words, and are easy to tell apart from the items.
 * 9.2 In Bordering, the heading "Coast" is shown as a group, with the seas under it. In Overlapping, the headings of the layers and of "Lines crossing its border" are groups, with their items under them. Is it clear what is a heading and what is an item?
 * 9.3 In Overlapping, an item such as "Great Britain, you are inside" is not cut off at the side of the window.
-* 9.4 In the web version, text in the panel is not cut off at 200 percent zoom of the page (Ctrl+Plus).
+* 9.4 In the web version, text in the panel is not cut off at 200 percent scale of the page (Ctrl+Plus).
 
 ## 10. The highlight of the selected item
 
-Go to 51.06,-1.31, at zoom 25 kilometres.
+Go to 51.06,-1.31, at scale 25 kilometres.
 
 * 10.1 Press Shift+3 and move to West Sussex. It is outlined on the map in the highlight colour.
 * 10.2 Press Shift+5, and move to the M3, a line crossing the border. It is highlighted as a line. Press Right on the M3 to show its one crossing point, and press Enter on it: the map is centred on it.

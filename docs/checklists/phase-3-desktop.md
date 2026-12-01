@@ -17,7 +17,7 @@ Your packs folder still has the older world pack from 8 November, so these steps
   `.venv\Scripts\python.exe -m desktop --pack E:\osmdata\tobymap\output\world\world.pack --at 51.2,1.2`
 
 * "Start with 46.8,8.2" below means: close TobyMap, then run the same line with `--at 46.8,8.2` at the end. Up Arrow in the terminal brings back the last line to change.
-* TobyMap keeps your last zoom and step. Page Up and Page Down change the zoom, and Shift+Page Up and Shift+Page Down change the step. Each section gives the zoom it needs, because what is said depends on it. For example, counties are said only at a zoom of 100 kilometres or closer.
+* TobyMap keeps your last scale and step. Page Up and Page Down change the scale, and Shift+Page Up and Shift+Page Down change the step. Each section gives the scale it needs, because what is said depends on it. For example, counties are said only at a scale of 100 kilometres or closer.
 
 ## Before you start
 
@@ -35,11 +35,11 @@ You don't need to report these. They are listed so they don't surprise you. Tell
 * The first time a branch of the world tree opens, and each time you list every feature of a kind, there is a wait of 3 to 6 seconds. DP194 stores what is directly inside each area to make this fast. You said yes to it, but it isn't built yet, so tonight's build doesn't include it.
 * Hampshire has no Wikipedia article in the pack, so W in Details says "No Wikipedia article for Hampshire." Most other features have one. I'll look at why.
 * Hawaii's Details ends "Source: part" instead of naming the source. I'll fix it.
-* In Cayenne at a wide zoom, Details is about the region French Guiana and says "Type: region of French Guiana". Go up to the country-level French Guiana in hierarchy mode, or search for it, and Details says "Type: overseas region of France", as DP191 intended.
+* In Cayenne at a wide scale, Details is about the region French Guiana and says "Type: region of French Guiana". Go up to the country-level French Guiana in hierarchy mode, or search for it, and Details says "Type: overseas region of France", as DP191 intended.
 
 ## 1. Where you are, with the new layers (P3-T1, LOC-1, DAT-5)
 
-Zoom and step 25 kilometres for the whole section.
+Scale and step 25 kilometres for the whole section.
 
 * 1.1 Start with 51.2,1.2. You hear "TobyMap. Kent, Great Britain, England, British Isles, United Kingdom, Europe. Press F1 for keys." Counties, islands, physical regions and continents are all new.
 * 1.2 Start with 51.06,-1.31, in Winchester. Space says "Hampshire, Great Britain, England, British Isles, United Kingdom, Europe".
@@ -57,15 +57,15 @@ Zoom and step 25 kilometres for the whole section.
 
 ## 3. Countries' distant parts (DP191, DP192)
 
-* 3.1 Start with 4.93,-52.33, in Cayenne, zoom 1,000 kilometres. You hear "French Guiana, South America". France is not said.
-* 3.2 Start with 28.3,-16.5, on Tenerife, zoom 25 kilometres. You hear "Santa Cruz de Tenerife, Tenerife, Canary Islands, Teide, Africa". Spain is not said.
-* 3.3 Start with 21.3,-157.85, in Honolulu, zoom 25 kilometres. You hear "Honolulu County, Oʻahu, Hawaii, Oahu, Hawaiian Islands, Polynesia, Oceania".
-* 3.4 Start with -22.27,166.45, in Nouméa, zoom 25 kilometres. You hear "South Province, Grande Terre, New Caledonia, Melanesia, Oceania".
-* 3.5 Press Ctrl+F, type French Guiana, choose "Only Countries" under "Search in", press Down to the result and Enter. You hear "French Guiana, South America. Zoom 250 kilometres." Press F4 for Details. It says "Type: overseas region of France".
+* 3.1 Start with 4.93,-52.33, in Cayenne, scale 1,000 kilometres. You hear "French Guiana, South America". France is not said.
+* 3.2 Start with 28.3,-16.5, on Tenerife, scale 25 kilometres. You hear "Santa Cruz de Tenerife, Tenerife, Canary Islands, Teide, Africa". Spain is not said.
+* 3.3 Start with 21.3,-157.85, in Honolulu, scale 25 kilometres. You hear "Honolulu County, Oʻahu, Hawaii, Oahu, Hawaiian Islands, Polynesia, Oceania".
+* 3.4 Start with -22.27,166.45, in Nouméa, scale 25 kilometres. You hear "South Province, Grande Terre, New Caledonia, Melanesia, Oceania".
+* 3.5 Press Ctrl+F, type French Guiana, choose "Only Countries" under "Search in", press Down to the result and Enter. You hear "French Guiana, South America. Scale 250 kilometres." Press F4 for Details. It says "Type: overseas region of France".
 
 ## 4. Details, facts and Wikipedia (P3-T2, P3-T5, P3-T17, INF-1)
 
-* 4.1 Start with 48.14,11.58, in Munich, zoom 25 kilometres. Space says "Munich, Bavaria, Germany, Europe".
+* 4.1 Start with 48.14,11.58, in Munich, scale 25 kilometres. Space says "Munich, Bavaria, Germany, Europe".
 * 4.2 Press F4 for Details. Read it a line at a time:
   * Munich
   * Type: urban municipality of Bavaria
@@ -78,13 +78,13 @@ Zoom and step 25 kilometres for the whole section.
   * Wikipedia article: Munich
   * Source: OpenStreetMap planet file, as a GeoDesk library, ODbL 1.0
 * 4.3 In Details, press W. You hear "Opening the Wikipedia article for Munich." and the article opens in your browser. Come back to TobyMap with Alt+Tab.
-* 4.4 Start with 51.06,-1.31, zoom 25 kilometres. In Details: "Type: county of England" and "Part of: England". Press W. You hear "No Wikipedia article for Hampshire.", which is the gap noted above.
-* 4.5 Start with 46.8,8.2, zoom 1,000 kilometres. Details is about Obwalden: "Type: canton of Switzerland", with its population, capital, Sarnen, and official name, Kanton Obwalden.
+* 4.4 Start with 51.06,-1.31, scale 25 kilometres. In Details: "Type: county of England" and "Part of: England". Press W. You hear "No Wikipedia article for Hampshire.", which is the gap noted above.
+* 4.5 Start with 46.8,8.2, scale 1,000 kilometres. Details is about Obwalden: "Type: canton of Switzerland", with its population, capital, Sarnen, and official name, Kanton Obwalden.
 * 4.6 Are the facts useful, and is the order right? Is "from Wikidata, as fetched on 13 November 2026" too long when it is on most lines?
 
 ## 5. Disputed and unclaimed land (P3-T2c, DP119, DP182)
 
-Zoom 25 kilometres.
+Scale 25 kilometres.
 
 * 5.1 Start with 45.0,34.1, in Crimea. You hear "Simferopol (urban okrug), Autonomous Republic of Crimea, Crimean Peninsula, Crimea, disputed, Europe".
 * 5.2 Details says, after "Part of", "This land is disputed." and "Natural Earth, for Crimea: Administered by Russia. Claimed by Ukraine."
@@ -93,7 +93,7 @@ Zoom 25 kilometres.
 
 ## 6. The Information panel's new groups (P3-T4, INF-10, LOC-4)
 
-Start with 46.8,8.2, zoom 1,000 kilometres, step 100 kilometres. You are in Obwalden, the current feature.
+Start with 46.8,8.2, scale 1,000 kilometres, step 100 kilometres. You are in Obwalden, the current feature.
 
 * 6.1 Press F3 and move down the groups. After Within, Nearby and Crossed and passed, there are five new groups: "Contains Obwalden", "Bordering Obwalden", "Overlapping Obwalden", "Crossing Obwalden" and "Search". Until you open them they have no count, and NVDA says "collapsed".
 * 6.2 Press Shift+4. Focus goes to Contains, and it fills: "Contains Obwalden, 6 items". Under it are headings with counts, each with items under it: "Peaks 119", "Counties 1" (Kerns), "Rivers 1" (Kleine Emme), "Motorways and trunk roads 1" (A8), "Cities and towns 1" (Sarnen) and "Lakes 1" (Lake Lucerne). NVDA says level 3 for the items under a heading.
@@ -122,29 +122,29 @@ Same place, in Obwalden.
 
 ## 9. Hierarchy mode (P3-T6, NAV-4, NAV-11, DP190)
 
-Start with 51.06,-1.31, zoom and step 25 kilometres.
+Start with 51.06,-1.31, scale and step 25 kilometres.
 
 * 9.1 Press M. You hear "Hierarchy mode. Hampshire." H now says "Hierarchy mode." The Map menu's Hierarchy mode item has a tick.
 * 9.2 Press Up. You hear the ambiguous up sound, and a list opens, "Up from Hampshire", with "England, constituent country of the United Kingdom" and "Great Britain, island". Is the sound heard before NVDA reads the list?
-* 9.3 Press Enter on England. You hear "England. Zoom 500 kilometres." The map has jumped to England's own point.
-* 9.4 Press Up. The list "Up from England" has "United Kingdom, country" and "British Isles, physical region". Press Cancel: you stay on England. Press Up again and choose United Kingdom. You hear "United Kingdom. Zoom 1,000 kilometres."
-* 9.5 Press Up. You hear "Europe. Zoom 10,000 kilometres." Press Up again: the blocked sound and "Nothing holds Europe."
-* 9.6 Press Down. A list opens, "Inside Europe", with "Countries 41" first, then the other kinds with their counts. Choose Countries. A second list opens, "Countries in Europe": "Albania, south-west", "Austria, west", and so on. Choose Austria. You hear "Austria. Zoom 500 kilometres."
+* 9.3 Press Enter on England. You hear "England. Scale 500 kilometres." The map has jumped to England's own point.
+* 9.4 Press Up. The list "Up from England" has "United Kingdom, country" and "British Isles, physical region". Press Cancel: you stay on England. Press Up again and choose United Kingdom. You hear "United Kingdom. Scale 1,000 kilometres."
+* 9.5 Press Up. You hear "Europe. Scale 10,000 kilometres." Press Up again: the blocked sound and "Nothing holds Europe."
+* 9.6 Press Down. A list opens, "Inside Europe", with "Countries 41" first, then the other kinds with their counts. Choose Countries. A second list opens, "Countries in Europe": "Albania, south-west", "Austria, west", and so on. Choose Austria. You hear "Austria. Scale 500 kilometres."
 * 9.7 Press Alt+Comma. You hear the place at Europe's own point, "Central Russian Upland, Russia, Europe", and Europe is the current feature again.
-* 9.8 Press Right. You hear "Asia, east, shared border 4,160 kilometres. Zoom 10,000 kilometres." Right again: "Africa, south, shared border 17 kilometres. Zoom 10,000 kilometres." Left goes back to Asia. Left and Right go round Europe's neighbours, clockwise.
+* 9.8 Press Right. You hear "Asia, east, shared border 4,160 kilometres. Scale 10,000 kilometres." Right again: "Africa, south, shared border 17 kilometres. Scale 10,000 kilometres." Left goes back to Asia. Left and Right go round Europe's neighbours, clockwise.
 * 9.9 Hold Up for a second. Nothing repeats.
 * 9.10 Press M. You hear "Stepping mode." The arrows step again.
-* 9.11 DP190 asks how a move is said: the feature, then the zoom, such as "England. Zoom 500 kilometres."; and for a neighbour, its direction and shared border first. Tell me what you'd change.
+* 9.11 DP190 asks how a move is said: the feature, then the scale, such as "England. Scale 500 kilometres."; and for a neighbour, its direction and shared border first. Tell me what you'd change.
 
 ## 10. Search (P3-T8, SRB-1, SRB-2, INF-8)
 
-Start with 51.06,-1.31, zoom 100 kilometres, step 10 kilometres.
+Start with 51.06,-1.31, scale 100 kilometres, step 10 kilometres.
 
 * 10.1 Press Ctrl+F. The Search window opens, with "Search for", a "Search in" choice, Results, Go and Cancel. A line says "Type a name. The results appear below; press Down to reach them and Enter to go there."
 * 10.2 Type paris. After a moment, press Down. The first result is "Paris, Ile-de-France, France, territorial collectivity of Ile-de-France", then "Paris, Texas, United States, city or town", then Paris in Kentucky, Illinois and Tennessee.
 * 10.3 Clear the field and type londn, with the letter missing. The first result is "London, England, United Kingdom, city or town".
 * 10.4 Type muenchen. The first result is "Munich, Bavaria, Germany, urban municipality of Bavaria, found as München".
-* 10.5 Type sao paulo. The first two results are "São Paulo, Brazil, region of Brazil" and "São Paulo, Greater São Paulo, Brazil, city or town". Press Down to the first and Enter. The window closes and you hear "São Paulo, Brazil. Zoom 1,000 kilometres."
+* 10.5 Type sao paulo. The first two results are "São Paulo, Brazil, region of Brazil" and "São Paulo, Greater São Paulo, Brazil, city or town". Press Down to the first and Enter. The window closes and you hear "São Paulo, Brazil. Scale 1,000 kilometres."
 * 10.6 Press Alt+Comma. You are back in Hampshire.
 * 10.7 Press Shift+8. The Search group has the last results. On São Paulo, press Shift+M. You hear "São Paulo, nearest point 9,070 kilometres south-west". You don't move.
 * 10.8 Press Ctrl+F. Under "Search in", the choices are Everywhere, "Inside Hampshire", "Near here, within 100 kilometres", then "Only" each layer, such as "Only Lakes". Choose "Near here, within 100 kilometres" and type winchester: one result, "Winchester, England, United Kingdom, city or town".
@@ -159,16 +159,16 @@ Start with 51.06,-1.31.
 
 * 11.1 Press W on the map. The World tree opens, with a line saying "Use the arrow keys to move round the tree: Right opens an item and Left closes it. Enter goes to the item." You are on World, at level 1. Under it are the seven continents, each said as "Africa, continent" and so on, then "Disputed areas" and "Unclaimed areas".
 * 11.2 Move to "Europe, continent" and press Right. The first time there is a wait of about 5 seconds. Then Europe's countries are listed by name: "Akrotiri and Dhekelia, country", "Albania, country", and so on. Crimea is there as "Crimea, disputed land".
-* 11.3 Open the United Kingdom. Under it are "England, constituent country of the United Kingdom", then Northern Ireland, Scotland and Wales. Open England: its counties, by name, from "Barnsley, county of England". Press Enter on Barnsley. The tree closes and you hear "Barnsley. Zoom 25 kilometres."
+* 11.3 Open the United Kingdom. Under it are "England, constituent country of the United Kingdom", then Northern Ireland, Scotland and Wales. Open England: its counties, by name, from "Barnsley, county of England". Press Enter on Barnsley. The tree closes and you hear "Barnsley. Scale 25 kilometres."
 * 11.4 Press W, open "Disputed areas". Items say who claims them, such as "Abyei, disputed land, claimed by South Sudan, Sudan", or Natural Earth's note, such as "Aalo HQ, county of Arunachal Pradesh, Administered by India. Claimed by China." Some areas are listed twice, such as Abkhazia, once as a region and once as its own county. Tell me if that's confusing.
 * 11.5 Open "Unclaimed areas". The first is "Bir Tawil, unclaimed land, no claimant". Many after it are small islands said only as "Unclaimed, unclaimed land, no claimant". Are those worth listing?
 * 11.6 Close the tree with its Cancel button.
 
 ## 12. Listing every feature of a kind (P3-T9b, SRB-4)
 
-Start with 46.8,8.2, zoom 1,000 kilometres.
+Start with 46.8,8.2, scale 1,000 kilometres.
 
-* 12.1 Press M, then Up. The list "Up from Obwalden" has "Northwestern Alps, mountain range" and "Switzerland, country". Choose Switzerland. You hear "Switzerland. Zoom 250 kilometres." Press M to go back to stepping. Switzerland stays the current feature until you move.
+* 12.1 Press M, then Up. The list "Up from Obwalden" has "Northwestern Alps, mountain range" and "Switzerland, country". Choose Switzerland. You hear "Switzerland. Scale 250 kilometres." Press M to go back to stepping. Switzerland stays the current feature until you move.
 * 12.2 Press Ctrl+Shift+F. The list "Inside Switzerland" has each kind with its count, such as "Peaks 4749", "Counties 359", "Lakes 13".
 * 12.3 Choose Lakes. After a few seconds you hear "Lakes: 17 inside Switzerland, in the Search group." The list said 13: the count before counts only lakes fully inside, and the 17 include lakes partly inside, such as Lake Geneva. I'll make the two agree.
 * 12.4 Press Shift+8. "Search, 17 items": Lago di Lugano, Lake Bienne, Lake Brienz, Lake Constance, Lake Geneva, and so on.
@@ -187,7 +187,7 @@ Switzerland is still the current feature from section 12. If you have moved, do 
 
 ## 14. Look around (P3-T11a, SON-4)
 
-Start with 51.06,-1.31, zoom 100 kilometres. Use headphones. Tonight every item has the same direction sound. Each layer gets its own sound tomorrow, in section 20.
+Start with 51.06,-1.31, scale 100 kilometres. Use headphones. Tonight every item has the same direction sound. Each layer gets its own sound tomorrow, in section 20.
 
 * 14.1 Press L. Each of the 8 Nearby items plays in turn, clockwise from north: its sound from its direction, then its name and distance in the Alba voice from the same place, then a short pause. The first is "A34, 1.7 kilometres", ahead and to the right, then River Itchen, 170 metres, to the right.
 * 14.2 Each label is on your Braille display as it starts. Shift+Space repeats it.
@@ -199,7 +199,7 @@ Start with 51.06,-1.31, zoom 100 kilometres. Use headphones. Tonight every item 
 
 ## 15. Names (P3-T12, ACC-9, DP172)
 
-Start with 51.0,10.0, zoom 100 kilometres.
+Start with 51.0,10.0, scale 100 kilometres.
 
 * 15.1 Space says "Werra-Meißner-Kreis, Hesse, Germany, Europe".
 * 15.2 In Settings, Speech, set Names to "Always the local name", and press OK. Space says "Werra-Meißner-Kreis, Hessen, Deutschland, Europe". The Information panel and Details use the local names too.
@@ -208,7 +208,7 @@ Start with 51.0,10.0, zoom 100 kilometres.
 
 ## 16. Saying the place after every step (P2-T17q, DP162)
 
-Start with 48.85,2.35, zoom and step 25 kilometres.
+Start with 48.85,2.35, scale and step 25 kilometres.
 
 * 16.1 Press Right. You hear "Seine-et-Marne". Press Right again: only the tick, as the place has not changed.
 * 16.2 In Settings, Speech, switch on "Say the place after every step, even when it has not changed". The preset stays Normal. Press Right: you hear "Seine-et-Marne, France" in place of the tick.
@@ -218,14 +218,14 @@ Start with 48.85,2.35, zoom and step 25 kilometres.
 ## 17. The layers list (SCP-6)
 
 * 17.1 Press Ctrl+Shift+L. The groups are Boundaries, Water, Physical features, Transport, Places and Graticule. Boundaries has Continents, Countries, "Regions and constituent countries", Islands and Counties.
-* 17.2 Switch off Counties and press OK. Start with 51.06,-1.31, zoom 25 kilometres. Space no longer says Hampshire. Switch Counties on again.
+* 17.2 Switch off Counties and press OK. Start with 51.06,-1.31, scale 25 kilometres. Space no longer says Hampshire. Switch Counties on again.
 * 17.3 Are the group and layer names clear?
 
 ## 18. The status line and the buttons, for NVDA (P3-T18)
 
 These are for sighted users. Check they don't get in your way.
 
-* 18.1 Tab and Shift+Tab move between the map, the Information panel and Details, as before. They never land on the status line or the move and zoom buttons.
+* 18.1 Tab and Shift+Tab move between the map, the Information panel and Details, as before. They never land on the status line or the move and scale buttons.
 * 18.2 NVDA never reads the status line by itself as you step.
 
 ## 19. Overall
@@ -236,7 +236,7 @@ These are for sighted users. Check they don't get in your way.
 
 Do this after the world build finishes. Until then the world pack has no layer sounds, and every layer uses the same direction sound.
 
-* 20.1 Start with 51.06,-1.31, zoom 100 kilometres. Press Shift+2 for Nearby, and press Space on River Itchen, Winchester, M3 and South West Main Line. Each plays a different sound: river, town, road and railway. The sounds are placeholders, and you can choose your own.
+* 20.1 Start with 51.06,-1.31, scale 100 kilometres. Press Shift+2 for Nearby, and press Space on River Itchen, Winchester, M3 and South West Main Line. Each plays a different sound: river, town, road and railway. The sounds are placeholders, and you can choose your own.
 * 20.2 Press L. Each item now plays its own layer's sound.
 * 20.3 Open Settings, Earcons. The list has ten new layer sounds, from layer_continent to layer_peak. Each can be switched off, have its volume changed, or use your own file, like any earcon.
 * 20.4 Press Ctrl+Shift+L, move to Rivers, and press "Settings for this layer". There is a list "Sound of this layer's features in look around and Hear its direction", with "No sound" first. Choose another sound and press OK, then OK. Space on River Itchen now plays the sound you chose. Set it back.

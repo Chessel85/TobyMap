@@ -21,7 +21,7 @@ Bordering now says each neighbour, each area that nearly touches and each sea of
   `.venv\Scripts\python.exe -m desktop --pack E:\osmdata\tobymap\output\world\world.pack`
 
 * "Go to 51.06,-1.31" below means: go to those coordinates, as you do with Ctrl+G. You never need to restart TobyMap.
-* Each section gives the zoom and step it needs. Page Up and Page Down change the zoom; Shift+Page Up and Shift+Page Down change the step.
+* Each section gives the scale and step it needs. Page Up and Page Down change the scale; Shift+Page Up and Shift+Page Down change the step.
 
 ## Before you start
 
@@ -58,7 +58,7 @@ You don't need to report these.
 
 ## 1. Where am I: a town you are near (P3-T28p, P3-T28k)
 
-Zoom 25 kilometres, step 10 kilometres.
+Scale 25 kilometres, step 10 kilometres.
 
 * 1.1 Go to 51.06,-1.31, in Winchester. Go to says "Near Winchester. Hampshire, England, United Kingdom, Great Britain, British Isles, Europe", as Space does. Press Space: you hear the same.
 * 1.2 Go to 50.99,-1.49. Go to and Space both say "Near Romsey. Hampshire, England, ...".
@@ -67,13 +67,13 @@ Zoom 25 kilometres, step 10 kilometres.
 * 1.5 Go to 51.15,-1.10, in the country between Winchester and Alton. Space says "Hampshire, England, ..." with no town: none is near enough.
 * 1.6 Space and Go to name a town you are near; a step never does. Go to 50.95,-1.40, in Southampton. Go to may say a town, such as "Near Hythe", or none: both are right. Now press Down once, to step south. You hear only the place you have stepped to, such as "Hampshire", with no "Near" and no town in front of it. Press Space: it names a town again if one is near. Tell me only if a step says "Near".
 * 1.7 How near counts as near: a town's reach grows with its population, from 2 kilometres up to 30. Romsey reaches 3 kilometres, Winchester 4.7, Southampton 13, and London 30. Villages and suburbs are never named. Do these distances feel right?
-* 1.8 Go to 51.06,-1.31. Press Page Up twice, to 100 kilometres. You hear only the zoom, "Zoom 50 kilometres." then "Zoom 100 kilometres.", as nothing in the place changed.
-* 1.9 Press Page Up once more, to 250 kilometres. You hear "Zoom 250 kilometres. England". Counties are not said at this zoom, so Hampshire has gone from the list and the rest is unchanged; a zoom says only what changed, and when nothing was added it says the first area left. Press Space: it still says all of them, "England, United Kingdom, Great Britain, British Isles, Europe". There is no "Near Winchester" in the zoom.
-* 1.10 Press Page Down. You hear "Zoom 100 kilometres. Hampshire": only what was added.
+* 1.8 Go to 51.06,-1.31. Press Page Up twice, to 100 kilometres. You hear only the scale, "Scale 50 kilometres." then "Scale 100 kilometres.", as nothing in the place changed.
+* 1.9 Press Page Up once more, to 250 kilometres. You hear "Scale 250 kilometres. England". Counties are not said at this scale, so Hampshire has gone from the list and the rest is unchanged; a scale says only what changed, and when nothing was added it says the first area left. Press Space: it still says all of them, "England, United Kingdom, Great Britain, British Isles, Europe". There is no "Near Winchester" in the scale.
+* 1.10 Press Page Down. You hear "Scale 100 kilometres. Hampshire": only what was added.
 
 ## 2. Stand-in areas (P3-T28a)
 
-Zoom 25 kilometres, step 10 kilometres.
+Scale 25 kilometres, step 10 kilometres.
 
 * 2.1 Go to 55.76,-6.28, on Islay. Space says "Near Bowmore. Argyll and Bute, Scotland, United Kingdom, Islay, British Isles, Europe". Before, it said "Scotland" as if it were a county.
 * 2.2 Press L, then Shift+2 for Nearby. Neither has "Scotland, 6 kilometres east" any more. Nearby has 8 items: the Inner Seas off the West Coast of Scotland (the Sea of the Hebrides before the world pack of 21 November), "Territorial waters of the United Kingdom" and the North Atlantic Ocean, each 37 metres north, then Bowmore, 600 metres south-west, then bays and points such as Port ab Lobhaidh, Port Mòr, Rubh' a' Phuirt Mhòir and Laggan Bay, 8.5 kilometres south. Loch Indaal and Jura are not among them: they are further away than these 8.
@@ -81,7 +81,7 @@ Zoom 25 kilometres, step 10 kilometres.
 
 ## 3. Within, Shift+1 (P3-T29h)
 
-Zoom 25 kilometres, step 10 kilometres.
+Scale 25 kilometres, step 10 kilometres.
 
 * 3.1 Go to 51.06,-1.31. Press Shift+1. The heading is "Within, 6 items, smallest first". The items are Hampshire, England, United Kingdom, Great Britain, British Isles and Europe, each with its centre, such as "Hampshire, centre 2.9 kilometres south-west" and "England, centre 210 kilometres north".
 * 3.2 Press Shift+2 for Nearby, move to River Itchen and press Enter. You hear "River Itchen. Hampshire, England, United Kingdom, Great Britain, British Isles, Europe". River Itchen is now the current feature. The focus goes to the heading of the group, "Nearby, 8 items, by distance", not to its first item.
@@ -120,12 +120,12 @@ England is still the current feature from 5.5.
 * 6.4 Press Shift+4: "Contains Hampshire, 3 items, by name": Motorways and trunk roads 10, Main railway lines 2, and Cities and towns 13. It holds only what is wholly inside Hampshire, and only what is within 25 kilometres of you, measured to each feature's nearest point. Towns say a short distance to their point, such as "Winchester, 260 metres north-west".
 * 6.5 The M3 is not in Contains Hampshire, as it runs on into Surrey. Nor is the River Itchen, as its mouth is in Southampton. Both are now in Overlapping, section 7. Press Shift+5, open "Lines crossing its border", move to the A27 and press Enter. You go to the A27, and it becomes the current feature: the focus goes to the heading of the group, and Shift+1 now starts with "A27, here".
 * 6.6 Bays and straits, whether drawn as areas or only points, are in one subgroup, "Seas, bays and straits".
-* 6.7 Press Ctrl+F, type english channel, and press Enter on "English Channel, North Atlantic Ocean, sea, bay or strait". You hear "English Channel, North Atlantic Ocean. Zoom 500 kilometres." Press Shift+4. The heading is "Contains English Channel, 2 items, by name". The items are two headings: "Seas, bays and straits 476", such as Alderney Race and Christchurch Bay, and "Islands 3": Guernsey, the Isle of Wight and Jersey, such as "Guernsey, 45 kilometres south-east". At this zoom only the larger islands are listed; hierarchy mode's Down, step 14.8, says how many there are in all. There are no rivers, roads, railways or towns. The first time, it takes about 6 seconds to open on this pack, as the pack does not yet store how many islands each sea holds; the next build stores it (P3-T32g).
+* 6.7 Press Ctrl+F, type english channel, and press Enter on "English Channel, North Atlantic Ocean, sea, bay or strait". You hear "English Channel, North Atlantic Ocean. Scale 500 kilometres." Press Shift+4. The heading is "Contains English Channel, 2 items, by name". The items are two headings: "Seas, bays and straits 476", such as Alderney Race and Christchurch Bay, and "Islands 3": Guernsey, the Isle of Wight and Jersey, such as "Guernsey, 45 kilometres south-east". At this scale only the larger islands are listed; hierarchy mode's Down, step 14.8, says how many there are in all. There are no rivers, roads, railways or towns. The first time, it takes about 6 seconds to open on this pack, as the pack does not yet store how many islands each sea holds; the next build stores it (P3-T32g).
 * 6.8 Press Ctrl+F, type sark and press Enter on the Sark that is a county or region of Guernsey. Press Space: "Sark, Guernsey, Europe", Sark once. Press Shift+1. The heading is "Within, 3 items, smallest first": Sark, Guernsey and Europe, each once. Before, Sark was listed three times, as its county, region and island are the same land. Press Ctrl+F, choose "Only Islands" and type sark: is Sark found as an island too? On the world pack of 21 November it is not: the Only Islands search for "sark" finds only islands in Finland and elsewhere, such as Särkkä, and no island called Sark. Tell me if that seems wrong.
 
 ## 7. Overlapping, Shift+5 (P3-T29e)
 
-Zoom 25 kilometres, step 10 kilometres.
+Scale 25 kilometres, step 10 kilometres.
 
 * 7.1 Go to 51.06,-1.31. Press Shift+5. The heading is "Overlapping Hampshire, 3 items, by name".
 * 7.2 First come the areas of other layers that cover part of Hampshire, under a heading for each layer. There is one, "Islands 1", with "Burrow Island, 31 kilometres south-east, less than 1 percent of Hampshire and 24 percent of Burrow Island overlap" (P3-T32a). Burrow Island is a tiny island in Portsmouth Harbour, cut by the border with Portsmouth. It is the only island listed: Hayling Island is wholly inside Hampshire, so it is in Contains, and Portsea Island is in Portsmouth. No sea is listed for Hampshire's coast. Great Britain is not listed: the build counts Hampshire as wholly inside Great Britain.
@@ -138,7 +138,7 @@ Zoom 25 kilometres, step 10 kilometres.
 
 ## 8. Passed over, Shift+6 (P3-T29f)
 
-Zoom 25 kilometres, step 10 kilometres.
+Scale 25 kilometres, step 10 kilometres.
 
 * 8.1 Go to 51.063,-1.20, east of Winchester. Press Left once, to step 10 kilometres west through Winchester.
 * 8.2 Press Shift+6. The heading is "Passed over, 6 items, by distance". The items come nearest first, each with its distance and direction from where you are now, among them: "A31, crossed, 8.3 kilometres east", "A272, Spitfire Link, crossed", "M3, crossed", "River Itchen, crossed", "Passed nearby to Winchester, closest 190 metres, 2.1 kilometres east", and "South West Main Line, crossed, 1.5 kilometres east".
@@ -163,7 +163,7 @@ Not done. This set moves to the Phase 4 checklist; its steps are unchanged.
 
 ## 11. Details and Wikipedia (P3-T28g, P3-T28l)
 
-Zoom 25 kilometres.
+Scale 25 kilometres.
 
 * 11.1 Go to 51.06,-1.31. Press F4 and read a line at a time. You hear:
   * Hampshire
@@ -192,7 +192,7 @@ Zoom 25 kilometres.
 
 ## 13. Exclaves said by their own names (P3-T28j)
 
-Zoom 25 kilometres.
+Scale 25 kilometres.
 
 * 13.1 Go to 42.465,1.98, in Llívia. Space says "Girona, Catalonia, Spain, Llívia, exclave of Spain in France", then the mountain ranges.
 * 13.2 Go to 47.697,8.69, in Büsingen. Space says "Near Schaffhausen. Landkreis Konstanz, Baden-Württemberg, Germany, Büsingen am Hochrhein, exclave of Germany in Switzerland, Europe".
@@ -202,14 +202,14 @@ Zoom 25 kilometres.
 
 ## 14. Hierarchy mode (P3-T28m, P3-T28o, P3-T28n)
 
-* 14.1 Go to 54,-2, at zoom 25 kilometres. Press Shift+3: the heading is "Bordering" and the county there, such as North Yorkshire. Now zoom out to 2,500 kilometres with Page Up. The zoom lets go of that county. Space says "United Kingdom, British Isles, Europe". Press Shift+3: the heading is "Bordering United Kingdom", not the British Isles, as the current feature is now the first area Space says. It is not North Yorkshire.
-* 14.2 Zoom in to 25 kilometres. Go to 50.72,-1.88, in Bournemouth. Press M: "Hierarchy mode. Bournemouth, Christchurch and Poole."
-* 14.3 Press Right. You reach Dorset at once, the first neighbour clockwise from north by its nearest point: "Dorset, north, shared border 34 kilometres. Zoom 50 kilometres." Press Enter. You hear "Left and Right now go round Dorset." Before, it said "Nothing to go to".
-* 14.4 Press Right a few times. You go round Dorset's neighbours, each with the direction of its nearest point from Dorset's own point, its shared border and the zoom: "Wiltshire, north-east, shared border 39 kilometres. Zoom 50 kilometres.", then "Hampshire, north-east, shared border 42 kilometres. Zoom 100 kilometres.", then "Bournemouth, Christchurch and Poole, east, shared border 34 kilometres. Zoom 25 kilometres.", then "Devon, west, shared border 20 kilometres. Zoom 100 kilometres."
+* 14.1 Go to 54,-2, at scale 25 kilometres. Press Shift+3: the heading is "Bordering" and the county there, such as North Yorkshire. Now scale out to 2,500 kilometres with Page Up. The scale lets go of that county. Space says "United Kingdom, British Isles, Europe". Press Shift+3: the heading is "Bordering United Kingdom", not the British Isles, as the current feature is now the first area Space says. It is not North Yorkshire.
+* 14.2 Scale in to 25 kilometres. Go to 50.72,-1.88, in Bournemouth. Press M: "Hierarchy mode. Bournemouth, Christchurch and Poole."
+* 14.3 Press Right. You reach Dorset at once, the first neighbour clockwise from north by its nearest point: "Dorset, north, shared border 34 kilometres. Scale 50 kilometres." Press Enter. You hear "Left and Right now go round Dorset." Before, it said "Nothing to go to".
+* 14.4 Press Right a few times. You go round Dorset's neighbours, each with the direction of its nearest point from Dorset's own point, its shared border and the scale: "Wiltshire, north-east, shared border 39 kilometres. Scale 50 kilometres.", then "Hampshire, north-east, shared border 42 kilometres. Scale 100 kilometres.", then "Bournemouth, Christchurch and Poole, east, shared border 34 kilometres. Scale 25 kilometres.", then "Devon, west, shared border 20 kilometres. Scale 100 kilometres."
 * 14.5 Press M: "Stepping mode."
 * 14.6 Press Ctrl+F, type exmoor, and press Enter on "Exmoor, England, United Kingdom, mountain range". Press M, then Up. A list "Up from Exmoor" asks which, with England and Great Britain. Before, it said "Nothing holds Exmoor". Press Cancel.
 * 14.7 Press Shift+5. The heading is "Overlapping Exmoor, 1 item, by name". Under "Counties 2" are Devon, "31 percent of Exmoor and less than 1 percent of Devon overlap", and Somerset, "you are inside, 69 percent of Exmoor and 2 percent of Somerset overlap", as each holds only part of Exmoor. There are no "Oceans and seas" or "Seas, bays and straits" headings: Exmoor's shape is now cut to the coast as drawn, and no sea overlaps it. If a sea is listed, tell me its percentage. Press M to go back to stepping.
-* 14.8 Press Ctrl+F, type english channel, and press Enter on it. Press M, then Down. It takes about half a second, as step 6.7 has already counted the islands; without 6.7 first it takes about 6 seconds on this pack. The list "Inside English Channel" has two kinds: "Seas, bays and straits 476" and "Islands: 3 shown at this zoom, 606 in all". There are no Rivers, Motorways and trunk roads, Main railway lines or Cities and towns. Press Cancel, then M.
+* 14.8 Press Ctrl+F, type english channel, and press Enter on it. Press M, then Down. It takes about half a second, as step 6.7 has already counted the islands; without 6.7 first it takes about 6 seconds on this pack. The list "Inside English Channel" has two kinds: "Seas, bays and straits 476" and "Islands: 3 shown at this scale, 606 in all". There are no Rivers, Motorways and trunk roads, Main railway lines or Cities and towns. Press Cancel, then M.
 
 ## 15. The Moselle condominium (P3-T28f)
 
@@ -222,9 +222,9 @@ Zoom 25 kilometres.
 ## 16. Roads that are far apart, and Belfast (P3-T28d, P3-T21b)
 
 * 16.1 Press Ctrl+F, choose "Only Motorways and trunk roads", and type m3. There are M3s in many countries. The two in the United Kingdom come first, as they are the nearest: "M3, England, United Kingdom, road", then "M3, Northern Ireland, United Kingdom, road". Then come Hungary and others (P3-T32f).
-* 16.2 Press Enter on the second, the one in Northern Ireland. You hear "M3, Northern Ireland, United Kingdom. Zoom 1 kilometre." Press Space: "Near Belfast. Belfast City District, Northern Ireland, United Kingdom, Ireland, British Isles, Europe". Before, the two were one road, said "M3, United Kingdom".
-* 16.3 Press M, then Up. You go straight to Belfast, with no list: "Belfast City District. Zoom 10 kilometres." The road is wholly inside Belfast City District, even where it crosses the River Lagan on a bridge. Press M.
-* 16.4 Go to 54.68,-5.78, in Belfast Lough, at zoom 25 kilometres. Space says "Near Belfast. Inner Seas off the West Coast of Scotland, North Atlantic Ocean", then, on the world pack of 21 November, "Territorial waters of the United Kingdom". Before, it said "Sea of the Hebrides", Natural Earth's own name for an area that takes in the North Channel and Belfast Lough. You chose option 1, the Inner Seas name (DP221). Does it sound right here?
+* 16.2 Press Enter on the second, the one in Northern Ireland. You hear "M3, Northern Ireland, United Kingdom. Scale 1 kilometre." Press Space: "Near Belfast. Belfast City District, Northern Ireland, United Kingdom, Ireland, British Isles, Europe". Before, the two were one road, said "M3, United Kingdom".
+* 16.3 Press M, then Up. You go straight to Belfast, with no list: "Belfast City District. Scale 10 kilometres." The road is wholly inside Belfast City District, even where it crosses the River Lagan on a bridge. Press M.
+* 16.4 Go to 54.68,-5.78, in Belfast Lough, at scale 25 kilometres. Space says "Near Belfast. Inner Seas off the West Coast of Scotland, North Atlantic Ocean", then, on the world pack of 21 November, "Territorial waters of the United Kingdom". Before, it said "Sea of the Hebrides", Natural Earth's own name for an area that takes in the North Channel and Belfast Lough. You chose option 1, the Inner Seas name (DP221). Does it sound right here?
 
 ## 17. Bays on rivers (P3-T28c)
 
@@ -261,7 +261,7 @@ The words "key map", "your keys" and "key file" are in the glossary.
 
 Section 20 of the Phase 3 checklist, now on the world pack. You passed it on the trial pack.
 
-* 20.1 Go to 51.06,-1.31, at zoom 25 kilometres. Press Shift+2 for Nearby, and press Space on River Itchen, Winchester, M3 and South West Main Line. Each plays a different sound from its direction: river, road, railway and town. The sounds are placeholders.
+* 20.1 Go to 51.06,-1.31, at scale 25 kilometres. Press Shift+2 for Nearby, and press Space on River Itchen, Winchester, M3 and South West Main Line. Each plays a different sound from its direction: river, road, railway and town. The sounds are placeholders.
 * 20.2 Press L. Each item plays its own layer's sound as it is said.
 * 20.3 Press Ctrl+Comma, and go to the Earcons tab. The list has ten layer sounds: Continent, Country, Region or county, Water, River, Road, Railway, City or town, Mountain range or region, and Peak. Each can be switched off, have its volume changed, or use your own file. Press Cancel.
 * 20.4 Press Ctrl+Shift+L, move to Rivers, and press "Settings for this layer". There is a list "Sound of this layer's features in look around and Hear its direction", with "No sound" first. Choose another sound, press OK, then OK. Space on River Itchen in Nearby plays the sound you chose. Set it back.
@@ -276,7 +276,7 @@ Section 20 of the Phase 3 checklist, now on the world pack. You passed it on the
 
 A new layer, on the world pack of 21 November 2026. It is said after the sea you are on, and it is a lighter blue in the Political and Physical views.
 
-* 22.1 Go to 46.20,-1.75, in the Bay of Biscay a few kilometres off France's coast, at zoom 25 kilometres. Space says "Bay of Biscay, North Atlantic Ocean, Territorial waters of France". If the place is beyond the territorial waters, move a little east and try again.
+* 22.1 Go to 46.20,-1.75, in the Bay of Biscay a few kilometres off France's coast, at scale 25 kilometres. Space says "Bay of Biscay, North Atlantic Ocean, Territorial waters of France". If the place is beyond the territorial waters, move a little east and try again.
 * 22.2 Go to 46.20,-4.0, further out to sea. Space says the sea only, with no territorial waters.
 * 22.3 Press Ctrl+Shift+L. The list has a layer for territorial waters. It is called "Territorial waters" and is in the Water group, after "Oceans and seas" and "Seas, bays and straits". Do its words make sense?
 

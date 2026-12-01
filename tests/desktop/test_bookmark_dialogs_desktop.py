@@ -93,7 +93,7 @@ def test_the_manager_opens_on_the_lists_with_its_buttons_in_tab_order_and_ok_and
                dialog.delete_button, dialog.zoom_button, dialog.save_button, dialog.open_file_button, dialog.ok_button,
                dialog.cancel_button]
     assert [plain(b) for b in buttons] == ["Open list", "New list", "Rename", "Move up", "Move down", "Delete list",
-                                           "Zoom range", "Save to a file", "Load a file", "OK", "Cancel"]
+                                           "Scale range", "Save to a file", "Load a file", "OK", "Cancel"]
     assert tab_order(dialog, [dialog.list, *buttons]) == [dialog.list, *buttons]
     dialog.ok_button.click()
     QApplication.processEvents()
@@ -115,7 +115,7 @@ def test_each_manager_button_has_its_alt_key_and_ok_is_the_default(window):
     keys = [alt_key(b.text()) for b in (dialog.open_button, dialog.new_button, dialog.rename_button, dialog.up_button,
                                         dialog.down_button, dialog.delete_button, dialog.zoom_button,
                                         dialog.save_button, dialog.open_file_button)]
-    assert keys == ["Alt+O", "Alt+N", "Alt+R", "Alt+U", "Alt+D", "Alt+T", "Alt+Z", "Alt+S", "Alt+L"]
+    assert keys == ["Alt+O", "Alt+N", "Alt+R", "Alt+U", "Alt+D", "Alt+T", "Alt+C", "Alt+S", "Alt+L"]
     assert dialog.ok_button.isDefault() and not dialog.cancel_button.isDefault()
     dialog.cancel_button.click()
 
@@ -229,7 +229,7 @@ def test_zoom_range_uses_the_layers_choices_and_refuses_a_minimum_over_the_maxim
     dialog = manager(window)
     dialog.zoom_button.click()
     box = shown(window, BookmarkZoomDialog)
-    assert box.windowTitle() == "Zoom range of Castles"
+    assert box.windowTitle() == "Scale range of Castles"
     assert box.min_zoom.itemText(0) == "No limit" and box.max_zoom.itemText(0) == "No limit"
     box.min_zoom.setCurrentIndex(box.min_zoom.count() - 1)
     box.max_zoom.setCurrentIndex(1)
@@ -241,7 +241,7 @@ def test_zoom_range_uses_the_layers_choices_and_refuses_a_minimum_over_the_maxim
     box.ok_button.click()
     QApplication.processEvents()
     assert not box.isVisible() and window.session.bookmarks.lists[0].max_zoom_m is not None
-    assert "zoom up to" in lines(dialog)[0] and any(t.startswith("Zoom range of Castles:") for t in window.announcer.texts)
+    assert "scale up to" in lines(dialog)[0] and any(t.startswith("Scale range of Castles:") for t in window.announcer.texts)
     dialog.cancel_button.click()
 
 

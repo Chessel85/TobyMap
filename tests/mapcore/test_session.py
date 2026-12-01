@@ -243,7 +243,7 @@ def test_the_key_describer_describes_and_does_nothing(session):
     assert "Key describer on" in spoken(r)[0]
     before = (session.world.lat, session.world.zoom_index)
     assert spoken(session.press("Up")) == ["Up: Step north or forward"]
-    assert spoken(session.press("Page Up")) == ["Page Up: Zoom out"]
+    assert spoken(session.press("Page Up")) == ["Page Up: Scale out"]
     assert spoken(session.press("F9")) == ["F9: no command."]
     assert (session.world.lat, session.world.zoom_index) == before
     assert spoken(session.press("Shift+F1")) == ["Key describer off."]
@@ -281,7 +281,7 @@ def test_f1_lists_the_commands_for_the_focused_region_with_keys(session):
     assert "Step north or forward: Up" in on_map and "Heading: H" in on_map
     in_panel = session.press("F1", "panel").dialog["text"]
     assert "Step north or forward" not in in_panel and "Go to Details: F4" in in_panel
-    assert "Link step to zoom: S" in on_map and "Link step to zoom" not in in_panel
+    assert "Link step to scale: S" in on_map and "Link step to scale" not in in_panel
     assert "Send a Braille-only message: in the Speech menu" in on_map
 
 
@@ -365,7 +365,7 @@ def test_contains_says_an_area_you_are_in_and_a_line_or_place_where_you_are():
 def test_contains_says_how_many_more_past_its_limit():
     """The approved wording of Contains' last line past its limit of 500 items (P4-T17a, the PO, 1 December 2026)."""
     from mapcore.describe import say
-    assert say("contains.more", count="1,349") == "About 1,349 more not listed. Zoom in to list them."
+    assert say("contains.more", count="1,349") == "About 1,349 more not listed. Scale in to list them."
 
 
 def test_a_point_of_interest_is_said_with_its_type_after_its_name():
@@ -484,33 +484,33 @@ def test_the_zoom_is_the_distance_to_the_nearer_edge(session):
 def test_imperial_zoom_and_step_are_round_numbers(session):
     """Checklist 7.5, DP136: imperial zoom and step are round sizes, and Page Up goes on through them."""
     session.run("settings.set", field="units", value="imperial")
-    assert "Zoom 10 miles, step 10 miles." in spoken(session.press("H"))[0]     # nearest to 25 kilometres
-    assert spoken(session.press("Page Up")) == ["Zoom 25 miles."]
-    assert spoken(session.press("Page Down")) == ["Zoom 10 miles."]
+    assert "Scale 10 miles, step 10 miles." in spoken(session.press("H"))[0]     # nearest to 25 kilometres
+    assert spoken(session.press("Page Up")) == ["Scale 25 miles."]
+    assert spoken(session.press("Page Down")) == ["Scale 10 miles."]
 
 
 def test_only_the_size_that_changed_is_said(session):
     """PO feedback on checklist 7, second pass: the zoom keys say the zoom, the step
     keys the step. Linked, both change, so both are said."""
-    assert spoken(session.press("Page Down")) == ["Zoom 10 kilometres."]
+    assert spoken(session.press("Page Down")) == ["Scale 10 kilometres."]
     said = spoken(session.press("Shift+Page Down"))[0]
-    assert said.startswith("Step ") and "Zoom" not in said
+    assert said.startswith("Step ") and "Scale" not in said
     session.run("step.link", on=True)
     said = spoken(session.press("Page Up"))[0]
-    assert said.startswith("Zoom 25 kilometres, step ")
+    assert said.startswith("Scale 25 kilometres, step ")
 
 
 def test_linked_both_are_said_even_when_the_nearest_step_is_the_same(session):
     """Web checklist 16.2, desktop 16.2 (P2-T17j, NAV-2, NAV-13): linked, the step is the one in
-    the list nearest a quarter of the zoom. With the step sizes of P3-T0f every zoom from 1 to
+    the list nearest a quarter of the zoom. With the step sizes of P3-T0f every scale from 1 to
     1,000 kilometres has its own step, so Page Up changes both; both are still said, as NAV-2 asks.
     The same step for two zooms remains below 1 kilometre, tested next."""
     session.press("S")
     assert session.world.step_m == 5000
-    assert spoken(session.press("Page Up")) == ["Zoom 50 kilometres, step 10 kilometres."]
+    assert spoken(session.press("Page Up")) == ["Scale 50 kilometres, step 10 kilometres."]
     assert session.world.step_m == 10000
-    assert spoken(session.press("Page Up")) == ["Zoom 100 kilometres, step 25 kilometres."]
-    assert spoken(session.press("Page Down")) == ["Zoom 50 kilometres, step 10 kilometres."]
+    assert spoken(session.press("Page Up")) == ["Scale 100 kilometres, step 25 kilometres."]
+    assert spoken(session.press("Page Down")) == ["Scale 50 kilometres, step 10 kilometres."]
 
 
 def test_linked_the_step_keys_say_both_even_when_the_nearest_zoom_is_the_same(session):
@@ -519,15 +519,15 @@ def test_linked_the_step_keys_say_both_even_when_the_nearest_zoom_is_the_same(se
     session.press("S")
     for _ in range(8):   # 5 kilometres down to 10 metres
         said = spoken(session.press("Shift+Page Down"))[0]
-        assert said.startswith("Zoom ") and ", step " in said, said
-    assert said == "Zoom 100 metres, step 10 metres."
+        assert said.startswith("Scale ") and ", step " in said, said
+    assert said == "Scale 100 metres, step 10 metres."
 
 
 def test_s_links_the_step_to_the_zoom_on_the_map_only(session):
     """PO note on checklist 13.6: S for Link step to zoom. On the map only, so letters in the
     Information panel and Details still go to the item starting with that letter."""
     r = session.press("S")
-    assert session.world.link and spoken(r)[0].startswith("Step linked to zoom.")
+    assert session.world.link and spoken(r)[0].startswith("Step linked to scale.")
     session.press("S")
     assert not session.world.link
     for region in ("panel", "details"):
@@ -538,7 +538,7 @@ def test_s_links_the_step_to_the_zoom_on_the_map_only(session):
 def test_at_the_end_of_the_list_only_that_size_is_said(session):
     for _ in range(40):
         r = session.press("Shift+Page Down")
-    assert spoken(r)[0].startswith("Smallest step. Step ") and "Zoom" not in spoken(r)[0]
+    assert spoken(r)[0].startswith("Smallest step. Step ") and "Scale" not in spoken(r)[0]
 
 
 def test_coordinates_have_the_places_the_step_needs(session):
@@ -637,8 +637,8 @@ def test_hover_is_silent_unless_switched_on(session):
 
 
 def test_the_wheel_changes_the_zoom_one_step(session):
-    assert spoken(session.run("map.zoom_to", direction=-1))[0].startswith("Zoom 10 kilometres")
-    assert spoken(session.run("map.zoom_to", direction=1))[0].startswith("Zoom 25 kilometres")
+    assert spoken(session.run("map.zoom_to", direction=-1))[0].startswith("Scale 10 kilometres")
+    assert spoken(session.run("map.zoom_to", direction=1))[0].startswith("Scale 25 kilometres")
 
 
 # After a zoom, only what changed among the areas Space would say (P4-T14a, the PO's notes on 1.9 and 1.10):
@@ -651,44 +651,44 @@ def _zoom_to(session, zoom_m):
 def test_a_zoom_that_leaves_out_the_county_says_the_first_area_left(session):
     _zoom_to(session, 100000)
     assert spoken(session.press("Space")) == ["Kent, England, United Kingdom"]
-    assert spoken(session.press("Page Up")) == ["Zoom 250 kilometres. England"]
+    assert spoken(session.press("Page Up")) == ["Scale 250 kilometres. England"]
     assert spoken(session.press("Space")) == ["England, United Kingdom"]
 
 
 def test_a_zoom_that_brings_back_the_county_says_only_the_county(session):
     _zoom_to(session, 250000)
-    assert spoken(session.press("Page Down")) == ["Zoom 100 kilometres. Kent"]
+    assert spoken(session.press("Page Down")) == ["Scale 100 kilometres. Kent"]
     assert spoken(session.press("Space")) == ["Kent, England, United Kingdom"]
 
 
 def test_a_zoom_that_changes_no_area_says_only_the_zoom(session):
     _zoom_to(session, 100000)
-    assert spoken(session.press("Page Down")) == ["Zoom 50 kilometres."]
+    assert spoken(session.press("Page Down")) == ["Scale 50 kilometres."]
 
 
 def test_a_zoom_that_adds_one_area_and_leaves_out_another_says_the_one_added(session):
     session.run("layers.set", layer="regions", field="min_zoom_m", value=250000)   # England only from 250 km
     _zoom_to(session, 100000)
     assert spoken(session.press("Space")) == ["Kent, United Kingdom"]
-    assert spoken(session.press("Page Up")) == ["Zoom 250 kilometres. England"]
-    assert spoken(session.press("Page Down")) == ["Zoom 100 kilometres. Kent"]
+    assert spoken(session.press("Page Up")) == ["Scale 250 kilometres. England"]
+    assert spoken(session.press("Page Down")) == ["Scale 100 kilometres. Kent"]
 
 
 def test_a_zoom_that_leaves_no_area_says_why(session):
     session.run("layers.set", layer="countries", field="max_zoom_m", value=1000000)
     _zoom_to(session, 1000000)
-    assert spoken(session.press("Page Up")) == ["Zoom 2,500 kilometres. No data at this zoom level"]
+    assert spoken(session.press("Page Up")) == ["Scale 2,500 kilometres. No data at this scale level"]
     # Nothing was said before, so the whole place is said (orchestrator, P4-T14a).
-    assert spoken(session.press("Page Down")) == ["Zoom 1,000 kilometres. England, United Kingdom"]
+    assert spoken(session.press("Page Down")) == ["Scale 1,000 kilometres. England, United Kingdom"]
 
 
 def test_the_wheel_and_a_burst_of_zooms_say_only_what_changed_too(session):
     _zoom_to(session, 100000)
-    assert spoken(session.run("map.zoom_to", direction=1)) == ["Zoom 250 kilometres. England"]
-    assert spoken(session.run("map.zoom_to", direction=-1)) == ["Zoom 100 kilometres. Kent"]
+    assert spoken(session.run("map.zoom_to", direction=1)) == ["Scale 250 kilometres. England"]
+    assert spoken(session.run("map.zoom_to", direction=-1)) == ["Scale 100 kilometres. Kent"]
     # A burst is compared with what Space would have said before its first zoom (ANN-3).
-    assert spoken(session.run_many([("zoom.out", {})] * 4)) == ["Zoom 2,500 kilometres. United Kingdom"]
-    assert spoken(session.run_many([("zoom.in", {})] * 4)) == ["Zoom 100 kilometres. Kent"]
+    assert spoken(session.run_many([("zoom.out", {})] * 4)) == ["Scale 2,500 kilometres. United Kingdom"]
+    assert spoken(session.run_many([("zoom.in", {})] * 4)) == ["Scale 100 kilometres. Kent"]
 
 
 def test_the_trace_records_commands_and_what_was_said(session):

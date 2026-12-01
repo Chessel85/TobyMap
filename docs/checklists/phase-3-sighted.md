@@ -4,21 +4,21 @@ These steps need sight to judge. They are for a sighted or partially sighted hel
 
 Do them on the desktop version first, then in the web version in Firefox and in Chrome or Edge. Start the desktop as in docs/checklists/phase-3-desktop.md, and the web version as in docs/checklists/phase-3-web.md. Write down each step's number and what you saw.
 
-## 1. The status line and the move and zoom buttons (P3-T18, VIS-1)
+## 1. The status line and the move and scale buttons (P3-T18, VIS-1)
 
 Start at 51.06,-1.31, in Winchester.
 
-* 1.1 Under the map is a status line with the coordinates, then the facing, the orientation, the mode, the zoom and the step. It changes after every step.
-* 1.2 Under it are eight buttons: North, South, West, East, Zoom in, Zoom out, Larger step and Smaller step. Click each. Each does what its key does, and the keyboard focus stays on the map.
+* 1.1 Under the map is a status line with the coordinates, then the facing, the orientation, the mode, the scale and the step. It changes after every step.
+* 1.2 Under it are eight buttons: North, South, West, East, Scale in, Scale out, Larger step and Smaller step. Click each. Each does what its key does, and the keyboard focus stays on the map.
 * 1.3 Press O for cardinal facing. The four arrow buttons are now Forward, Back, Turn left and Turn right. Press O until north-fixed.
 * 1.4 Press M for hierarchy mode. The arrow buttons are now Up, Down, Previous neighbour and Next neighbour. Click Up: the same list opens as when you press the Up key. Cancel, and press M.
-* 1.5 In Settings, Display, switch off "Show the status line and the move and zoom buttons under the map". Both go. Switch it on again.
+* 1.5 In Settings, Display, switch off "Show the status line and the move and scale buttons under the map". Both go. Switch it on again.
 
 ## 2. The whole world on the map (P3-T1)
 
-* 2.1 Zoom out with Page Up until you see the whole globe. Russia, Canada and the North Atlantic are each one shape, not a small square.
+* 2.1 Scale out with Page Up until you see the whole globe. Russia, Canada and the North Atlantic are each one shape, not a small square.
 * 2.2 At 0 degrees north and 0 degrees east there is no small square in the ocean any more.
-* 2.3 Zoom in on Switzerland. Lakes are drawn as water. Mountain ranges and deserts are not filled, as they overlap.
+* 2.3 Scale in on Switzerland. Lakes are drawn as water. Mountain ranges and deserts are not filled, as they overlap.
 
 ## 3. Regions and the outline (P3-T17, P2-T17v)
 
@@ -28,7 +28,7 @@ Start at 51.06,-1.31, in Winchester.
 
 ## 4. The highlight of the selected item (P3-T4f)
 
-Start at 46.8,8.2, zoom 1,000 kilometres.
+Start at 46.8,8.2, scale 1,000 kilometres.
 
 * 4.1 Press Shift+5 for Bordering and move to Nidwalden. It is outlined on the map in the highlight colour.
 * 4.2 Press Shift+7 for Crossing and move to the A8. The road is highlighted.

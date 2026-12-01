@@ -83,8 +83,9 @@ def resolve_within(records: list[dict], renamed: dict) -> None:
 
 # Fields the stages keep for the build only: Wikidata's kinds of each feature, which name the tiers (DP181),
 # whether its Wikidata link was matched by name, which the wikidata stage's log lists (P3-T2a), and how many
-# Wikimedia sites have it, which counts towards its importance in search (P3-T8a).
-BUILD_ONLY = ("kinds", "wikidata_matched", "sitelinks")
+# Wikimedia sites have it, which counts towards its importance in search (P3-T8a); and the box of the area a place
+# was made from, which the relationships stage reads (P4-T17f).
+BUILD_ONLY = ("kinds", "wikidata_matched", "sitelinks", "extent")
 
 
 # Tiers (P3-T17, DP165) ------------------------------------------------------------------------------

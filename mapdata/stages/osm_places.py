@@ -7,6 +7,10 @@ be found by search and Nearby. They are places: never said as where you are.
 Each query in the settings gives the OSM features to read and the type their
 places get. A node is a place where it is. An area becomes a place at a point
 inside it, as the regional packs, not the base pack, hold OSM's bays as areas.
+Such a place keeps the area's box as "extent", for the build only: the
+relationships stage puts it inside only the areas whose box holds its extent,
+so the Gulf of Saint-Malo, whose point happens to fall south of Jersey, is not
+inside the Channel Islands or Jersey's territorial waters (P4-T17f).
 A place with the same name as a feature of the layer named in "same_as", such
 as the North Sea in the Seas, bays and straits layer, is that feature, and is
 left out.
@@ -53,7 +57,7 @@ import shapely
 from mapdata.pipeline import features
 from mapdata.pipeline.errors import BuildStopped
 
-READ_VERSION = "osm-places-1"
+READ_VERSION = "osm-places-2"   # 2: a place read from an area keeps its extent (P4-T17f)
 REQUEST = "request.json"
 READ_FOLDER = "read"
 
@@ -168,6 +172,14 @@ def osm_id(f) -> str:
     return f"osm:{'n' if f.is_node else 'w' if f.is_way else 'r'}{f.id}"
 
 
+def area_place(rec: dict, g) -> shapely.Point:
+    """The point of a place read from an area: a point inside it. The record keeps the area's box, west, south,
+    east, north, as "extent" (P4-T17f), as the point alone says nothing of how far the area reaches."""
+    rec["extent"] = [round(float(v), 7) for v in g.bounds]
+    point = shapely.point_on_surface(g)
+    return shapely.Point(round(point.x, 7), round(point.y, 7))
+
+
 def read(gol: Path, queries: list[dict], layer: str, box, say=print) -> tuple[list[dict], list]:
     """Every place the queries find, as records and points, in id order. Runs in the short-lived process."""
     import geodesk
@@ -199,13 +211,12 @@ def read(gol: Path, queries: list[dict], layer: str, box, say=print) -> tuple[li
                     rec["population"] = pop
                     rec["population_source"] = "OpenStreetMap"
             if f.is_node:
-                point = shapely.Point(f.lon, f.lat)
+                point = shapely.Point(round(f.lon, 7), round(f.lat, 7))
             else:
                 g = geodesk.from_mercator(f.shape)
                 if g is None or g.is_empty:
                     continue
-                point = shapely.point_on_surface(g)
-            point = shapely.Point(round(point.x, 7), round(point.y, 7))
+                point = area_place(rec, g)
             found[fid] = (rec, point)
             n += 1
         say(f"Read {n:,} places for {q['query']} in {time.perf_counter() - t:.0f} seconds.")

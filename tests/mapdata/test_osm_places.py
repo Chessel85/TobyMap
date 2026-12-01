@@ -53,3 +53,14 @@ def test_the_sea_places_come_after_the_lakes_and_keep_bays_near_water():
         assert kinds.index(("osm-layer", "lakes")) < kinds.index(("osm-places", "sea-places"))
         stage = next(s for s in pack.stages if s.get("layer") == "sea-places")
         assert stage["near_water"] == {"types": ["bay"], "layers": ["oceans", "seas", "lakes"], "within_m": 1000}
+
+
+def test_a_place_made_from_an_area_keeps_the_areas_box_as_its_extent():
+    """P4-T17f: OpenStreetMap's Gulf of Saint-Malo is an area from Brittany to Alderney; its place is a point inside
+    it, which fell south of Jersey, so the point alone put the gulf inside the Channel Islands. The record keeps
+    the area's box, so the relationships stage can see how far the gulf reaches."""
+    gulf = shapely.Polygon([(-3.046, 48.491), (-1.353, 48.6), (-1.94, 49.729), (-3.0, 48.9)])
+    rec = {"id": "osm:r12913145", "name": "Gulf of Saint-Malo"}
+    point = osm_places.area_place(rec, gulf)
+    assert rec["extent"] == [-3.046, 48.491, -1.353, 49.729]
+    assert gulf.contains(point)

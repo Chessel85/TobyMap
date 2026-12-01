@@ -10,7 +10,10 @@ The application only looks these up (AD-8); they are worked out here, once, for 
   is measured on its land only (P3-T28n): Exmoor, whose outline runs a little into the sea beyond England's coast,
   is wholly inside England. So is a road's or railway's share inside a land area, on its length on land: Belfast's
   M3, which crosses the Lagan on a bridge over the sea, is wholly inside Northern Ireland. Water areas, rivers
-  (whose estuaries truly lie in the sea) and places are measured on their whole shape.
+  (whose estuaries truly lie in the sea) and places are measured on their whole shape. A place made from an area,
+  which keeps the area's box as "extent" (osm-places), is inside, or partly inside, only an area whose own box holds
+  that extent, allowing extent_m (P4-T17f): the Gulf of Saint-Malo, a place whose point lies south of Jersey, is in
+  the English Channel, not in the Channel Islands or Jersey's territorial waters, which it is far larger than.
 * Neighbours and overlaps (P3-T3b, INF-2, INF-5): areas of one layer that share a border, with its
   length on the ellipsoid; areas of one layer that nearly touch, within near_km, with the distance;
   and areas of any layers that overlap, neither holding the other, with the share of each covered.
@@ -36,7 +39,7 @@ features.json, which this stage keeps unchanged; the writing stage puts them in 
 
 Settings: land_least (0.01), the least share of a land area, or of a line of the land_lines layers (roads and
 railways), on land for it to be measured on land, so a line nearly all over the sea is measured whole; same_share (0.99), same_name_share (0.9), full_share (0.995), partly_share (0.005), cross_km (0.05), near_km (5), near_share
-(0.25) and near_most (10), for nearly touching, border_m (100),
+(0.25) and near_most (10), for nearly touching, border_m (100), extent_m (1000), for a place's extent,
 water_share (0.5), leaf_points (20000), min_leaf_deg (0.25), top_deg (45), along_lines and along_areas (the
 layers looked at for a line along a border: rivers, against countries, regions and counties), and leave_out, the
 layers with no relationships (the graticule and the special lines).
@@ -65,7 +68,7 @@ SETTINGS = {"coast_land": ["countries", "regions", "counties", "islands"], "shor
             "sea": [], "land": [], "land_least": 0.01, "land_lines": ("roads", "railways"),
             "crossing_areas": ["countries", "regions", "counties"],
             "shore_land": ["countries", "regions", "counties"], "water": [],
-            "same_name_share": 0.9, "same_share": 0.99, "full_share": 0.995, "partly_share": 0.005, "cross_km": 0.05, "near_km": 5.0, "near_share": 0.25, "near_most": 10, "border_m": 100.0,
+            "same_name_share": 0.9, "same_share": 0.99, "full_share": 0.995, "partly_share": 0.005, "cross_km": 0.05, "near_km": 5.0, "near_share": 0.25, "near_most": 10, "border_m": 100.0, "extent_m": 1000.0,
             "water_share": 0.5, "leaf_points": 20000, "min_leaf_deg": 0.25, "top_deg": 45.0,
             "along_lines": ("rivers",), "along_areas": ("countries", "regions", "counties"), "light_layers": []}
 AREA, LINE, POINT = "area", "line", "point"
@@ -899,9 +902,10 @@ def relationships(records, geoms, kinds, sums: Sums, ranks: dict, water: set, se
     for (i, a), amount in sums.inside.items():
         if kinds[i] == LINE and records[i]["layer"] in land_lines and records[a]["layer"] in sea_layers:
             line_sea[i] += amount
+    holds_extent = _ExtentRule(records, geoms, settings["extent_m"])
     for (i, a), amount in sums.inside.items():
         whole = own.get(i, 0)
-        if whole <= 0:
+        if whole <= 0 or not holds_extent(i, a):
             continue
         share = amount / whole
         sea_km = line_sea.get(i, 0.0)
@@ -978,6 +982,38 @@ def relationships(records, geoms, kinds, sums: Sums, ranks: dict, water: set, se
     return dict(out)
 
 
+class _ExtentRule:
+    """Whether area a may hold feature i, by i's extent (P4-T17f): a place made from an area keeps the area's box,
+    and an area whose own box, widened by extent_m, does not hold that box cannot hold the area, wherever the
+    place's point lies. A feature with no extent, and any feature when the shapes are not given (the light layers'
+    batches, whose areas are cut to the batch), may be held."""
+
+    def __init__(self, records, geoms, extent_m: float):
+        self.records, self.geoms, self.m = records, geoms, float(extent_m)
+        self.boxes: dict[int, tuple] = {}
+
+    def __call__(self, i, a) -> bool:
+        extent = self.records[i].get("extent")
+        if not extent or self.geoms is None:
+            return True
+        box = self.boxes.get(a)
+        if box is None:
+            g = self.geoms[a]
+            box = self.boxes[a] = tuple(shapely.bounds(g).tolist()) if g is not None else (math.nan,) * 4
+        if math.isnan(box[0]):
+            return True
+        w, s, e, n = extent
+        dy = self.m / 1000.0 / KM_PER_DEG
+        dx = dy / max(0.05, math.cos(math.radians((s + n) / 2)))
+        return w >= box[0] - dx and s >= box[1] - dy and e <= box[2] + dx and n <= box[3] + dy
+
+
+def slim(record: dict) -> dict:
+    """What the stage keeps of a feature's record: its id, layer, name and a place's extent (P4-T1l, P4-T17f)."""
+    return {"id": record["id"], "layer": record["layer"],
+            **{k: record[k] for k in ("name", "extent") if k in record}}
+
+
 class _Size:
     """Each feature's own measure by index, 0 for one with none, without a dict of every feature (P4-T1l)."""
 
@@ -1008,8 +1044,7 @@ def run(ctx) -> None:
     # they are kept as they are, not saved again (P4-T1l).
     index = features.read_index(ctx.previous)
     offsets = index["shapes"]
-    records = [{"id": r["id"], "layer": r["layer"], **({"name": r["name"]} if "name" in r else {})}
-               for r in index["records"]]
+    records = [slim(r) for r in index["records"]]
     del index
     settings = {**SETTINGS, **{k: v for k, v in ctx.settings.items() if k in SETTINGS}}
     layers = ctx.pack.layers

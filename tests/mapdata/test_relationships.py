@@ -432,3 +432,52 @@ def test_the_writing_stage_stores_crossings_metres_apart_as_one():
     assert rel[0]["crossed_at"][0][0] == 5 and len(rel[0]["crossed_at"][0][1]) == 1
     assert rel[0]["crossed_at"][0][1][0] in ([51.31577, -0.758], [51.31592, -0.75813])
     assert rel[0]["partly_by"] == [5, 6] and rel[1] == {"in": [0]}
+
+
+# A place made from an area, by its extent (P4-T17f) ----------------------------------------------------------------
+
+@pytest.mark.parametrize("fine", [False, True], ids=["whole boxes", "small boxes"])
+def test_a_place_made_from_an_area_is_inside_only_an_area_whose_box_holds_its_extent(fine):
+    """P4-T17f: the Gulf of Saint-Malo, an area from Brittany to Alderney in OpenStreetMap, is a place at a point
+    inside it, which fell south of Jersey, inside the Channel Islands' outline. By its point alone it was inside the
+    Channel Islands; by its extent it is inside the English Channel only. A bay that is a point in OpenStreetMap has
+    no extent and is inside by its point, as before; a small bay made from an area whose box reaches a little past
+    the group's box, within extent_m, is inside too."""
+    shapes = {
+        "Channel Islands": ("island-groups", rel.AREA, shapely.box(-2.71, 48.93, -1.87, 49.76)),
+        "English Channel": ("seas", rel.AREA, shapely.box(-6.6, 48.4, 1.7, 51.8)),
+        "Gulf of Saint-Malo": ("sea-places", rel.POINT, shapely.Point(-2.218, 49.110)),
+        "St Aubin's Bay": ("sea-places", rel.POINT, shapely.Point(-2.144, 49.187)),
+        "Small bay": ("sea-places", rel.POINT, shapely.Point(-2.70, 49.40)),
+    }
+    extents = {"Gulf of Saint-Malo": [-3.046, 48.491, -1.353, 49.729],
+               "Small bay": [-2.715, 49.39, -2.69, 49.41]}   # about 360 metres west of the group's box
+    names = list(shapes)
+    records = [{"id": n, "layer": shapes[n][0], "name": n, **({"extent": extents[n]} if n in extents else {})}
+               for n in names]
+    kinds = [shapes[n][1] for n in names]
+    geoms = [shapes[n][2] for n in names]
+    settings = {**rel.SETTINGS, **({"leaf_points": 0, "min_leaf_deg": 0.25} if fine else {})}
+    sums = rel.measure(records, geoms, kinds, settings, say=lambda s: None)
+    out = rel.relationships(records, geoms, kinds, sums, {"seas": 3, "island-groups": 4, "sea-places": 9}, {"seas"},
+                            settings)
+    got = {names[i]: [names[j] for j in r.get("in", ())] for i, r in out.items()}
+    assert got["Gulf of Saint-Malo"] == ["English Channel"]
+    assert "partly" not in out[names.index("Gulf of Saint-Malo")]
+    assert got["St Aubin's Bay"] == ["Channel Islands", "English Channel"]
+    assert got["Small bay"] == ["Channel Islands", "English Channel"]
+    assert out[names.index("Channel Islands")]["counts"] == {"sea-places": 2}
+    assert out[names.index("English Channel")]["counts"] == {"island-groups": 1, "sea-places": 3}
+
+
+def test_the_stage_keeps_a_places_extent_and_the_pack_does_not():
+    """P4-T17f: the relationships stage keeps only a little of each record, which must include the extent; the
+    writing stage drops it, as it is for the build only."""
+    from mapdata.stages import write
+
+    r = {"id": "osm:r12913145", "layer": "sea-places", "name": "Gulf of Saint-Malo", "type": "bay",
+         "extent": [-3.046, 48.491, -1.353, 49.729]}
+    assert rel.slim(r) == {"id": "osm:r12913145", "layer": "sea-places", "name": "Gulf of Saint-Malo",
+                           "extent": [-3.046, 48.491, -1.353, 49.729]}
+    assert rel.slim({"id": "a", "layer": "x"}) == {"id": "a", "layer": "x"}
+    assert "extent" in write.BUILD_ONLY

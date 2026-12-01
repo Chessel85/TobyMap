@@ -420,8 +420,9 @@ class MainWindow(QMainWindow):
 
         downloading = self._downloader.downloading if self._downloader is not None else []
         folder = storage.packs_folder(self.data_folder)
-        return {"downloading": downloading, "parts": parts(folder), "free": self.free_space(folder),
-                "folder": str(folder)}
+        shown = storage.folder_in_use(self.data_folder)   # with --pack, the folder given (P4-T17ag)
+        return {"downloading": downloading, "parts": parts(folder), "free": self.free_space(shown),
+                "folder": str(shown)}
 
     def choose_packs_folder(self, parent, title: str, start: str) -> str:
         """The standard folder box (the words are the core's), or the stand-in the tests give."""

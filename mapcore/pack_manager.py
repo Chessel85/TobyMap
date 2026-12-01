@@ -183,7 +183,7 @@ class PackManager:
         return self.Response().speak(say("pack_manager.move_failed", folder=folder), ASSERTIVE)
 
     def open(self, **_a):
-        keys = ("title", "help", "list", "install", "update", "remove", "cancel", "loading", "move", "move_choose")
+        keys = ("title", "help", "list", "install", "update", "remove", "cancel", "loading", "move", "move_choose", "space_name")
         w = {k: say(f"pack_manager.{k}") for k in keys} | {"close": say("ui.close")}
         self.note = ""
         return self.Response(dialog={

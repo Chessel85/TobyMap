@@ -47,6 +47,16 @@ def packs_folder(folder: Path | None = None) -> Path:
     return Path(chosen) if isinstance(chosen, str) and chosen else pack_folder(folder)
 
 
+def folder_in_use(folder: Path | None = None, override: str | None = None) -> Path:
+    """The folder the packs are being read from, for the pack manager to say: the one given with --pack (a pack
+    file gives its folder), else the packs folder (P4-T17ag)."""
+    given = override if override is not None else os.environ.get(PACK_ENV)
+    if given:
+        path = Path(given)
+        return path.parent if path.is_file() else path
+    return packs_folder(folder)
+
+
 def set_packs_folder(path: Path | None, folder: Path | None = None) -> None:
     """Choose the packs folder, or None for the default. The rest of the settings are kept."""
     data = load(folder)

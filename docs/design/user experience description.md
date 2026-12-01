@@ -942,7 +942,7 @@ Reset all settings, a button in Settings after Cancel, puts everything back as o
 
 ## 14. Data packs
 
-* P opens the pack manager. It is a list showing each pack's name, size, data date and status (installed, update available, or not installed). From it the user can install, update, remove and cancel.
+* P opens the pack manager. It is a list showing each pack's name, size, data date and status (installed, update available, or not installed). From it the user can install, update, remove and cancel. With --pack, the folder it says is the one given. Its packs folder line is a read-only field in the Tab order.
 * On first run, the application explains that it needs the base pack, gives its size (250 MB or less), and offers to download it. Installing a regional pack such as Great Britain is offered after that.
 * Regional packs aim to be 1 GB or less, following Geofabrik's region boundaries. Detailed grid layers, such as rainfall and temperature, are separate optional packs (DP59).
 * Packs are downloaded from the project's GitHub Releases page (DP48).

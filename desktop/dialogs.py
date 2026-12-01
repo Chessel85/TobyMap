@@ -1799,8 +1799,10 @@ class PackManagerDialog(QDialog):
         self.note = QLabel(words["loading"])
         self.note.setWordWrap(True)
         layout.addWidget(self.note)
-        self.space = QLabel(dialog["lines"].get("space", ""))   # the packs folder and its free space (P4-T6g)
-        self.space.setWordWrap(True)
+        self.space = QLineEdit(dialog["lines"].get("space", ""))   # the packs folder and its free space (P4-T6g); a
+        self.space.setReadOnly(True)                               # read-only field, so Tab brings NVDA to it (P4-T17ag)
+        self.space.setAccessibleName(words["space_name"])
+        self.space.setCursorPosition(0)
         layout.addWidget(self.space)
         labels = [words["install"], words["update"], words["remove"], words["cancel"]]
         if dialog.get("can_move"):
@@ -1833,6 +1835,7 @@ class PackManagerDialog(QDialog):
         self.list.blockSignals(False)
         self.note.setText(listing["note"] or listing["none"])
         self.space.setText(listing.get("space", ""))
+        self.space.setCursorPosition(0)
         self._mark(self.list.currentRow())
 
     def _mark(self, row: int) -> None:

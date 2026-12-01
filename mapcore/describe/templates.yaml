@@ -1160,6 +1160,7 @@ pack_manager:
   remove: "Remove"
   cancel: "Cancel download"
   loading: "Reading the list of packs."
+  space_name: "Packs folder and free space"
   # The packs folder and its free space (P4-T6g). {free}, {left} and {need} are sizes, from the two words below.
   move: "Move packs folder"
   move_choose: "Choose the new packs folder"

@@ -198,7 +198,7 @@ At scale 25 kilometres.
 The packs cannot be downloaded yet (see "Things I already know about"), so this section only looks.
 
 * 15.1 Press P. The Pack manager opens. Its list, "Packs", has the world pack and the England pack, each with its date and "installed". There are Install, Update, Remove, Cancel download, Move packs folder and Close buttons.
-* 15.2 The dialog says the packs folder and its free space, in the words "Packs folder:", the folder, then how many gigabytes are free. Is the folder the one you started with, E:\osmdata\tobymap\output\two-packs?
+* 15.2 The dialog says the packs folder and its free space, in the words "Packs folder:", the folder, then how many gigabytes are free. Is the folder the one you started with, E:\osmdata\tobymap\output\two-packs? Does Tab reach it, as a read-only field named "Packs folder and free space", so NVDA reads it without object navigation?
 * 15.3 You also hear that the list of packs could not be read, or that there is none for this version yet, as nothing is published. That is expected.
 * 15.4 Do not press Remove or Move packs folder: Remove deletes the pack's file. Press Close.
 * 15.5 Are the dialog's words clear? Tell me anything you would change before the test release.

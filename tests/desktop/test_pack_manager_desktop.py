@@ -8,6 +8,7 @@ import sys
 
 import pytest
 from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import Qt
 
 from desktop import storage
 from desktop.announcer import RecordingAnnouncer
@@ -376,3 +377,17 @@ def test_a_failure_part_way_puts_the_packs_back(qtbot, tmp_path, monkeypatch, te
     assert "packs_folder" not in storage.load(tmp_path)
     assert len(w.session.store.packs) == 1 and w.session.store.packs[0].name == 'test.pack'
     assert "back where they were" in said_[-1]
+
+
+def test_with_pack_the_pack_manager_says_the_folder_given_and_it_is_in_the_tab_order(qtbot, tmp_path, monkeypatch,
+                                                                                      test_pack):
+    """P4-T17ag (15.2): --pack names the folder in use, and its line is a read-only field NVDA reaches by Tab."""
+    given = tmp_path / "two-packs"
+    given.mkdir()
+    w = make_window(qtbot, tmp_path, monkeypatch, Internet({}), installed=test_pack)
+    monkeypatch.setenv("TOBYMAP_PACKS", str(given))
+    w.free_space = lambda folder: 10_000_000_000
+    box = open_manager(w, qtbot)
+    assert box.space.text() == f"Packs folder: {given}. 10.0 gigabytes free."
+    assert box.space.isReadOnly()
+    assert box.space.focusPolicy() & Qt.FocusPolicy.TabFocus

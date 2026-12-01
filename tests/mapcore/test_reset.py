@@ -34,7 +34,7 @@ def test_the_answer_puts_everything_back_as_on_a_new_installation(test_pack):
     assert not s.back_places and not s.forward_places
     assert r.action == "reset" and r.settings_changed and r.redraw
     assert r.beacon["on"] is False
-    assert r.announcements[0]["text"].startswith("All settings are reset, as on a new installation. ")
+    assert not r.announcements[0]["text"].startswith("All settings are reset")
     assert s.store.packs   # the packs stay open
     assert s.run("move.north").redraw   # and the session goes on working
     assert s.settings["units"] == "metric" and not s.settings.keys

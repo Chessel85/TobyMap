@@ -263,9 +263,9 @@ display:
 
 # The verbosity presets (P2-T11; ACC-5, DP144), said by the key that goes to the next one.
 verbosity:
-  terse: "Terse. Only the smallest area that changed is said."
-  normal: "Normal. Every area that changed is said, and the zoom, the step and the heading."
-  detailed: "Detailed. The whole place is said when an area changes, and the heading after each step in free facing."
+  terse: "Terse."
+  normal: "Normal."
+  detailed: "Detailed."
 sound:
   muted: "Sound muted."
   unmuted: "Sound on."
@@ -622,7 +622,7 @@ layers:
 
 # The current layer (P3-T24b, DP202): Shift+Enter on an item of the Information panel.
 current_layer:
-  chosen: "Current layer: {layer}. {name} is the current feature."
+  chosen: "Current layer: {layer}."
   none_here: "Current layer: {layer}. {layer}: none here, so the current feature is the smallest area, {name}."
   back: "No current layer. The current feature is the smallest area here, {name}."
   no_item: "Choose an item in the Information panel first."
@@ -658,7 +658,7 @@ reset:
   title: Reset all settings
   question: "Reset all settings to how they are when TobyMap is first installed? This includes your keys, your layer choices and your own sound files. Your place and your location history are cleared too. This cannot be undone. To keep your settings, choose Cancel, then Export settings in Settings."
   ok: Reset
-  done: "All settings are reset, as on a new installation. {place}."
+  done: "{place}."
 
 history:
   # The location history: the places you stopped at, which Alt+comma and Alt+full stop go
@@ -1089,7 +1089,6 @@ hierarchy:
   "on": "Hierarchy mode. {name}."
   on_nothing: "Hierarchy mode. No area here."
   stepping: "Stepping mode."
-  round: "Left and Right now go round {name}."
   moved: "{text}. {zoom}"
   top: "Nothing holds {name}."
   # The ambiguous up: the feature is inside two areas, neither inside the other (NAV-4).

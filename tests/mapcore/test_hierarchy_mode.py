@@ -329,7 +329,7 @@ def test_enter_makes_the_feature_you_are_on_the_one_left_and_right_go_round(test
     assert neighbour != "Switzerland"
     # Without Enter, the next Right goes on round Switzerland's neighbours.
     r = s.press("Enter", "map")
-    assert said(r) == f"Left and Right now go round {neighbour}."
+    assert said(r) == ""
     s.run("move.east")
     assert s._across["name"] == neighbour
     s.store.close()
@@ -345,7 +345,7 @@ def test_enter_without_hierarchy_mode_or_a_current_feature_is_as_before(test_pac
 def test_enter_in_hierarchy_mode_keeps_you_where_you_are(hants):
     before = (hants.world.lat, hants.world.lon, hants.world.zoom_m)
     r = hants.press("Enter", "map")
-    assert said(r) == "Left and Right now go round Hampshire."
+    assert said(r) == ""
     assert (hants.world.lat, hants.world.lon, hants.world.zoom_m) == before
 
 
@@ -356,5 +356,5 @@ def test_enter_while_look_around_plays_still_goes_to_the_item(test_pack):
     assert r.scan and r.scan["items"]
     s.scan_item(0)
     r = s.press("Enter", "map")
-    assert "Left and Right now go round" not in said(r) and not said(r).startswith("Nothing to go to")
+    assert not said(r).startswith("Nothing to go to")
     s.store.close()

@@ -798,7 +798,7 @@ def test_a_preset_chosen_in_settings_keeps_its_switches_and_a_goes_to_the_next(a
     count = len(said(app))
     app.keyboard.press("a")
     wait_said(app, count + 1)
-    assert said(app)[-1] == "Normal. Every area that changed is said, and the zoom, the step and the heading."
+    assert said(app)[-1] == "Normal."
 
 
 @pytest.mark.parametrize("size", [(800, 600), (1200, 800), (1600, 1000)])
@@ -1214,7 +1214,7 @@ def test_reset_all_settings_puts_back_a_new_installations_settings(app):
     app.keyboard.press("Enter")
     app.wait_for_function("!document.getElementById('messagebox').open")
     app.wait_for_function("document.activeElement.id === 'map'")
-    assert app.get_attribute("#map", "aria-label").startswith("All settings are reset, as on a new installation. ")
+    assert not app.get_attribute("#map", "aria-label").startswith("All settings are reset")
     app.keyboard.press("A")                             # from Normal, the first preset, A goes to Detailed
     wait_said(app, 2)
     assert said(app)[-1].startswith("Detailed.")

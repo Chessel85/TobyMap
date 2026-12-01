@@ -75,12 +75,10 @@ def test_a_goes_to_the_next_preset_and_says_it(session):
     command = registry.by_name("verbosity.next")
     assert registry.default_key(command.name) == "A" and command.menu == "Speech"
     r = session.press("A")
-    assert spoken(r) == ["Detailed. The whole place is said when an area changes, "
-                         "and the heading after each step in free facing."]
+    assert spoken(r) == ["Detailed."]
     assert r.settings_changed and session.settings["verbosity"] == "detailed"
-    assert spoken(session.press("A")) == ["Terse. Only the smallest area that changed is said."]
-    assert spoken(session.press("A")) == ["Normal. Every area that changed is said, and the zoom, the step "
-                                          "and the heading."]
+    assert spoken(session.press("A")) == ["Terse."]
+    assert spoken(session.press("A")) == ["Normal."]
 
 
 def test_from_custom_a_goes_to_terse(session):

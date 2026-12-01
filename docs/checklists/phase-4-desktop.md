@@ -25,7 +25,7 @@ Steps marked "Possible fault" are things I noticed while writing this checklist.
 
 ## Before you start
 
-* In the Map menu, choose Reset all settings, then Reset. You hear "All settings are reset, as on a new installation", then the place. That gives you the Windows desktop key map, all layers on and the Political view.
+* In the Map menu, choose Reset all settings, then Reset. You hear only the place. That gives you the Windows desktop key map, all layers on and the Political view.
 * Reset all settings does not touch your bookmarks. The bookmarks you make in this checklist are kept in your settings folder. Section 10 shows how to delete them at the end if you want to.
 
 ## Things I already know about
@@ -206,7 +206,7 @@ The packs cannot be downloaded yet (see "Things I already know about"), so this 
 ## 16. Your notes from tidy-up 2 that are answered in writing (P4-T14c, P4-T14f, P4-T14i, P4-T14l)
 
 * 16.1 How TobyMap decides you are near a town: read the new section "How TobyMap decides you are near a town" in docs/design/explanation.md. Does it answer your note on 1.5?
-* 16.2 Fewer messages that only confirm (P4-T14f): the list of messages to take out and to keep is in docs/plan/p4-t14f-messages.md. It still waits for your answer.
+* 16.2 Fewer messages that only confirm (P4-T14f): the list of messages to take out and to keep is in docs/plan/p4-t14f-messages.md. Applied in P4-T17af from your answers on the "Not sure" list: Shift+Enter on a feature says only "Current layer: " and the layer; Reset all settings says only the place; the verbosity presets say only their name; Enter in hierarchy mode is silent; "Facing" stays after Type a bearing. The rest is still parked.
 * 16.3 England's coast (P4-T14i): the report is docs/plan/p4-t14i-coast-report.md. Go to 50.75,-1.9 at zoom 100 kilometres. Press Shift+1, then Enter on England. Press Shift+3. The heading is "Bordering England, 3 items, clockwise from north": "Wales, 85 kilometres west, shared border 470 kilometres, 5 percent", "Scotland, 260 kilometres north-west, shared border 180 kilometres, 2 percent", and "Coast, 8,510 kilometres". Open Coast. Are its stretches now named by their seas, such as the English Channel and the North Sea, and are the short stretches at the Dee and the Tweed gone?
 * 16.4 Your questions on Exmoor (P4-T14l) are answered in docs/plan/phase-4-ledger.md. Tell me if anything is still unclear.
 

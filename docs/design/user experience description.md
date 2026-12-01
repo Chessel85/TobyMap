@@ -938,7 +938,7 @@ Settings are a standard accessible dialog with these tabs:
 * Keys: view and change bindings.
 * Data: installed packs, and on-demand download on or off.
 
-Reset all settings, a button in Settings after Cancel, puts everything back as on a new installation on a new computer (P2-T18h): every setting, your keys, your layer choices and your own sound files, and it clears your place and the location history. A message box asks first, with Reset and Cancel; Cancel has the focus, so Enter straight away changes nothing. After Reset, the focus comes back to the map, whose name is "All settings are reset, as on a new installation." and the place. To keep your settings, Export settings first.
+Reset all settings, a button in Settings after Cancel, puts everything back as on a new installation on a new computer (P2-T18h): every setting, your keys, your layer choices and your own sound files, and it clears your place and the location history. A message box asks first, with Reset and Cancel; Cancel has the focus, so Enter straight away changes nothing. After Reset, the focus comes back to the map, whose name is the place only. To keep your settings, Export settings first.
 
 ## 14. Data packs
 

@@ -1340,7 +1340,7 @@ class MapSession:
             return r.speak(say("current_layer.none_here", layer=layer.name if layer else area.layer,
                                name=smallest.name if smallest else say("place.none")), ASSERTIVE)
         self._current = None if here.id == area.id else (area.id, self.world.lat, self.world.lon)
-        return r.speak(say("current_layer.chosen", layer=layer.name if layer else area.layer, name=area.name),
+        return r.speak(say("current_layer.chosen", layer=layer.name if layer else area.layer),
                        ASSERTIVE)
 
     def _first_said_here(self):
@@ -4081,7 +4081,7 @@ class MapSession:
             if current is None:
                 return Response().earcon("blocked").speak(say("place.none"), ASSERTIVE)
             self._across = None
-            return Response().speak(say("hierarchy.round", name=current.name), ASSERTIVE)
+            return Response()  # silent (P4-T17af)
         if self._scan_at is None:
             return Response().earcon("blocked").speak(say("look.go_none"), ASSERTIVE)
         area, lat, lon, _label = self._scan[self._scan_at]

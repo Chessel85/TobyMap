@@ -39,7 +39,7 @@ def test_shift_enter_in_the_panel_is_the_current_layer_command():
 def test_shift_enter_on_england_makes_regions_the_current_layer_and_it_follows_you(session):
     _within(session, "England")
     r = session.run("panel.current_layer")
-    assert spoken(r) == ["Current layer: Regions and constituent countries. England is the current feature."]
+    assert spoken(r) == ["Current layer: Regions and constituent countries."]
     assert session.current_feature.name == "England" and r.panel_stale and r.details_stale
     # Step west, into other counties: the current feature stays England, not the county.
     for _ in range(4):
@@ -80,7 +80,7 @@ def test_shift_enter_on_a_larger_area_still_makes_its_layer_current(session):
     session.run("panel.current_layer")
     _within(session, "England")
     r = session.run("panel.current_layer")
-    assert spoken(r) == ["Current layer: Regions and constituent countries. England is the current feature."]
+    assert spoken(r) == ["Current layer: Regions and constituent countries."]
 
 
 def test_a_zoom_that_changes_what_space_says_moves_the_current_feature_with_it(session):

@@ -87,3 +87,5 @@ These are not part of the rule, but you may want them fixed at the same time.
 * On the desktop, the messages from the Keys tab, `keys.reset_done`, `keys.opened` and `keys.keymap_chosen`, are said when you act, and said again when Settings closes.
 * `describer.started` says "Press Shift+F1 again to leave", and `display.isolated` says "Ctrl+I", even when you have changed those keys.
 * `sort.natural`, `sort.name`, `sort.distance`, `sort.bearing` and `panel.empty_later` are no longer said anywhere, and could be deleted. Ctrl+S already follows the rule: the focus goes to the group's heading, which says the order.
+
+Applied in P4-T17af, from your answers above: `current_layer.chosen` is now "Current layer: {layer}."; `reset.done` says only the place; `verbosity.*` say only the preset's name; `hierarchy.round` is removed, so Enter in hierarchy mode is silent; `movement.facing` after Type a bearing is kept as it was. `display.isolated` has no answer yet and is unchanged.

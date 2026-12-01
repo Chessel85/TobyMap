@@ -53,7 +53,7 @@ def test_o_then_shift_o_comes_back(session):
 
 def test_shift_a_goes_back_through_the_verbosity_presets(session):
     assert session.settings["verbosity"] == "normal"
-    assert spoken(session.press("Shift+A")) == ["Terse. Only the smallest area that changed is said."]
+    assert spoken(session.press("Shift+A")) == ["Terse."]
     assert spoken(session.press("Shift+A"))[0].startswith("Detailed.")
     assert spoken(session.press("Shift+A"))[0].startswith("Normal.")
     assert session.press("Shift+A").settings_changed

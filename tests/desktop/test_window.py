@@ -1436,7 +1436,7 @@ def test_reset_all_settings_saves_a_new_installations_settings(window, qtbot, tm
     assert saved["settings"]["values"]["units"] == "metric" and saved["settings"]["keys"] == {}
     assert region(window) == "map"
     # Said once, as the map's name when the focus comes back, as after Go to (P2-T17c).
-    assert window.map.accessibleName().startswith("All settings are reset, as on a new installation. ")
+    assert not window.map.accessibleName().startswith("All settings are reset")
 
 
 def test_a_drawing_that_takes_over_two_seconds_says_still_drawing_once(window, qtbot, monkeypatch):

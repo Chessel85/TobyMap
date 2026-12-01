@@ -64,7 +64,6 @@ PART_SKIP_MARGIN = 1.1   # a part whose box is a tenth further than the best poi
 M_PER_DEG_LAT_MIN = 110_574.0  # the shortest degree of latitude, at the equator
 JOIN_M = 100.0   # parts of a shared border whose ends are closer than this are one border (P3-T32c)
 WATER_GAP_M = 5_000.0   # parts this close, with only water between them, are one border too (P4-T17h)
-GAP_STEP_M = 200.0   # the way between two parts is looked at this often
 END_PROBE_M = 300.0   # how far round the end of a shared border is looked at, for what is there (P3-T24f)
 PARTED_M = 100.0   # an unnamed island bigger land comes this close to is barely parted from it (P3-T32e)
 MAINLAND_KM2 = 1.0   # land with no island, this big within MAINLAND_M of the gap, is a continent's (P3-T32e, DP169)
@@ -340,50 +339,98 @@ def _ends_apart_m(p, q) -> np.ndarray:
     return np.hypot(dx, dy)
 
 
+def _close_ends(ends: np.ndarray, metres: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The pairs of points (lon, lat) under `metres` apart, as (i, j, metres) with i < j, closest first. A tree of
+    the points finds them, so thousands of ends cost little; points either side of the 180 degree line are found."""
+    import shapely
+
+    if len(ends) < 2:
+        return np.zeros(0, np.intp), np.zeros(0, np.intp), np.zeros(0)
+    widest = max(math.cos(math.radians(min(float(np.abs(ends[:, 1]).max()), 89.0))), 0.01)
+    deg = metres / M_PER_DEG_LAT_MIN / widest   # at least `metres` in any direction
+    tree = shapely.STRtree(shapely.points(ends))
+    found = [tree.query(shapely.points(ends + (shift, 0.0)), predicate="dwithin", distance=deg)
+             for shift in (0.0, 360.0, -360.0)]
+    i, j = np.concatenate(found, axis=1).astype(np.intp)
+    keep = i < j
+    i, j = i[keep], j[keep]
+    apart = _ends_apart_m(ends[i], ends[j])
+    keep = apart < metres
+    i, j, apart = i[keep], j[keep], apart[keep]
+    order = np.lexsort((j, i, apart))
+    return i[order], j[order], apart[order]
+
+
 def join_parts(lines: list, metres: float = JOIN_M, may_join=None) -> list:
     """Parts of one shared border joined where their ends meet (P3-T32c): two areas' outlines can miss each other
     by a metre or so, which leaves the border in parts, and the ends where they meet are not ends. The closest
     pair of ends under `metres` apart is joined first, until none is left; then a line whose own two ends meet
     (under JOIN_M), and that is longer than the gap many times over, is closed into a ring. Lines in longitude and
     latitude. With may_join(p, q), two ends (lon, lat) are joined only if it says so (P4-T17h), the next closest
-    pair tried in their place."""
+    pair tried in their place.
+
+    Joining never moves an end, so the pairs are found once and taken closest first, each end used once and no
+    line joined to itself (P4-T17j): Sudan and South Sudan's border, in 494 parts, took 8 seconds the old way."""
     import shapely
 
     rings = [g for g in lines if shapely.is_closed(g)]
     parts = [shapely.get_coordinates(g) for g in lines if not shapely.is_closed(g)]
     parts = [c for c in parts if len(c) >= 2]
-    refused = set()
-    while len(parts) > 1:
-        ends = np.array([[c[0], c[-1]] for c in parts])   # part, which end, (lon, lat)
-        flat = ends.reshape(-1, 2)
-        apart = _ends_apart_m(flat[:, None, :], flat[None, :, :])
-        owner = np.repeat(np.arange(len(parts), dtype=np.intp), 2)
-        apart[owner[:, None] == owner[None, :]] = np.inf
-        if may_join is not None:
-            for p, q in refused:   # pairs of ends already refused are not asked again
-                hit = np.all(flat == p, axis=1)[:, None] & np.all(flat == q, axis=1)[None, :]
-                apart[hit | hit.T] = np.inf
-        k = int(np.argmin(apart))
-        i, j = divmod(k, len(flat))
-        if apart[i, j] >= metres:
-            break
-        if may_join is not None and not may_join(flat[i], flat[j]):
-            refused.add((tuple(flat[i]), tuple(flat[j])))
+    ends = np.array([[c[0], c[-1]] for c in parts]).reshape(-1, 2)   # end 2k is part k's start, 2k + 1 its end
+    chain = list(range(len(parts)))   # which chain of joined parts each part is in
+
+    def top(k: int) -> int:
+        while chain[k] != k:
+            chain[k] = chain[chain[k]]
+            k = chain[k]
+        return k
+
+    partner = {}   # end: the end it is joined to
+    for i, j, _m in zip(*_close_ends(ends, metres)):
+        i, j = int(i), int(j)
+        if i in partner or j in partner or top(i // 2) == top(j // 2):
             continue
-        (pi, ei), (pj, ej) = divmod(i, 2), divmod(j, 2)
-        a = parts[pi] if ei == 1 else parts[pi][::-1]   # runs to the meeting end
-        b = parts[pj] if ej == 0 else parts[pj][::-1]   # runs from it
-        if np.array_equal(a[-1], b[0]):
-            b = b[1:]
-        parts = [c for n, c in enumerate(parts) if n not in (pi, pj)] + [np.concatenate([a, b])]
+        if may_join is not None and not may_join(ends[i], ends[j]):
+            continue
+        partner[i], partner[j] = j, i
+        chain[top(i // 2)] = top(j // 2)
     out = list(rings)
-    for c in parts:
+    seen = set()
+    for start in range(len(ends)):
+        if start in partner or start // 2 in seen:
+            continue   # each chain is walked from a free end
+        coords, at = [], start
+        while True:
+            k = at // 2
+            seen.add(k)
+            c = parts[k] if at % 2 == 0 else parts[k][::-1]   # runs from the end it is entered by
+            if coords and np.array_equal(coords[-1][-1], c[0]):
+                c = c[1:]
+            coords.append(c)
+            leave = at ^ 1
+            if leave not in partner:
+                break
+            at = partner[leave]
+        c = np.concatenate(coords)
         length = float(_ends_apart_m(c[:-1], c[1:]).sum())
         close = min(metres, JOIN_M)
         if len(c) >= 3 and _ends_apart_m(c[0], c[-1]) < close and length > 10.0 * close:
             c = np.concatenate([c, c[:1]])
         out.append(shapely.LineString(c))
     return out
+
+
+def _union(shapes: list):
+    """The shapes joined into one; any that are not valid, as a pack tile's shape that touches itself can be, are
+    made valid first (P4-T17j): Serbia's shapes left GEOS with a "side location conflict", and opening a neighbour
+    in Serbia's Bordering failed."""
+    import shapely
+
+    try:
+        return shapely.union_all(shapes)
+    except shapely.errors.GEOSException:
+        parts = shapely.get_parts(shapely.make_valid(np.asarray(shapes, dtype=object)))
+        return shapely.union_all(parts[np.isin(shapely.get_type_id(parts), (3, 6))])   # the areas, not lines
 
 
 def listed_as(area: Area) -> str:
@@ -2098,33 +2145,49 @@ class Store:
         import shapely
 
         lines = join_parts(self.shared_border(a, b))
-        lines = join_parts(lines, WATER_GAP_M, may_join=lambda p, q: self._nothing_else_between(a, b, p, q))
+        if len(lines) > 1:
+            lines = join_parts(lines, WATER_GAP_M, may_join=self._nothing_else_between(a, b, lines))
         lengths = [float(_ends_apart_m(c[:-1], c[1:]).sum()) for c in (shapely.get_coordinates(g) for g in lines)]
         if any(m >= JOIN_M for m in lengths):
             lines = [g for g, m in zip(lines, lengths) if m >= JOIN_M]
         return lines
 
-    def _nothing_else_between(self, a: Area, b: Area, p, q) -> bool:
-        """Whether two ends (lon, lat) of parts of a and b's border have no third area of their layer round either
-        (within END_PROBE_M, as where three borders meet) or on the straight way between. The layer covers the
-        land, so what is left between is water, or a and b themselves."""
-        for lon, lat in (p, q):
-            for bearing in range(0, 360, 45):
-                probe = geodesy.WGS84.Direct(float(lat), float(lon), bearing, END_PROBE_M)
-                if self._third_at(a, b, probe["lat2"], geodesy.wrap_lon(probe["lon2"])):
-                    return False
-        metres = float(_ends_apart_m(p, q))
-        n = max(2, int(np.ceil(metres / GAP_STEP_M)))
-        dlon = (float(q[0]) - float(p[0]) + 180.0) % 360.0 - 180.0
-        for t in np.arange(1, n) / n:
-            lon = (float(p[0]) + t * dlon + 180.0) % 360.0 - 180.0
-            if self._third_at(a, b, float(p[1]) + t * (float(q[1]) - float(p[1])), lon):
-                return False
-        return True
+    def _nothing_else_between(self, a: Area, b: Area, lines: list):
+        """may_join for border_stretches: whether two ends (lon, lat) of parts of a and b's border have no third
+        area of their layer within END_PROBE_M of either, as where three borders meet, or on the straight way
+        between. The layer covers the land, so what is left between is water, or a and b themselves. The third
+        areas are a's and b's other neighbours, read once for all the ends, in metres round the border's middle."""
+        import shapely
 
-    def _third_at(self, a: Area, b: Area, lat: float, lon: float) -> bool:
-        """Whether an area of a's layer other than a and b is at a point."""
-        return any(f.id not in (a.id, b.id) for f in self.at(lat, lon, layers={a.layer}))
+        west, south, east, north = shapely.bounds(shapely.union_all(lines)).tolist()
+        reach = _grown_boxes((west, south, east, north), WATER_GAP_M + END_PROBE_M)
+        others = {i for r in (self.relationships(a.id), self.relationships(b.id))
+                  for k in ("next", "near") for i, _km in r.get(k, ())} - {a.id, b.id}
+        shapes = []
+        for identifier in sorted(others):
+            other = self.feature(identifier)
+            if other is not None and other.layer == a.layer and any(_meet_boxes(r, other.record["bbox"]) for r in reach):
+                shapes.extend(self._parts(other, reach))
+        if not shapes:
+            return lambda p, q: True
+        flat = Flat((south + north) / 2.0, (west + east) / 2.0)
+        tree = shapely.STRtree([flat.transform(g) for g in shapes])
+        near_end = {}
+
+        def at(p) -> np.ndarray:
+            x, y = flat.forward(float(p[1]), float(p[0]))
+            return np.array([float(x), float(y)])
+
+        def end_clear(p) -> bool:
+            key = (float(p[0]), float(p[1]))
+            if key not in near_end:
+                near_end[key] = not len(tree.query(shapely.Point(at(p)), predicate="dwithin", distance=END_PROBE_M))
+            return near_end[key]
+
+        def may_join(p, q) -> bool:
+            return end_clear(p) and end_clear(q) and not len(
+                tree.query(shapely.LineString([at(p), at(q)]), predicate="intersects"))
+        return may_join
 
     def _packs_holding_both(self, a: Area, b: Area) -> list[tuple]:
         """The packs holding both areas, as (pack, (number, record) of a, (number, record) of b): those holding
@@ -2159,8 +2222,8 @@ class Store:
         theirs = [t for t in theirs if len(tiles_a.query(shapely.box(*t[1]), predicate="intersects"))]
         if not mine or not theirs:
             return []
-        ua = shapely.union_all([g for g, _t in mine])
-        ub = shapely.union_all([g for g, _t in theirs])
+        ua = _union([g for g, _t in mine])
+        ub = _union([g for g, _t in theirs])
         shared = shapely.intersection(shapely.boundary(ua), shapely.boundary(ub))
         # The edges of the pack tiles read are cuts, not borders.
         frame = shapely.union_all([shapely.boundary(shapely.union_all([shapely.box(*t) for _g, t in mine])),

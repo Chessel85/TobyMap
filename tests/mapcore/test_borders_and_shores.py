@@ -458,3 +458,75 @@ def test_joining_tries_the_next_pair_of_ends_when_one_is_refused():
     assert len(out) == 2
     ends = sorted(tuple(shapely.get_coordinates(g)[[0, -1]].round(3).ravel()) for g in out)
     assert (0.012, 50.0, 0.02, 50.0) in ends   # b alone: its join to a was refused, a joined to c instead
+
+
+# P4-T17j: opening Croatia in Serbia's Bordering failed, as one of Serbia's pack tile shapes touches itself and GEOS
+# could not join the shapes; and Sudan and South Sudan's border, in 494 parts, took minutes to join.
+def test_a_shape_that_touches_itself_does_not_stop_the_border_being_found(test_pack, monkeypatch):
+    import shapely
+
+    s = _session(test_pack, WINCHESTER)
+    st = s.store
+    hampshire, wiltshire = st.feature(HAMPSHIRE_ID), st.feature(WILTSHIRE_ID)
+    before = _metres(st.shared_border(hampshire, wiltshire))
+    plain = st._pieces_with_tiles
+
+    def with_a_bow_tie(area, boxes):
+        got = plain(area, boxes)
+        if area.id != HAMPSHIRE_ID or not got:
+            return got
+        shape, tbox = max(got, key=lambda g: shapely.area(g[0]))
+        x, y = shapely.get_coordinates(shapely.point_on_surface(shape))[0]
+        d = 0.001   # a bow tie, which crosses itself, over Hampshire's own land
+        bow = shapely.Polygon([(x - d, y - d), (x + d, y + d), (x + d, y - d), (x - d, y + d)])
+        return got + [(bow, tbox)]
+
+    monkeypatch.setattr(st, "_pieces_with_tiles", with_a_bow_tie)
+    assert abs(_metres(st.shared_border(hampshire, wiltshire)) - before) < 1.0
+    st.close()
+
+
+def test_a_border_in_a_thousand_parts_is_joined_at_once():
+    import time
+
+    import shapely
+    from mapcore.store.store import join_parts
+
+    step = 0.0002   # about 14 metres at 50 degrees north; each part ends 1.4 metres short of the next
+    parts = [shapely.LineString([(k * step, 50.0), ((k + 0.9) * step, 50.0)]) for k in range(1000)]
+    parts = parts[1::2] + parts[::2]   # in no order
+    start = time.perf_counter()
+    joined = join_parts(parts)
+    assert time.perf_counter() - start < 5.0
+    assert len(joined) == 1
+    ends = shapely.get_coordinates(joined[0])[[0, -1]].round(6)
+    assert sorted(ends[:, 0].tolist()) == [0.0, round(999.9 * step, 6)]
+
+
+# P4-T17j: the build counts where two outlines of a layer run together as a shared border, so a mountain range and the
+# range it is part of, such as the Northern Scandes in the Arctic Scandes, were said to share 19,096 km, most of it
+# the coast both reach. An area inside the current one, holding it, the same land or overlapping it is no neighbour.
+def test_an_area_inside_holding_or_overlapping_it_is_not_a_neighbour(test_pack, monkeypatch):
+    s = _session(test_pack, SWITZERLAND)
+    st = s.store
+    switzerland = "osm:r51701"
+    s.set_current_feature(switzerland)
+    listed = {i["name"]: i["id"] for i in _group(s, "bordering")["items"]}
+    austria, italy = listed["Austria"], listed["Italy"]
+    plain = st.relationships
+
+    def nested(identifier):
+        rel = dict(plain(identifier))
+        if identifier == austria:   # Austria as if it lay inside Switzerland, as a range inside a range
+            rel["in"] = [*rel.get("in", ()), switzerland]
+        if identifier == switzerland:   # and Italy as if it overlapped Switzerland
+            rel["overlaps"] = [*rel.get("overlaps", ()), [italy, 0.1, 0.02]]
+        return rel
+
+    monkeypatch.setattr(st, "relationships", nested)
+    s._panel_cache = None
+    names = {i["name"] for i in _group(s, "bordering")["items"]}
+    assert "Austria" not in names and "Italy" not in names
+    assert "Germany" in names and "France" in names
+    assert {a.id for a, _t in s._across_cycle()["items"]}.isdisjoint({austria, italy})
+    st.close()

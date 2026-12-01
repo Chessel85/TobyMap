@@ -154,6 +154,7 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17f DONE, Opus, 5cd8ce7. 124 of 125 belong (100 bays on the islands' coasts; 24 counties = 22 parishes, Sark, Alderney). The Gulf of Saint-Malo's point landed 7 km south of Jersey, so the whole gulf counted as inside. A place made from an area keeps its bounding box in the build (not the pack) and is inside only areas holding that box within 1 km. Needs world rebuilt from osm-places. Report docs/plan/p4-t17f-channel-islands-report.md.
 * P4-T17g DONE, Opus, 8623c1e. The empty Exmoor is the mountain range, held only by the world pack; each pack stores what is inside what for its own features only. When no pack holds both, Contains decides by shape (point inside; line or area by bounding box, else 99.5% of its shape). Exmoor 0 to 429 items (33 villages), 6.3 s cold, 0.5 s warm. South Downs 13-16 s cold before and after; New Forest 7.7 s cold. Swiss cheese: no, Exmoor's outline has no holes. Report docs/plan/p4-t17g-exmoor-report.md.
 * P4-T17h DONE, Opus, 744c213. Core only. With both packs, England's shape came from the England pack and Wales's and Scotland's from the world pack, meeting only at shared points; also real breaks over water. Both shapes now read from one pack holding both; stretches under 5 km apart joined unless a third area lies at an end or between; slivers under 100 m beside a longer one dropped. England-Wales 32 ends to 2, England-Scotland 41 to 2; France-Spain, Somerset-Devon unchanged. Report docs/plan/p4-t17h-borders-report.md.
+* P4-T17j DONE, Opus. Core only. Tasmania-Victoria's 80 m is real (Boundary Islet). The real fault found by checking every pair: an area inside, holding, the same as or overlapping the current one was counted as a neighbour (10,384 mountain-range pairs, some regions, lakes, island groups, territorial waters, the Moselle condominium). Such areas are now left out of Bordering, Left and Right, Details' land border and the bordering query. Also: Serbia's Bordering crash opening Croatia fixed; Sudan-South Sudan joining minutes to 0.2 s. Report docs/plan/p4-t17j-sea-borders-report.md.
 
 ### Decisions for review
 
@@ -162,6 +163,7 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17e: for the PO to read: docs/plan/p4-t17e-search-order.md (before and after orders). An older rule changed: from Paris, Texas, the Texas town now comes before Paris, France (France still first from 600 km away).
 * P4-T17g: an exception to AD-8 (relationships worked out by the build): across packs, Contains works by shape in the core, as the build cannot store relationships between packs. Not yet written into architecture.md.
 * P4-T17g: Contains on the South Downs (13 to 16 s cold) and New Forest (7.7 s cold) is still slow, and at 10 km 500 land-use areas fill Contains before any village. Both handed to P4-T17q (any group under 1 second).
+* P4-T17j: Tasmania and Victoria keep their 80 m border, as it is real (Boundary Islet in Bass Strait). The PO may want to hear it said differently.
 
 ## Current state
 

@@ -223,6 +223,11 @@ def stored_line(values):
     return shapely.LineString(pts) if len(pts) >= 2 else shapely.Point(pts[0])
 
 
+def _related(rel: dict) -> set[str]:
+    """The areas a feature's stored relationships put it inside, the same as it, or overlapping it (P4-T17j)."""
+    return {i if isinstance(i, str) else i[0] for k in ("in", "same", "overlaps") for i in rel.get(k, ())}
+
+
 def _touches(km: float) -> bool:
     """Whether a nearly touching area's stored gap is 0: the build keeps it to 10 metres, and an area that meets
     with under 10 metres of border is not a neighbour, so 0 is a meeting at a point, or a gap under 5 metres too
@@ -1451,7 +1456,7 @@ class MapSession:
         rel = self.store.relationships(current.id)
         units = self._units()
         whole = rel.get("outline_km")
-        neighbours = self._neighbours(rel)
+        neighbours = self._neighbours(rel, current.id)
         _listed, kept, coast_km = self._coast_of(rel)
         shores = [(area, km) for area, km in (self._on_feature(i, km) for i, km in rel.get("shores", ())) if area]
         nears = self._measured([a for _k, a, _km in neighbours] + [a for a, _km in shores] + [a for a, _km in kept])
@@ -1476,17 +1481,30 @@ class MapSession:
         return items + self._shores_and_coast(shores, kept, coast_km, nears, heading, current, rel), \
             say("bordering.none", name=current.name)
 
-    def _neighbours(self, rel: dict) -> list[tuple[str, object, float]]:
+    def _neighbours(self, rel: dict, identifier: str) -> list[tuple[str, object, float]]:
         """The current feature's neighbours in layers that are on, as (template, area, km): those sharing a border,
         with its length, then those that nearly touch, with the distance across. Bordering and hierarchy mode's
-        Left and Right both list these."""
+        Left and Right both list these.
+
+        An area it is inside, that is inside it, that is the same land or that overlaps it is not a neighbour
+        (P4-T17j): the build counts where two outlines run together as a shared border, so a mountain range and
+        the range it is part of, such as the Northern Scandes in the Arctic Scandes, "shared" 19,096 km, most of it
+        the coast both reach. Overlapping and Contains list those."""
         out = []
-        for key, entries in (("bordering.item", rel.get("next", [])), ("bordering.near", rel.get("near", []))):
-            for identifier, km in entries:
-                area, km = self._on_feature(identifier, km)
+        for key, entries in (("bordering.item", self._next_of(rel, identifier)), ("bordering.near", rel.get("near", []))):
+            for other, km in entries:
+                area, km = self._on_feature(other, km)
                 if area is not None:
                     out.append((key, area, km))
         return out
+
+    def _next_of(self, rel: dict, identifier: str) -> list:
+        """A feature's stored neighbours sharing a border, [(identifier, km)], but those it is inside, that are
+        inside it, the same land or overlapping it (see _neighbours). Bordering, Details' land border and the
+        query builder's "bordering" use these."""
+        own = _related(rel)
+        return [(other, km) for other, km in rel.get("next", ())
+                if other not in own and identifier not in _related(self.store.relationships(other))]
 
     def _on_feature(self, identifier: str, km: float) -> tuple:
         """A stored (identifier, km) as (area, km), with area None when it is not found or its layer is off."""
@@ -2521,7 +2539,8 @@ class MapSession:
             return say("query.heading_crossing", layer=layer_name, name=name), self._found_of(ids, layer)
         heading = say("query.heading_bordering", layer=layer_name, name=name)
         if kind == "area":
-            return heading, self._found_of([i for i, _km in rel.get("next", ())] + list(rel.get("along", ())), layer)
+            return heading, self._found_of([i for i, _km in self._next_of(rel, identifier)] + list(rel.get("along", ())),
+                                           layer)
         if kind == "line":   # the areas whose border it runs along, among those it passes through or is in
             near = [*rel.get("crosses", ()), *(x[0] for x in rel.get("partly", ())), *rel.get("in", ())]
             ids = [i for i in near if identifier in self.store.relationships(i).get("along", ())]
@@ -2776,7 +2795,7 @@ class MapSession:
             rel = self.store.relationships(area.id)
             if rel.get("outline_km"):   # the whole border, land and coast (P3-T24f, DP201)
                 units = self.settings["units"]
-                land = sum(km for _i, km in rel.get("next", []))
+                land = sum(km for _i, km in self._next_of(rel, area.id))
                 coast = self._coast_of(rel, visible_only=False)[2]
                 whole = rel["outline_km"]
                 key = ("details.border" if land and coast else "details.border_land" if land >= 0.99 * whole
@@ -4481,7 +4500,7 @@ class MapSession:
         heading = describer.words_facing(w, self.settings)
         ahead = describer.facing(w) or 0.0
         units, style = self._units(), self.settings["bearing"]
-        neighbours = self._neighbours(self.store.relationships(current.id))
+        neighbours = self._neighbours(self.store.relationships(current.id), current.id)
         # The direction of each neighbour's nearest point, as Bordering says it, and in the same order (P3-T32m).
         nears = self._measured([a for _k, a, _km in neighbours])
         found = []

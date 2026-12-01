@@ -177,7 +177,7 @@ At scale 25 kilometres.
 * 13.1 Go to 48.75,-3.6, in the English Channel off Brittany. You hear "English Channel, North Atlantic Ocean, Territorial waters of France".
 * 13.2 Press Shift+1. The heading is "Within, 3 items, smallest first": "English Channel", "North Atlantic Ocean" and "Territorial waters of France", each with its centre.
 * 13.3 Go to 46.20,-4.0, further out in the Bay of Biscay. Space says the sea only, with no territorial waters.
-* 13.4 Press Ctrl+Shift+L. The list has "Territorial waters" in the Water group, after "Oceans and seas" and "Seas, bays and straits". Close it.
+* 13.4 Press Ctrl+Shift+L. The list has "Territorial waters" in the Water group, after "Oceans and seas" and "Seas, bays and straits". The Graticule group comes just after Physical features. Close it.
 
 ## 14. Groups of islands: the Channel Islands (P4-T13, P4-T14k)
 

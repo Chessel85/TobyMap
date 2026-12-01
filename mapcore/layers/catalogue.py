@@ -235,7 +235,13 @@ class LayerCatalogue:
         out: dict[str, list[Layer]] = {}
         for layer in self.layers():
             out.setdefault(layer.group, []).append(layer)
-        return list(out.items())
+        items = list(out.items())
+        # The Graticule group is listed just after Physical features (P4-T17ai); drawing order is not touched.
+        names = [name for name, _ in items]
+        if "Graticule" in names and "Physical features" in names:
+            graticule = items.pop(names.index("Graticule"))
+            items.insert([n for n, _ in items].index("Physical features") + 1, graticule)
+        return items
 
     def change(self, layer_id: str, field: str, value) -> Layer:
         """Change one thing about a layer: see change_many."""

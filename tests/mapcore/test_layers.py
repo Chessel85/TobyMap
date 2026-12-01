@@ -56,6 +56,14 @@ def test_an_old_pack_with_only_ids_and_names_gets_the_defaults():
     assert layer.min_zoom_m == 0 and layer.max_zoom_m is None and layer.crossing_earcon is None
 
 
+def test_the_graticule_group_is_listed_just_after_physical_features():
+    defs = [{"id": "a", "name": "A", "group": "Boundaries"}, {"id": "g", "name": "G", "group": "Graticule"},
+            {"id": "p", "name": "P", "group": "Physical features"}, {"id": "t", "name": "T", "group": "Transport"}]
+    cat = LayerCatalogue([_Pack(defs)], lambda: {})
+    assert [g for g, _ in cat.groups()] == ["Boundaries", "Physical features", "Graticule", "Transport"]
+    assert [layer.id for layer in cat.layers()] == ["a", "g", "p", "t"]   # drawing order untouched
+
+
 def test_the_first_packs_definition_wins_and_off_by_default_is_kept():
     changes = {}
     cat = LayerCatalogue([_Pack([{"id": "graticule", "name": "Lines", "switched_on": False}]),

@@ -30,7 +30,7 @@ from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMenu,
                                QPlainTextEdit, QPushButton, QSplitter, QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from desktop import storage
+from desktop import problem_watch, storage
 from desktop.announcer import Announcer
 from desktop.dialogs import BookmarkDialog, BookmarkListDialog, BookmarkManagerDialog, ConfirmBox, HistoryDialog, InputDialog, LayersDialog, ListDialog, PackManagerDialog, QueryDialog, save_text_file, SearchDialog, SettingsDialog, SoundsDialog, TextDialog, ViewsDialog, WorldTreeDialog
 from desktop.keys import key_name, system
@@ -158,6 +158,7 @@ class _Background(QObject):
         try:
             found = self.session.crossed_search(job, cancelled=self._stopping.is_set)
         except Exception:   # a damaged pack tile must never stop the window; the list stays empty
+            problem_watch.report_caught()   # but it is written in the problem log (P4-T17b)
             found = None
         if not self._stopping.is_set():
             self.done.emit(job, found)

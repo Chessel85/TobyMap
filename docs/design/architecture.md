@@ -905,6 +905,8 @@ The spatial label comes after the announcement and does not count towards the 15
 ### 10.3 Diagnostics for testing
 Because you test by ear, the application can record a test trace: every key, every announcement, every earcon and the time each took. A "copy diagnostics" command puts the last few minutes of the trace on the clipboard, so you can paste it into your feedback. This should make reported problems much quicker to reproduce.
 
+The problem log (P4-T17b) needs nothing from you. On the desktop, any error nobody handled (in a command, in a part of the window, or in a background thread) is added to `problems.log` in the settings folder, with what was being done: the command being carried out, the last commands and the location. A watch thread also writes where the window's thread is busy if it stays busy for more than 5 seconds, once per wait. The core (`mapcore/crashlog.py`) makes each entry; the desktop's hooks are in `desktop/problem_watch.py`. The file is kept below 256 KB, the older entries moving to `problems.old.log`. The web version prints the same entry to the browser's console when the worker meets an error.
+
 ### 10.4 Privacy
 The application never asks for the device's location, sends no usage data, and only contacts the internet to download packs and catalogue files, or when you open a Wikipedia link (SCP-1, PLT-4).
 

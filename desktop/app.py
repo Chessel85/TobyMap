@@ -30,6 +30,10 @@ def main(argv: list[str] | None = None) -> int:
         os.environ[storage.PACK_ENV] = args.pack
     if args.self_test:
         return self_test(args.out)
+    from desktop import problem_watch
+
+    window = None
+    watch = problem_watch.start(lambda: window.session if window is not None else None)   # P4-T17b
     window = MainWindow(start_at=args.at, offer_world=True)
     window.session.startup_took((time.perf_counter() - started) * 1000)
     # The waiting Windows messages are read just before the window is shown. A first start after
@@ -39,7 +43,11 @@ def main(argv: list[str] | None = None) -> int:
     # (PO report, 8 Nov 2026; tests/desktop/test_app_start.py).
     app.processEvents()
     window.show()
-    return app.exec()
+    watch.start_watch()
+    try:
+        return app.exec()
+    finally:
+        watch.stop()
 
 
 def self_test(out: str | None = None) -> int:

@@ -95,6 +95,13 @@ def _want_drawing(width: int, height: int) -> None:
         _drawing = Drawing(_slowed(_drawing), width, height)
 
 
+def problem_entry(text: str) -> str:
+    """An error the worker caught, as the core's problem log entry with what was being done (P4-T17b)."""
+    from mapcore import crashlog
+
+    return crashlog.entry("Error", text, _session)
+
+
 def progress_text(percent: int) -> str:
     return say("packs.downloading", percent=str(percent))
 

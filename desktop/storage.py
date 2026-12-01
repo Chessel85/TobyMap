@@ -29,6 +29,13 @@ def settings_file(folder: Path | None = None) -> Path:
     return Path(folder or app_data_folder()) / "settings.json"
 
 
+def problems_file(folder: Path | None = None) -> Path:
+    """The problem log: errors and the window's thread busy too long, with what was being done (P4-T17b)."""
+    from mapcore.crashlog import FILE_NAME
+
+    return Path(folder or app_data_folder()) / FILE_NAME
+
+
 def pack_folder(folder: Path | None = None) -> Path:
     return Path(folder or app_data_folder()) / "packs"
 

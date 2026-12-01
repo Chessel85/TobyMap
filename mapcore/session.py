@@ -368,6 +368,7 @@ class MapSession:
         self.last_frame: dict | None = None
         self.map_size: tuple[int, int] = (800, 600)
         self.trace: list[dict] = []
+        self.running: str | None = None   # the command being carried out (P4-T17b)
         # Crossed and passed (P2-T5, ANN-2): the most recent move's list, the search waiting to
         # be done, and a number that changes with every move, so an old search is thrown away.
         self.crossed: list = []
@@ -596,10 +597,12 @@ class MapSession:
         handler = self._handlers[name]  # KeyError for an unknown command
         self._pressed_in = pressed_in or "map"
         moving = self.moving_state()
+        self.running = name   # for the problem log (P4-T17b): left set when the command fails
         try:
             r = self._record(name, handler(**args), started)
         finally:
             self._pressed_in = "map"
+        self.running = None
         r.menus_changed |= self.moving_state() != moving
         return r
 

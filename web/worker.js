@@ -421,6 +421,8 @@ self.onmessage = async (event) => {
     else throw new Error(`Unknown message ${type}`);
     self.postMessage({ id, ok: true, result: out.result }, out.transfer);
   } catch (error) {
-    self.postMessage({ id, ok: false, error: String(error && error.message ? error.message : error) });
+    const text = String(error && error.message ? error.message : error);
+    try { console.error(bridge ? bridge.problem_entry(text) : text); } catch (e) { console.error(text); }   // P4-T17b
+    self.postMessage({ id, ok: false, error: text });
   }
 };

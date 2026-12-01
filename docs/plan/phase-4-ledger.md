@@ -145,7 +145,8 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 
 (one line each: ID, status, model, commit, notes)
 
-* P4-T17a DONE, Opus. Hang was the Contains group (about 65,000 streets, paths, points on the window's thread). Contains uses zoom ranges for line and point layers again (areas still ignore them, DP188) and stops at 500 items, nearest first, then 'About N more not listed'. Somerset 91 s to 2-3 s, Devon 87 to 2, Kent 101 to 2.5-4. Hierarchy Down still 3 to 10 s (no limit).
+* P4-T17b DONE, Opus. problems.log in the settings folder (%APPDATA%\TobyMap), 256 KB then problems.old.log: errors (command hook, Qt slots, threads) with the command running, last 5 commands and place; a busy watch writes the window thread's stack after 5 s, started once the window shows. Web: worker errors to the browser console in the same format.
+* P4-T17a DONE, Opus, 509b68f. Hang was the Contains group (about 65,000 streets, paths, points on the window's thread). Contains uses zoom ranges for line and point layers again (areas still ignore them, DP188) and stops at 500 items, nearest first, then 'About N more not listed'. Somerset 91 s to 2-3 s, Devon 87 to 2, Kent 101 to 2.5-4. Hierarchy Down still 3 to 10 s (no limit).
 
 ### Decisions for review
 

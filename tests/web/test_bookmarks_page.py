@@ -307,14 +307,14 @@ def test_open_list_opens_the_list_dialog_and_move_down_is_kept(page, site_url):
 
 # The measure start (P4-T9a; USR-4). Written, not yet run.
 
-def test_ctrl_shift_m_on_the_map_is_taken_and_says_measuring_from_where_you_are(page, site_url):
+def test_ctrl_shift_m_on_the_map_is_taken_and_says_measuring_from_here(page, site_url):
     app = open_with(page, site_url, bookmarks_text())
     app.evaluate("document.addEventListener('keydown', (e) => { window.lastKeyTaken = e.defaultPrevented; })")
     app.focus("#map")
     app.wait_for_function("document.getElementById('map').contains(document.activeElement)")
     app.keyboard.press("Control+Shift+M")
     assert app.evaluate("window.lastKeyTaken") is True
-    app.wait_for_function("window.tobymap.announcements.some(a => a.text === 'Measuring from where you are.')")
+    app.wait_for_function("window.tobymap.announcements.some(a => a.text.startsWith('Measuring from '))")
 
 
 # Bookmark files (P4-T9d; USR-5, DP217, DP219): the browser's download and file chooser ---------------------

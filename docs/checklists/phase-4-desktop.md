@@ -146,13 +146,15 @@ At zoom 250 metres and step 50 metres.
 * 10.10 In the manager, on Bookmarks, press Alt+O to open the list. Press Alt+O again for Other list, choose Walks, and press Alt+M to move a bookmark there: nothing is said, and the list shows it gone. Press OK, go to Walks and press Alt+O, move the bookmark back to Bookmarks, and press OK: it keeps its name, with no "_1". Press Cancel in the manager: both moves are undone. Press Alt+S for Save to a file: you hear only "Select", on the first choice; press Cancel. Do the dialogs' words make sense, and is there any message you would rather not hear?
 * 10.11 If you want to clear your bookmarks at the end of this checklist: in the Bookmark manager, delete each list with Delete list. When you delete the last one you are told you will then have a new empty list, Bookmarks.
 
-## 11. Measuring from a bookmark or an item (P4-T9a)
+## 11. Measuring (P4-T9a, P4-T17x)
 
-* 11.1 Go to 51.0614,-1.3133 at zoom 250 metres. Press Shift+2, go to "High Street", and press Ctrl+Shift+M. You hear "Measuring from High Street."
-* 11.2 Go to 51.0235,-1.3150, Twyford. Press Shift+2 and press Shift+M on an item such as "Berry Lane". You hear its distance and direction from High Street, not from where you are, ending ", from High Street".
-* 11.3 In the Bookmarks group, press Ctrl+Shift+M on Buttercross, then Shift+M on a Nearby item. The distance is from Buttercross.
-* 11.4 Press F2 for the map, and press Ctrl+Shift+M. You hear "Measuring from where you are." Shift+M on an item now measures from you again, such as "High Street, nearest point 4.3 kilometres north" from Twyford.
-* 11.5 Your old note on Shift+M (set 18 of tidy-up 2, step 18.11): now that you have tried measuring, is Shift+M the right key?
+You set a start with Ctrl+Shift+M, move somewhere else, and Shift+M tells you how far you are from the start. Both keys work in the map and in the Information panel.
+
+* 11.1 Go to 51.0614,-1.3133 at zoom 250 metres. Press Shift+2 for Nearby, go to any item, such as "Market Lane", and press Ctrl+Shift+M. You hear "Measuring from Market Lane.", or the name of the item you chose.
+* 11.2 Press Down to another item and press Shift+M. You hear its distance and direction from the start, not from where you are, ending ", from Market Lane".
+* 11.3 Press F2 for the map. Go to 51.0235,-1.3150, Twyford, and press Shift+M on the map. You hear how far you are from the start, and in which direction, such as "4.3 kilometres south of Market Lane".
+* 11.4 Still on the map, press Ctrl+Shift+M. You hear "Measuring from", then the current feature here, such as "Measuring from Twyford." Press Right a few times, then Shift+M: you hear how far east of Twyford you are. Press Left back to the start and press Shift+M: "Twyford, here".
+* 11.5 At the start, press Ctrl+Shift+M again. You hear "Measuring ended." Shift+M on the map now measures to the current feature from where you are, as before. In the Bookmarks group, press Ctrl+Shift+M on Buttercross, then Ctrl+Shift+M on Buttercross again: "Measuring from Buttercross.", then "Measuring ended."
 
 ## 12. Bookmark files (P4-T9b, P4-T9c, P4-T9d)
 

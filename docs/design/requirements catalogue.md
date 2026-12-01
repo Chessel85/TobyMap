@@ -798,7 +798,7 @@ The high level requirements document stays the product owner's own statement of 
   * On an item that is one point, such as an end of a shared border, it measures to that point. Met today.
   * The distance is in the user's units, and the direction in their chosen format, from north or from the way they face (ANN-5). Met today.
   * "Measure from this" on an item or a bookmark makes it the measure start, and says so: "Measuring from Winchester". Shift+M on another item then says the distance and direction from the start to it, without moving: "Winchester to Southampton, 17 kilometres south-west" (DP214). Phase 4.
-  * "Measure from this" on the map puts the measure start back to where you are: "Measuring from where you are". The measure start is also where you are each time TobyMap starts. Phase 4.
+  * Ctrl+Shift+M on the map makes where you are the measure start, named for the current feature: "Measuring from High Street". Shift+M on the map then says the distance and compass direction from the start to where you are: "4.3 kilometres south of High Street" (R1, P4-T17x). Ctrl+Shift+M again in the same place ends measuring: "Measuring ended". The measure start is also where you are each time TobyMap starts. Phase 4.
   * Between two features, the distance is the shortest gap between them, from the nearest point of one to the nearest point of the other; or from centre to centre, if "Measure to" says the centre. Two features that touch or overlap give "touching" in place of a distance (DP215). Phase 4.
   * The bearing between two places is the bearing at the start, as for any distance here (geodesic). Phase 4.
 
@@ -1165,7 +1165,7 @@ Bookmarks replace the pins, markers and collections of earlier versions (DP203).
 * Acceptance criteria:
   * Ctrl+Shift+M on any item or bookmark makes it the measure start, and says so: "Measuring from Winchester" (DP214). Phase 4.
   * Shift+M on another item or bookmark then says the distance and bearing from the measure start to it, without moving (INF-3). Phase 4.
-  * Ctrl+Shift+M on the map puts the measure start back to where you are. Phase 4.
+  * Ctrl+Shift+M on the map makes where you are the measure start, and Shift+M on the map then says where you are from it. Both keys work in the map and in the Information panel. Ctrl+Shift+M a second time in the same place, on the map or on the same item, ends measuring (R1, P4-T17x). Phase 4.
   * Each measurement is the shortest line over the Earth's surface (geodesic). The figures agree with GeographicLib to within 1 metre. Phase 4.
   * Distances and directions are in the user's units and chosen format (ANN-5). There is no separate setting for measuring. Phase 4.
   * The length along a road or river between two bookmarks is INF-12, in Phase 5.

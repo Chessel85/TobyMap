@@ -163,12 +163,13 @@ commands:
   - {name: panel.group, label: "Go to {group}", region: global, each_panel_group: true}
   # Hear its direction (DP143, SON-3): your key, from the key list. On an item of Nearby or Passed over.
   - {name: panel.hear, label: Hear its direction, region: panel}
-  # Measure from where you are to the focused item, or the current feature (INF-3, P3-T7a). DP187: Shift+M.
-  - {name: measure.to, label: Measure to the item, region: global}
-  # The measure start (P4-T9a; USR-4, DP214): Ctrl+Shift+M on an item or bookmark makes it the place Shift+M measures
-  # from; on the map, back to where you are. Not saved between sessions.
-  - {name: measure.start, label: Measure from the item, region: panel}
-  - {name: measure.start_here, label: Measure from where you are, region: map}
+  # Measure to the focused item, or the current feature, from where you are or the measure start (INF-3, P3-T7a).
+  # DP187: Shift+M. On the map, with a measure start, from the start to where you are (P4-T17x, R1).
+  - {name: measure.to, label: "Measure to the item, or from the start to where you are", region: global}
+  # The measure start (P4-T9a; USR-4, DP214, P4-T17x): Ctrl+Shift+M on an item or bookmark makes it the place Shift+M
+  # measures from; on the map, where you are. Ctrl+Shift+M again in the same place ends measuring. Not saved.
+  - {name: measure.start, label: Start measuring from the item, region: panel}
+  - {name: measure.start_here, label: Start measuring from where you are, region: map}
   # Enter on an item goes there: to a point, or to an area's centre (P2-T17k, INF-10, DP155).
   - {name: panel.go, label: Go there, region: panel}
   # The current layer (P3-T24b, DP202): the item's layer, followed as you step; on the smallest area, back to it.

@@ -1,5 +1,6 @@
-"""The measure start (P4-T9a; USR-4, DP214): Ctrl+Shift+M on an item or bookmark makes it where Shift+M measures
-from; Ctrl+Shift+M on the map puts it back to where you are. Moving does not change it, and it is not saved."""
+"""The measure start (P4-T9a, P4-T17x; USR-4, DP214, R1): Ctrl+Shift+M on an item or bookmark makes it where Shift+M
+measures from; Ctrl+Shift+M on the map makes where you are the start, and Shift+M on the map then says where you are
+from it. Ctrl+Shift+M again in the same place ends measuring. Moving does not change it, and it is not saved."""
 import pytest
 from geographiclib.geodesic import Geodesic
 
@@ -54,8 +55,9 @@ def test_shift_m_measures_from_the_start_to_an_item(s):
     s.run("measure.start", item="bookmark:0:0", group="bookmarks")
     text = said(s.run("measure.to", item="bookmark:0:1", group="bookmarks"))
     assert text.startswith("Paris, ") and text.endswith(", from Rome") and "north-west" in text
-    # from where you are, Paris is to the south-east
-    s.run("measure.start_here")
+    # Ctrl+Shift+M on Rome again ends measuring: from where you are, Paris is to the south-east
+    assert said(s.run("measure.start", item="bookmark:0:0", group="bookmarks")) == "Measuring ended."
+    assert s._measure_start is None
     assert "south-east" in said(s.run("measure.to", item="bookmark:0:1", group="bookmarks"))
     assert "from Rome" not in said(s.run("measure.to", item="bookmark:0:1", group="bookmarks"))
 
@@ -69,12 +71,57 @@ def test_an_ordinary_item_can_be_the_start_and_moving_does_not_change_it(s):
     assert said(s.run("measure.to", item="bookmark:0:0", group="bookmarks")).endswith(", from Hampshire")
 
 
-def test_ctrl_shift_m_on_the_map_puts_the_start_back(s):
-    s.run("measure.start", item="bookmark:0:0", group="bookmarks")
+def test_ctrl_shift_m_on_the_map_makes_where_you_are_the_start(s):
+    name = s.current_feature.name
+    here = (s.world.lat, s.world.lon)
     r = s.press("Ctrl+Shift+M", "map")
-    assert said(r) == "Measuring from where you are."
+    assert said(r) == f"Measuring from {name}."
+    assert (s._measure_start["lat"], s._measure_start["lon"]) == pytest.approx(here)
+    assert said(s.press("Shift+M", "map")) == f"{name}, here"
+
+
+def test_shift_m_on_the_map_says_where_you_are_from_the_start(s):
+    name = s.current_feature.name
+    s.press("Ctrl+Shift+M", "map")
+    start = (s.world.lat, s.world.lon)
+    for _ in range(3):
+        s.run("move.north")
+    distance = Geodesic.WGS84.Inverse(*start, s.world.lat, s.world.lon)["s12"]
+    text = said(s.press("Shift+M", "map"))
+    assert text == f"{words.distance_text(distance, s._units())} north of {name}"
+    # the direction is from the start, never from the way you face
+    s.settings.set("relative_directions", True)
+    s.run("orientation.cycle")   # cardinal facing
+    s.run("move.east")           # turns to face east
+    assert said(s.press("Shift+M", "map")).endswith(f"north of {name}")
+
+
+def test_shift_m_on_the_map_with_a_start_is_not_to_the_panels_item(s):
+    s.run("measure.start", item="bookmark:0:0", group="bookmarks")
+    s.run("panel.select", item="bookmark:0:1", group="bookmarks")
+    on_map = said(s.press("Shift+M", "map"))
+    assert on_map.endswith(" of Rome") and "north-west" in on_map and "Paris" not in on_map
+    in_panel = said(s.press("Shift+M", "panel"))
+    assert in_panel.startswith("Paris, ") and in_panel.endswith(", from Rome")
+
+
+def test_ctrl_shift_m_twice_on_the_map_in_the_same_place_ends_measuring(s):
+    s.press("Ctrl+Shift+M", "map")
+    assert said(s.press("Ctrl+Shift+M", "map")) == "Measuring ended."
     assert s._measure_start is None
-    assert "from" not in said(s.run("measure.to", item="bookmark:0:1", group="bookmarks")).split(", ", 2)[-1]
+    # with no start, Shift+M on the map measures to the current feature, as before
+    assert s.current_feature.name in said(s.press("Shift+M", "map"))
+    # somewhere else, Ctrl+Shift+M moves the start rather than ending it
+    s.press("Ctrl+Shift+M", "map")
+    s.run("move.north")
+    assert said(s.press("Ctrl+Shift+M", "map")).startswith("Measuring from ")
+    assert s._measure_start is not None and s._measure_start["lat"] == pytest.approx(s.world.lat)
+
+
+def test_an_item_then_the_map_in_another_place_moves_the_start(s):
+    s.run("measure.start", item="bookmark:0:0", group="bookmarks")
+    assert said(s.press("Ctrl+Shift+M", "map")).startswith("Measuring from ")
+    assert s._measure_start["lat"] == pytest.approx(s.world.lat)
 
 
 def test_on_a_group_heading_nothing_happens(s):
@@ -83,12 +130,14 @@ def test_on_a_group_heading_nothing_happens(s):
     assert not r.announcements and s._measure_start is None
 
 
-def test_shift_m_on_the_map_measures_from_the_start_to_the_current_bookmark(s):
+def test_at_a_bookmark_the_map_start_takes_its_name_and_shift_m_measures_to_you(s):
     s.run("panel.go", item="bookmark:0:1", group="bookmarks")   # at Paris, which becomes the current bookmark
+    assert said(s.press("Ctrl+Shift+M", "map")) == "Measuring from Paris."
+    s.run("measure.start", item="bookmark:0:1", group="bookmarks")   # the same place: it ends
+    assert s._measure_start is None
     s.run("measure.start", item="bookmark:0:0", group="bookmarks")
-    s.run("panel.select", item=None, group="bookmarks")
-    text = said(s.run("measure.to"))
-    assert text.startswith("Paris, ") and text.endswith(", from Rome")
+    text = said(s.press("Shift+M", "map"))
+    assert text.endswith("north-west of Rome")
 
 
 def test_a_deleted_bookmark_puts_the_start_back_and_says_so_once(s):

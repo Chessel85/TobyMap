@@ -67,9 +67,9 @@ Go to Passed over,anywhere,Shift+6,Shift+6,Shift+6,Shift+6,None known,No problem
 Go to Search,anywhere,Shift+7,Shift+7,Shift+7,Shift+7,None known,No problem known.
 Go to Bookmarks,anywhere,Shift+8,Shift+8,Shift+8,Shift+8,None known,No problem known.
 Hear its direction,the Information panel,Space,Space,Space,Space,None known,No problem known.
-Measure to the item,anywhere,Shift+M,Shift+M,Shift+M,Shift+M,None known,No problem known.
-Measure from the item,the Information panel,Ctrl+Shift+M,Shift+Cmd+M,Ctrl+Shift+M,Ctrl+Shift+Y,None known,No problem known.
-Measure from where you are,the map,Ctrl+Shift+M,Shift+Cmd+M,Ctrl+Shift+M,Ctrl+Shift+Y,None known,No problem known.
+"Measure to the item, or from the start to where you are",anywhere,Shift+M,Shift+M,Shift+M,Shift+M,None known,No problem known.
+Start measuring from the item,the Information panel,Ctrl+Shift+M,Shift+Cmd+M,Ctrl+Shift+M,Ctrl+Shift+Y,None known,No problem known.
+Start measuring from where you are,the map,Ctrl+Shift+M,Shift+Cmd+M,Ctrl+Shift+M,Ctrl+Shift+Y,None known,No problem known.
 Go there,the Information panel,Enter,Enter,Enter,Enter,None known,No problem known.
 Make its layer the current layer,the Information panel,Shift+Enter,Shift+Enter,Shift+Enter,Shift+Enter,None known,No problem known.
 Sort the group,the Information panel,Ctrl+S,Cmd+S,Ctrl+S,Cmd+S,None known,No problem known.
@@ -135,6 +135,10 @@ New bookmark list,anywhere,No key,No key,No key,No key,None known,No problem kno
 Add the bookmark,anywhere,No key,No key,No key,No key,None known,No problem known.
 Rename the bookmark,anywhere,No key,No key,No key,No key,None known,No problem known.
 Delete the bookmark,anywhere,No key,No key,No key,No key,None known,No problem known.
+Keep the changes made in the bookmark manager,anywhere,No key,No key,No key,No key,None known,No problem known.
+Drop the changes made in the bookmark manager,anywhere,No key,No key,No key,No key,None known,No problem known.
+Keep the changes made in the bookmark list dialog,anywhere,No key,No key,No key,No key,None known,No problem known.
+Drop the changes made in the bookmark list dialog,anywhere,No key,No key,No key,No key,None known,No problem known.
 The bookmark lists again,anywhere,No key,No key,No key,No key,None known,No problem known.
 Make a bookmark list with the typed name,anywhere,No key,No key,No key,No key,None known,No problem known.
 Rename the chosen bookmark list,anywhere,No key,No key,No key,No key,None known,No problem known.
@@ -144,7 +148,7 @@ Set the chosen bookmark list's zoom range,anywhere,No key,No key,No key,No key,N
 Ask to delete the chosen bookmark list,anywhere,No key,No key,No key,No key,None known,No problem known.
 Delete the bookmark list,anywhere,No key,No key,No key,No key,None known,No problem known.
 Save the bookmark lists to a file,anywhere,No key,No key,No key,No key,None known,No problem known.
-Open a bookmark file,anywhere,No key,No key,No key,No key,None known,No problem known.
+Load a bookmark file,anywhere,No key,No key,No key,No key,None known,No problem known.
 Save the chosen lists as the chosen kind of file,anywhere,No key,No key,No key,No key,None known,No problem known.
 Add the lists in an opened bookmark file,anywhere,No key,No key,No key,No key,None known,No problem known.
 Move the chosen bookmark up or down in its list,anywhere,No key,No key,No key,No key,None known,No problem known.

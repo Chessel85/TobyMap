@@ -340,8 +340,8 @@ class MapSession:
         # itself, lat, lon). It is not a feature, so current_feature keeps the usual rule; current_bookmark says it.
         # Any move away from its place, or another feature made current, ends it.
         self._current_bookmark: tuple | None = None
-        # The measure start (P4-T9a, USR-4, DP214): {"name", "lat", "lon", "mark"} where Shift+M measures from, or None
-        # for where you are. "mark" is the Bookmark itself when it is one. Moving does not change it; it is not saved.
+        # The measure start (P4-T9a, USR-4, DP214, P4-T17x): {"name", "lat", "lon", "mark"} where Shift+M measures from,
+        # or None for where you are; "name" is None for a start on the map with no feature to name it. "mark" is the Bookmark itself when it is one. Moving does not change it; it is not saved.
         self._measure_start: dict | None = None
         # Ctrl+C or Ctrl+X: ("copy", a copy of the bookmark) or ("cut", the bookmark itself), until pasted. Kept
         # in TobyMap, not on the system clipboard. Then the bookmark Delete asks about, until the answer.
@@ -428,7 +428,7 @@ class MapSession:
             "look.go": self._look_go,
             "measure.to": self._measure,
             "measure.start": self._measure_start_set,
-            "measure.start_here": self._measure_start_clear,
+            "measure.start_here": self._measure_start_here,
             "panel.go": self._panel_go,
             "panel.current_layer": self._current_layer_set,
             "panel.sort": lambda **a: self._sort(1, **a),
@@ -4182,7 +4182,7 @@ class MapSession:
 
     def _measure_start_set(self, item: str | None = None, group: str | None = None, **_a) -> Response:
         """Ctrl+Shift+M on an item or bookmark of the Information panel: its own point, the one Enter goes to,
-        becomes where Shift+M measures from (USR-4, DP214). On a group heading, nothing."""
+        becomes where Shift+M measures from (USR-4, DP214, R1 of P4-T17x). On a group heading, nothing."""
         found = self._panel_spot(item, group)
         if found is None:
             return Response()
@@ -4192,13 +4192,28 @@ class MapSession:
             mark = self._bookmark_of_id(area.id)
         elif not point:
             lat, lon = self._own_point(area, lat, lon)
-        self._measure_start = {"name": area.name, "lat": lat, "lon": lon, "mark": mark}
-        return Response().speak(say("measure.start", name=area.name), ASSERTIVE)
+        return self._start_measuring(area.name, lat, lon, mark)
 
-    def _measure_start_clear(self, **_a) -> Response:
-        """Ctrl+Shift+M on the map: Shift+M measures from where you are again (USR-4)."""
-        self._measure_start = None
-        return Response().speak(say("measure.start_here"), ASSERTIVE)
+    def _measure_start_here(self, **_a) -> Response:
+        """Ctrl+Shift+M on the map: where you are becomes the measure start, named for the current bookmark or the
+        current feature (P4-T17x, R1). Moving away from it, Shift+M on the map says where you are from it."""
+        mark = self.current_bookmark
+        feature = self.current_feature
+        name = mark.name if mark is not None else (feature.name if feature is not None and feature.name else None)
+        return self._start_measuring(name, self.world.lat, self.world.lon, None)
+
+    def _start_measuring(self, name: str | None, lat: float, lon: float, mark) -> Response:
+        """The measure start set, or ended by Ctrl+Shift+M a second time in the same place (P4-T17x, R1): then
+        Shift+M measures from where you are again."""
+        st = self._measure_start
+        if st is not None and geodesy.inverse(st["lat"], st["lon"], lat, lon)[0] < HERE_M:
+            self._measure_start = None
+            return Response().speak(say("measure.end"), ASSERTIVE)
+        self._measure_start = {"name": name, "lat": lat, "lon": lon, "mark": mark}
+        return Response().speak(say("measure.start", name=name) if name else say("measure.start_here"), ASSERTIVE)
+
+    def _start_name(self, name: str | None) -> str:
+        return name if name else say("measure.the_start")
 
     def _measure_origin(self) -> tuple[float, float, str | None]:
         """Where Shift+M measures from: (lat, lon, the start's name, or None for where you are). A start that is
@@ -4209,21 +4224,38 @@ class MapSession:
             st = None
         if st is None:
             return self.world.lat, self.world.lon, None
-        return st["lat"], st["lon"], st["name"]
+        return st["lat"], st["lon"], self._start_name(st["name"])
 
     def _with_start(self, text: str, start: str | None) -> str:
         return say("measure.from_start", text=text, name=start) if start else text
 
     def _measure(self, item: str | None = None, group: str | None = None, **_a) -> Response:
-        """Shift+M, and when the start was a bookmark since deleted, said once first (P4-T9a)."""
+        """Shift+M, and when the start was a bookmark since deleted, said once first (P4-T9a). On the map, with a
+        measure start, it is from the start to where you are (P4-T17x, R1); in the Information panel, or with no
+        start, to the item or the current feature."""
         self._measure_lost = None
         self._measure_origin()
         lost, self._measure_lost = self._measure_lost, None
-        r = self._measure_from(item, group)
+        if not item and self._pressed_in != "panel" and self._measure_start is not None:
+            r = self._measure_to_you()
+        else:
+            r = self._measure_from(item, group)
         if lost:
             r.announcements.insert(0, {"text": say("measure.start_gone", name=lost), "channel": SPEECH,
                                        "priority": ASSERTIVE})
         return r
+
+    def _measure_to_you(self) -> Response:
+        """Shift+M on the map with a measure start: the distance and compass direction from the start to where you
+        are, "4.3 kilometres south of High Street", or "High Street, here" at the start itself (P4-T17x, R1). The
+        direction is from the start, so it is never from the way you face."""
+        olat, olon, start = self._measure_origin()
+        distance, bearing, _ = geodesy.inverse(olat, olon, self.world.lat, self.world.lon)
+        if distance < HERE_M:
+            return Response().speak(say("measure.at_start", name=start), ASSERTIVE)
+        return Response().speak(say("measure.to_you", distance=words.distance_text(distance, self._units()),
+                                    direction=words.direction_text(bearing, self.settings["bearing"]),
+                                    name=start), ASSERTIVE)
 
     def _measure_from(self, item: str | None, group: str | None) -> Response:
         """Shift+M: the distance and bearing from where you are (or from the measure start, USR-4) to the item

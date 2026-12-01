@@ -178,6 +178,7 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17z DONE, Opus, 3b406fd. Cause: _beacon_fade (pole fade, silent within 100 km) applied to bookmarks too. A bookmark never fades; within 1 m it plays ahead (bearing = facing) at usual pitch. 5 tests fail before; 39 beacon tests pass. UX description 8.4, checklist 10.3 updated. Could be Sonnet.
 * P4-T17af DONE, Sonnet, 91a3320. 'Current layer: {layer}.'; reset says '{place}.'; presets 'Terse.' etc.; hierarchy Enter silent (hierarchy.round removed); 'Facing' after Type a bearing already so. display.isolated had no answer, unchanged. 128 targeted tests passed (250 by the subagent); tests/web/test_shell_page.py changed, not run.
 * P4-T17an DONE, Sonnet (same subagent as af), eb9451b. Labels in templates, registry, settings.yaml say scale; ids, settings keys, code names unchanged; glossary Scale entry; UX description and checklists. 584 targeted tests passed; tests/web/test_shell_page.py changed, not run. ValueError texts in bookmarks.py and catalogue.py still say zoom (never spoken); web ids like bm-zoom kept.
+* P4-T17ag DONE, Sonnet, 5831809. desktop/storage.py folder_in_use() (--pack folder, or a pack file's parent, else the packs folder); folder line a read-only field 'Packs folder and free space' in the Tab order; checklist 15.2, UX description. 42 tests passed. Web unchanged.
 
 ### Decisions for review
 
@@ -194,13 +195,14 @@ Plan: docs/plan/phase-4-tidy-up.md. Order: T17a, T17b, other faults, bookmarks a
 * P4-T17t: Ctrl+C (copy) also acts on the focused bookmark, for consistency with Delete and Cut.
 * P4-T17z: pole and equator beacons still fade to silence within 100 km (SON-10, as designed); only bookmarks changed.
 * P4-T17an: the bookmark manager's Scale range button is Alt+C (Alt+S is Save to a file; no Z in 'Scale range').
+* P4-T17ag: with --pack, the manager shows that folder, but Install, Remove and Move still act on the settings packs folder.
 * Orchestrator's lesson, 1 December 2026: never 'git commit -a' while a subagent is working; add only the ledger file by name.
 
 ## Current state
 
 ### P4-T17 resume point, 1 December 2026 (the PO clearing the session)
 
-Read the "## P4-T17 tidy-up" section above: its stop point and held-back list. Done: P4-T17a to z (o parked, v folded into w). Next: P4-T17ag, then ah to am, ao to aq, ax, ay, P4-T0a, ar. Held: aa to ae, aw, as to av. The PO wants a conversation on the Information panel (informationPanelReview.txt) before any rebuild. The ledger helper is a scratch script (ledger_t17.py); recreate it if the scratchpad is gone.
+Read the "## P4-T17 tidy-up" section above: its stop point and held-back list. Done: P4-T17a to z (o parked, v folded into w). Next: P4-T17aj (same subagent), then ah, ai, ak, al, am, ao to aq, ax, ay, P4-T0a, ar. Held: aa to ae, aw, as to av. The PO wants a conversation on the Information panel (informationPanelReview.txt) before any rebuild. The ledger helper is a scratch script (ledger_t17.py); recreate it if the scratchpad is gone.
 
 Last updated 28 November 2026, morning. Read this first to resume.
 

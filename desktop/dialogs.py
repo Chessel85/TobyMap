@@ -41,6 +41,13 @@ def button_row(parent_layout, labels: list[str], default: bool = True, cls=QPush
     return buttons
 
 
+def with_access(label: str, letter: str | None) -> str:
+    """The label with its access letter marked with "&", so Alt with the letter presses the button or reaches the
+    box (P4-T17w). The letter comes from the core; the first place it is in the label is marked."""
+    label = label.replace("&", "&&")
+    i = label.lower().find(letter.lower()) if letter else -1
+    return label if i < 0 else f"{label[:i]}&{label[i:]}"
+
 
 class NumberBox(_HomeEnd, QSpinBox):
     """A number box in whole numbers."""
@@ -76,19 +83,23 @@ class TextDialog(QDialog):
 
 
 class ListDialog(QDialog):
-    """A list of lines, one per item, with a Close button: the location history (NAV-10)."""
+    """A list of lines, one per item, with a Close button: the location history (NAV-10). With `ok_label`, a
+    button before it, such as Save to a file's Save (P4-T17w); `list_name` is the list's own name, the title if
+    not given."""
 
-    def __init__(self, parent, title: str, lines: list[str], close_label: str):
+    def __init__(self, parent, title: str, lines: list[str], close_label: str, ok_label: str | None = None,
+                 list_name: str | None = None):
         super().__init__(parent)
         self.setWindowTitle(title)
         layout = QVBoxLayout(self)
         self.list = QListWidget()
         self.list.addItems(lines)
-        self.list.setAccessibleName(title)
+        self.list.setAccessibleName(title if list_name is None else list_name)
         if lines:
             self.list.setCurrentRow(0)
         layout.addWidget(self.list)
         buttons = QDialogButtonBox()
+        self.ok_button = buttons.addButton(ok_label, QDialogButtonBox.ButtonRole.AcceptRole) if ok_label else None
         self.close_button = buttons.addButton(close_label, QDialogButtonBox.ButtonRole.RejectRole)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
@@ -102,15 +113,18 @@ class HistoryDialog(ListDialog):
     above the list says what Enter does."""
 
     def __init__(self, parent, title: str, lines: list[str], close_label: str, help_text: str, go, speak=None,
-                 current: int = 0):
-        super().__init__(parent, title, lines, close_label)
+                 current: int = 0, ok_label: str | None = None, list_name: str | None = None):
+        super().__init__(parent, title, lines, close_label, ok_label, list_name)
         if 0 <= current < len(lines):
             self.list.setCurrentRow(current)
         self._go, self._speak = go, speak
         self.response = None
         self.help = QLabel(help_text)
         self.help.setWordWrap(True)
+        self.help.setVisible(bool(help_text))   # no help: only the title is said as it opens (P4-T17w)
         self.list.setAccessibleDescription(help_text)
+        if self.ok_button is not None:   # such as Save, which goes on with the chosen line
+            self.ok_button.clicked.connect(self.go_to_selected)
         self.message = QLabel("")
         self.layout().insertWidget(0, self.help)
         self.layout().insertWidget(2, self.message)
@@ -937,17 +951,44 @@ def ask_text_file(parent, spec: dict) -> tuple[str, str] | None:
 
 
 class _BookmarkListsDialog(QDialog):
-    """What the bookmark manager and the bookmark list dialog share (P4-T8e; USR-3, ACC-7). Neither has OK: each
-    change is run in the core at once, and `handle` (the window's) writes the bookmarks file, fills the panel again
-    and speaks what the core said. Delete in the core is a question, shown in a ConfirmBox with Cancel the default;
-    Delete runs the core's submit. Every word and every line comes from the core."""
+    """What the bookmark manager and the bookmark list dialog share (P4-T8e; USR-3, ACC-7). Each has OK, the default
+    button, and Cancel (P4-T17w): each change is run in the core at once, which holds it until the manager's OK, and
+    `handle` (the window's) speaks what the core said and, after OK, writes the bookmarks file and fills the panel
+    again. Cancel, Escape or closing the window runs the core's Cancel, which drops the dialog's changes. Delete in the
+    core is a question, shown in a ConfirmBox with Cancel the default; Delete runs the core's submit. Every word and
+    every line comes from the core, and so does each button's access letter."""
 
     def __init__(self, parent, dialog: dict, run, handle, speak=None):
         super().__init__(parent)
         self._dialog, self._run, self._handle, self._speak = dialog, run, handle, speak
+        self._access = dialog.get("access", {})
+        self._ended = False
         self.items: list[dict] = []
         self.child_box: QDialog | None = None
         self.setWindowTitle(dialog["title"])
+
+    def _label(self, key: str) -> str:
+        return with_access(self._dialog["words"][key], self._access.get(key))
+
+    def _ok_cancel(self, layout) -> None:
+        words = self._dialog["words"]
+        self.ok_button, self.cancel_button = button_row(layout, [words["ok"], words["cancel"]])   # OK the default
+        self.ok_button.clicked.connect(self.accept)
+        self.cancel_button.clicked.connect(self.reject)
+
+    def _end(self, which: str) -> None:
+        """The core's OK or Cancel, once, however the dialog closes."""
+        if not self._ended:
+            self._ended = True
+            self._handle(self._run(self._dialog["commands"][which]))
+
+    def accept(self) -> None:
+        self._end("ok")
+        super().accept()
+
+    def reject(self) -> None:   # Cancel, Escape and the window's close button
+        self._end("cancel")
+        super().reject()
 
     def _do(self, command: str, **args):
         """Run a command; a question is asked here, and any other answer is handled. Returns the response, or None
@@ -991,9 +1032,8 @@ class _BookmarkListsDialog(QDialog):
             self._apply(self._run(dialog["submit"]))
         self.list.setFocus()
 
-    @staticmethod
-    def _buttons(layout, labels: list[str]):
-        return button_row(layout, labels, default=False, cls=UnavailableButton)
+    def _buttons(self, layout, keys: list[str]):
+        return button_row(layout, [self._label(k) for k in keys], default=False, cls=UnavailableButton)
 
     def keyPressEvent(self, event):
         """Enter anywhere but on a button does what the dialog's main action is (_enter), once: Qt would press
@@ -1011,8 +1051,9 @@ class _BookmarkListsDialog(QDialog):
 class BookmarkManagerDialog(_BookmarkListsDialog):
     """The bookmark manager (P4-T8e; USR-3, DP219 point 7), for the bookmark lists themselves. In Tab order: the lists
     (a check box for each, Space switches it on or off, Enter is Open list), Open list, New list, Rename, Move up,
-    Move down, Delete list, Zoom range, Save to a file, Open a file and Close. Move up is unavailable on the first
-    list and Move down on the last: they stay in the Tab order and NVDA says "unavailable"."""
+    Move down, Delete list, Zoom range, Save to a file, Load a file, OK and Cancel; each but OK and Cancel has an Alt
+    key (P4-T17w). It opens saying only its title, with the focus on the first list. Move up is unavailable on the
+    first list and Move down on the last: they stay in the Tab order and NVDA says "unavailable"."""
 
     def __init__(self, parent, dialog: dict, run, handle, speak=None):
         super().__init__(parent, dialog, run, handle, speak)
@@ -1020,18 +1061,13 @@ class BookmarkManagerDialog(_BookmarkListsDialog):
         self._words, self._commands = words, commands
         self.input_box: InputDialog | None = None
         layout = QVBoxLayout(self)
-        help_label = QLabel(dialog["help"])
-        help_label.setWordWrap(True)
-        layout.addWidget(help_label)
         self.list = QListWidget()
         self.list.setAccessibleName(words["list"])
-        self.list.setAccessibleDescription(dialog["help"])
         layout.addWidget(self.list)
         (self.open_button, self.new_button, self.rename_button, self.up_button, self.down_button, self.delete_button,
-         self.zoom_button) = self._buttons(layout, [words["open_list"], words["new"], words["rename"], words["up"],
-                                                    words["down"], words["delete"], words["zoom"]])
-        self.save_button, self.open_file_button = self._buttons(layout, [words["save_file"], words["open_file"]])
-        (self.close_button,) = button_row(layout, [words["close"]], default=False)
+         self.zoom_button) = self._buttons(layout, ["open_list", "new", "rename", "up", "down", "delete", "zoom"])
+        self.save_button, self.open_file_button = self._buttons(layout, ["save_file", "open_file"])
+        self._ok_cancel(layout)
         self.open_button.on_press(self.open_list)
         self.new_button.on_press(self.new)
         self.rename_button.on_press(self.rename)
@@ -1041,9 +1077,9 @@ class BookmarkManagerDialog(_BookmarkListsDialog):
         self.zoom_button.on_press(self.zoom)
         self.save_button.on_press(lambda: self._do(commands["save_file"], index=self.row))
         self.open_file_button.on_press(lambda: self._do(commands["open_file"]))
-        self.close_button.clicked.connect(self.accept)
         chain = [self.list, self.open_button, self.new_button, self.rename_button, self.up_button, self.down_button,
-                 self.delete_button, self.zoom_button, self.save_button, self.open_file_button, self.close_button]
+                 self.delete_button, self.zoom_button, self.save_button, self.open_file_button, self.ok_button,
+                 self.cancel_button]
         for a, b in zip(chain, chain[1:]):
             QWidget.setTabOrder(a, b)
         self.list.currentRowChanged.connect(lambda _row: self._mark_buttons())
@@ -1198,9 +1234,10 @@ class BookmarkZoomDialog(QDialog):
 
 class BookmarkListDialog(_BookmarkListsDialog):
     """The bookmark list dialog (P4-T8e; USR-3, DP219 point 7), for one list's bookmarks. In Tab order: the
-    bookmarks, Move up, Move down, Other list (the lists a bookmark can go to), Copy to list, Move to list, Delete
-    and Close. Move up, Move down, Copy to list, Move to list and Delete are unavailable where they cannot act: they
-    stay in the Tab order and NVDA says "unavailable"."""
+    bookmarks, Move up, Move down, Other list (the lists a bookmark can go to; Alt+O), Copy to list (Alt+C), Move to
+    list (Alt+M), Delete (Alt+T), OK and Cancel (P4-T17w). OK keeps its changes for the manager; Cancel drops them;
+    Enter in the list is OK. Move up, Move down, Copy to list, Move to list and Delete are unavailable where they
+    cannot act: they stay in the Tab order and NVDA says "unavailable"."""
 
     def __init__(self, parent, dialog: dict, run, handle, speak=None):
         super().__init__(parent, dialog, run, handle, speak)
@@ -1214,8 +1251,8 @@ class BookmarkListDialog(_BookmarkListsDialog):
         self.list = QListWidget()
         self.list.setAccessibleName(words["list"])
         layout.addWidget(self.list)
-        self.up_button, self.down_button = self._buttons(layout, [words["up"], words["down"]])
-        label = QLabel(words["target_label"])
+        self.up_button, self.down_button = self._buttons(layout, ["up", "down"])
+        label = QLabel(self._label("target_label"))
         self.target = QComboBox()
         self.target.setAccessibleName(words["target_label"])
         label.setBuddy(self.target)
@@ -1225,17 +1262,15 @@ class BookmarkListDialog(_BookmarkListsDialog):
             self.target.addItem(words["no_target"], None)
         layout.addWidget(label)
         layout.addWidget(self.target)
-        self.copy_button, self.move_button, self.delete_button = self._buttons(
-            layout, [words["copy"], words["move"], words["delete"]])
-        (self.close_button,) = button_row(layout, [words["close"]], default=False)
+        self.copy_button, self.move_button, self.delete_button = self._buttons(layout, ["copy", "move", "delete"])
+        self._ok_cancel(layout)
         self.up_button.on_press(lambda: self.move(-1))
         self.down_button.on_press(lambda: self.move(1))
         self.copy_button.on_press(lambda: self._to("copy"))
         self.move_button.on_press(lambda: self._to("move_to"))
         self.delete_button.on_press(lambda: self._do(commands["delete"], list=self._li, index=self.row))
-        self.close_button.clicked.connect(self.accept)
         chain = [self.list, self.up_button, self.down_button, self.target, self.copy_button, self.move_button,
-                 self.delete_button, self.close_button]
+                 self.delete_button, self.ok_button, self.cancel_button]
         for a, b in zip(chain, chain[1:]):
             QWidget.setTabOrder(a, b)
         self.list.currentRowChanged.connect(lambda _row: self._mark_buttons())
@@ -1275,6 +1310,9 @@ class BookmarkListDialog(_BookmarkListsDialog):
         if target is not None and 0 <= self.row < len(self.items):
             self._do(self._commands[which], list=self._li, index=self.row, target=target)
         self.list.setFocus()
+
+    def _enter(self) -> None:   # OK is the default button
+        self.accept()
 
 class LayersDialog(QDialog):
     """The layers list (SCP-6, SCP-7): a check box for each layer under its group, Space switches it,

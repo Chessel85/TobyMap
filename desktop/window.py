@@ -962,7 +962,8 @@ class MainWindow(QMainWindow):
             box = HistoryDialog(self, dialog["title"], dialog["lines"], close, dialog["help"],
                                 go=lambda index: self.session.run(dialog["go"], index=index),
                                 speak=lambda text: self.announcer.speak(text, "assertive"),
-                                current=dialog.get("current", 0))
+                                current=dialog.get("current", 0), ok_label=dialog.get("ok"),
+                                list_name=dialog.get("list"))
             box.accepted.connect(lambda b=box: self._carry_out_answer([b.response]))
         elif kind == "search":   # Ctrl+F (P3-T8c): the core searches and says every word
             box = SearchDialog(self, dialog, run=self.session.run,
@@ -993,7 +994,7 @@ class MainWindow(QMainWindow):
         elif kind == "bookmark":   # Ctrl+Enter (P4-T8b): the core fills it and carries out OK
             box = BookmarkDialog(self, dialog, run=self.session.run)
             box.accepted.connect(lambda b=box: self._carry_out_answer([b.response]))
-        elif kind in ("bookmark_manager", "bookmark_list"):   # P4-T8e: no OK, each change is kept at once
+        elif kind in ("bookmark_manager", "bookmark_list"):   # P4-T8e: changes held until the manager's OK (P4-T17w)
             box = (BookmarkManagerDialog if kind == "bookmark_manager" else BookmarkListDialog)(
                 self, dialog, run=self.session.run, handle=self.handle,
                 speak=lambda text: self.announcer.speak(text, "assertive"))

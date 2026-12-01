@@ -597,12 +597,14 @@ function historyList(d) {
   help.id = "history-help";
   help.className = "history";
   help.textContent = d.help;
+  help.hidden = !d.help;   // no help: only the title is said as it opens (P4-T17w)
   const list = document.createElement("select");
   list.id = "history-list";
   list.className = "history";
   list.size = Math.min(d.lines.length, 10);
-  list.setAttribute("aria-label", d.title);
-  list.setAttribute("aria-describedby", "history-help");
+  const name = d.list === undefined ? d.title : d.list;   // the list's own name, empty so the title is said once
+  if (name) list.setAttribute("aria-label", name);
+  if (d.help) list.setAttribute("aria-describedby", "history-help");
   for (const line of d.lines) {
     const o = document.createElement("option");
     o.textContent = line;
@@ -618,6 +620,11 @@ function historyList(d) {
     submit(d.go, { index: list.selectedIndex }, message, dialog);
   });
   dialogTitle.after(help, list, message);
+  if (d.ok) {   // such as Save, which goes on with the chosen line (P4-T17w)
+    const ok = button(d.ok, () => submit(d.go, { index: list.selectedIndex }, message, dialog), "history-ok");
+    ok.classList.add("history");
+    message.after(ok);
+  }
 }
 
 // Send a typed answer or a chosen entry to the core. If it is refused, show and say why and keep the
@@ -1238,8 +1245,31 @@ function unavailableButton(label, onClick, id) {
 }
 const setAvailable = (b, on) => b.setAttribute("aria-disabled", String(!on));
 
+// Alt with a letter presses a button or reaches a box, the letters from the core (P4-T17w): `controls` maps each
+// word's key to its element. The screen reader says the key from aria-keyshortcuts. Set again each time the box is
+// filled, so only the elements shown now are reached.
+function accessKeys(box, access, controls) {
+  const letters = Object.entries(controls).filter(([k]) => access && access[k]).map(([k, el]) => {
+    const letter = access[k].toUpperCase();
+    el.setAttribute("aria-keyshortcuts", "Alt+" + letter);
+    return [letter, el];
+  });
+  box.onkeydown = (e) => {
+    if (!e.altKey || e.ctrlKey || e.metaKey || !e.code.startsWith("Key")) return;
+    const found = letters.find(([letter, el]) => e.code === "Key" + letter && el.isConnected);
+    if (!found) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const el = found[1];
+    el.focus();
+    if (el.tagName === "BUTTON") el.click();
+  };
+}
+
 // The bookmark manager (Ctrl+Shift+B), in Tab order: the lists (a check box on each; Space switches it, Enter is Open
-// list), Open list, New list, Rename, Move up, Move down, Delete list, Zoom range, Save to a file, Open a file, Close.
+// list), Open list, New list, Rename, Move up, Move down, Delete list, Zoom range, Save to a file, Load a file, OK and
+// Cancel, each but OK and Cancel with an Alt key. Changes are held in the core until OK; Cancel or Escape drops them
+// (P4-T17w). It opens saying only its title, on the first list.
 function openBookmarkManager(d) {
   const box = bookmarkManagerDialog;
   const words = d.words, commands = d.commands;
@@ -1247,6 +1277,14 @@ function openBookmarkManager(d) {
   let items = d.lists.items;
   let current = d.lists.current;
   const nullable = (v) => (v === undefined ? null : v);
+  let ended = false;
+  const end = (which) => {   // the core's OK or Cancel, once, however the box closes
+    if (ended) return;
+    ended = true;
+    bookmarkRun(commands[which], {}).then(handle).catch(showError);
+    if (box.open) box.close();
+  };
+  box.onclose = () => end("cancel");
 
   const apply = (r) => {
     if (r.bookmark_manager) { items = r.bookmark_manager.items; current = r.bookmark_manager.current; }
@@ -1260,9 +1298,6 @@ function openBookmarkManager(d) {
     box.setAttribute("aria-label", d.title);
     const title = document.createElement("h2");
     title.textContent = d.title;
-    const help = document.createElement("p");
-    help.id = "bm-help";
-    help.textContent = d.help;
     let up, down;
     const mark = (i) => {
       current = i;
@@ -1274,7 +1309,6 @@ function openBookmarkManager(d) {
       onCheck: (i, on) => command(commands.on, { index: i, on }),
       onEnter: () => openList(),
     });
-    lines.el.setAttribute("aria-describedby", "bm-help");
     const open = unavailableButton(words.open_list, () => openList(), "bm-open");
     const add = unavailableButton(words.new, () => showName(words.new_title, "", (text) => bookmarkRun(commands.new, { text })), "bm-new");
     const rename = unavailableButton(words.rename, () => {
@@ -1290,8 +1324,11 @@ function openBookmarkManager(d) {
       command(commands.save_file, { index: current }).then((r) => { if (!r || !r.response.dialog) afterCloseFocus = null; });
     }, "bm-save");
     const openFile = unavailableButton(words.open_file, () => command(commands.open_file, {}), "bm-open-file");
-    const close = button(words.close, () => box.close(), "bm-close");
-    body.append(title, help, lines.el, open, add, rename, up, down, del, zoom, save, openFile, close);
+    const ok = button(words.ok, () => end("ok"), "bm-ok");
+    const cancel = button(words.cancel, () => end("cancel"), "bm-cancel");
+    body.append(title, lines.el, open, add, rename, up, down, del, zoom, save, openFile, ok, cancel);
+    accessKeys(box, d.access, { open_list: open, new: add, rename, up, down, delete: del, zoom, save_file: save,
+                                open_file: openFile });
     lines.fill(items, current, false);
     lines.el.children[current]?.focus();
   };
@@ -1332,6 +1369,7 @@ function openBookmarkManager(d) {
 
   const showName = (heading, start, send) => {
     const body = formTitle(heading);
+    box.onkeydown = null;   // the lists' Alt keys are not here
     const label = document.createElement("label");
     label.textContent = words.name_label;
     const field = document.createElement("input");
@@ -1379,6 +1417,7 @@ function openBookmarkManager(d) {
     const item = items[current];
     const row = current;
     const body = formTitle(words.zoom_title.replace("{name}", item.name));
+    box.onkeydown = null;
     const label = (text, control) => {
       const l = document.createElement("label");
       l.append(text + " ", control);
@@ -1402,7 +1441,7 @@ function openBookmarkManager(d) {
     min.focus();
   };
 
-  // Escape in a form goes back to the lists; in the lists it closes the box (Close does too).
+  // Escape in a form goes back to the lists; in the lists it closes the box, as Cancel does.
   box.oncancel = (e) => { if ($("bm-name") || $("bm-zoom-min")) { e.preventDefault(); showList(); } };
   showList();
   box.showModal();
@@ -1410,7 +1449,8 @@ function openBookmarkManager(d) {
 }
 
 // The bookmark list dialog, from Open list in the manager or the Map menu: one list's bookmarks. In Tab order: the
-// bookmarks, Move up, Move down, Other list, Copy to list, Move to list, Delete, Close.
+// bookmarks, Move up, Move down, Other list (Alt+O), Copy to list (Alt+C), Move to list (Alt+M), Delete (Alt+T), OK and
+// Cancel. OK, or Enter in the list, keeps its changes for the manager; Cancel or Escape drops them (P4-T17w).
 let bookmarkListAfter = null;
 function openBookmarkList(d) {
   const box = bookmarkListDialog;
@@ -1419,6 +1459,14 @@ function openBookmarkList(d) {
   let items = d.lists.items;
   let current = d.lists.current;
   let lines, up, down, target, copy, move, del;
+  let ended = false;
+  const end = (which) => {   // sent before the box closes, so the manager's lines are counted after it
+    if (ended) return;
+    ended = true;
+    client.send({ type: "run", commands: [[commands[which], {}]], ...mapSize() }).then(handle).catch(showError);
+    if (box.open) box.close();
+  };
+  box.onclose = () => end("cancel");
 
   const mark = (i) => {
     current = i;
@@ -1446,7 +1494,7 @@ function openBookmarkList(d) {
   const help = document.createElement("p");
   help.id = "bl-help";
   help.textContent = d.help;
-  lines = bookmarkListBox("bl-list", words.list, { checks: false, onChange: mark });
+  lines = bookmarkListBox("bl-list", words.list, { checks: false, onChange: mark, onEnter: () => end("ok") });
   lines.el.setAttribute("aria-describedby", "bl-help");
   up = unavailableButton(words.up, () => command(commands.move, { index: current, by: -1 }), "bl-up");
   down = unavailableButton(words.down, () => command(commands.move, { index: current, by: 1 }), "bl-down");
@@ -1470,8 +1518,10 @@ function openBookmarkList(d) {
   copy = unavailableButton(words.copy, () => go("copy"), "bl-copy");
   move = unavailableButton(words.move, () => go("move_to"), "bl-move");
   del = unavailableButton(words.delete, () => command(commands.delete, { index: current }), "bl-delete");
-  const close = button(words.close, () => box.close(), "bl-close");
-  body.append(title, help, lines.el, up, down, targetLabel, copy, move, del, close);
+  const ok = button(words.ok, () => end("ok"), "bl-ok");
+  const cancel = button(words.cancel, () => end("cancel"), "bl-cancel");
+  body.append(title, help, lines.el, up, down, targetLabel, copy, move, del, ok, cancel);
+  accessKeys(box, d.access, { target_label: target, copy, move, delete: del });
   lines.el.setAttribute("aria-description", d.lists.empty || "");
   lines.fill(items, current, false);
   box.showModal();

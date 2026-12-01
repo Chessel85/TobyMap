@@ -134,6 +134,7 @@ def test_rename_says_what_changed_and_keeps_the_bookmarks(s):
 
 def test_move_up_and_down_follow_the_list_and_say_nothing(s):
     s.bookmarks.use(0)
+    s.run("bookmark.manager_open")
     r = s.run("bookmark.manager_move", index=0, by=1)
     assert [i["name"] for i in r.bookmark_manager["items"]] == ["Holidays", "Castles", "Empty"]
     assert r.bookmark_manager["current"] == 1 and said(r) == ""

@@ -222,27 +222,47 @@ def test_ctrl_shift_b_opens_the_manager_with_its_buttons_in_tab_order(page, site
     app = open_with(page, site_url, bookmarks_text())
     open_manager(app)
     order = []
-    for _ in range(11):
+    for _ in range(12):
         order.append(app.evaluate("document.activeElement.closest('#bm-list') ? 'bm-list' : document.activeElement.id"))
         app.keyboard.press("Tab")
     assert order == ["bm-list", "bm-open", "bm-new", "bm-rename", "bm-up", "bm-down", "bm-delete", "bm-zoom", "bm-save",
-                     "bm-open-file", "bm-close"]
-    # The manager opens on the list last used (Castles, the second and last), so it can go up but not down; Tab still
-    # reaches the unavailable button.
-    assert app.get_attribute("#bm-up", "aria-disabled") == "false"
-    assert app.get_attribute("#bm-down", "aria-disabled") == "true"
-    app.click("#bm-close")
+                     "bm-open-file", "bm-ok", "bm-cancel"]
+    # The manager opens on the first list (P4-T17w), so it can go down but not up; Tab still reaches the unavailable
+    # button. Each button but OK and Cancel has an Alt key.
+    assert app.get_attribute("#bm-up", "aria-disabled") == "true"
+    assert app.get_attribute("#bm-down", "aria-disabled") == "false"
+    assert app.get_attribute("#bm-open-file", "aria-keyshortcuts") == "Alt+L"
+    assert app.inner_text("#bm-open-file") == "Load a file"
+    assert app.evaluate("document.getElementById('bm-help')") is None   # it opens saying only its title
+    app.click("#bm-cancel")
     app.wait_for_function("!document.getElementById('bookmarkmanagerdialog').open")
 
 
-def test_space_switches_a_list_off_and_the_file_is_written_at_once(page, site_url):
-    app = open_with(page, site_url, bookmarks_text())
+def test_space_switches_a_list_off_and_the_file_is_written_by_ok(page, site_url):
+    text = bookmarks_text()
+    app = open_with(page, site_url, text)
     open_manager(app)
     app.keyboard.press("ArrowDown")
     app.keyboard.press("Space")
     app.wait_for_function("document.querySelectorAll('#bm-list [aria-checked=false]').length === 1")
+    assert stored(app, "tobymap-bookmarks") == text   # held until OK (P4-T17w)
+    app.click("#bm-ok")
+    app.wait_for_function("localStorage.getItem('tobymap-bookmarks') !== " + json.dumps(text))
     assert json.loads(stored(app, "tobymap-bookmarks"))["tobymap"]["lists"][1]["on"] is False
-    app.click("#bm-close")
+
+
+def test_escape_in_the_manager_drops_the_changes(page, site_url):
+    text = bookmarks_text()
+    app = open_with(page, site_url, text)
+    open_manager(app)
+    app.keyboard.press("Space")
+    app.wait_for_function("document.querySelectorAll('#bm-list [aria-checked=false]').length === 1")
+    app.keyboard.press("Escape")
+    app.wait_for_function("!document.getElementById('bookmarkmanagerdialog').open")
+    open_manager(app)
+    assert app.evaluate("document.querySelectorAll('#bm-list [aria-checked=false]').length") == 0
+    assert stored(app, "tobymap-bookmarks") == text
+    app.click("#bm-cancel")
 
 
 def test_new_list_and_delete_asks_first(page, site_url):
@@ -252,18 +272,18 @@ def test_new_list_and_delete_asks_first(page, site_url):
     app.fill("#bm-name", "Forts")
     app.click("#bm-name-ok")
     app.wait_for_function("document.activeElement.closest('#bm-list')")
-    assert [l["name"] for l in json.loads(stored(app, "tobymap-bookmarks"))["tobymap"]["lists"]] == ["Bookmarks", "Castles", "Forts"]
-    app.click("#bm-delete")
+    assert app.evaluate("document.querySelectorAll('#bm-list [role=option]').length") == 3
     app.wait_for_function("document.getElementById('messagebox').open")
     assert "Delete the list Forts?" in app.inner_text("#messagebox-text")
     assert app.evaluate("document.activeElement.id") == "messagebox-cancel"
     app.click("#messagebox-cancel")
-    assert len(json.loads(stored(app, "tobymap-bookmarks"))["tobymap"]["lists"]) == 3
+    assert app.evaluate("document.querySelectorAll('#bm-list [role=option]').length") == 3
     app.click("#bm-delete")
     app.click("#messagebox-ok")
     app.wait_for_function("!document.getElementById('messagebox').open")
-    assert len(json.loads(stored(app, "tobymap-bookmarks"))["tobymap"]["lists"]) == 2
-    app.click("#bm-close")
+    app.wait_for_function("document.querySelectorAll('#bm-list [role=option]').length === 2")
+    app.click("#bm-ok")
+    app.wait_for_function("JSON.parse(localStorage.getItem('tobymap-bookmarks')).tobymap.lists.length === 2")
 
 
 def test_open_list_opens_the_list_dialog_and_move_down_is_kept(page, site_url):
@@ -272,14 +292,17 @@ def test_open_list_opens_the_list_dialog_and_move_down_is_kept(page, site_url):
     app.click("#bm-open")
     app.wait_for_function("document.getElementById('bookmarklistdialog').open")
     order = []
-    for _ in range(8):
+    for _ in range(9):
         order.append(app.evaluate("document.activeElement.closest('#bl-list') ? 'bl-list' : document.activeElement.id"))
         app.keyboard.press("Tab")
-    assert order == ["bl-list", "bl-up", "bl-down", "bl-target", "bl-copy", "bl-move", "bl-delete", "bl-close"]
-    app.click("#bl-close")
+    assert order == ["bl-list", "bl-up", "bl-down", "bl-target", "bl-copy", "bl-move", "bl-delete", "bl-ok",
+                     "bl-cancel"]
+    assert [app.get_attribute(f"#{i}", "aria-keyshortcuts") for i in ("bl-target", "bl-copy", "bl-move", "bl-delete")] \
+        == ["Alt+O", "Alt+C", "Alt+M", "Alt+T"]
+    app.click("#bl-ok")
     app.wait_for_function("!document.getElementById('bookmarklistdialog').open "
                           "&& document.getElementById('bookmarkmanagerdialog').open")
-    app.click("#bm-close")
+    app.click("#bm-cancel")
 
 
 # The measure start (P4-T9a; USR-4). Written, not yet run.
@@ -301,7 +324,7 @@ def marks(b, li):
 
 
 def save_chosen(app, row, expect):
-    """Save to a file, the core's four lines, the line chosen with Enter: the download."""
+    """Save to a file ("Select", with Save), the core's four lines, the line chosen with Enter: the download."""
     app.click("#bm-save")
     app.wait_for_selector("#history-list")
     for _ in range(row):
@@ -320,6 +343,7 @@ def test_a_list_downloaded_on_the_web_is_the_cores_text_and_opens_through_the_co
     text = bookmarks_text()
     app = open_with(page, site_url, text)
     open_manager(app)
+    app.keyboard.press("ArrowDown")   # Castles: the manager opens on the first list (P4-T17w)
     download = save_chosen(app, row, kind)
     assert download.suggested_filename == name
     path = tmp_path / name
@@ -332,7 +356,7 @@ def test_a_list_downloaded_on_the_web_is_the_cores_text_and_opens_through_the_co
                           timeout=5000)
     opened = bookmark_files.read(saved, name)
     assert marks(b, 1) == [(m.name, m.note, round(m.lat, 6), round(m.lon, 6)) for m in opened.lists[0].bookmarks]
-    app.click("#bm-close")
+    app.click("#bm-cancel")
 
 
 def test_a_file_saved_by_the_desktop_path_opens_on_the_web_with_the_same_names_notes_and_order(
@@ -351,11 +375,12 @@ def test_a_file_saved_by_the_desktop_path_opens_on_the_web_with_the_same_names_n
         chooser.value.set_files(str(path))
         app.wait_for_function("document.querySelectorAll('#bm-list [role=option]').length === 3")
         assert app.evaluate("document.activeElement.closest('#bm-list') !== null")
+        app.click("#bm-ok")   # held until OK (P4-T17w)
+        app.wait_for_function("!document.getElementById('bookmarkmanagerdialog').open")
+        app.wait_for_function("JSON.parse(localStorage.getItem('tobymap-bookmarks')).tobymap.lists.length === 3")
         after = bm.Bookmarks.from_text(stored(app, "tobymap-bookmarks"))
         assert after.lists[-1].name == "Bookmarks 2"
         assert marks(after, len(after.lists) - 1) == marks(b, 0)
-        app.click("#bm-close")
-        app.wait_for_function("!document.getElementById('bookmarkmanagerdialog').open")
         page.evaluate("sessionStorage.clear()")
 
 

@@ -219,10 +219,11 @@ def test_the_new_commands_are_in_the_registry():
 
 def test_save_to_a_file_offers_the_chosen_list_or_all_lists_as_geojson_or_gpx(s):
     d = s.run("bookmark.manager_save_file", index=1).dialog
-    assert d["kind"] == "choose" and d["title"] == "Save to a file" and d["go"] == "bookmark.manager_save_chosen"
+    assert d["kind"] == "choose" and d["title"] == "Select" and d["go"] == "bookmark.manager_save_chosen"
     assert d["lines"] == ["Holidays, as GeoJSON, for QGIS and other map programs", "Holidays, as GPX waypoints",
                           "All lists, as GeoJSON, for QGIS and other map programs", "All lists, as GPX waypoints"]
-    assert d["cancel"] == "Cancel"
+    assert (d["ok"], d["cancel"]) == ("Save", "Cancel") and d["current"] == 0
+    assert d["help"] == "" and d["list"] == ""   # it opens saying only "Select" (P4-T17w)
 
 
 def test_a_choice_asks_the_shell_to_save_the_text_under_a_suggested_name(s):
@@ -250,7 +251,7 @@ def test_a_choice_without_a_save_to_a_file_first_does_nothing(s):
 
 def test_open_a_file_asks_the_shell_for_a_file(s):
     f = s.run("bookmark.manager_open_file").open_file
-    assert f["title"] == "Open a bookmark file"
+    assert f["title"] == "Load a bookmark file"
     assert f["filter"] == "Bookmark files (*.geojson *.json *.gpx)"
     assert f["accept"] == ".geojson,.json,.gpx"
     assert f["submit"] == "bookmark.manager_file_opened"
@@ -261,7 +262,7 @@ def test_a_list_opened_whose_name_is_used_is_kept_beside_it_as_castles_2(s):
     r = s.run("bookmark.manager_file_opened", text=text, file="Castles.geojson")
     assert said(r) == "Opened 3 bookmarks into Castles 2."
     assert [l.name for l in s.bookmarks.lists] == ["Castles", "Holidays", "Empty", "Castles 2"]
-    assert r.bookmark_manager["current"] == 3 and r.bookmarks is not None   # written, and the focus on it
+    assert r.bookmark_manager["current"] == 3 and r.bookmarks is None   # held until OK, and the focus on it
     assert points(s.bookmarks.lists[3]) == points(s.bookmarks.lists[0])
 
 

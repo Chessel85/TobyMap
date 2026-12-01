@@ -156,10 +156,11 @@ def test_the_layers_own_zoom_range_applies_too(s):
     assert group(s)["empty"] == "No bookmarks at this zoom level."
 
 
-def test_a_change_in_the_bookmark_manager_redraws_the_map(s):
+def test_a_change_in_the_bookmark_manager_redraws_the_map_on_ok(s):
     stocked(s)
-    r = s.run("bookmark.manager_on", index=0, on=False)
-    assert r.redraw
+    s.run("bookmark.manager_open")
+    assert not s.run("bookmark.manager_on", index=0, on=False).redraw   # held until OK (P4-T17w)
+    assert s.run("bookmark.manager_ok").redraw
 
 
 # Announcements ----------------------------------------------------------------------------------

@@ -1384,6 +1384,13 @@ def test_home_and_end_in_every_number_box_set_the_largest_and_smallest(window, q
     earcons = next(tab for tab in tabs if tab.get("earcons"))   # one box, for the earcon chosen (P2-T17p)
     numbers.append((next(f for f in earcons["fields"] if f["kind"] == "number"), dialog.earcons.volume))
     assert len(numbers) > 5
+    # An earcon that is off leaves its volume unavailable, which ignores keys (P4-T17p).
+    dialog.earcons.list.item(0).setCheckState(Qt.CheckState.Unchecked)
+    dialog.earcons.volume.setFocus()
+    before = dialog.earcons.volume.value()
+    qtbot.keyClick(dialog.earcons.volume, Qt.Key.Key_Home)
+    assert dialog.earcons.volume.value() == before
+    dialog.earcons.list.item(0).setCheckState(Qt.CheckState.Checked)
     for f, box in numbers:
         dialog.tabs.setCurrentWidget(next(dialog.tabs.widget(i) for i in range(dialog.tabs.count())
                                           if dialog.tabs.widget(i).isAncestorOf(box)))

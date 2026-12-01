@@ -18,10 +18,24 @@ name. When a control becomes available or unavailable, screen readers are sent t
 """
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QAccessible, QAccessibleActionInterface, QAccessibleStateChangeEvent, QPalette
 from PySide6.QtWidgets import QAccessibleWidget, QLineEdit, QPushButton, QSpinBox
 
 _GREYED_ROLES = (QPalette.ColorRole.ButtonText, QPalette.ColorRole.Text, QPalette.ColorRole.WindowText)
+
+
+class HomeEnd:
+    """In a number box, Home sets the largest value, as Home is above End on the keyboard, and End
+    the smallest (P2-T17m, the PO's note on desktop checklist 12.4). A plain spin box moved the
+    text cursor instead."""
+
+    def keyPressEvent(self, event):
+        if event.modifiers() == Qt.KeyboardModifier.NoModifier and event.key() in (Qt.Key.Key_Home, Qt.Key.Key_End):
+            self.setValue(self.maximum() if event.key() == Qt.Key.Key_Home else self.minimum())
+            self.selectAll()
+            return
+        super().keyPressEvent(event)
 
 
 class UnavailableMixin:
@@ -64,7 +78,7 @@ class UnavailableButton(UnavailableMixin, QPushButton):
         self.clicked.connect(lambda _checked=False: handler() if self.available else None)
 
 
-class UnavailableNumberBox(UnavailableMixin, QSpinBox):
+class UnavailableNumberBox(UnavailableMixin, HomeEnd, QSpinBox):
     """A whole-number box that, while unavailable, keeps its value: keys, the wheel, the mouse
     and typing change nothing. `setValue` from the program still works."""
 

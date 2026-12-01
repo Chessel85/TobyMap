@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QDial
 
 from desktop.keys import key_name
 from desktop.panel_tree import PanelTree
-from desktop.unavailable_button import UnavailableButton, UnavailableLineEdit, UnavailableNumberBox
+from desktop.unavailable_button import HomeEnd as _HomeEnd, UnavailableButton, UnavailableLineEdit, UnavailableNumberBox
 
 
 def button_row(parent_layout, labels: list[str], default: bool = True, cls=QPushButton) -> list[QPushButton]:
@@ -40,19 +40,6 @@ def button_row(parent_layout, labels: list[str], default: bool = True, cls=QPush
     parent_layout.addLayout(row)
     return buttons
 
-
-
-class _HomeEnd:
-    """In a number box, Home sets the largest value, as Home is above End on the keyboard, and End
-    the smallest (P2-T17m, the PO's note on desktop checklist 12.4). A plain spin box moved the
-    text cursor instead."""
-
-    def keyPressEvent(self, event):
-        if event.modifiers() == Qt.KeyboardModifier.NoModifier and event.key() in (Qt.Key.Key_Home, Qt.Key.Key_End):
-            self.setValue(self.maximum() if event.key() == Qt.Key.Key_Home else self.minimum())
-            self.selectAll()
-            return
-        super().keyPressEvent(event)
 
 
 class NumberBox(_HomeEnd, QSpinBox):

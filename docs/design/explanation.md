@@ -605,15 +605,23 @@ Every group can be sorted with Ctrl+S, and the other way round with Ctrl+Shift+S
 ### 1. Within
 
 * What is in it: every area your position is in, as "where am I" says them, in the same order.
+* Which layers: every area layer that is switched on and inside its scale range, political and physical alike: parishes, counties, regions, countries, national parks, mountain ranges, islands, seas, lakes, parks, land use and continents. A layer outside its scale range is left out, as it is from "where am I": with Counties shown to 100 kilometres, at a 250 kilometre scale Within starts at England.
+* Not a strict hierarchy: it lists everything that holds your position, so two items can overlap without one being inside the other. On Exmoor it lists Exmoor National Park and Somerset, though the national park reaches into Devon. You confirmed this is how it should stay (1 December 2026).
+* Order: by the map view's spoken order of layers, and within a layer the smallest first. The political view starts with lakes, parks and land use, then seas, then parishes up to countries, then islands and mountain ranges, with continents last. The physical view puts islands and mountain ranges before the political layers.
 * When the current feature is a line or a place, it comes first, such as "River Itchen, here" or "Winchester, 300 metres north", measured to its nearest point; then the areas (your answer to R3, P3-T29h).
+* The same land under the same name is listed once, such as Sark the island and Sark the region (P4-T14k).
 * Distance and direction: to the area's centre, said as "centre 31 kilometres north-east". The centre is the centre of its bounding box.
 * Not limited by the view.
+* Speed: it is made again at every step, and is always short, so it never slows TobyMap down.
 * For a later phase: the centre of the area's largest part, so the United Kingdom's centre is on Great Britain, and the United States' is on the mainland, not pulled towards Alaska and Hawaii.
 
 ### 2. Nearby
 
-* What is in it: the nearest visible features in the view, of any kind. Left out: the areas you are in, a line you are on, and a place you are at. Done in P3-T29b.
-* How many: the setting "Number of nearby items", in Settings, Movement. It starts at 8.
+* What is in it: the nearest visible features, of any kind, all in one list with no subgroups by layer (your decision, 1 December 2026). Left out: the areas you are in, a line you are on, and a place you are at. Done in P3-T29b.
+* Visible: the feature's layer is switched on and inside its scale range, and an area passes the size rule. The size rule: when the pack is built, each area is given a width, the larger of its bounding box's width and height. Each area layer has a minimum size, a share of the scale, 2 percent unless the layer sets its own (land use, parks, and schools and colleges have 1 percent). An area narrower than that share is left out. So at a 250 kilometre scale an area must be at least 5 kilometres across, and at 25 kilometres at least 500 metres. It comes from your answer to DP80. It applies to Nearby, look around, Contains, Passed over and the drawing, never to Within or to what is said. It is not shown in the Layers dialog.
+* How many: the setting "Number of nearby items", in Settings, Movement, from 1 to 30. It starts at 8. Nearby is the few nearest things, not everything round you: listing everything is what Contains is for (your answer, 1 December 2026).
+* Keeping the count full: features less than 1 metre from you, a line you are on or a place you are at, are dropped after the search. When that leaves fewer than the count, TobyMap asks for more. It happens only when you are exactly on a line or a place, such as after a jump to a town.
+* Where it looks: today, a circle round you whose radius is the scale distance, whatever the size of the window. Your decision (1 December 2026): it should match the map window instead, and never list anything wholly outside it. P4-T17az makes this change. As look around plays Nearby's items, it will follow the window too.
 * Distance and direction: to each feature's nearest point. So a long river or a large sea is as near as its nearest bank or shore.
 * Look around (L) plays Nearby's items, up to 12, clockwise from ahead.
 

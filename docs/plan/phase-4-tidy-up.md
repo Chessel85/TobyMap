@@ -13,13 +13,13 @@ The plan has ten parts:
 3. Islands, borders and centres, P4-T17aa to P4-T17ae.
 4. Smaller changes you asked for, including zoom becoming scale, P4-T17af to P4-T17an.
 5. Answers in writing, P4-T17ao to P4-T17aq.
-6. New work from your answers: buildings, "Draw the map", Accessible Atlas, newer versions, P4-T17aw to P4-T17ay and P4-T0a.
+6. New work from your answers: buildings, "Draw the map", Accessible Atlas, Nearby matching the map window, newer versions, P4-T17aw to P4-T17az and P4-T0a.
 7. Your answers to R1 to R10.
 8. For later phases, and the data manager's tutorial, P4-T17ar.
 9. Carried from Phase 4.
 10. Builds and testing again, P4-T17as to P4-T17av.
 
-In all: 52 tasks, 30 for Opus and 22 for Sonnet.
+In all: 53 tasks, 31 for Opus and 22 for Sonnet.
 
 The order of work:
 
@@ -122,6 +122,7 @@ Each goes in docs/design/explanation.md as a new section, and you are told when 
 * P4-T17aw, Opus: A Buildings layer (R7). Named buildings only; anything unnamed is left out. Each is a point for now, so it is small and shows in Nearby, with its kind where OpenStreetMap gives one, such as church, fire station, school or town hall. Points it is (your decision, 30 November 2026): the layer is built as points, and England is rebuilt with them without waiting for you. Outlines are only estimated: from the Hampshire rehearsal, the England pack's size as points and the size it would be with outlines kept where there is one, written in the ledger for you to read later. No outline is stored. Its earcon and drawing as other layers (P4-T1i). Needs the England pack rebuilt. (3.1.)
 * P4-T17ax, Opus: "Draw the map", a setting (R9). Off: the map is not drawn and no drawing work is done, so stepping is quicker and memory lower; the map region stays, with its accessible name giving the current location as now, and a plain background. On at first; Reset all settings switches it on. In the Map menu and Settings, both shells; a command in the registry (AD-3). Timed on and off, with both packs, on a walk. (toDo.txt.)
 * P4-T17ay, Opus: Lessons from Accessible Atlas (R10). Read the code and data in the folder "accessible atlas" beside the Mapping folder, and write a short note, docs/plan/p4-t17ay-accessible-atlas-note.md: what it does well, what TobyMap does differently, and what could be learned. Read only; nothing is copied from it into TobyMap, as its licence is not known.
+* P4-T17az, Opus: Nearby matches the map window (your answer in informationPanelReview.txt, 1 December 2026). Today Nearby looks in a circle round you whose radius is the scale distance. It should look in the map window instead, and never list a feature wholly outside it. A feature counts when any part of it is in the window: the search reaches the window's farthest corner, and each feature found is tested against the window's outline on the map's own projection, its bounding box first, so the cost stays small. The count stays as it is, from 1 to 30, all kinds in one list. Look around follows, as it plays Nearby's items. Both shells, as the window size already reaches the core (map_size). Timed before and after on a walk at 2.5, 25 and 250 kilometres, with both packs. The Information panel's explanation is updated to match. NAV-13, INF-3.
 * P4-T0a, Opus: Newer PySide6 and Pyodide (your note: keep up to date). The newest releases, with their licences checked (tools/check_licences.py), the full Python suite and the browser tests run on them, and CLAUDE.md's Python version changed if the new Pyodide needs it.
 
 ## 7. Your answers to R1 to R10

@@ -70,7 +70,9 @@ def test_reset_all_settings_leaves_the_bookmarks(page, site_url):
     app.focus("#messagebox-ok")
     app.keyboard.press("Enter")
     app.wait_for_function("!document.getElementById('messagebox').open")
-    app.wait_for_function("document.getElementById('map').getAttribute('aria-label').startsWith('All settings are reset')")
+    app.wait_for_function("document.activeElement.id === 'map'")
+    app.keyboard.press("A")   # reset, so from Normal, the first preset, A goes to Detailed (P4-T17af: no "All settings are reset")
+    app.wait_for_function("window.tobymap.announcements.some(a => a.text.startsWith('Detailed.'))")
     assert stored(app, "tobymap-bookmarks") == text
 
 
@@ -148,8 +150,8 @@ def make_current(app):
     app.keyboard.press("ArrowRight")
     app.keyboard.press("ArrowDown")
     app.wait_for_function("document.activeElement.dataset.id === 'bookmark:0:0'")
-    app.keyboard.press("Enter")
-    app.wait_for_function("document.activeElement.dataset.id === 'group:bookmarks'")
+    app.keyboard.press("Enter")   # the focus goes back to the list's heading (P4-T17u)
+    app.wait_for_function("document.activeElement.dataset.id === 'heading:bookmarks:0'")
 
 
 def watch_keys(app):
@@ -273,6 +275,7 @@ def test_new_list_and_delete_asks_first(page, site_url):
     app.click("#bm-name-ok")
     app.wait_for_function("document.activeElement.closest('#bm-list')")
     assert app.evaluate("document.querySelectorAll('#bm-list [role=option]').length") == 3
+    app.click("#bm-delete")
     app.wait_for_function("document.getElementById('messagebox').open")
     assert "Delete the list Forts?" in app.inner_text("#messagebox-text")
     assert app.evaluate("document.activeElement.id") == "messagebox-cancel"

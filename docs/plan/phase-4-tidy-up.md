@@ -267,6 +267,7 @@ Continuous integration has failed on every push since before the loop runs of 2 
 
 * P4-T17bi1, Opus: Find why each failing test fails, from the latest continuous integration run's log (gh run view --log-failed) and the commits since the tests last passed. Change no code. Write the findings in the ledger's Current state: for each failure, the cause, whether the test or the code is wrong, and the fix, labelled Sonnet (the fix follows from the finding, such as a test holding old wording) or Opus (the cause is still unclear, or the fix is a design choice). Add each fix to this section as a task, P4-T17bi2 onwards, with its label.
 * P4-T17bi2 onwards: the fixes, each on its label, each checked by its own tests. The last one starts a continuous integration run and records the result in the ledger.
+* Done on 2 December 2026 in one direct session, not as loop tasks: the causes and fixes are on the ledger's P4-T17bi line.
 
 ### P4-T17ba split into parts
 

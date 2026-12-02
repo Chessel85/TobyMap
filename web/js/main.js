@@ -1441,8 +1441,10 @@ function openBookmarkManager(d) {
     min.focus();
   };
 
-  // Escape in a form goes back to the lists; in the lists it closes the box, as Cancel does.
-  box.oncancel = (e) => { if ($("bm-name") || $("bm-zoom-min")) { e.preventDefault(); showList(); } };
+  // Escape in a form goes back to the lists; in the lists it closes the box, as Cancel does. The core's Cancel is
+  // sent here, at once, not from the close event, which comes later: a manager opened again before it came was
+  // opened before the Cancel and still held the dropped changes.
+  box.oncancel = (e) => { if ($("bm-name") || $("bm-zoom-min")) { e.preventDefault(); showList(); } else end("cancel"); };
   showList();
   box.showModal();
   back();
@@ -1467,6 +1469,7 @@ function openBookmarkList(d) {
     if (box.open) box.close();
   };
   box.onclose = () => end("cancel");
+  box.oncancel = () => end("cancel");   // Escape: the core's Cancel at once, not when the close event comes
 
   const mark = (i) => {
     current = i;

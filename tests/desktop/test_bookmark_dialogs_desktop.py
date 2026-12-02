@@ -2,10 +2,10 @@
 Tab order, unavailable buttons that stay in it, deleting asks, an Alt key for each button, and OK and Cancel: changes are
 held until the manager's OK, and Cancel or Escape drops them (P4-T17w)."""
 import json
+import re
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QApplication, QLabel
 
 from desktop import dialogs, storage
@@ -64,7 +64,10 @@ def plain(button) -> str:
 
 
 def alt_key(text) -> str:
-    return QKeySequence.mnemonic(text).toString()
+    """The Alt key the label's "&" marks. Read from the text, not QKeySequence.mnemonic, which is always empty
+    on macOS, where Qt turns mnemonics off."""
+    match = re.search(r"&([^&])", text.replace("&&", ""))
+    return f"Alt+{match.group(1).upper()}" if match else ""
 
 
 def saved_lists(tmp_path) -> list[str]:

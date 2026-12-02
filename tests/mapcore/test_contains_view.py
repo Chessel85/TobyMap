@@ -113,8 +113,23 @@ def ocean(test_pack, monkeypatch):
             rel["in"] = [ATLANTIC]
         return rel
 
+    # Contains takes each candidate's layer from the feature table, with no record read (P4-T17q), so the
+    # station is made a bay there too.
+    real_layer_of, real_meeting = s.store.layer_of, s.visible.features_meeting
+
+    def layer_of(identifier):
+        return "sea-places" if identifier == BROCKENHURST else real_layer_of(identifier)
+
+    def features_meeting(lat, lon, zoom_m, box, layers=None):
+        ids = real_meeting(lat, lon, zoom_m, box, layers)
+        if layers is not None:
+            layers[:] = ["sea-places" if i == BROCKENHURST else x for i, x in zip(ids, layers)]
+        return ids
+
     monkeypatch.setattr(s.store, "feature", feature)
     monkeypatch.setattr(s.store, "relationships", relationships)
+    monkeypatch.setattr(s.store, "layer_of", layer_of)
+    monkeypatch.setattr(s.visible, "features_meeting", features_meeting)
     s.set_current_feature(ATLANTIC)
     yield s
     s.store.close()

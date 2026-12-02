@@ -577,7 +577,7 @@ Where the code does something different today, a line starting "Today" says so. 
 ### Words used here
 
 * Your position: where you are on the map.
-* Current feature: what the groups Bordering, Contains and Overlapping are about. When stepping, the first area "where am I" says; after Enter on an item, a search result, or a move in hierarchy mode, that feature; with a current layer, the area of that layer where you are. Today the first area is chosen by layer rank, not as "where am I" says it, so at the United Kingdom at 2,500 kilometres zoom it is the British Isles. P3-T28m fixes this.
+* Current feature: what the groups Bordering, Contained by and Overlapping are about. When stepping, the first area "where am I" says; after Enter on an item, a search result, or a move in hierarchy mode, that feature; with a current layer, the area of that layer where you are. Today the first area is chosen by layer rank, not as "where am I" says it, so at the United Kingdom at 2,500 kilometres zoom it is the British Isles. P3-T28m fixes this.
 * The view: the circle round your position whose radius is the zoom distance. At zoom 25 kilometres, everything within 25 kilometres of you.
 * Visible: a feature whose layer is on, and which passes the size rule: an area must be at least its layer's minimum width, as a share of the zoom distance. Lines and places always pass the size rule.
 * Nearest point: the point of a feature nearest your position. For a place, its position.
@@ -648,29 +648,44 @@ Every group can be sorted with Ctrl+S, and the other way round with Ctrl+Shift+S
 
 ### 5. Overlapping
 
-* For an area, three kinds of item, each in its own subgroup:
-  * Areas of other layers that cover part of it, each with how much each covers of the other, by layer, such as "Mountain ranges 2". The land round a lake or sea is in Bordering's Shores, not here.
-  * Lines partly inside it, such as rivers, roads and railways, each with how many times it crosses the border and the nearest crossing. Opened, it lists each crossing point. Done in P3-T29e, under "Lines crossing its border". The world pack stores no crossing points yet, so there each line says "crosses it" with its nearest point, until the next build.
-  * Lines that run along its border, such as the Rhine for Switzerland. Done in P3-T29e, under "Lines along its border".
-* For a line: the areas it passes through, in the order it meets them from its start, each with its share of the line. An area that holds all of the line is not listed: you reach it with Up in hierarchy mode. Done in P3-T29e: the heading says "from its start", and Ctrl+S can sort it.
-* For a place: nothing. A place is either inside an area or not. Done in P3-T29e.
-* Not limited by the view, but only from layers that are on.
-* For a later phase: where lines cross or meet each other, such as the M3 crossing the River Itchen, or the Wye flowing into the Severn. The build does not store this today. It is part of question R5, on networks.
+One group on Shift+5, whose heading follows the current feature (DP231, 2 December 2026). Today the heading is always "Overlapping", and the window limit below is not yet made: P4-T17bd makes both.
+
+* For an area, the heading is "Overlapping Somerset", with three subgroups:
+  * Areas of other layers that cover part of it, under a heading for each layer, each with how much each covers of the other. The land round a lake or sea is in Bordering's Shores, not here.
+  * Lines crossing its border, such as rivers, roads and railways, each with how many times it crosses the border and the nearest crossing. Opened, it lists each crossing point.
+  * Lines that run along its border, such as the Rhine for Switzerland.
+* For a line, the heading is "Crossings of River Itchen", with two subgroups:
+  * Passes through: the areas it passes through, in the order it meets them from its start, each with its share of the line. An area that holds all of the line is not listed: you reach it with Up in hierarchy mode.
+  * Crossed by: the lines that cross it or join it, nearest first, each with its kind where OpenStreetMap gives it, such as a bridge, a tunnel, a ford or a junction. The build does not store these yet: P4-T17be tries it on the Hampshire pack first, with streets and streams included.
+* For a place: nothing. A place is either inside an area or not.
+* What the panel lists: only items whose layer is on and inside its scale range, that pass the size rule, and that have some part in the map window. A line crossing an area's border is listed when one of its crossing points is in the window. So scaled out, you hear only the major roads and rivers; scaled in, streets and streams too.
+* First 25, then Run report (DP227). The report holds everything that overlaps or crosses the feature, with no window or scale limit.
+* Street-scale lines, such as streets, paths and streams, are not listed for an area: the build gives an area no list of them.
+* Speed: a closed group costs nothing. An open one is made again after each move, once the keys stop (P4-T16). Measured on 2 December 2026, before the window limit, with the world and England packs: England 373 rows in 0.9 seconds on the desktop, Europe 365 in 0.55, Hampshire 103 in 0.2, Somerset 61 in 0.2. The window limit keeps an open group short.
 
 ### 6. Passed over
 
 * What is in it: what your last move went over or near without stopping on it.
-  * Lines it crossed, such as rivers and borders: "crossed River Test".
-  * Areas it entered and left: "passed over".
+  * Lines it crossed, such as streets, rivers and borders: "crossed River Test".
+  * Areas it went into and out of, with neither the start nor the end of the move inside them: "passed over".
   * Places it came within the passed nearby distance of: "Passed nearby to Winchester" (P3-T29f).
 * The passed nearby distance: a share of the step, 10 percent at first, or a fixed distance, in Settings, Movement.
-* Order: it can be sorted, like any other group. Its first order is along the path of the move; Ctrl+S then gives name, distance and bearing, as for other groups.
-* It is worked out after the move, in the background, so it can arrive a moment after the place is said.
+* A held key: the list covers the whole run of the key. The steps are joined into one path, searched once when you let go.
+* Which layers: those switched on and inside their scale range, and areas that pass the size rule. So scaled out you hear roads, rivers and towns; scaled in, streets and paths too.
+* Not limited by the map window: it is about your move, not the map, and a long hold goes far beyond the window (DP233, 2 December 2026).
+* Order: nearest first (P4-T14h). Ctrl+S gives name and bearing, as for other groups.
+* Subgroups: one for each layer, each with its first 25 nearest, then Run report, whose report holds everything the move passed (DP233). Today it is one list with no limit: P4-T17bf makes the subgroups.
+* When it is made: after the move, in the background, so it can arrive a moment after the place is said. On the desktop a new key stops a search still running. On the web, today, a key pressed during the search waits for it; P4-T17bf makes it stoppable there too.
+* Speed, measured on 2 December 2026 with the world and England packs, on the desktop: a single step, a few items, under 0.1 seconds once the area's map data is read; 20 held steps, 17 to 111 items in 0.1 to 0.3 seconds at any scale; a 30 km hold at 2.5 km from Winchester towards Salisbury, 257 items in 0.8 seconds, 110 of them land use.
+* Still open (DP234): whether the group should close when you move.
 
 ### 7. Search
 
 * What is in it: the results of the last search (Ctrl+F), Browse by category (Ctrl+Shift+F) or the query builder (Q). It stays until the next one replaces it.
-* Up to 2,000 items for Browse by category and the query builder, and 20 for a search.
+* Not limited by the map window: you asked for these results, often for somewhere far away (DP235, 2 December 2026).
+* How many: the first 25, then Run report as the 26th line, whichever way the group was filled. The report holds every result Browse by category or the query builder finds, and a search's best 500 matches.
+* Today: up to 2,000 items for Browse by category and the query builder, and 20 for a search, all in the group. P4-T17ba brings in the 25.
+* Speed: a closed group costs nothing. An open one is made again after each move. Results within 100 kilometres are measured to the nearest point of their real shape, the rest to their own point. With 25 at most, that work is small.
 * The query builder's "Of" list gets a choice "Search for a feature", which opens search and comes back with the feature you choose (your answer to Q4).
 
 ### Hierarchy mode and the panel

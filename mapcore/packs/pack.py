@@ -802,6 +802,62 @@ class Pack:
                 self._records.popitem(last=False)
         return got
 
+    def features_of(self, numbers) -> dict[int, dict]:
+        """Many feature records at once, {number: record}, each group read and unpacked once, and each record found
+        in it and read alone, as _one_record does (P4-T17ba): the report of the Baltic Sea's 29,972 islands needs
+        every name, and reading each group whole took 4 of 5 seconds in reading its JSON. A record kept one by one is
+        taken from there; one not found so is read with its group."""
+        out: dict[int, dict] = {}
+        by_group: dict[int, list[int]] = {}
+        with self._groups_lock:
+            for number in numbers:
+                got = self._records.get(number)
+                if got is not None:
+                    out[number] = got
+                elif 0 <= number < self.feature_count:
+                    by_group.setdefault(bisect.bisect_right(self.group_starts, number) - 1, []).append(number)
+        has_table = self.table() is not None
+        for g, wanted in by_group.items():
+            data = self.get(f"features/{g}") if has_table and g not in self._groups else None
+            after = 0   # records are in feature number order, so each is looked for after the one before
+            for number in sorted(wanted):
+                got, end = self._record_in_bytes(data, number, after) if data is not None else (None, 0)
+                after = max(after, end)
+                out[number] = got if got is not None else self._group(g)[number - self.group_starts[g]]
+        return out
+
+    def _record_in_bytes(self, data: bytes, number: int, after: int) -> tuple[dict | None, int]:
+        """_record_in on a group's unpacked bytes, with only the record's own bytes made text: the whole group's
+        100 kilobytes made text for a few records took longer than finding them. Looked for from `after`, a place in
+        the bytes; gives a place after which the next record is, or (None, 0). The keys of a record are in order, so
+        its identifier may come after objects such as "census"; the record starts at a "{" after "[" or ","."""
+        identifier, layer = self._table.ids.one(number), self._table.layer_of(number)
+        at = data.find(b'"id":' + json.dumps(identifier, ensure_ascii=False).encode("utf-8"), after)
+        if at < 0:
+            return None, 0
+        start = at
+        for _ in range(64):
+            start = data.rfind(b"{", 0, start)
+            if start <= 0:
+                return None, 0
+            if data[start - 1:start] not in (b"[", b","):
+                continue   # an object inside the record, after a key
+            size = at - start + 2048
+            while True:
+                piece = data[start - 1:start + size].decode("utf-8", errors="ignore")
+                try:
+                    found, end = _DECODER.raw_decode(piece, 1)
+                    break
+                except ValueError:
+                    found, end = None, 0
+                    if start + size >= len(data):
+                        break
+                    size *= 4
+            if isinstance(found, dict) and found.get("id") == identifier and found.get("layer", "") == layer \
+                    and end < len(piece) and piece[end] in ",]":
+                return found, at + 1
+        return None, 0
+
     def _one_record(self, g: int, number: int) -> dict | None:
         """One feature record of group g, found by its identifier from the feature table and read alone, without
         reading the rest of its group (P4-T3g); None if it cannot be found so, and the caller reads the group.
@@ -811,15 +867,19 @@ class Pack:
         data = self.get(f"features/{g}")
         if data is None:
             return None
+        return self._record_in(data.decode("utf-8"), number)[0]
+
+    def _record_in(self, text: str, number: int, after: int = 0) -> tuple[dict | None, int]:
+        """The record of this feature number in its group's unpacked text, looked for from `after`, and where it ends;
+        (None, 0) if it cannot be found so."""
         identifier, layer = self._table.ids.one(number), self._table.layer_of(number)
-        text = data.decode("utf-8")
-        at = text.find('"id":' + json.dumps(identifier, ensure_ascii=False))
+        at = text.find('"id":' + json.dumps(identifier, ensure_ascii=False), after)
         if at < 0:
-            return None
+            return None, 0
         start = text.rfind("{", 0, at)
         for _ in range(64):   # back over any object inside the record before its identifier, such as "exclave"
             if start <= 0:
-                return None
+                return None, 0
             try:
                 found, end = _DECODER.raw_decode(text, start)
             except ValueError:
@@ -827,9 +887,9 @@ class Pack:
             if isinstance(found, dict) and end > at and found.get("id") == identifier \
                     and found.get("layer", "") == layer and text[start - 1] in "[," and end < len(text) \
                     and text[end] in ",]":
-                return found
+                return found, end
             start = text.rfind("{", 0, start)
-        return None
+        return None, 0
 
     def scan(self, layers):
         """The feature records of these layers, group by group (P3-T9). A group is read again each time unless

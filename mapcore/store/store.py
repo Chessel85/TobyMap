@@ -1900,6 +1900,32 @@ class Store:
         usable &= (boxes[:, 0] == boxes[:, 2]) == (boxes[:, 1] == boxes[:, 3])
         return {identifiers[k] for k in np.flatnonzero(usable & ~inside & ~edge).tolist()}
 
+    def names_and_boxes(self, identifiers) -> tuple[list, np.ndarray]:
+        """Each feature's name, as the Names setting chooses (None for one not found), and its box from the feature
+        table, for a report of thousands (P4-T17ba). The records are read from the first pack holding each, group by
+        group (Pack.features_of), with no relationships read or shape measured: names are the same in every pack."""
+        identifiers = list(identifiers)
+        by_pack: dict[int, list[tuple[int, int]]] = {}
+        boxes = np.tile(np.array([1.0, 0.0, -1.0, 0.0]), (len(identifiers), 1))
+        for k, identifier in enumerate(identifiers):
+            for p, number in self._holding(identifier)[:1]:
+                by_pack.setdefault(p, []).append((k, number))
+                numbers, table_boxes = self._indexes[p].boxes
+                if 0 <= number < len(numbers) and numbers[number] == number:
+                    boxes[k] = table_boxes[number]
+        names: list = [None] * len(identifiers)
+        for p, rows in by_pack.items():
+            try:
+                records = self._indexes[p].pack.features_of([n for _k, n in rows])
+            except DamagedRecord as exc:
+                self._note(exc)
+                continue
+            for k, number in rows:
+                record = records.get(number)
+                if record is not None:
+                    names[k] = self.naming.name_of(record)
+        return names, boxes
+
     def _table_boxes(self, identifiers) -> np.ndarray:
         """Each feature's box from its pack's feature table, with no record read; a feature not found has a box
         across the 180 degree line, which _boxes_in_holder leaves out."""

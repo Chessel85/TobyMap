@@ -156,6 +156,20 @@ def test_with_a_table_a_feature_record_is_read_alone_and_is_the_groups_own(test_
         assert p.groups_kept == 0 and p.reads == reads + p.feature_count
 
 
+def test_many_records_are_read_at_once_each_group_once_and_are_the_groups_own(test_pack, test_region_pack):
+    """P4-T17ba: a report of thousands reads each group once and each record in it alone."""
+    for source in (selfcheck.build(), test_pack.read_bytes(), test_region_pack.read_bytes()):
+        p = pack.Pack(MemorySource(source, "t.pack"), check_app=False)
+        assert p.has_table and p.table() is not None
+        whole = [r for g in range(len(p.group_starts)) for r in json.loads(p.get(f"features/{g}"))]
+        reads = p.reads
+        numbers = list(range(p.feature_count))[::-1]
+        got = p.features_of(numbers)
+        assert sorted(got) == sorted(numbers)
+        assert all(json.dumps(got[n]) == json.dumps(whole[n]) for n in numbers)
+        assert p.groups_kept == 0 and p.reads == reads + len(p.group_starts)
+
+
 def test_a_record_not_found_alone_is_read_with_its_group():
     p = pack.Pack(MemorySource(selfcheck.build(), "t.pack"), check_app=False)
     p.table()

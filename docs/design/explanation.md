@@ -810,3 +810,42 @@ This is task P4-T17ad. The PO decided it on 30 November 2026. It has not been bu
 ### Why
 
 With one centre, the two examples stop disagreeing: Within and Enter name the same spot, so Gibraltar is no longer 440 metres from itself. And the centre of an area like the Territorial waters of France lands on the waters, not in the middle of the country.
+
+
+## How east works along a line of latitude
+
+### The short version
+
+When two places are on the same line of latitude, the shortest way between them does not run along that line. It bends towards the nearer pole. So the direction you would set off in is not exactly east: in the northern hemisphere it is north of east. TobyMap says the direction you would set off in on the shortest way. For places close together the difference is small. For places far apart it is large.
+
+### Why the shortest way bends
+
+1. A line of latitude is a circle round the Earth, smaller than the Equator the nearer it is to a pole.
+2. The shortest way between two places is the great circle, the largest circle that can be drawn through both. Only the Equator is both a line of latitude and a great circle.
+3. So the shortest way between two places at the same latitude leaves the line of latitude, rises towards the pole in the middle, and comes back. It makes an arch.
+4. At the start the arch leaves to the north of east. On arrival it comes in from the north, so the direction of travel is south of east. The two directions are mirror images of each other.
+5. In the southern hemisphere it is the same, mirrored: the way bends towards the south pole, so it starts south of east and arrives north of east.
+
+### Worked example
+
+These numbers come from TobyMap's own geodesic code (mapcore/geo/geodesy.py) on the WGS 84 ellipsoid. Directions are degrees clockwise from north, so 90 is exactly east.
+
+Near places: 51 degrees north, 0 east, and 51 degrees north, 1 degree east.
+
+1. The distance is about 70.2 kilometres.
+2. The direction at the start is 89.6 degrees, just 0.4 degrees north of east.
+3. The direction on arrival is 90.4 degrees, 0.4 degrees south of east.
+4. The way rises about 100 metres (0.001 degrees of latitude) above the line. For practical purposes it is east.
+
+Far places: 51 degrees north, 0 east, and 51 degrees north, 60 degrees east.
+
+1. The distance is about 4,092 kilometres.
+2. The direction at the start is 65.8 degrees, which is 24.2 degrees north of east (north-east-ish).
+3. The direction on arrival is 114.2 degrees, which is 24.2 degrees south of east.
+4. At the highest point the way reaches about 55.0 degrees north, 4 degrees of latitude (about 440 kilometres) north of both places.
+
+So if you were told "east" for the far places, setting off due east would curve you away from the shortest way. This is the situation in a guessing game such as Worldle, where a far-off guess can be said to be east of you while the shortest way starts well north of east.
+
+### What TobyMap says
+
+TobyMap says the direction you would set off in on the shortest way, the direction at the start. This is kept as it is (R8). It will be looked at again if users find it confusing.

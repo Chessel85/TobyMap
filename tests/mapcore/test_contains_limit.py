@@ -6,12 +6,13 @@ a minute: Contains ignored every layer's zoom range (DP188), and the size rule t
 
 * line and point layers keep their zoom ranges in Contains and Down; area layers still ignore them, with the size
   rule, so Down from England still lists its counties (DP188, test_hierarchy_mode);
-* Contains lists at most CONTAINS_LIMIT items, in the layer order and nearest first within a kind, with a last line
-  "About 1,349 more not listed. Scale in to list them."; the features after the limit are counted from the stored
-  contents, with no record read or shape measured.
+* Contains lists under each kind's heading at most PANEL_FIRST items, the nearest, then a last line, Run report
+  (P4-T17ba1, DP227), holding the rest too: those are found inside from the stored contents or their boxes, with no
+  record read or shape measured.
 """
 import pytest
 
+import mapcore.report as report_mod
 import mapcore.session as session_mod
 from mapcore.describe import say
 from mapcore.panel import HEADING_PREFIX
@@ -32,7 +33,7 @@ def contains(s) -> list[dict]:
 
 
 def features(items) -> list[str]:
-    return [c["id"] for h in items for c in h.get("children") or ()]
+    return [c["id"] for h in items for c in h.get("children") or () if not report_mod.is_report_line(c["id"])]
 
 
 @pytest.fixture
@@ -70,29 +71,41 @@ def test_contains_keeps_the_zoom_ranges_of_line_and_point_layers(hants_both):
     assert any(counts.get(layer_id) for layer_id in left_out)
 
 
-def test_contains_stops_at_its_limit_with_a_last_line(hants_both, monkeypatch):
+def test_each_kind_stops_at_its_first_with_run_report(hants_both, monkeypatch):
     s = hants_both
-    every = [n.area.id for nears in s._contained(s.current_feature).values() for n in nears]
-    assert len(every) > 6
-    monkeypatch.setattr(session_mod, "CONTAINS_LIMIT", 5)
+    kinds = {k: [n.area.id for n in v] for k, v in s._contained(s.current_feature).items()}
+    assert any(len(v) > 5 for v in kinds.values())
+    monkeypatch.setattr(session_mod, "PANEL_FIRST", 5)
+    monkeypatch.setattr(report_mod, "PANEL_FIRST", 5)
     s._panel_cache = None
     items = contains(s)
+    every = [i for v in kinds.values() for i in v]
     listed = features(items)
-    assert len(listed) == 5
-    # The first in the layer order, as listed with no limit.
     assert set(listed) <= set(every)
-    last = items[-1]
-    assert last["id"].startswith(HEADING_PREFIX) and not last.get("children")
-    more = len(every) - 5
-    assert last["label"] == say("contains.more", count=f"{more:,}")
-    # Each feature once, though both packs hold some.
-    assert len(listed) == len(set(listed))
+    assert len(listed) == len(set(listed))   # each feature once, though both packs hold some
+    for heading in items:
+        kind = heading["id"][len(HEADING_PREFIX):]
+        children = heading["children"]
+        named = [c for c in children if not report_mod.is_report_line(c["id"])]
+        assert len(named) <= 5
+        if len(kinds.get(kind, ())) > 5:
+            # Under the five nearest, Run report, which holds at least every one found with no limit.
+            last = children[-1]
+            assert report_mod.is_report_line(last["id"]) and not last.get("children")
+            held = s._reports.lists[last["id"]][3]
+            assert set(kinds[kind]) <= set(held)
+            assert last["label"] == say("report.line", count=f"{len(held):,}")
+            # The five whose boxes come nearest, measured: only those are read (P4-T17a), so not always the
+            # five nearest of all by their real shapes.
+            first_five = s._contained_upto(s.current_feature, 5)[0][kind]
+            assert {c["id"] for c in named} == {n.area.id for n in first_five}
 
 
 def test_no_last_line_within_the_limit(hants):
     items = contains(hants)
-    assert items and not any(i["id"] == HEADING_PREFIX + "more" for i in items)
-    assert len(features(items)) <= session_mod.CONTAINS_LIMIT
+    assert items
+    for heading in items:
+        assert len([c for c in heading["children"] if not report_mod.is_report_line(c["id"])]) <= report_mod.PANEL_FIRST
 
 
 def test_the_limit_stops_the_work_early(hants_both, monkeypatch):
@@ -109,7 +122,7 @@ def test_the_limit_stops_the_work_early(hants_both, monkeypatch):
     asked.clear()
     measured.clear()
     kinds, more = s._contained_upto(s.current_feature, 3)
-    assert sum(len(v) for v in kinds.values()) == 3
-    assert more == every - 3
-    assert len(measured) < measured_all and len(measured) <= 6
+    assert all(len(v) <= 3 for v in kinds.values())
+    assert sum(len(v) for v in kinds.values()) + sum(len(v) for v in more.values()) >= every
+    assert len(measured) < measured_all and len(measured) <= 6 * len(kinds)
     assert len(asked) < asked_all

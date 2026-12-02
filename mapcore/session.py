@@ -27,6 +27,7 @@ import mapcore
 from mapcore import bookmarks as bookmarks_mod
 from mapcore.bookmark_dialogs import BookmarkDialogs
 from mapcore.pack_manager import PackManager
+from mapcore.report import PANEL_FIRST, ReportDialog, is_report_line
 from mapcore import memory
 from mapcore import views as views_mod
 from mapcore import names as names_mod
@@ -52,8 +53,6 @@ ASSERTIVE, POLITE = "assertive", "polite"
 BROWSE_LIMIT = 2000   # features listed by browsing a layer (P3-T9b)
 PLACE_LIMIT = 1000   # places kept in the location history (NAV-10, DP142, DP158)
 SEARCH_LIMIT = 20    # search results listed (P3-T8b)
-CONTAINS_LIMIT = 500   # items Contains lists; a last line counts the rest (P4-T17a)
-BORDERING_LIMIT = 500   # items under each Shores heading of Bordering, the nearest; a last line counts the rest (P4-T17q)
 OUTSIDE_ZOOM_M = 100_000.0   # Contains leaves out boxes outside the area's shape first only at this zoom or closer (P4-T17q)
 # How far the Search group measures its items to their nearest point (P3-T32l); beyond it, towards their own point,
 # so the thousands browsing can list are quick (2,000 lakes of Europe took 1.6 seconds measured to half the world).
@@ -184,6 +183,13 @@ class Response:
     cancel_download: str | None = None
     # The desktop is to move its packs folder (P4-T6g): {"folder"}, once the core has accepted the folder.
     move_packs: dict | None = None
+    # The report dialog's list after a change (P4-T17ba1): ReportDialog.state, {"open", "shown", "count",
+    # "shown_text", "sort", "filter", "waiting", "names_read", "rev"}. The shell asks report_rows again when rev
+    # changes; {"open": False} when it has closed.
+    report: dict | None = None
+    # The report's names are to be read in the background (P4-T17ba1): the desktop runs report_names_job,
+    # report_names_read on a thread of its own, then report_names_finish; the web, report_names_now when idle.
+    report_names: bool = False
     # At start: no pack named world is installed, so the shell may fetch the catalogue from catalogue_urls and run
     # packs.first_run (P4-T6d): {"catalogue_urls": {"desktop", "web"}}.
     world_offer: dict | None = None
@@ -311,6 +317,7 @@ class MapSession:
         self._pack_manager = PackManager(self, Response)   # the pack manager and the world pack's offer (P4-T6d)
         self._pack_manager.declined = dict((saved_state or {}).get("packs_declined") or {})   # newer packs offered (P4-T6e)
         self._bookmark_dialogs = BookmarkDialogs(self, Response)   # the bookmark manager and list dialog (P4-T8e)
+        self._reports = ReportDialog(self, Response)   # Run report and the report dialog (P4-T17ba1, DP227)
         self.areas: list = []          # the areas at the last described place, smallest first
         self.near = None               # the town that place is near, or None (P4-T17am, LOC-5)
         self.last_spoken: str | None = None
@@ -432,6 +439,11 @@ class MapSession:
             "measure.start": self._measure_start_set,
             "measure.start_here": self._measure_start_here,
             "panel.go": self._panel_go,
+            "report.open": lambda **a: self._reports.open(**a),
+            "report.sort": lambda **a: self._reports.choose(sort=a.get("sort")),
+            "report.filter": lambda **a: self._reports.choose(text=a.get("text", "")),
+            "report.go": lambda **a: self._reports.go(**a),
+            "report.close": lambda **a: self._reports.close(),
             "panel.current_layer": self._current_layer_set,
             "panel.sort": lambda **a: self._sort(1, **a),
             "panel.sort_back": lambda **a: self._sort(-1, **a),
@@ -688,6 +700,8 @@ class MapSession:
             merged.remove_files += r.remove_files
             merged.cancel_download = r.cancel_download or merged.cancel_download
             merged.move_packs = r.move_packs or merged.move_packs
+            merged.report = r.report or merged.report
+            merged.report_names |= r.report_names
             merged.scan = r.scan if r.stop_voice else (r.scan or merged.scan)   # a later key stops an earlier scan
         return merged
 
@@ -1514,11 +1528,12 @@ class MapSession:
         return items + self._shores_and_coast(shores, kept, coast_km, nears, heading, current, rel, shores_more), \
             say("bordering.none", name=current.name)
 
-    def _nearest_shores(self, stored) -> tuple[list, dict[str, int]]:
-        """The land round a lake or sea, as (area, km), of layers that are on, at most BORDERING_LIMIT of each layer:
-        those whose boxes come nearest you, in their stored order (P4-T17q). The Baltic Sea's 29,972 islands took
+    def _nearest_shores(self, stored) -> tuple[list, dict[str, list]]:
+        """The land round a lake or sea, as (area, km), of layers that are on, at most PANEL_FIRST of each layer:
+        those whose boxes come nearest you, in their stored order (P4-T17q, P4-T17ba1). The Baltic Sea's 29,972 islands took
         over 30 seconds to read and measure, and as long again in the shell's tree. Also how many of each layer are
-        left out. Each feature's layer is from the feature table, so no record of one left out is read."""
+        left out: by layer, every id of a layer with more, for its Run report line. Each feature's layer is from the
+        feature table, so no record of one left out is read."""
         by_layer: dict[str, list] = {}
         on: dict[str, bool] = {}
         for n, (identifier, km) in enumerate(stored):
@@ -1530,9 +1545,9 @@ class MapSession:
         w = self.world
         kept, more = [], {}
         for layer_id, rows in by_layer.items():
-            places = self.store.nearest_boxes([i for _n, i, _km in rows], w.lat, w.lon, BORDERING_LIMIT)
+            places = self.store.nearest_boxes([i for _n, i, _km in rows], w.lat, w.lon, PANEL_FIRST)
             if len(places) < len(rows):
-                more[layer_id] = len(rows) - len(places)
+                more[layer_id] = [i for _n, i, _km in rows]
             kept.extend(rows[k] for k in places)
         kept.sort(key=lambda row: row[0])
         return [(area, km) for area, km in (self._on_feature(i, km) for _n, i, km in kept) if area], more
@@ -1666,12 +1681,12 @@ class MapSession:
         for layer in self.layers.layers():
             children = by_layer.get(layer.id)
             if children:
-                label = say("bordering.shores_heading", layer=layer.name, count=len(children))
-                more = (shores_more or {}).get(layer.id)
-                if more:   # the last line, which is not a feature, as Contains' is (P4-T17q)
-                    text = say("bordering.more", count=f"{more:,}")
-                    children = children + [{"id": f"{panel_table.HEADING_PREFIX}more:shores:{layer.id}", "label": text,
-                                            "level": 2, "name": text}]
+                every = (shores_more or {}).get(layer.id)
+                label = say("bordering.shores_heading", layer=layer.name, count=f"{len(every or children):,}")
+                if every:   # the first PANEL_FIRST, then Run report holding them all (P4-T17ba1, DP227)
+                    children = children + [self._reports.line(
+                        "bordering", "shores:" + layer.id, every, "report.title_shores", layer=layer.name,
+                        name=current.name if current is not None else "")]
                 out.append(panel_table.heading("shores:" + layer.id, label, children))
         stretches = (rel or {}).get("coast_stretches") or {}
         if stretches.get("stretches") and current is not None and whole > 0:
@@ -1790,12 +1805,13 @@ class MapSession:
         (_contained_upto)."""
         return self._contained_upto(current, limit)[0]
 
-    def _contained_upto(self, current, limit: int | None) -> tuple[dict[str, list], int]:
-        """_contained, with at most `limit` features (None: no limit), and about how many more there are (P4-T17a).
+    def _contained_upto(self, current, limit: int | None) -> tuple[dict[str, list], dict[str, list]]:
+        """_contained, with at most `limit` features of each kind measured (None: no limit), and by kind, those left
+        out (P4-T17a, P4-T17ba1).
 
-        The kinds are gone through in the layer order, and within a kind the features whose boxes come nearest
-        first, so the limit stops the work early: once it is reached, no later feature's record is read or measured.
-        Those left out are counted, not measured (Store.count_wholly_in), so the count is "about"."""
+        Within a kind the features whose boxes come nearest come first, so the limit stops the work early: once it
+        is reached, no later feature's record is read or measured. Those left out are found inside by what the packs
+        store or by their boxes (Store.wholly_in_ids), not measured, for the kind's Run report line."""
         lat, lon, zoom = self.world.lat, self.world.lon, self.world.zoom_m
         box = current.record.get("bbox")
         # Area layers outside their zoom range count, as the PO chose, so Down from England, fitted at 250 km,
@@ -1830,22 +1846,21 @@ class MapSession:
             outside = self.store.boxes_outside(current, [i for k, ids in by_kind.items() if k in rank for i in ids])
             by_kind = {k: [i for i in ids if i not in outside] for k, ids in by_kind.items()}
         found: dict[str, list] = {}
-        rest: list[str] = []
         seen: set[str] = set()
         # The packs holding the current feature: a feature no pack holds with it, such as a village of the England
         # pack inside Exmoor of the world pack's mountain ranges, has nothing stored about it, so its shape decides
         # (P4-T17g).
         holder_packs = self.store.packs_of(current.id)
         listed_nears = self._world_list_inside(current, seen, holder_packs, held)
-        listed = len(listed_nears)
+        rest: dict[str, list[str]] = {}
         for kind in sorted(by_kind, key=lambda k: rank.get(k, len(rank))):
             if kind not in rank:
                 continue   # a layer the catalogue does not have is never listed
             ids, i, nears = by_kind[kind], 0, []
             # Read and measured in batches no bigger than the room left, as some are not wholly inside and some
             # are beyond the view's edge; with no limit, all in one batch.
-            while i < len(ids) and (limit is None or listed + len(nears) < limit):
-                room = None if limit is None else limit - listed - len(nears)
+            while i < len(ids) and (limit is None or len(nears) < limit):
+                room = None if limit is None else limit - len(nears)
                 batch, by_shape = [], []
                 while i < len(ids) and (room is None or len(batch) + len(by_shape) < room):
                     area, stored = self._wholly_in_current(current, ids[i], seen, holder_packs, held)
@@ -1861,15 +1876,16 @@ class MapSession:
                 if batch:
                     got = self.store.nearest_many(batch, lat, lon, zoom)
                     nears.extend(got[a.id] for a in batch if a.id in got)
-            rest.extend(identifier for identifier in ids[i:]
-                        if contents.water_may_hold(current.layer, self.store.layer_of(identifier)))
-            listed += len(nears)
+            left = [identifier for identifier in ids[i:]
+                    if contents.water_may_hold(current.layer, self.store.layer_of(identifier))]
+            if left:
+                rest[kind] = self.store.wholly_in_ids(current, left, held)
             listed_nears.extend(nears)
         # Each under its kind by its record's layer, which the feature table's gave in the order above.
         for near in listed_nears:
             found.setdefault(CONTAINS_KIND.get(near.area.layer, near.area.layer), []).append(near)
         found = {k: found[k] for k in sorted(found, key=lambda k: rank.get(k, len(rank))) if k in rank}
-        return found, (self.store.count_wholly_in(current, rest, held) if rest else 0)
+        return found, {k: ids for k, ids in rest.items() if ids}
 
     def _world_list_inside(self, current, seen: set, holder_packs, held: dict | None = None) -> list:
         """The areas the World list puts under the current feature (Store.tree_children) and wholly inside it, of
@@ -1930,18 +1946,18 @@ class MapSession:
 
     def _group_contains(self, current, heading) -> tuple[list[dict], str]:
         """Contains (INF-4, ANN-7): what _contained finds, under a heading for each kind, such as "Regions 13", in
-        the catalogue's layer order, only for kinds with something listed. At most CONTAINS_LIMIT items, then a
-        last line, "About 1,200 more not listed. Zoom in to list them." (P4-T17a), which is not a feature."""
+        the catalogue's layer order, only for kinds with something listed. Under each its PANEL_FIRST nearest, then
+        a last line, Run report, holding every one found (P4-T17ba1, DP227, DP230), which is not a feature."""
         items = []
-        kinds, more = self._contained_upto(current, CONTAINS_LIMIT)
+        kinds, more = self._contained_upto(current, PANEL_FIRST)
         for layer_id, nears in kinds.items():
             layer = self.layers.get(layer_id)
-            children = self._sorted("contains", self._near_items("contains", nears, heading))
-            items.append(panel_table.heading(layer.id, say("contains.heading", layer=layer.name, count=len(children)),
-                                             children, name=layer.name))
-        if more:
-            label = say("contains.more", count=f"{more:,}")
-            items.append({"id": panel_table.HEADING_PREFIX + "more", "label": label, "level": 1, "name": label})
+            children = self._near_items("contains", nears, heading)
+            every = [n.area.id for n in nears] + more.get(layer_id, [])
+            children = self._reports.capped("contains", layer.id, self._sorted("contains", children), every,
+                                            "report.title_contains", layer=layer.name, name=current.name)
+            items.append(panel_table.heading(layer.id, say("contains.heading", layer=layer.name,
+                                                           count=f"{len(set(every)):,}"), children, name=layer.name))
         return items, say("contains.none", name=current.name)
 
     def _group_overlapping(self, current, heading) -> tuple[list[dict], str]:
@@ -2003,22 +2019,29 @@ class MapSession:
         for layer in self.layers.layers():
             children = by_layer.get(layer.id)
             if children:
+                children = self._reports.capped("overlapping", layer.id, self._sorted("overlapping", children),
+                                                [c["id"] for c in children], "report.title_overlapping",
+                                                layer=layer.name, name=current.name)
                 items.append(panel_table.heading("overlapping:" + layer.id, say(
-                    "contains.heading", layer=layer.name, count=len(children)),
-                    self._sorted("overlapping", children), name=layer.name))
+                    "contains.heading", layer=layer.name, count=f"{len(by_layer[layer.id]):,}"),
+                    children, name=layer.name))
         lines = [self._crossing_item(line, points, heading) if points else
                  self._measured_item(line, nears.get(line.id), "overlapping.crosses", heading)
                  for line, points in crossing]
         if lines:
-            label = say("overlapping.crossing_heading", count=len(lines))
-            items.append(panel_table.heading("overlapping:crossing", label, self._sorted("overlapping", lines)))
+            label = say("overlapping.crossing_heading", count=f"{len(lines):,}")
+            lines = self._reports.capped("overlapping", "crossing", self._sorted("overlapping", lines),
+                                         [ln["id"] for ln in lines], "report.title_crossing", name=current.name)
+            items.append(panel_table.heading("overlapping:crossing", label, lines))
             for line in lines:   # each crossing point, one level below its line
                 for point in line.get("children", ()):
                     point["level"] = 3
         alongside = [self._measured_item(line, nears.get(line.id), "overlapping.along", heading) for line in along]
         if alongside:
-            label = say("overlapping.along_heading", count=len(alongside))
-            items.append(panel_table.heading("overlapping:along", label, self._sorted("overlapping", alongside)))
+            label = say("overlapping.along_heading", count=f"{len(alongside):,}")
+            alongside = self._reports.capped("overlapping", "along", self._sorted("overlapping", alongside),
+                                             [a["id"] for a in alongside], "report.title_along", name=current.name)
+            items.append(panel_table.heading("overlapping:along", label, alongside))
         return items, empty
 
     def _areas_of_line(self, line, heading) -> list[dict]:
@@ -2773,7 +2796,7 @@ class MapSession:
         groups = {g["id"]: dict(g, filled=True) for g in [
             {"id": "within", "label": self._group_label("within", within), "items": within, "empty": say("place.none")},
             {"id": "nearby", "label": self._group_label("nearby", nearby), "items": nearby, "empty": say("nearby.none")},
-            {"id": "crossed", "label": self._group_label("crossed", crossed), "items": crossed,
+            {"id": "crossed", "label": self._group_label("crossed", self.crossed), "items": crossed,
              "empty": say("crossed.none")},
         ]}
         # "lazy" keeps the lazy groups once filled, by group: (what they were made from, the group).
@@ -3525,6 +3548,25 @@ class MapSession:
             return Response()
         return self.crossed_finish(job, self.crossed_search(job))
 
+    # The report dialog (P4-T17ba1): the rows in view, and its names read in the background, as the search along a
+    # move's path is (crossed_job and the rest).
+    def report_rows(self, start: int, count: int) -> list[dict]:
+        """The report's rows from `start`, at most `count`: {"row", "id", "label"}. Only the rows in view are asked
+        for, so a list of 30,000 never makes 30,000 labels."""
+        return self._reports.rows(start, count)
+
+    def report_names_job(self) -> dict | None:
+        return self._reports.names_job()
+
+    def report_names_read(self, job: dict, cancelled=None) -> list | None:
+        return self._reports.names_read(job, cancelled)
+
+    def report_names_finish(self, job: dict, names: list | None) -> Response:
+        return self._reports.names_finish(job, names)
+
+    def report_names_now(self) -> Response:
+        return self._reports.names_now()
+
     def _crossed_items(self, heading: float | None) -> list[dict]:
         """The list's items, nearest first (P4-T14h), each with its distance and direction
         from where you are now, relative to the way you face (ANN-2, NAV-12)."""
@@ -3540,7 +3582,9 @@ class MapSession:
                 kind += "_here"
             items.append(panel_table.item(c.area.id, say(f"crossed.{kind}", **fields), c.area.name, distance,
                                           bearing - (describer.facing(w) or 0.0)))
-        return sorted(items, key=lambda i: (i["distance_m"], i["id"]))
+        items = sorted(items, key=lambda i: (i["distance_m"], i["id"]))
+        # The first PANEL_FIRST, then Run report holding the whole move's (P4-T17ba1, DP227).
+        return self._reports.capped("crossed", "all", items, [i["id"] for i in items], "report.title_crossed", level=1)
 
     def _moved(self, **extra) -> Response:
         self.selected = None
@@ -4146,6 +4190,8 @@ class MapSession:
         its bounding box, as Within's distance is; a line to the place its item is about, the
         nearest point or where it was crossed. The focus stays in the panel, on the heading of the
         group the item was in, as the group's items change with the place (P4-T14e)."""
+        if is_report_line(item or (self.panel_item if self.panel_on_item else None)):   # P4-T17ba1, DP227
+            return self._reports.open(item=item or self.panel_item)
         found = self._panel_spot(item, group)
         if found is None:   # a group heading: nothing is said or done (the PO, 10 November 2026)
             return Response()

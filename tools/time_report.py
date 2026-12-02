@@ -4,7 +4,8 @@ by one letter, each to be under 1 second.
     .venv\\Scripts\\python.exe tools\\time_report.py <pack>... [--feature "Baltic Sea"] [--letter a] [--made-up 29972]
 
 With a pack, the feature's shores are read from it, as Run report under its Shores heading does, cold: no record
-read before. With --made-up N and no pack, N made-up items with made-up names, to time the sorting and filtering
+read before. The report opens with no name read; the first rows read their own; every name is then read, as in the
+background, and timed apart, as it is not held to 1 second; then name order and the filter (P4-T17ba1). With --made-up N and no pack, N made-up items with made-up names, to time the sorting and filtering
 alone. The browsers' times are taken with the same code in Pyodide by the browser tests.
 """
 from __future__ import annotations
@@ -39,8 +40,11 @@ def main(argv=None) -> int:
     from mapcore.report import Report, box_centres
 
     times: list[float] = []
+    background: list[float] = []
     if args.packs:
         from mapcore.session import MapSession
+        from mapcore.report import NO_BOX
+        import numpy as np
 
         session = MapSession(packs=args.packs)
         found = session.store.search(args.feature, limit=1)
@@ -50,29 +54,48 @@ def main(argv=None) -> int:
         ids = [i for i, _km in session.store.relationships(found[0].id).get("shores", ())]
         print(f"{found[0].name}: {len(ids):,} features on its shores.")
 
-        def build():
-            names, boxes = session.store.names_and_boxes(ids)
-            kept = [k for k, n in enumerate(names) if n is not None]
+        def build():   # as ReportDialog.open: boxes from the feature table, no name read (P4-T17ba1)
+            boxes = session.store.boxes_of(ids)
+            kept = ~np.all(boxes == np.array(NO_BOX), axis=1)
             lats, lons = box_centres(boxes[kept])
-            return Report([ids[k] for k in kept], [names[k] for k in kept], lats, lons, found[0].lat, found[0].lon)
+            return Report([ids[k] for k in np.flatnonzero(kept).tolist()], lats, lons, found[0].lat, found[0].lon)
+
+        def names_of_rows(report):   # the rows in view read their own names
+            places = [report.shown_at(r) for r in range(25)]
+            places = [k for k in places if k is not None]
+            report.give_names(places, session.store.names_of([report.ids[k] for k in places]))
+
+        def read_names(report):   # in the background: not held to the 1 second
+            return session.store.names_of(report.ids)
     else:
         n = args.made_up or 29_972
         rng = random.Random(1)
-        names = ["".join(rng.choice(string.ascii_lowercase) for _ in range(rng.randint(4, 14))).title() for _ in range(n)]
+        made = ["".join(rng.choice(string.ascii_lowercase) for _ in range(rng.randint(4, 14))).title() for _ in range(n)]
         lats = [rng.uniform(53.5, 66.0) for _ in range(n)]
         lons = [rng.uniform(9.0, 30.0) for _ in range(n)]
         print(f"{n:,} made-up items.")
 
         def build():
-            return Report([f"item:{k}" for k in range(n)], names, lats, lons, 59.0, 20.0)
-    report = _timed("Built, nearest first", build, times)
-    for how in ("bearing", "name", "distance"):
-        _timed(f"Sorted, {how}", lambda how=how: report.choose(sort=how), times)
+            return Report([f"item:{k}" for k in range(n)], lats, lons, 59.0, 20.0)
+
+        def names_of_rows(report):
+            places = [report.shown_at(r) for r in range(25)]
+            report.give_names(places, [made[k] for k in places])
+
+        def read_names(report):
+            return list(made)
+    report = _timed("Opened, nearest first, no name read", build, times)
+    _timed("The first 25 rows' names", lambda: names_of_rows(report), times)
+    _timed("Sorted, bearing", lambda: report.choose(sort="bearing"), times)
+    _timed("Sorted, distance", lambda: report.choose(sort="distance"), times)
+    names = _timed("Every name read, in the background (not held to 1 second)", lambda: read_names(report), background)
+    _timed("Names given", lambda: report.give_all_names(names), times)
+    _timed("Sorted, name", lambda: report.choose(sort="name"), times)
     _timed(f"Filtered by {args.letter}", lambda: report.choose(text=args.letter), times)
     print(f"{report.shown:,} of {report.count:,} items shown after the filter.")
     worst = max(times)
-    print(f"Slowest: {worst * 1000:,.0f} milliseconds. " + ("Every one under 1 second." if worst < 1.0
-                                                            else "Over 1 second: not fast enough."))
+    print(f"Slowest, apart from the names read in the background: {worst * 1000:,.0f} milliseconds. "
+          + ("Every one under 1 second." if worst < 1.0 else "Over 1 second: not fast enough."))
     return 0 if worst < 1.0 else 2
 
 

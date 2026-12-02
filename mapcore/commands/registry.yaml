@@ -283,3 +283,10 @@ commands:
   - {name: bookmark.list_move_to, label: Move the chosen bookmark to another list, region: global, pointer: true}
   - {name: bookmark.list_delete, label: Ask to delete the chosen bookmark, region: global, pointer: true}
   - {name: bookmark.list_delete_confirm, label: Delete the bookmark from its list, region: global, pointer: true}
+  # The report of a long list (P4-T17ba1, DP227, INF-10): Enter on an Information panel list's Run report line opens it;
+  # its order, filter, Go to and Close buttons (ACC-7) have no key of their own.
+  - {name: report.open, label: Run report, region: global, pointer: true}
+  - {name: report.sort, label: Put the report in the chosen order, region: global, pointer: true}
+  - {name: report.filter, label: Show the report's items whose names hold the typed text, region: global, pointer: true}
+  - {name: report.go, label: Go to the chosen item of the report, region: global, pointer: true}
+  - {name: report.close, label: Close the report, region: global, pointer: true}

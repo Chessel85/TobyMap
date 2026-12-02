@@ -1754,8 +1754,12 @@ class Store:
         return counts, held
 
     def count_wholly_in(self, holder: Area, identifiers, held: dict | None = None) -> int:
-        """How many of the features are wholly inside the holder, as Contains' last line counts those it leaves out
-        (P4-T17a), reading no feature record where it can: a pack that stores what each area of the tree's layers
+        """How many of the features are wholly inside the holder (wholly_in_ids)."""
+        return len(self.wholly_in_ids(holder, identifiers, held))
+
+    def wholly_in_ids(self, holder: Area, identifiers, held: dict | None = None) -> list[str]:
+        """Those of the features wholly inside the holder, in their order, as Contained by's report holds those its
+        heading leaves out (P4-T17ba1; P4-T17a counted them), reading no feature record where it can: a pack that stores what each area of the tree's layers
         holds (holds/G) answers for the features it has, those inside it and not only partly; any other feature
         is inside when its box, from the feature table, lies wholly in the holder's shape (P4-T17g), with no record
         read (P4-T17q): reading the relationships of the South Downs' thousands took 10 of Contains' 16 seconds.
@@ -1763,10 +1767,9 @@ class Store:
         feature whose box only crosses the holder's edge is not counted. `held` is held_numbers, if read."""
         by_shape: list[str] = []
         held = self.held_numbers(holder) if held is None else held
-        count = 0
-        for identifier in dict.fromkeys(identifiers):
-            if identifier == holder.id:
-                continue
+        inside_ids: set[str] = set()
+        every_id = [i for i in dict.fromkeys(identifiers) if i != holder.id]
+        for identifier in every_id:
             inside = None
             for p, (every, partly) in held.items():
                 try:
@@ -1778,11 +1781,12 @@ class Store:
                     break
             if inside is None:
                 by_shape.append(identifier)   # by its box (P4-T17q)
-                continue
-            count += inside
+            elif inside:
+                inside_ids.add(identifier)
         if by_shape:
-            count += int(self._boxes_in_holder(holder, self._table_boxes(by_shape))[0].sum())
-        return count
+            found = self._boxes_in_holder(holder, self._table_boxes(by_shape))[0]
+            inside_ids.update(by_shape[k] for k in np.flatnonzero(found).tolist())
+        return [i for i in every_id if i in inside_ids]
 
     def held_numbers(self, holder: Area) -> dict[int, tuple[np.ndarray, np.ndarray]]:
         """What the packs holding an area of the tree's layers store as inside it (holds/G), by pack: (the feature
@@ -1925,6 +1929,41 @@ class Store:
                 if record is not None:
                     names[k] = self.naming.name_of(record)
         return names, boxes
+
+    def boxes_of(self, identifiers) -> np.ndarray:
+        """Each feature's box (west, south, east, north) from its pack's feature table, with no record read: what a
+        report's distances and bearings are measured to (P4-T17ba1). A feature not found has the box (1, 0, -1, 0)."""
+        return self._table_boxes(list(identifiers))
+
+    def names_of(self, identifiers, cancelled=None, batch: int = 4000) -> list:
+        """Each feature's name, as the Names setting chooses (None for one not found), for a report's names read in
+        the background (P4-T17ba1). Read in feature number order, a batch of records at a time, so each feature group
+        is read once; `cancelled`, asked between batches, stops it with Cancelled."""
+        identifiers = list(identifiers)
+        rows: list[tuple[int, int, int]] = []   # (pack, number, place in identifiers)
+        for k, identifier in enumerate(identifiers):
+            for p, number in self._holding(identifier)[:1]:
+                rows.append((p, number, k))
+        rows.sort()
+        names: list = [None] * len(identifiers)
+        for start in range(0, len(rows), batch):
+            if cancelled is not None and cancelled():
+                raise Cancelled()
+            chunk = rows[start:start + batch]
+            by_pack: dict[int, list[tuple[int, int]]] = {}
+            for p, number, k in chunk:
+                by_pack.setdefault(p, []).append((k, number))
+            for p, got in by_pack.items():
+                try:
+                    records = self._indexes[p].pack.features_of([n for _k, n in got])
+                except DamagedRecord as exc:
+                    self._note(exc)
+                    continue
+                for k, number in got:
+                    record = records.get(number)
+                    if record is not None:
+                        names[k] = self.naming.name_of(record)
+        return names
 
     def _table_boxes(self, identifiers) -> np.ndarray:
         """Each feature's box from its pack's feature table, with no record read; a feature not found has a box

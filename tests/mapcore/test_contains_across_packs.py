@@ -10,7 +10,8 @@ holds, which lies inside the district.
 """
 import pytest
 
-from mapcore.session import CONTAINS_LIMIT, MapSession
+from mapcore.report import PANEL_FIRST
+from mapcore.session import MapSession
 
 NEW_FOREST_DISTRICT = "osm:r129306"   # only in the regional pack
 BROCKENHURST = "osm:n6076836207"      # a station, only in the world pack
@@ -60,5 +61,5 @@ def test_the_last_line_counts_them_too(both):
 
 
 def test_within_the_limit(both):
-    kinds, _more = both._contained_upto(both.store.feature(NEW_FOREST_DISTRICT), CONTAINS_LIMIT)
-    assert sum(len(v) for v in kinds.values()) <= CONTAINS_LIMIT
+    kinds, _more = both._contained_upto(both.store.feature(NEW_FOREST_DISTRICT), PANEL_FIRST)
+    assert all(len(v) <= PANEL_FIRST for v in kinds.values())

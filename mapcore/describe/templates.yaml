@@ -928,8 +928,6 @@ bordering:
   # The land round a lake or sea, under a heading for each layer, and the seas round land (P3-T24e, DP200).
   shores_heading: "Shores, {layer} {count}"
   shore: "{name}, {where}, {length} of shore"
-  # The last line under a Shores heading with more than 500 (P4-T17q): only the nearest 500 are listed.
-  more: "{count} more, farther away, not listed."
   # The heading gives the whole coast's length, and its items only the most detailed water (P3-T28b).
   coast_heading: "Coast, {length}"
   coast: "{name}, {where}, {length} of coast"
@@ -969,9 +967,6 @@ contains:
   # A feature only partly inside another, as Browse by category lists it (P3-T25b, DP204).
   partly_name: "{name}, partly in {holder}"
   none: "Nothing visible inside {name}."
-  # Contains' last line when it holds more than its limit, 500 items (P4-T17a): those left out are counted, not
-  # measured, so the count is "about".
-  more: "About {count} more not listed. Scale in to list them."
 # A share said as a percentage, in Overlapping and Bordering ({share}, {mine} and {theirs} there): whole percents,
 # and "less than 1 percent" for a share under 1 percent, as a line's is (P3-T32a).
 share:
@@ -1280,3 +1275,30 @@ poi_categories:
     recycling: recycling
     drinking_water: drinking water
     telephone: telephone
+# The report of a long list (P4-T17ba1, DP227, INF-10). An Information panel list of more than 25 items shows its
+# first 25, then the line Run report; Enter on it opens the report dialog with every item of the list.
+report:
+  line: "Run report, {count} items"
+  # The dialog's title names the list and the feature it is about.
+  title_shores: "Shores of {name}, {layer}, {count} items"
+  title_contains: "{layer} in {name}, {count} items"
+  title_overlapping: "{layer} overlapping {name}, {count} items"
+  title_crossing: "Lines crossing the border of {name}, {count} items"
+  title_along: "Lines along the border of {name}, {count} items"
+  title_crossed: "Passed over, {count} items"
+  help: "Every item of the list, with its distance and direction to its centre. Choose an order, or type in the filter to list only the names holding what you type. Go to moves you to the chosen item."
+  # Each row: the distance and direction are to the item's centre, so no outline is read.
+  item: "{name}, {distance} {direction}"
+  unnamed: "No name"
+  centre: "Distance to its centre"
+  sort_label: "Order"
+  sort_distance: "Nearest first"
+  sort_bearing: "By direction, clockwise from ahead"
+  sort_name: "By name"
+  filter_label: "Filter by name"
+  list_label: "Items"
+  shown: "{shown} of {count} items shown"
+  go: "Go to"
+  # Name order and the filter need every name, read in the background after the report opens.
+  waiting: "Reading the names. The list changes when they are read."
+  ready: "Names read. {shown} of {count} items shown."

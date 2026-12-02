@@ -362,10 +362,18 @@ def test_contains_says_an_area_you_are_in_and_a_line_or_place_where_you_are():
     assert say("contains.here", name="River Itchen") == "River Itchen, here"
 
 
-def test_contains_says_how_many_more_past_its_limit():
-    """The approved wording of Contains' last line past its limit of 500 items (P4-T17a, the PO, 1 December 2026)."""
+def test_a_long_list_ends_in_run_report():
+    """The wording of the line after a long list's first 25, and of its report (P4-T17ba1, DP227): it replaces
+    Contains' "About 1,349 more not listed" and Bordering's "more, farther away" (P4-T17a, P4-T17q)."""
     from mapcore.describe import say
-    assert say("contains.more", count="1,349") == "About 1,349 more not listed. Scale in to list them."
+    assert say("report.line", count="30,285") == "Run report, 30,285 items"
+    assert say("report.title_shores", name="Baltic Sea", layer="Islands", count="30,285") == \
+        "Shores of Baltic Sea, Islands, 30,285 items"
+    assert say("report.title_contains", layer="Villages", name="Somerset", count="312") == \
+        "Villages in Somerset, 312 items"
+    assert say("report.item", name="Gotland", distance="120 kilometres", direction="north-east") == \
+        "Gotland, 120 kilometres north-east"
+    assert say("report.shown", shown="23,147", count="30,285") == "23,147 of 30,285 items shown"
 
 
 def test_a_point_of_interest_is_said_with_its_type_after_its_name():

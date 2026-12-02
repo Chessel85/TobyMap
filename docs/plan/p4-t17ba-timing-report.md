@@ -50,3 +50,16 @@ The parts that do not change what you hear were kept and committed, so either ch
 * tools/time_report.py: the timing above, or with --made-up N for made-up items.
 
 Nothing is changed in the Information panel, and the limit of 500 items is still in place.
+
+## After choice 1 (P4-T17ba1, 2 December 2026)
+
+The same Baltic, cold, on the desktop, with names read only when needed:
+
+* Opened, nearest first, no name read: 175 milliseconds.
+* The first 25 rows' names: 5 milliseconds.
+* Bearing order: 3 milliseconds.
+* Every name, read in the background: 805 milliseconds.
+* Name order, once the names are read: 112 milliseconds.
+* Filtered by a: 3 milliseconds.
+
+Each is under 1 second. The browsers are timed in P4-T17ba3.

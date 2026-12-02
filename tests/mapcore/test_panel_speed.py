@@ -6,8 +6,9 @@ the shell's tree then held them all, so Ctrl+S took as long again. Contains on t
 
 Now:
 
-* each Shores heading lists at most BORDERING_LIMIT items, those whose boxes come nearest you, in their stored
-  order, with a last line counting the rest; only those listed have their records read and are measured;
+* each Shores heading lists at most PANEL_FIRST items, those whose boxes come nearest you, in their stored
+  order, then a last line, Run report, holding them all (P4-T17ba1); only those listed have their records read and
+  are measured;
 * Contains and Down read no relationships of a feature that what each pack stores as inside the current area leaves
   out (Store.not_held), nor of one whose box does not meet the area's shape (Store.boxes_outside), and they list
   the same features in the same order as before;
@@ -16,6 +17,7 @@ Now:
 import numpy as np
 import pytest
 
+import mapcore.report as report_mod
 import mapcore.session as session_mod
 from mapcore import panel as panel_table
 from mapcore.describe import say
@@ -42,6 +44,12 @@ def shores(items, layer: str) -> dict:
     return next(i for i in items if i["id"] == panel_table.HEADING_PREFIX + "shores:" + layer)
 
 
+def first(monkeypatch, n: int) -> None:
+    """A list's first n, then Run report, in place of 25."""
+    monkeypatch.setattr(session_mod, "PANEL_FIRST", n)
+    monkeypatch.setattr(report_mod, "PANEL_FIRST", n)
+
+
 @pytest.fixture
 def atlantic(test_pack):
     s = start([test_pack], AZORES)
@@ -50,7 +58,8 @@ def atlantic(test_pack):
     s.store.close()
 
 
-def test_without_the_limit_every_shore_is_listed(atlantic):
+def test_without_the_limit_every_shore_is_listed(atlantic, monkeypatch):
+    first(monkeypatch, 100)
     items = bordering(atlantic)
     countries = shores(items, "countries")
     assert len(countries["children"]) == 48
@@ -60,25 +69,27 @@ def test_without_the_limit_every_shore_is_listed(atlantic):
 def test_a_shores_heading_lists_the_nearest_then_a_last_line(atlantic, monkeypatch):
     s = atlantic
     stored = [i for i, _km in s.store.relationships(ATLANTIC)["shores"] if s.store.layer_of(i) == "countries"]
-    monkeypatch.setattr(session_mod, "BORDERING_LIMIT", 5)
+    first(monkeypatch, 5)
     s._panel_cache = None
     countries = shores(bordering(s), "countries")
     children = countries["children"]
     listed = [c["id"] for c in children[:-1]]
-    assert len(listed) == 5 and countries["label"] == say("bordering.shores_heading", layer=s.layers.get("countries").name, count=5)
+    # The heading counts them all.
+    assert len(listed) == 5 and countries["label"] == say("bordering.shores_heading", layer=s.layers.get("countries").name, count=48)
     # The five whose boxes come nearest, in their stored order.
     boxes = np.array([s.store.feature(i).record["bbox"] for i in stored], dtype=np.float64)
     gap = s.store._box_distance_m(boxes, s.world.lat, s.world.lon)
     nearest = [stored[k] for k in sorted(np.argsort(gap, kind="stable")[:5].tolist())]
     assert listed == nearest
     last = children[-1]
-    assert panel_table.is_heading(last["id"]) and last["label"] == say("bordering.more", count="43")
+    assert panel_table.is_heading(last["id"]) and last["label"] == say("report.line", count="48")
+    assert report_mod.is_report_line(last["id"])
 
 
 def test_only_the_shores_listed_are_read(atlantic, monkeypatch):
     s = atlantic
     every = {i for i, _km in s.store.relationships(ATLANTIC)["shores"]}
-    monkeypatch.setattr(session_mod, "BORDERING_LIMIT", 2)
+    first(monkeypatch, 2)
     read = []
     real = s.store.feature
     monkeypatch.setattr(s.store, "feature", lambda i: read.append(i) or real(i))
@@ -89,7 +100,7 @@ def test_only_the_shores_listed_are_read(atlantic, monkeypatch):
 
 def test_ctrl_s_keeps_the_last_line_last(atlantic, monkeypatch):
     s = atlantic
-    monkeypatch.setattr(session_mod, "BORDERING_LIMIT", 5)
+    first(monkeypatch, 5)
     s._panel_cache = None
     bordering(s)
     s.panel_at_group = "bordering"

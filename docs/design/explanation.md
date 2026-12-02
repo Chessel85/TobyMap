@@ -849,3 +849,64 @@ So if you were told "east" for the far places, setting off due east would curve 
 ### What TobyMap says
 
 TobyMap says the direction you would set off in on the shortest way, the direction at the start. This is kept as it is (R8). It will be looked at again if users find it confusing.
+
+## How the map is drawn: a jump, a step, and why the first drawing is slower
+
+### The short version
+
+A jump and a step draw the map in the same way. Both ask for a whole new drawing, made from the pack tiles that touch the view. There is no separate way of drawing for a jump. What differs is how often a drawing is asked for, and whether names are put on it. A jump or a single step always asks for a drawing, with names. While you hold an arrow key, drawings are asked for only a few times a second, and the names wait for the release. What makes a drawing slow or quick is not the kind of move. It is whether the pack tiles it needs have already been read and decoded.
+
+### Words used in this section
+
+* A drawing is one picture of the map, made from the core's shape list.
+* A pack tile is the part of a pack that holds the shapes of one part of the world.
+* The pack tile cache is the memory that keeps pack tiles already read, with their shapes decoded.
+
+### What is drawn at a jump and at a step
+
+1. A jump (for example going to a place from search, or Go to) moves you, remembers where you were, and asks the shell for a drawing. A single step does the same.
+2. The drawing is the same either way. The core finds the layers shown at your scale, finds the features that reach into the view, and reads only the pack tiles that touch the view. It cuts the shapes to the view, projects them and hands the shell a shape list. The shell only paints it.
+3. If more features than the drawing limit reach into the view, the largest are drawn and the rest are left out, and the status line says so. This is again the same for a jump and a step.
+4. Names are placed on the map after the shapes, by the core.
+
+### What is different while a key is held
+
+1. The first press is a step like any other.
+2. The repeats are real steps, so you really move. But the core asks for a drawing at most a set number of times a second (the held draw rate setting), not at every step.
+3. Names are left out of the drawings made while the key is held, and drawn when you let go.
+4. The panel and the details wait for the release. The Information panel waits for the keys to stop, so it is not rebuilt at every step.
+5. On the desktop the drawing is made in a thread of its own, in short steps. If a newer drawing is asked for, a young drawing is dropped for it. One already half a second old is finished first, so a held key still moves the map. Only the latest is kept. In the web version the drawing is made in short steps when the worker has nothing else to do, and a newer request takes the place of an older one.
+6. A drawing that takes more than 2 seconds says "Still drawing the map", once.
+
+So a held key draws less often, and without names. A jump does not need this, because it is one move and so one drawing.
+
+### What is kept from one drawing to the next
+
+1. The pack tile cache keeps each pack tile read recently, with the shapes of it decoded, until it is full. Then the pack tile used longest ago goes first. The limit is 256 MB on the desktop and 96 MB in the browser (the tile_cache_mb default). "Where am I" and Nearby use the same cache.
+2. The finished picture is not kept. Every drawing is worked out again from the pack tiles, and the shell shows only the latest.
+3. The scene builder is kept between drawings. What else it keeps is not checked.
+
+### Why the first drawing of an area is slower
+
+1. The first drawing in a new place must read its pack tiles from the pack and decode their shapes. Decoding is the slow part. Before P2-T14c about 3,600 shapes were decoded one at a time for one drawing.
+2. Now all the shapes of a pack tile are decoded together in one pass, and kept in the cache. This made the first drawing 3 to 5 times quicker. On the world pack the slowest drawing of a walk went from 362 ms to 116 ms on the desktop, and from 1.2 seconds to 238 ms in the browsers.
+3. After the first drawing the pack tiles are in the cache. Choosing the shapes then usually takes 0 to 9 ms on the desktop and 1 to 16 ms in the browsers.
+4. The next step usually stays in the same pack tiles, so it is quick. A step into new pack tiles, or a jump a long way off, is like the first drawing again, because those pack tiles have not been read.
+5. The core has a way to read the pack tiles round a point in advance, in the background (Store.prefetch). No place that calls it was found in the core or either shell, so it is not checked that anything uses it. The timing work found that reading ahead did not help the first drawing, because you arrive at a new place before anything can be read.
+
+### Worked example
+
+Take a walk with nothing in memory.
+
+1. The first drawing needs the pack tiles round you. It reads and decodes them. On the world pack on the PO's laptop this was about 116 ms on the desktop at its slowest.
+2. You hold Down. Drawings are asked for at the held draw rate, without names. Most of them use pack tiles already cached.
+3. You cross into the next pack tile. One drawing is slower, as its pack tiles must be read.
+4. You let go. The core describes where you ended and draws once more, with names.
+5. You jump to a city on the other side of the world. That is one drawing, in new pack tiles, so it is as slow as a first drawing. Jumping back soon after is quick if the cache still has the old pack tiles.
+
+### What you will notice
+
+* A jump to a far place can take a moment to show its map. A step in a place you have just been is quick.
+* While you hold a key the names are missing, and they come back when you let go.
+* If a drawing is very large or slow, the status line says some features were left out, or the application says "Still drawing the map".
+* Not checked: the exact times on your laptop now. The figures above are from the timing findings in docs/plan/p2-t14-drawing-timing.md.

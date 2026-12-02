@@ -130,6 +130,7 @@ At scale 250 metres and step 50 metres.
 * 9.5 Press Shift+2 for Nearby, go to an item such as "Berry Lane", and press Ctrl+Enter. The dialog's name is the item's name. Choose the list "Bookmarks" this time and press OK. You now have two bookmark lists.
 * 9.6 Press Shift+8 for Bookmarks. Each bookmark list is a heading with its count, such as "Walks, 3 items" and "Bookmarks, 1 item". Under each heading are its bookmarks, each with its distance and direction, such as "Buttercross, 4.3 kilometres north". A bookmark you are standing at says "here".
 * 9.7 On a bookmark, press Space: you hear its direction. Press Ctrl+S: the group is sorted by name, then distance, then bearing; it starts in list order.
+* 9.7a In the Information panel, press Ctrl+Down: you hear the next group's heading, such as "Search, 20 items". Ctrl+Up goes back. From an item it also goes to a heading. On the last group, Ctrl+Down says its heading again and stays.
 * 9.8 Press Page Up until the scale is 5 kilometres, then 1,000 kilometres. On the map, the bookmarks show as a mark with the name beside it, the same size at each scale. A sighted helper can check this.
 
 ## 10. A bookmark as the current feature (P4-T8d, P4-T8e, P4-T8g)

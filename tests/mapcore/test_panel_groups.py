@@ -401,3 +401,33 @@ def test_enter_under_a_heading_in_contains_goes_to_that_heading(swiss):
         pytest.skip("no subgroup in Contains here")
     r = swiss.run("panel.go", item=head["children"][0]["id"], group="contains")
     assert r.focus == {"region": "panel", "group": "contains", "heading": True, "item": head["id"]}
+
+
+# Moving between the groups (P4-T17ak) --------------------------------------------------------------
+
+def test_next_and_previous_group_go_to_the_neighbouring_group_heading(swiss):
+    ids = registry.panel_groups()
+    swiss.run("panel.select", group=ids[1])
+    r = swiss.run("panel.next_group")
+    assert r.focus == {"region": "panel", "group": ids[2], "heading": True} and not r.announcements
+    r = swiss.run("panel.previous_group")
+    assert r.focus == {"region": "panel", "group": ids[1], "heading": True}
+
+
+def test_next_group_from_an_item_goes_to_the_next_heading(swiss):
+    swiss.run("panel.bordering")
+    swiss.panel(open={"bordering"})
+    swiss.run("panel.select", item=group(swiss.panel(), "bordering")["items"][0]["id"], group="bordering")
+    ids = registry.panel_groups()
+    r = swiss.run("panel.next_group")
+    assert r.focus["group"] == ids[ids.index("bordering") + 1] and r.focus["heading"]
+
+
+def test_at_the_first_or_last_group_the_focus_stays_and_the_heading_is_said(swiss):
+    ids = registry.panel_groups()
+    swiss.run("panel.select", group=ids[0])
+    r = swiss.run("panel.previous_group")
+    assert r.focus["group"] == ids[0] and len(r.announcements) == 1
+    swiss.run("panel.select", group=ids[-1])
+    r = swiss.run("panel.next_group")
+    assert r.focus["group"] == ids[-1] and len(r.announcements) == 1

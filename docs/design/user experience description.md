@@ -581,6 +581,7 @@ There is no menu of actions on an item (INF-10, DP170). The keys on any item are
 * Shift+M: measure to it, from where you are, or from the measure start if you have set one (section 9).
 * Ctrl+Shift+M: make it the measure start, so Shift+M measures from it. On the measure start itself, it ends measuring (section 9).
 * Ctrl+S and Ctrl+Shift+S: sort the group by name, distance or bearing, and say which
+* Ctrl+Down and Ctrl+Up: go to the next or previous group's heading (Option+Down and Option+Up on a Mac), from an item or a heading; at the last or first group the focus stays and the heading is said again (P4-T17ak)
 
 Its details show in Details as it is selected. The groups of the current feature, Bordering, Contains and the rest, are reached with Shift and a number.
 

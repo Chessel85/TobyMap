@@ -177,6 +177,9 @@ commands:
   # Sort the group the focus is in: next order, and the previous (P3-T4d, INF-10; the key list).
   - {name: panel.sort, label: Sort the group, region: panel}
   - {name: panel.sort_back, label: Sort the group the other way round, region: panel}
+  # The next and previous group's heading (P4-T17ak): Ctrl+Down and Ctrl+Up, which NVDA does not use in a tree.
+  - {name: panel.next_group, label: Go to the next group, region: panel}
+  - {name: panel.previous_group, label: Go to the previous group, region: panel}
   # Ctrl+Enter on an item: the bookmark dialog, for the item's own point (P3-T4e, P4-T8b, DP219).
   - {name: panel.bookmark, label: Bookmark the item, region: panel}
   # Ctrl+Enter on the map: the bookmark dialog, for where you are (P4-T8b, DP219).

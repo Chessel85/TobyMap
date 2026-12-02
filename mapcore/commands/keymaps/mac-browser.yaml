@@ -19,6 +19,9 @@ keys:
   sound.mute: Ctrl+M
   bookmark.delete: Cmd+Backspace
   panel.bookmark_delete: Cmd+Backspace
+  # Next and previous group: Control with an arrow is Mission Control, so Option with Up and Down (P4-T17ak).
+  panel.next_group: Alt+Down
+  panel.previous_group: Alt+Up
   # Cmd+Comma opens the browser's own settings: Control+Comma, where the Windows key is.
   settings.open: "Ctrl+,"
   # Cmd+Option+M minimises every window, and Option+M types a character.

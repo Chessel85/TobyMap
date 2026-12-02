@@ -74,6 +74,8 @@ Go there,the Information panel,Enter,Enter,Enter,Enter,None known,No problem kno
 Make its layer the current layer,the Information panel,Shift+Enter,Shift+Enter,Shift+Enter,Shift+Enter,None known,No problem known.
 Sort the group,the Information panel,Ctrl+S,Cmd+S,Ctrl+S,Cmd+S,None known,No problem known.
 Sort the group the other way round,the Information panel,Ctrl+Shift+S,Shift+Cmd+S,Ctrl+Shift+S,Shift+Cmd+S,None known,No problem known.
+Go to the next group,the Information panel,Ctrl+Down,Alt+Down,Ctrl+Down,Alt+Down,None known,No problem known.
+Go to the previous group,the Information panel,Ctrl+Up,Alt+Up,Ctrl+Up,Alt+Up,None known,No problem known.
 Bookmark the item,the Information panel,Ctrl+Enter,Cmd+Enter,Ctrl+Enter,Cmd+Enter,None known,No problem known.
 Bookmark here,the map,Ctrl+Enter,Cmd+Enter,Ctrl+Enter,Cmd+Enter,None known,No problem known.
 Delete the current bookmark,the map,Delete,Cmd+Backspace,Delete,Cmd+Backspace,None known,No problem known.

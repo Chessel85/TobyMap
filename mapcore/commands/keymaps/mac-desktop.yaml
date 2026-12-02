@@ -28,3 +28,6 @@ keys:
   # Deleting a bookmark that is the current feature (P4-T8d): Cmd+Backspace, Apple's key for deleting an item.
   bookmark.delete: Cmd+Backspace
   panel.bookmark_delete: Cmd+Backspace
+  # Next and previous group: Control with an arrow is Mission Control, so Option with Up and Down (P4-T17ak).
+  panel.next_group: Alt+Down
+  panel.previous_group: Alt+Up

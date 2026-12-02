@@ -434,6 +434,8 @@ class MapSession:
             "panel.current_layer": self._current_layer_set,
             "panel.sort": lambda **a: self._sort(1, **a),
             "panel.sort_back": lambda **a: self._sort(-1, **a),
+            "panel.next_group": lambda **a: self._step_group(1),
+            "panel.previous_group": lambda **a: self._step_group(-1),
             "panel.bookmark": self._bookmark,
             "bookmark.open": self._bookmark_here,
             "bookmark.new_list": self._bookmark_new_list,
@@ -1277,6 +1279,19 @@ class MapSession:
             label = next(g["label"] for g in self.panel() if g["id"] == gid)
             response.speak(label, ASSERTIVE)
         return response
+
+    def _step_group(self, step: int) -> Response:
+        """Ctrl+Down and Ctrl+Up in the Information panel: the next or previous group's heading, from an item or
+        a heading (P4-T17ak). At the last or first group the focus stays on that heading and it is said, as the
+        focus would not move to make the screen reader say it."""
+        ids = registry.panel_groups()
+        here = self.panel_at_group if self.panel_at_group in ids else ids[0]
+        there = ids.index(here) + step
+        if not 0 <= there < len(ids):
+            response = self._go_to_group(here)
+            response.speak(next(g["label"] for g in self.panel() if g["id"] == here), ASSERTIVE)
+            return response
+        return self._go_to_group(ids[there])
 
     def _go_to_group(self, group: str) -> Response:
         """Shift and a number: go to that group (INF-10, DP109). The focus is then in it, so a lazy

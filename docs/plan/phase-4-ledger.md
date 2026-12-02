@@ -67,4 +67,6 @@ P4-T17bi done directly, 2 December 2026 (see its task line); continuous integrat
 
 P4-T17ba1 done, 2 December 2026, in a session the PO started directly (see its task line).
 
-Loop: go - next P4-T17ba2, Sonnet
+P4-T17ba2 done, 2 December 2026: the desktop report dialog (desktop/dialogs.py ReportDialog, a model-based list asking for rows 25 at a time; the position such as "1 of 30,285" from the core, report.position; names read on a thread, _ReportNames in desktop/window.py); tests/desktop/test_report_desktop.py, 6 tests.
+
+Loop: go - next P4-T17ba3, Sonnet

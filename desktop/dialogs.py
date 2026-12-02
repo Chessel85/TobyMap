@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QAbstractListModel, QModelIndex, Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel,
-                               QDoubleSpinBox, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea, QSpinBox, QTabWidget,
+                               QDoubleSpinBox, QLineEdit, QListView, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea, QSpinBox, QTabWidget,
                                QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from desktop.keys import key_name
@@ -1912,3 +1912,172 @@ class PackManagerDialog(QDialog):
     def done(self, result):
         self._open = False
         super().done(result)
+
+
+class ReportModel(QAbstractListModel):
+    """The report's rows, asked for from the core only as they come into view (P4-T17ba2, DP227): data() reads the
+    run of rows holding the one asked for, once, so a list of 30,000 rows is never made whole."""
+
+    def __init__(self, rows, run_length: int):
+        super().__init__()
+        self._rows, self._run = rows, max(1, int(run_length))
+        self._count = 0
+        self._cache: dict[int, str] = {}
+
+    def rowCount(self, parent=QModelIndex()) -> int:
+        return 0 if parent.isValid() else self._count
+
+    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+        if not index.isValid() or role not in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.AccessibleTextRole):
+            return None
+        row = index.row()
+        if row not in self._cache:
+            start = row - row % self._run
+            for r in self._rows(start, self._run):
+                self._cache[r["row"]] = r["label"]
+        return self._cache.get(row, "")
+
+    def reset(self, count: int) -> None:
+        self.beginResetModel()
+        self._count = int(count)
+        self._cache.clear()
+        self.endResetModel()
+
+
+class ReportDialog(QDialog):
+    """The report of a long list (P4-T17ba2; INF-10, DP227, ACC-7): the order, the filter, the count shown, the
+    rows (a list that fills only the rows in view, with the chosen row's place, such as "1 of 30,285"), Go to and
+    Close. The core makes every word, the order and the rows; `run` is session.run, `rows` is session.report_rows,
+    `position` is session.report_position and `handle` is the window's, which speaks what the core says. Enter on a
+    row goes to it. Close, Escape and the window's close button all run the core's close."""
+
+    FILTER_DELAY_MS = 200
+
+    def __init__(self, parent, dialog: dict, run, rows, position, handle):
+        from PySide6.QtCore import QTimer
+
+        super().__init__(parent)
+        self._dialog, self._run, self._position, self._handle = dialog, run, position, handle
+        self.response = None
+        self._ended = False
+        self._rev = None
+        words = dialog["words"]
+        self.setWindowTitle(dialog["title"])
+        layout = QVBoxLayout(self)
+        help_label = QLabel(dialog["help"])
+        help_label.setWordWrap(True)
+        layout.addWidget(help_label)
+        sort_label = QLabel(words["sort_label"])
+        layout.addWidget(sort_label)
+        self.sort = QComboBox()
+        self.sort.setAccessibleName(words["sort_label"])
+        for s in dialog["sorts"]:
+            self.sort.addItem(s["label"], s["id"])
+        self.sort.setCurrentIndex(max(0, self.sort.findData(dialog.get("sort"))))
+        sort_label.setBuddy(self.sort)
+        layout.addWidget(self.sort)
+        filter_label = QLabel(words["filter_label"])
+        layout.addWidget(filter_label)
+        self.filter = QLineEdit()
+        self.filter.setAccessibleName(words["filter_label"])
+        filter_label.setBuddy(self.filter)
+        layout.addWidget(self.filter)
+        self.shown = QLabel("")
+        layout.addWidget(self.shown)
+        list_label = QLabel(words["list_label"])
+        layout.addWidget(list_label)
+        self.model = ReportModel(rows, dialog.get("rows", 25))
+        self.list = QListView()
+        self.list.setModel(self.model)
+        self.list.setUniformItemSizes(True)   # so only the rows in view are asked for
+        self.list.setEditTriggers(QListView.EditTrigger.NoEditTriggers)
+        self.list.setAccessibleName(words["list_label"])
+        list_label.setBuddy(self.list)
+        layout.addWidget(self.list)
+        self.place = QLabel("")
+        layout.addWidget(self.place)
+        self.go_button, self.close_button = button_row(layout, [words["go"], words["close"]], default=False)
+        self.go_button.clicked.connect(self.go_to_selected)
+        self.close_button.clicked.connect(self.reject)
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(self.FILTER_DELAY_MS)
+        self._timer.timeout.connect(self._filter_now)
+        self.filter.textChanged.connect(lambda _t: self._timer.start())
+        self.sort.currentIndexChanged.connect(lambda _i: self._sort_now())
+        self.list.activated.connect(lambda _i: self.go_to_selected())
+        self.list.installEventFilter(self)
+        self.list.selectionModel().currentChanged.connect(lambda *_: self._place())
+        self.resize(640, 520)
+        self.update_state(dialog["state"])
+        self.list.setFocus()
+
+    def eventFilter(self, obj, event):
+        from PySide6.QtCore import QEvent
+
+        if obj is self.list and event.type() == QEvent.Type.KeyPress and not event.modifiers() \
+                and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.go_to_selected()
+            return True
+        return super().eventFilter(obj, event)
+
+    def update_state(self, state: dict) -> None:
+        """The core's list after a change: the rows asked for again when they changed, the count shown, the order
+        in force. The chosen row stays where it was."""
+        if not state.get("open"):
+            return
+        if state["rev"] != self._rev:
+            self._rev = state["rev"]
+            row = self.list.currentIndex().row()
+            self.model.reset(state["shown"])
+            if state["shown"]:
+                self.list.setCurrentIndex(self.model.index(min(max(row, 0), state["shown"] - 1)))
+        self.shown.setText(state["shown_text"])
+        self.shown.setAccessibleName(state["shown_text"])
+        i = self.sort.findData(state["sort"])
+        if i >= 0 and i != self.sort.currentIndex():
+            self.sort.blockSignals(True)
+            self.sort.setCurrentIndex(i)
+            self.sort.blockSignals(False)
+        self._place()
+
+    def _place(self) -> None:
+        """The chosen row's place, such as "1 of 30,285", shown and held as the list's description."""
+        index = self.list.currentIndex()
+        text = self._position(index.row()) if index.isValid() else ""
+        self.place.setText(text)
+        self.list.setAccessibleDescription(text)
+
+    def _sort_now(self) -> None:
+        self._apply(self._run(self._dialog["sort_command"], sort=self.sort.currentData()))
+
+    def _filter_now(self) -> None:
+        self._apply(self._run(self._dialog["filter_command"], text=self.filter.text()))
+
+    def _apply(self, response) -> None:
+        self._handle(response)
+        if response.report is not None:
+            self.update_state(response.report)
+
+    def go_to_selected(self) -> None:
+        if self.response is not None or self._ended:   # Enter can reach the list and the dialog: go once
+            return
+        if self._timer.isActive():
+            self._timer.stop()
+            self._filter_now()
+        row = self.list.currentIndex().row()
+        if row < 0:
+            return
+        response = self._run(self._dialog["go"], row=row)
+        if response.report is None or response.report.get("open", True):   # nothing to go to
+            return
+        self._ended = True
+        self.response = response
+        self.accept()
+
+    def reject(self) -> None:   # Close, Escape and the window's close button
+        self._timer.stop()
+        if not self._ended:
+            self._ended = True
+            self._handle(self._run(self._dialog["close"]))
+        super().reject()

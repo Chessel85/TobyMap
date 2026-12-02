@@ -1298,6 +1298,7 @@ report:
   filter_label: "Filter by name"
   list_label: "Items"
   shown: "{shown} of {count} items shown"
+  position: "{row} of {count}"
   go: "Go to"
   # Name order and the filter need every name, read in the background after the report opens.
   waiting: "Reading the names. The list changes when they are read."

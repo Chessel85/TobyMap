@@ -3555,6 +3555,10 @@ class MapSession:
         for, so a list of 30,000 never makes 30,000 labels."""
         return self._reports.rows(start, count)
 
+    def report_position(self, row: int) -> str:
+        """The chosen row's place in the list shown, such as "1 of 30,285"."""
+        return self._reports.position(row)
+
     def report_names_job(self) -> dict | None:
         return self._reports.names_job()
 

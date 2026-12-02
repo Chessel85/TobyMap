@@ -153,6 +153,9 @@ def is_report_line(item_id: str | None) -> bool:
     return bool(item_id) and str(item_id).startswith(REPORT_PREFIX)
 
 
+ROWS_AT_A_TIME = 25   # the shells ask for the rows in view in runs of this many
+
+
 class ReportDialog:
     """The report dialog's side in the core (P4-T17ba1, DP227, INF-10, ACC-7), for MapSession, as BookmarkDialogs
     is for the bookmark dialogs. The panel's fillers make a Run report line for a list of more than PANEL_FIRST
@@ -221,6 +224,7 @@ class ReportDialog:
             "words": words,
             "sorts": [{"id": how, "label": say(f"report.sort_{how}")} for how in SORTS],
             "sort": "distance", "filter": "", "count": self.report.count,
+            "state": self.state(), "rows": ROWS_AT_A_TIME,
             "sort_command": "report.sort", "filter_command": "report.filter", "go": "report.go",
             "close": "report.close"})
         r.report = self.state()
@@ -261,6 +265,14 @@ class ReportDialog:
                         direction=words.direction_text(float(rep.bearings[k]), style, heading))
             out.append({"row": row, "id": rep.ids[k], "label": label})
         return out
+
+    def position(self, row: int) -> str:
+        """Where the chosen row is in the list shown, such as "1 of 30,285" (row from 0), or "" with no row."""
+        from mapcore.describe import say
+        rep = self.report
+        if rep is None or not 0 <= int(row) < rep.shown:
+            return ""
+        return say("report.position", row=f"{int(row) + 1:,}", count=f"{rep.shown:,}")
 
     @staticmethod
     def _named(names) -> list[str]:

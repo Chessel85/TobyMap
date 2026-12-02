@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QHBoxLayout, 
 
 from desktop import problem_watch, storage
 from desktop.announcer import Announcer
-from desktop.dialogs import BookmarkDialog, BookmarkListDialog, BookmarkManagerDialog, ConfirmBox, HistoryDialog, InputDialog, LayersDialog, ListDialog, PackManagerDialog, QueryDialog, save_text_file, SearchDialog, SettingsDialog, SoundsDialog, TextDialog, ViewsDialog, WorldTreeDialog
+from desktop.dialogs import BookmarkDialog, BookmarkListDialog, BookmarkManagerDialog, ConfirmBox, HistoryDialog, InputDialog, LayersDialog, ListDialog, PackManagerDialog, QueryDialog, ReportDialog, save_text_file, SearchDialog, SettingsDialog, SoundsDialog, TextDialog, ViewsDialog, WorldTreeDialog
 from desktop.keys import key_name, system
 from desktop.map_widget import MapWidget
 from desktop.panel_tree import PanelTree
@@ -168,6 +168,43 @@ class _Background(QObject):
             self.done.emit(job, found)
 
 
+class _ReportNames(QObject):
+    """The report's names (P4-T17ba2, P4-T17ba1): read on a thread of its own after the report opens, so nothing
+    waits for them. The result comes back to the window's thread through a signal; closing the report or opening
+    another makes the core throw an older read away. stop() ends a read before the store closes."""
+
+    done = Signal(object, object)
+
+    def __init__(self, parent, session):
+        super().__init__(parent)
+        self.session = session
+        self.thread: threading.Thread | None = None
+        self._stopping = threading.Event()
+
+    def start(self) -> None:
+        if self._stopping.is_set():
+            return
+        job = self.session.report_names_job()
+        if job is None:
+            return
+        self.thread = threading.Thread(target=self._run, args=(job,), name="report names", daemon=True)
+        self.thread.start()
+
+    def stop(self) -> None:
+        self._stopping.set()
+        if self.thread is not None:
+            self.thread.join(timeout=10)
+
+    def _run(self, job) -> None:
+        try:
+            names = self.session.report_names_read(job, cancelled=self._stopping.is_set)
+        except Exception:   # a damaged pack must never stop the window; the names stay unread
+            problem_watch.report_caught()
+            names = None
+        if not self._stopping.is_set():
+            self.done.emit(job, names)
+
+
 class _MenuTabFilter(QObject):
     """Tab inside an open menu closes it and moves on to the next region."""
 
@@ -266,6 +303,8 @@ class MainWindow(QMainWindow):
         self._hold_clock.due.connect(self._hold_step)
         self._beacon = _Beacon(self)
         self._background = _Background(self, self.session)
+        self._report_names = _ReportNames(self, self.session)
+        self._report_names.done.connect(lambda job, names: self.handle(self.session.report_names_finish(job, names)))
         self._background.done.connect(lambda job, found: self.handle(self.session.crossed_finish(job, found)))
         self.spoken_times: list[float] = []
         self._downloader = None   # made on the first install (P4-T6b)
@@ -538,6 +577,7 @@ class MainWindow(QMainWindow):
         self.map.stop_drawing()
         self.voice.close()
         self.spatial.close()
+        self._report_names.stop()
         self._background.stop()   # before the store it reads is closed (P2-T17w)
         for thread in self._warm_up:   # and the start-up reading (P4-T17r)
             thread.join(timeout=10)
@@ -802,6 +842,12 @@ class MainWindow(QMainWindow):
             self.close()
         if response.background:
             self._background.start()
+        if response.report is not None:   # the report dialog's list changed, as when its names arrive (P4-T17ba2)
+            for box in self._dialogs:
+                if isinstance(box, ReportDialog):
+                    box.update_state(response.report)
+        if response.report_names:
+            self._report_names.start()
 
     def drawing_shown(self) -> None:
         """A new drawing of the map is on the screen: the status line may now say some small areas are not
@@ -1004,6 +1050,10 @@ class MainWindow(QMainWindow):
                                     speak=lambda text: self.announcer.speak(text, "assertive"),
                                     fetch=self.fetch_catalogue, status=self.download_status,
                                     choose=self.choose_packs_folder, move=self.move_packs_folder)
+        elif kind == "report":   # Enter on Run report (P4-T17ba2): the core makes the list, its order and its rows
+            box = ReportDialog(self, dialog, run=self.session.run, rows=self.session.report_rows,
+                               position=self.session.report_position, handle=self.handle)
+            box.accepted.connect(lambda b=box: self._carry_out_answer([b.response]))
         elif kind == "confirm":   # a question, such as Reset all settings (P2-T18h)
             box = ConfirmBox(self, dialog)
             box.finished.connect(lambda _r, b=box: b.confirmed and self._carry_out_answer(

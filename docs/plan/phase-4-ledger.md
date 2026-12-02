@@ -63,3 +63,7 @@ Read the "## P4-T17 tidy-up" section above: its stop point and held-back list. D
 Loop run, 2 December 2026 (the PO): the five Sonnet tasks P4-T17ak, al, ao, ap, aq are all done. Every other task waits for the PO.
 
 Loop: stop - the five Sonnet tasks are done
+
+Loop run prepared, 2 December 2026 (the PO): orchestrate-sonnet-bb.bat runs P4-T17bb alone, the only Sonnet task that can run now. P4-T17bc and P4-T17bg wait for P4-T17ba (Opus), P4-T17ae is held, P4-T17av waits for P4-T17au, P4-T17o is parked.
+
+Loop: go

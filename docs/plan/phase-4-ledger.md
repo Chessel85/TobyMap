@@ -68,4 +68,8 @@ Loop run prepared, 2 December 2026 (the PO): orchestrate-next-5.bat runs five ta
 
 Loop run, 2 December 2026: P4-T17bb DONE (Sonnet, self, b83cf1f): layer names by level set in mapcore/layers/catalogue.py (LEVEL_LAYERS, templates layers.level_names); wording tests, glossary, explanation, UX description and the Phase 4 checklist updated. Light tests only: 106 passed in the files touched, and the mapcore and desktop suites passed apart from the 10 wording failures now fixed. Next: P4-T17ba (Opus), then bc, bg, am.
 
-Loop: go
+Session 2, 2 December 2026: P4-T17ba not done. The Sonnet session handed it to an Opus subagent in the background, and claude -p stopped the subagent after 10 minutes (80 tool uses, 7.3 million tokens). The loop then stopped, as the ledger had not changed. From now on each loop session runs on the model its Loop line names and never starts a subagent (orchestrate skill, section 7).
+
+Hand-over for P4-T17ba (not checked, not committed): the stopped subagent left new files mapcore/report.py (the report's items as arrays, rows asked for by the shells, sort by nearest, bearing or name, filter) and tools/time_report.py, and changes to mapcore/packs/pack.py (71 lines), mapcore/store/store.py (26 lines) and tests/mapcore/test_feature_table.py (13 lines). No shell work. Next step: review these against the task's text, run their tests, then keep, finish or replace them.
+
+Loop: go - next P4-T17ba, Opus

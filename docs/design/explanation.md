@@ -768,3 +768,45 @@ Most fields and woods in OpenStreetMap have no name. TobyMap names each one by w
 ### What "leaving out unnamed land use" would mean
 
 The rehearsal report (docs/plan/p4-t1j-rehearsal-report.md) listed leaving these areas out as one way to make a large pack smaller. It would mean dropping the "Farmland" and "Woodland" areas altogether, so the map would say nothing about what the land is used for there. The PO decided against this (26 November 2026): the use is useful to hear, so these areas stay, named by their use.
+
+
+## How the centre of an area is found
+
+### The short version
+
+Today TobyMap takes the centre of an area to be the middle of the rectangle drawn round it (its bounding box). That is quick, but for an odd-shaped area the middle of the rectangle can be far from the area, or outside it. A change is agreed, but not built yet: the centre will become the middle of the area's largest part, kept inside the area.
+
+### How it works today
+
+1. Within, in the Information panel, says how far away the "centre" of each area you are in is, and in which direction. It uses the middle of the rectangle round the area (box_centre in mapcore/session.py).
+2. Enter on an area does something different. It takes you to the area's own point, a point on its land that the build stored for the area (architecture 6.13). Only if an area has no stored point does it fall back to the middle of the rectangle.
+3. The same stored point is used by search and by hierarchy mode, so those three agree with each other. Within is the odd one out.
+
+### Worked example 1: the Territorial waters of France
+
+The Territorial waters of France run from the Channel, round the Atlantic coast, to the Mediterranean. The rectangle round them reaches from the north of France to the south-east. Its middle is about 500 kilometres south-east of the northern end, in the middle of France, on land, nowhere near the water. Within would say the centre of the waters is there.
+
+### Worked example 2: Gibraltar
+
+The PO pressed Enter on Gibraltar, then went to Within and was told that the centre of Gibraltar was 440 metres west. The reason is the two different centres:
+
+1. Enter took you to Gibraltar's stored point on its land.
+2. Within measured to the middle of Gibraltar's rectangle, which is a different spot. The middle of a rectangle round an area is not the middle of the land, and for a small, narrow area such as Gibraltar the two can be hundreds of metres apart.
+
+So you stood on one centre and were told how far away the other was. The distance of 440 metres is the gap between the two.
+
+### The agreed change (not yet built)
+
+This is task P4-T17ad. The PO decided it on 30 November 2026. It has not been built, and nothing here changes until it is.
+
+1. The centre of an area becomes the centroid of its largest part. The centroid is the middle of the area, the point where a cut-out of the shape would balance.
+2. An area of one part uses the centroid of the whole area.
+3. An area of several parts uses the centroid of its largest part. So the centre of the United Kingdom is in Great Britain, not out in the sea between its islands.
+4. If the centroid falls outside the part, as it can for a crescent-shaped bay, the nearest point inside the part is used instead. So Enter never puts you outside the area.
+5. The build works the centre out and stores it in the pack. Within's distance and Enter then use the same stored centre.
+6. Because the pack holds it, the packs must be rebuilt.
+7. The PO wants to revisit this once the map has been used more.
+
+### Why
+
+With one centre, the two examples stop disagreeing: Within and Enter name the same spot, so Gibraltar is no longer 440 metres from itself. And the centre of an area like the Territorial waters of France lands on the waters, not in the middle of the country.

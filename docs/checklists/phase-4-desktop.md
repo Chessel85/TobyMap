@@ -89,9 +89,10 @@ Your notes on 1.9 and 1.10 of the tidy-up 2 checklist. On the first run, 5.1 fai
 * 5.3 Press Page Down twice. You hear "Scale 250 kilometres.", then "Scale 100 kilometres. Hampshire".
 * 5.4 Press Space. The whole place is still said: "Near Winchester. Hampshire, England, United Kingdom, Great Britain, British Isles, Europe".
 
-## 6. "Near" after Go to (P4-T14b)
+## 6. "Near" after Go to and after a step (P4-T14b, P4-T17am)
 
 * 6.1 At scale 25 kilometres, go to 54.89,-2.93. Go to says the place as Space does: "Near Carlisle. Cumberland, England, United Kingdom, Great Britain, British Isles, Europe". "Unparished area" is not said here: a parish, or an unparished area, is said only from scale 10 kilometres in. On the first run you heard "Carlisle. Cumberland, ..." without "Near", because the window named the map after the place a moment too soon and lost the words of Go to's answer. That is fixed. If you still do not hear "Near", tell me, and whether Space says it.
+* 6.2 A step says the town you are near when it changes, as you asked in R2. At scale 10 kilometres and step 1 kilometre, go to 50.967,-1.35, in Eastleigh. Go to says "Near Eastleigh" first. Press Down, one step at a time. While you stay near Eastleigh, a step says no town. When Southampton becomes the nearer town, the step says "Near Southampton", with any area that changed after it. The number of steps this takes is not checked. Press Up and Down once more around that point: each change of town is said, and nothing else about the town.
 
 ## 7. Leaving England's area (P4-T3e, PLT-4)
 

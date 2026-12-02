@@ -119,10 +119,33 @@ def test_no_town_is_named_when_the_towns_layer_is_off_or_out_of_its_zoom_range(a
     assert spoken(s.press("Space")) == [s._place_text()]
 
 
-def test_only_space_names_the_town_not_a_step(at):
-    s = at(NEWPORT[0] + 0.01, NEWPORT[1])
-    s.world.lat -= 0.0001
+def test_a_step_names_the_town_only_when_it_changes(at):
+    """P4-T17am, the PO's answer to R2: the town is treated as any other part of the place."""
+    s = at(NEWPORT[0] + 0.05, NEWPORT[1])   # about 5.6 km north of Newport, beyond its 3 km
+    assert s.near is None
+    s.world.lat = NEWPORT[0] + 0.01         # into its reach
+    assert spoken(s._arrived(s._moved()))[0].startswith("Near Newport")
+    s.world.lat -= 0.0001                   # still near Newport: not said again
     assert not any(t.startswith("Near") for t in spoken(s._arrived(s._moved())))
+    s.world.lat = NEWPORT[0] + 0.05         # out of its reach: nothing said of it
+    assert not any("Newport" in t for t in spoken(s._arrived(s._moved())))
+
+
+def test_a_step_from_near_one_town_to_near_another_says_the_new_one():
+    eastleigh, southampton = _town("Eastleigh", population=25_000), _town("Southampton", "city", facts=271_173)
+    hampshire = SimpleNamespace(name="Hampshire", id="a:h", layer="counties", record={})
+    england = SimpleNamespace(name="England", id="a:e", layer="countries", record={})
+    here = [hampshire, england]
+    say_near = describer.announcement
+    assert say_near(here, here, old_near=eastleigh, new_near=southampton) == "Near Southampton"
+    assert say_near(here, here, old_near=eastleigh, new_near=eastleigh) is None
+    assert say_near(here, here, old_near=eastleigh, new_near=None) is None
+    assert say_near([england], here, old_near=None, new_near=southampton) == "Near Southampton. Hampshire"
+    assert say_near([england], here, old_near=southampton, new_near=southampton) == "Hampshire"
+    assert say_near([england], here, say_area="smallest", new_near=southampton) == "Near Southampton"
+    assert say_near(here, here, say_area="whole", old_near=eastleigh, new_near=southampton)         == "Near Southampton. Hampshire, England"
+    assert say_near(here, here, say_area="whole", old_near=southampton, new_near=southampton) is None
+    assert say_near(here, here, say_area="off", new_near=southampton) is None
 
 
 def test_go_to_names_the_town_you_are_near_as_space_does(at):

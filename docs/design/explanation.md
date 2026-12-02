@@ -744,7 +744,8 @@ Each town has a reach, from 2 to 30 kilometres. Of the towns whose reach you are
 
 * When the town has the same name as one of the areas the place says. In Southampton you hear "Southampton, England, ..." and not "Near Southampton. Southampton, ...".
 * When the Cities and towns layer is switched off, or you are zoomed out beyond where it shows (250 kilometres). A place is said only where it is drawn.
-* After a step, a zoom or a held key. Only Space and Go to say it.
+* After a step, or a held key when you let it go, while you are near the same town as before, or near no town. A step says the town only when it changes, as it says any other part of the place that changes (P4-T17am, your answer to R2): from near Eastleigh to near Southampton you hear "Near Southampton", before any area that changed.
+* After a scale. Only Space, Go to and a change of town on a step say it.
 
 ### Worked examples, on the Western Europe trial pack
 

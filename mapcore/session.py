@@ -312,6 +312,7 @@ class MapSession:
         self._pack_manager.declined = dict((saved_state or {}).get("packs_declined") or {})   # newer packs offered (P4-T6e)
         self._bookmark_dialogs = BookmarkDialogs(self, Response)   # the bookmark manager and list dialog (P4-T8e)
         self.areas: list = []          # the areas at the last described place, smallest first
+        self.near = None               # the town that place is near, or None (P4-T17am, LOC-5)
         self.last_spoken: str | None = None
         # The location history (NAV-10, DP142, DP158): the places before each step or jump, newest
         # last, and the places gone back from, newest last. Where you are now sits between them.
@@ -3375,8 +3376,10 @@ class MapSession:
         return response
 
     def _here(self) -> list:
-        """The areas at the location that are said, smallest first, and notes why none is."""
+        """The areas at the location that are said, smallest first, and notes why none is, and the town it is
+        near, so a step can say the town when it changes, as it says an area that changes (P4-T17am, R2)."""
         areas, self.why_none_here = self._said_at(self.world.lat, self.world.lon)
+        self.near = self._near_town(areas=areas)
         return areas
 
     def _said_at(self, lat: float, lon: float) -> tuple[list, str | None]:
@@ -3544,10 +3547,12 @@ class MapSession:
         return Response(redraw=True, panel_stale=True, details_stale=True, panel_later=True, **extra)
 
     def _arrived(self, r: Response) -> Response:
-        """Describe the new place against the last described one (ANN-1)."""
+        """Describe the new place against the last described one (ANN-1). The town you are near is said when it
+        changes, as any other part of the place (P4-T17am, the PO's answer to R2)."""
+        old_near = self.near
         new = self._here()
         text = describer.announcement(self._said(self.areas), self._said(new), self.why_none_here, self.settings["say_area"],
-                                      self.settings["say_place_always"])
+                                      self.settings["say_place_always"], old_near=old_near, new_near=self.near)
         self.areas = new
         r.panel_stale = r.details_stale = True
         self.selected = None
@@ -3908,8 +3913,8 @@ class MapSession:
 
     def _place_with_town(self) -> str:
         """The place as Space says it: "Near Winchester. Hampshire, England, ..." when a town is near. Space and
-        Go to say it; a step never does (P3-T28p, P4-T14b). A current line or place you are at comes first, as
-        Within lists it first: "River Itchen, here. Near Winchester. Hampshire, ..." (P4-T14d, the PO's note on
+        Go to say it; a step says it only when it changes (P3-T28p, P4-T14b, P4-T17am). A current line or place
+        you are at comes first, as Within lists it first: "River Itchen, here. Near Winchester. Hampshire, ..." (P4-T14d, the PO's note on
         checklist step 3.3). It is the most exact thing about where you are, and the PO asked that Space start
         with it; a town it is itself is not named again as near."""
         place = self._place_text()
@@ -3930,14 +3935,16 @@ class MapSession:
         distance, _bearing, _ = geodesy.inverse(self.world.lat, self.world.lon, *self._nearest_point_of(current))
         return current if distance < HERE_M else None
 
-    def _near_town(self, also_said=()):
+    def _near_town(self, also_said=(), areas=None):
         """The town Where am I names as near (P3-T28p, Q6, LOC-5), by describer.near_town's rule, or None. Only
-        while the towns' layer is on and in its zoom range, as a place is said only where it is drawn (DP160)."""
+        while the towns' layer is on and in its zoom range, as a place is said only where it is drawn (DP160).
+        `areas` are the areas here, when not yet self.areas."""
         if describer.TOWN_LAYER not in self.visible.shown_layers(self.world.zoom_m):
             return None
         nears = self.store.points_near(self.world.lat, self.world.lon, describer.TOWN_REACH_MAX_M,
                                        describer.TOWN_LAYER)
-        return describer.near_town(nears, [a.name for a in self._said(self.areas)] + list(also_said))
+        said = self._said(self.areas if areas is None else areas)
+        return describer.near_town(nears, [a.name for a in said] + list(also_said))
 
     def _coordinates(self, **_a) -> Response:
         return Response().speak(words.coordinates_text(self.world.lat, self.world.lon, self.settings["coordinates"],

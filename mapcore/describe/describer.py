@@ -144,23 +144,37 @@ def place_text(areas, why_none: str | None = None) -> str:
 
 
 def announcement(old, new, why_none: str | None = None, say_area: str = "changed",
-                 always: bool = False) -> str | None:
+                 always: bool = False, old_near=None, new_near=None) -> str | None:
     """What to say after a move, or None when only the tick plays (ANN-1). say_area is the
     verbosity switch (ACC-5, DP144): "changed", every area that changed; "smallest", only the
     smallest of them; "whole", the whole place, as Where am I says it; "off", nothing.
-    always is the switch to say the place even when nothing changed (P2-T17q, DP162)."""
+    always is the switch to say the place even when nothing changed (P2-T17q, DP162).
+    old_near and new_near are the towns the old and new places are near (near_town). The town is
+    treated as any other part of the place (P4-T17am, the PO's answer to R2): said first when it
+    changes, "Near Southampton. Hampshire"; not said again while you stay near it, nor when you
+    leave its reach. "smallest" says it alone, as it is the most exact part of the place."""
     if say_area == "off":
         return None
+    near = new_near if new_near is not None and getattr(old_near, "id", None) != new_near.id else None
     changed = changed_areas(old, new)
+    if say_area == "whole":
+        if not (changed or near is not None or (not new and old) or always):
+            return None
+        text = place_text(new, why_none)
+        return say("place.near", name=new_near.name, place=text) if new_near is not None else text
     if changed:
-        if say_area == "whole":
-            return place_text(new)
-        return say("place.list_separator").join(area_names(changed[:1] if say_area == "smallest" else changed))
-    if not new and (old or always):
-        return place_text(new, why_none)
-    if always:
-        return unchanged_place(new, say_area)
-    return None
+        text = say("place.list_separator").join(area_names(changed[:1] if say_area == "smallest" else changed))
+    elif not new and (old or always):
+        text = place_text(new, why_none)
+    elif always:
+        text = unchanged_place(new, say_area)
+    else:
+        text = None
+    if near is None:
+        return text
+    if text is None or say_area == "smallest":
+        return say("place.near_alone", name=near.name)
+    return say("place.near", name=near.name, place=text)
 
 
 def unchanged_place(areas, say_area: str) -> str:

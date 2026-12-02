@@ -66,4 +66,6 @@ Loop: stop - the five Sonnet tasks are done
 
 Loop run prepared, 2 December 2026 (the PO): orchestrate-next-5.bat runs five tasks, one per session, in this order: P4-T17bb (Sonnet), P4-T17ba (Opus), P4-T17bc (Sonnet), P4-T17bg (Sonnet), P4-T17am (Opus). P4-T17bc and P4-T17bg need P4-T17ba first. Still waiting: P4-T17ae (held), P4-T17av (after P4-T17au), P4-T17o (parked).
 
+Loop run, 2 December 2026: P4-T17bb DONE (Sonnet, self, b83cf1f): layer names by level set in mapcore/layers/catalogue.py (LEVEL_LAYERS, templates layers.level_names); wording tests, glossary, explanation, UX description and the Phase 4 checklist updated. Light tests only: 106 passed in the files touched, and the mapcore and desktop suites passed apart from the 10 wording failures now fixed. Next: P4-T17ba (Opus), then bc, bg, am.
+
 Loop: go

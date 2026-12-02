@@ -64,6 +64,6 @@ Loop run, 2 December 2026 (the PO): the five Sonnet tasks P4-T17ak, al, ao, ap, 
 
 Loop: stop - the five Sonnet tasks are done
 
-Loop run prepared, 2 December 2026 (the PO): orchestrate-sonnet-bb.bat runs P4-T17bb alone, the only Sonnet task that can run now. P4-T17bc and P4-T17bg wait for P4-T17ba (Opus), P4-T17ae is held, P4-T17av waits for P4-T17au, P4-T17o is parked.
+Loop run prepared, 2 December 2026 (the PO): orchestrate-next-5.bat runs five tasks, one per session, in this order: P4-T17bb (Sonnet), P4-T17ba (Opus), P4-T17bc (Sonnet), P4-T17bg (Sonnet), P4-T17am (Opus). P4-T17bc and P4-T17bg need P4-T17ba first. Still waiting: P4-T17ae (held), P4-T17av (after P4-T17au), P4-T17o (parked).
 
 Loop: go

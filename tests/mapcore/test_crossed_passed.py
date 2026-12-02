@@ -190,7 +190,7 @@ def test_shift_and_a_number_goes_to_that_group_for_as_many_groups_as_there_are(s
     assert items["panel.within"] == ("Go to Within", "Shift+1")
     assert items["panel.nearby"] == ("Go to Nearby", "Shift+2")
     assert items["panel.bordering"] == ("Go to Bordering", "Shift+3")
-    assert items["panel.contains"] == ("Go to Contains", "Shift+4")
+    assert items["panel.contains"] == ("Go to Contained by", "Shift+4")
     assert items["panel.overlapping"] == ("Go to Overlapping", "Shift+5")
     assert items["panel.crossed"] == ("Go to Passed over", "Shift+6")
     assert items["panel.search"] == ("Go to Search", "Shift+7")

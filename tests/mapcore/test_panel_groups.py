@@ -141,7 +141,7 @@ def test_the_current_feature_is_the_smallest_area_here(test_pack):
     s = MapSession(packs=[test_pack], saved_state=dict(HAMPSHIRE))
     s.start()
     assert s.current_feature.name == "Hampshire"
-    assert group(s.panel(), "contains")["label"] == "Contains Hampshire"
+    assert group(s.panel(), "contains")["label"] == "Contained by Hampshire"
     s.store.close()
 
 
@@ -154,7 +154,7 @@ def test_the_current_feature_is_the_first_area_where_am_i_says(test_pack):
     said = s.run("where.am_i").announcements[0]["text"]
     assert said.startswith("New Forest National Park") and "England" in said
     assert s.current_feature.name == "New Forest National Park"
-    assert group(s.panel(), "contains")["label"] == "Contains New Forest National Park"
+    assert group(s.panel(), "contains")["label"] == "Contained by New Forest National Park"
     s.store.close()
 
 
@@ -200,7 +200,7 @@ def test_contains_groups_what_is_visible_by_layer_under_headings(hants):
     g = group(hants.panel(open={"contains"}), "contains")
     # Brockenhurst station, wholly inside. The River Itchen and the New Forest National Park are only partly
     # inside, so not listed (P3-T29c); Longbridge Lake is too small to see at this zoom.
-    assert g["label"] == "Contains Hampshire, 1 item, by name"
+    assert g["label"] == "Contained by Hampshire, 1 item, by name"
     assert [h["label"] for h in g["items"]] == ["Railway stations 1"]
     heading = g["items"][0]
     assert heading["label"] == "Railway stations 1" and panel_table.is_heading(heading["id"]) and heading["level"] == 1

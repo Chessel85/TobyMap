@@ -65,7 +65,9 @@ panel:
   within: Within
   nearby: Nearby
   crossed: Passed over
-  contains: Contains
+  # Contained by, in every case, so it is not heard as what holds the feature: "Contained by Somerset" (the PO,
+  # 2 December 2026). The group's id stays contains.
+  contains: Contained by
   bordering: Bordering
   overlapping: Overlapping
   search: Search

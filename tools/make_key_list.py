@@ -36,7 +36,7 @@ KEY_COLUMNS = [("Windows desktop", "windows-desktop", "desktop", "windows"),
                ("Windows browser", "windows-browser", "web", "windows"),
                ("Mac browser", "mac-browser", "web", "mac")]
 # The information panel's groups: the key map holds one key for each, the command list one command for all.
-GROUPS = [("within", "Within"), ("nearby", "Nearby"), ("bordering", "Bordering"), ("contains", "Contains"),
+GROUPS = [("within", "Within"), ("nearby", "Nearby"), ("bordering", "Bordering"), ("contains", "Contained by"),
           ("overlapping", "Overlapping"), ("crossed", "Passed over"), ("search", "Search"),
           ("bookmarks", "Bookmarks")]
 CHARACTER_NAMES = {",": "comma", ".": "full stop", "/": "slash", "\\": "backslash", "[": "left bracket",

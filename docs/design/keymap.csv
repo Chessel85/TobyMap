@@ -61,7 +61,7 @@ Open the article on this line,anywhere,Enter,Enter,Enter,Enter,None known,No pro
 Go to Within,anywhere,Shift+1,Shift+1,Shift+1,Shift+1,None known,No problem known.
 Go to Nearby,anywhere,Shift+2,Shift+2,Shift+2,Shift+2,None known,No problem known.
 Go to Bordering,anywhere,Shift+3,Shift+3,Shift+3,Shift+3,None known,No problem known.
-Go to Contains,anywhere,Shift+4,Shift+4,Shift+4,Shift+4,None known,No problem known.
+Go to Contained by,anywhere,Shift+4,Shift+4,Shift+4,Shift+4,None known,No problem known.
 Go to Overlapping,anywhere,Shift+5,Shift+5,Shift+5,Shift+5,None known,No problem known.
 Go to Passed over,anywhere,Shift+6,Shift+6,Shift+6,Shift+6,None known,No problem known.
 Go to Search,anywhere,Shift+7,Shift+7,Shift+7,Shift+7,None known,No problem known.

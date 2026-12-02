@@ -341,7 +341,7 @@ The scale sets:
 
 When a sighted user scales with the mouse wheel or a pinch, the scale changes in the same way, and the blind user hears the new scale.
 
-A scale can change what Space would say, because each layer has a scale range (section 4.4). Counties, for example, are said only up to 100 kilometres. When the place changes, you hear the scale and then only what changed (P4-T14a):
+A scale can change what Space would say, because each layer has a scale range (section 4.4). Second-level divisions, for example, are said only up to 100 kilometres. When the place changes, you hear the scale and then only what changed (P4-T14a):
 
 * If an area is now said that was not before, you hear the smallest such area. Scaled in from 250 to 100 kilometres near Winchester, you hear "Scale 100 kilometres. Hampshire".
 * If no area was added but some are no longer said, you hear the smallest area still said. Scaled out from 100 to 250 kilometres there, you hear "Scale 250 kilometres. England".
@@ -457,7 +457,7 @@ Up goes to the parent, for example from Hampshire to England (NAV-4):
 
 Down goes into the current feature in two stages:
 
-1. First, a list of the types of visible feature it contains, each with a count. For example, in the United Kingdom scaled to fit: "Countries 4, Counties 92, National parks 15, Cities 76, …". Only types with something visible inside the feature are listed. If Kent contains no national park, "National parks" does not appear under Kent. Bus stops do not appear under the United Kingdom, because they are not visible at that scale.
+1. First, a list of the types of visible feature it contains, each with a count. For example, in the United Kingdom scaled to fit: "Countries 4, Second-level divisions 92, National parks 15, Cities 76, …". Only types with something visible inside the feature are listed. If Kent contains no national park, "National parks" does not appear under Kent. Bus stops do not appear under the United Kingdom, because they are not visible at that scale.
 2. Choosing a type lists its features. Choosing a feature moves into it.
 
 These lists are the Contains group of the Information panel, so Down and the I key reach the same place.

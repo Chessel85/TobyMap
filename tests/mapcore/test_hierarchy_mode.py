@@ -133,7 +133,7 @@ def test_down_from_england_lists_its_counties(test_pack):
     s.run("move.north")
     assert s.world.zoom_m > 100000
     kinds = down_kinds(s)
-    counties = next(k for k in kinds if k.startswith("Counties "))
+    counties = next(k for k in kinds if k.startswith("Second-level divisions "))
     r = s.run("hierarchy.choose", index=kinds.index(counties))
     assert any(line.startswith("Hampshire, ") for line in r.dialog["lines"])
     s.store.close()
@@ -154,7 +154,7 @@ def test_the_park_does_not_list_england_as_inside_it(test_pack):
     s.set_current_feature(park)
     r = s.run("move.south")
     lines = r.dialog["lines"] if r.dialog else []
-    assert not any(line.startswith(("Regions", "Countries")) for line in lines)
+    assert not any(line.startswith(("First-level divisions", "Countries")) for line in lines)
     s.store.close()
 
 

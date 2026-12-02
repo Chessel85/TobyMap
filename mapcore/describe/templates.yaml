@@ -621,6 +621,12 @@ layers:
   # The Bookmarks layer, a layer of TobyMap's own in no pack, in a group of its own (P4-T8f, DP219 point 4).
   bookmarks: "Bookmarks"
   bookmarks_group: "Bookmarks"
+  # The layers of government named by level (P4-T17bb, DP229). Said whatever name the pack holds.
+  level_names:
+    regions: "First-level divisions"
+    counties: "Second-level divisions"
+    districts: "Third-level divisions"
+    parishes: "Fourth-level divisions"
 
 # The current layer (P3-T24b, DP202): Shift+Enter on an item of the Information panel.
 current_layer:

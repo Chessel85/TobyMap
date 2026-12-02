@@ -143,5 +143,5 @@ def test_with_region_borders_off_an_isolated_region_is_still_painted(session):
     assert {frame["shape_style"][i] for i, a in enumerate(frame["shape_area"]) if a == BRITTANY} != {CLEAR_STYLE}
 
 
-def test_the_regions_layer_is_called_regions_and_constituent_countries(session):
-    assert session.layers.get("regions").name == "Regions and constituent countries"
+def test_the_regions_layer_is_called_first_level_divisions(session):
+    assert session.layers.get("regions").name == "First-level divisions"

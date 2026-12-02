@@ -78,8 +78,8 @@ def test_a_lake_lists_the_land_round_it_as_shores_by_layer_and_not_in_overlappin
     s.set_current_feature(lake.id)
     items = _group(s, "bordering")["items"]
     headings = [i["label"] for i in items if panel_table.is_heading(i["id"])]
-    assert "Shores, Counties 1" in headings and "Shores, Countries 1" in headings
-    counties = next(i for i in items if i["label"] == "Shores, Counties 1")
+    assert "Shores, Second-level divisions 1" in headings and "Shores, Countries 1" in headings
+    counties = next(i for i in items if i["label"] == "Shores, Second-level divisions 1")
     assert counties["children"][0]["name"] == "Hampshire"
     assert counties["children"][0]["label"].endswith(" of shore")
     overlapping = _group(s, "overlapping")["items"]
@@ -111,7 +111,7 @@ def test_overlapping_is_under_a_heading_for_each_kind(test_pack):
     s.set_current_feature(park.id)
     items = _group(s, "overlapping")["items"]
     assert items and all(panel_table.is_heading(i["id"]) for i in items)
-    assert any(i["label"].startswith("Counties ") for i in items)
+    assert any(i["label"].startswith("Second-level divisions ") for i in items)
     s.store.close()
 
 

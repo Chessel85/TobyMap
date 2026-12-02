@@ -39,7 +39,7 @@ def test_shift_enter_in_the_panel_is_the_current_layer_command():
 def test_shift_enter_on_england_makes_regions_the_current_layer_and_it_follows_you(session):
     _within(session, "England")
     r = session.run("panel.current_layer")
-    assert spoken(r) == ["Current layer: Regions and constituent countries."]
+    assert spoken(r) == ["Current layer: First-level divisions."]
     assert session.current_feature.name == "England" and r.panel_stale and r.details_stale
     # Step west, into other counties: the current feature stays England, not the county.
     for _ in range(4):
@@ -55,7 +55,7 @@ def test_where_the_current_layer_has_nothing_the_smallest_area_is_current_and_th
         session.run("move.east")   # out into the sea, where there is no region
     assert session.areas[0].layer in ("oceans", "seas")
     assert session.current_feature.id == session.areas[0].id
-    assert session.controls()["status"].endswith("Regions and constituent countries: none here.")
+    assert session.controls()["status"].endswith("First-level divisions: none here.")
     for _ in range(3):
         session.run("move.west")   # back onto the land: picked up again
     assert session.current_feature.name == "England"
@@ -80,7 +80,7 @@ def test_shift_enter_on_a_larger_area_still_makes_its_layer_current(session):
     session.run("panel.current_layer")
     _within(session, "England")
     r = session.run("panel.current_layer")
-    assert spoken(r) == ["Current layer: Regions and constituent countries."]
+    assert spoken(r) == ["Current layer: First-level divisions."]
 
 
 def test_a_zoom_that_changes_what_space_says_moves_the_current_feature_with_it(session):

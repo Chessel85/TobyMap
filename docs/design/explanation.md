@@ -910,3 +910,10 @@ Take a walk with nothing in memory.
 * While you hold a key the names are missing, and they come back when you let go.
 * If a drawing is very large or slow, the status line says some features were left out, or the application says "Still drawing the map".
 * Not checked: the exact times on your laptop now. The figures above are from the timing findings in docs/plan/p2-t14-drawing-timing.md.
+
+## Layers of government named by level
+
+* The four layers of government are named by their level: First-level divisions, Second-level divisions, Third-level divisions and Fourth-level divisions. They were Regions, Counties, Districts and Parishes (DP229).
+* The names appear in the Layers list, in the layer settings, in group headings such as "Second-level divisions 2", and in the details words.
+* A single area is still said in its own country's word: "Somerset, county of England".
+* Packs already built hold the old names. The core ignores them for these four layers and says the new ones, until the packs are rebuilt.

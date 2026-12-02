@@ -127,6 +127,9 @@ def checked(field: str, value):
     return value
 
 
+LEVEL_LAYERS = ("regions", "counties", "districts", "parishes")   # named by level, whatever the pack holds
+
+
 def from_definition(d: dict) -> Layer:
     """A layer from a pack's layer definition, with the defaults for what it leaves out."""
     values = {k: d.get(k, v) for k, v in DEFAULTS.items()}
@@ -147,7 +150,12 @@ def from_definition(d: dict) -> Layer:
     by_type = values["crossing_earcons"]
     values["crossing_earcons"] = tuple(sorted((str(k), str(v)) for k, v in by_type.items())) \
         if isinstance(by_type, dict) else ()
-    return Layer(id=d["id"], name=d.get("name") or d["id"], **values)
+    name = d.get("name") or d["id"]
+    if d["id"] in LEVEL_LAYERS:   # packs already built carry the old names (P4-T17bb, DP229)
+        from mapcore.describe import say
+
+        name = say("layers.level_names." + d["id"])
+    return Layer(id=d["id"], name=name, **values)
 
 
 def own_layers() -> list[Layer]:

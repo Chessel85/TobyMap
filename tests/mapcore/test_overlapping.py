@@ -57,8 +57,8 @@ def _names(group):
 def test_an_area_lists_the_areas_of_other_layers_over_it_by_layer_with_both_shares(test_pack):
     s = _session(test_pack, IN_THE_PARK, PARK)
     g = _group(s)
-    counties = _heading(g, "Counties ")
-    assert counties is not None and counties["label"] == "Counties 2"
+    counties = _heading(g, "Second-level divisions ")
+    assert counties is not None and counties["label"] == "Second-level divisions 2"
     assert [c["name"] for c in counties["children"]] == ["Hampshire", "Wiltshire"]
     hants = counties["children"][0]
     # You are in Hampshire here, so its nearest point is where you are.
@@ -76,7 +76,7 @@ def test_an_area_under_1_percent_of_another_is_said_as_less_than_1_percent(test_
     said as before."""
     s = _session(test_pack, IN_THE_PARK, PARK)
     # The test pack's own: 5.4 percent of the park is in Wiltshire, 0.93 percent of Wiltshire is in the park.
-    wilts = _heading(_group(s), "Counties ")["children"][1]
+    wilts = _heading(_group(s), "Second-level divisions ")["children"][1]
     assert wilts["label"].endswith(", 5 percent of New Forest National Park and less than 1 percent of Wiltshire "
                                    "overlap")
     real = s.store.relationships
@@ -91,7 +91,7 @@ def test_an_area_under_1_percent_of_another_is_said_as_less_than_1_percent(test_
     s.run("move.north")   # a new place, so the group is made again
     s.release()
     s.set_current_feature(PARK)
-    hants = _heading(_group(s), "Counties ")["children"][0]
+    hants = _heading(_group(s), "Second-level divisions ")["children"][0]
     assert hants["label"].endswith(", less than 1 percent of New Forest National Park and less than 1 percent of "
                                    "Hampshire overlap")
     s.store.close()

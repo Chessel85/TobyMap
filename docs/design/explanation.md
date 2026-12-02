@@ -688,6 +688,16 @@ One group on Shift+5, whose heading follows the current feature (DP231, 2 Decemb
 * Speed: a closed group costs nothing. An open one is made again after each move. Results within 100 kilometres are measured to the nearest point of their real shape, the rest to their own point. With 25 at most, that work is small.
 * The query builder's "Of" list gets a choice "Search for a feature", which opens search and comes back with the feature you choose (your answer to Q4).
 
+### 8. Bookmarks
+
+* What is in it: a heading for each bookmark list that is switched on and inside its zoom range, with its bookmarks under it, each with its distance and direction from where you are.
+* Not limited by the map window: a list is something you chose, and a short list, such as a walking route, should show every stop wherever you are (DP236, 2 December 2026).
+* How many: under each list, the first 25 in the group's sort order, then Run report, whose report holds the whole list. Today every bookmark is listed; P4-T17ba brings in the 25.
+* Order: a list marked as a route starts in its own order, each bookmark numbered, "3 of 12, Kings Worthy"; any other list starts nearest first. Ctrl+S sorts by name, distance or bearing, and for a route also by route order. Routes come with P4-T17bg; today every list starts in its own order.
+* Files: both are public standards. GeoJSON opens in GIS programs such as QGIS, and TobyMap adds a section of its own for the lists' settings, which other programs leave alone. GPX opens in walking and GPS apps. Neither has a sequence number, but both keep the order of the bookmarks. A route list is saved as a GPX route, which walking apps read as a sequence, and a GPX route opens as a route list.
+* Large collections: opening a file of more than about 1,000 bookmarks says how many and suggests setting the list's zoom range. On the map, bookmarks join the drawing limit, so a dense cluster at a wide scale leaves out names that would overlap.
+* Speed: each bookmark is a single point, so its distance and direction are one quick sum, with no map data read. With 25 per list, an open group is quick whatever the size of the list.
+
 ### Hierarchy mode and the panel
 
 Hierarchy mode moves you between features, using the panel's groups:

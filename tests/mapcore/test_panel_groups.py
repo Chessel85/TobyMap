@@ -393,6 +393,22 @@ def test_within_lists_an_island_and_an_area_of_one_name_on_the_same_land_once(ha
     assert within["label"] == "Within, 3 items, smallest first"
 
 
+def test_within_sorts_by_size_alone_so_territorial_waters_come_before_a_larger_ocean(hants, monkeypatch):
+    """P4-T17ac: Within is smallest first by the area's size alone, not by layer first."""
+    from types import SimpleNamespace
+
+    def area(i, layer, km2):
+        return SimpleNamespace(id=i, name=i, layer=layer, rank=1, area_km2=km2,
+                               record={"id": i, "layer": layer, "bbox": [-2.38, 49.41, -2.34, 49.45]})
+
+    monkeypatch.setattr(hants.store, "relationships", lambda i: {})
+    hants.areas = [area("ocean", "oceans", 40_000_000.0), area("waters", "territorial-waters", 300_000.0),
+                   area("france", "countries", 550_000.0)]
+    hants._panel_cache = None
+    within = group(hants.panel(), "within")
+    assert [i["id"] for i in within["items"]] == ["waters", "france", "ocean"]
+
+
 def test_enter_under_a_heading_in_contains_goes_to_that_heading(swiss):
     """P4-T17u: the focus returns to the item's nearest heading, not the group's."""
     items = group(swiss.panel(open={"contains"}), "contains")["items"]

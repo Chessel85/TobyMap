@@ -2757,7 +2757,9 @@ class MapSession:
                 current.name, distance, bearing - (describer.facing(self.world) or 0.0)))
             within_spots[("within", current.id)] = (current, near_lat, near_lon)
         listed = []
-        for a in self.areas:   # the distance and direction to its centre, as Nearby has (P2-T17k, DP155)
+        # Smallest first by the area's size alone, whatever its layer: the Territorial waters of France, smaller
+        # than the North Atlantic Ocean, come before it (P4-T17ac). "Where am I" keeps the view's layer order.
+        for a in sorted(self.areas, key=lambda a: getattr(a, "area_km2", 0.0)):   # stable: ties and unsized keep their order; the distance and direction to its centre, as Nearby has (P2-T17k, DP155)
             if self._same_as_one_before(a, listed):
                 continue   # the same land under the same name, listed once, as Space says it (P4-T14k, DP198)
             listed.append(a)

@@ -684,8 +684,9 @@ One group on Shift+5, whose heading follows the current feature (DP231, 2 Decemb
 * What is in it: the results of the last search (Ctrl+F), Browse by category (Ctrl+Shift+F) or the query builder (Q). It stays until the next one replaces it.
 * Not limited by the map window: you asked for these results, often for somewhere far away (DP235, 2 December 2026).
 * How many: the first 25, then Run report as the 26th line, whichever way the group was filled. The report holds every result Browse by category or the query builder finds, and a search's best 500 matches.
-* Today: up to 2,000 items for Browse by category and the query builder, and 20 for a search, all in the group. P4-T17ba brings in the 25.
-* Speed: a closed group costs nothing. An open one is made again after each move. Results within 100 kilometres are measured to the nearest point of their real shape, the rest to their own point. With 25 at most, that work is small.
+* Which 25: the first in the group's order, so Ctrl+S changes which are shown. As found, they are the best matches, or for browsing and most queries the first by name. Nearest first, the 25 whose centres are nearest are picked, then only those 25 are measured to their real shape (P4-T17ba4, 3 December 2026).
+* The search dialog's own list shows 25 results, up from 20.
+* Speed: a closed group costs nothing. An open one is made again after each move. Results within 100 kilometres are measured to the nearest point of their real shape, the rest to their own point. Only the 25 shown are read and measured, however many were found: on the world pack, the Search group with the 1,199 towns of England takes 0.03 seconds to make, where it took 0.14 seconds before. Typing a search takes as long as before, 0.01 to 0.13 seconds for each change, as only the first results are put into words; the rest of the 500 are kept as the search index gives them.
 * The query builder's "Of" list gets a choice "Search for a feature", which opens search and comes back with the feature you choose (your answer to Q4).
 
 ### 8. Bookmarks

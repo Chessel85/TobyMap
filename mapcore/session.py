@@ -27,7 +27,7 @@ import mapcore
 from mapcore import bookmarks as bookmarks_mod
 from mapcore.bookmark_dialogs import BookmarkDialogs
 from mapcore.pack_manager import PackManager
-from mapcore.report import PANEL_FIRST, ReportDialog, is_report_line
+from mapcore.report import PANEL_FIRST, ReportDialog, box_centres, is_report_line
 from mapcore import memory
 from mapcore import views as views_mod
 from mapcore import names as names_mod
@@ -50,9 +50,11 @@ from mapcore.world.state import nearest_index
 DEFAULTS_FILE = Path(__file__).resolve().parent / "defaults.yaml"
 SPEECH, BRAILLE = "speech", "braille"
 ASSERTIVE, POLITE = "assertive", "polite"
-BROWSE_LIMIT = 2000   # features listed by browsing a layer (P3-T9b)
 PLACE_LIMIT = 1000   # places kept in the location history (NAV-10, DP142, DP158)
-SEARCH_LIMIT = 20    # search results listed (P3-T8b)
+SEARCH_LIMIT = 25    # results the search dialog lists (P3-T8b; 25, up from 20, P4-T17ba4, DP235)
+# A search by name's best matches kept for the Search group, whose report holds them all (P4-T17ba4, DP235).
+# Browse by category and the query builder keep all they find.
+SEARCH_REPORT_LIMIT = 500
 OUTSIDE_ZOOM_M = 100_000.0   # Contains leaves out boxes outside the area's shape first only at this zoom or closer (P4-T17q)
 # How far the Search group measures its items to their nearest point (P3-T32l); beyond it, towards their own point,
 # so the thousands browsing can list are quick (2,000 lakes of Europe took 1.6 seconds measured to half the world).
@@ -364,6 +366,7 @@ class MapSession:
         # The last search's results, by identifier (P3-T8b), so Enter says the same description.
         self.search_found: dict = {}
         self._search_before = None             # the Search group as the search dialog found it (P4-T17ah)
+        self._search_unworded: frozenset = frozenset()   # search results kept for the report only (P4-T17ba4)
         self.search_title: str | None = None   # the Search group's heading after a query (P3-T10a), else None
         # The order the Search group's items came in (P3-T32k): "relevance" for a search, "nearest" for a query within
         # a distance, "from_start" for a line's areas, "name" for browsing and the other queries.
@@ -1215,8 +1218,10 @@ class MapSession:
                 out.append(base["groups"][gid])
                 continue
             hit = cached.get(gid)
-            if hit is None or hit[0] != context:
-                hit = cached[gid] = (context, self._fill_group(gid, current, base["heading"]))
+            # Which of the Search group's are shown follows its order (P4-T17ba4, DP235).
+            mine = context + (self._sort_of(gid),) if gid == "search" else context
+            if hit is None or hit[0] != mine:
+                hit = cached[gid] = (mine, self._fill_group(gid, current, base["heading"]))
             out.append(hit[1])
         return [self._in_chosen_order(g) for g in out]
 
@@ -1450,7 +1455,10 @@ class MapSession:
             items, empty = [], say("place.none")
         else:
             items, empty = getattr(self, f"_group_{gid}")(current, heading)
-        return {"id": gid, "label": self._count_label(name, items), "items": items, "empty": empty, "filled": True}
+        label = self._count_label(name, items)
+        if items and items[-1].get("report"):   # the first PANEL_FIRST, then Run report: the count is of them all
+            label = self._count_label(name, self._reports.lists[items[-1]["id"]][3])
+        return {"id": gid, "label": label, "items": items, "empty": empty, "filled": True}
 
     def _spot_of(self, area) -> tuple[float, float]:
         """Where Enter goes for a feature in a group about the current feature, and where Space hears it
@@ -2162,7 +2170,11 @@ class MapSession:
         description, layer, and label, the line said and shown, such as "Paris, Île-de-France, France, city or
         town". Narrowing (SRB-2): layers, a collection of layer ids; near_m, within that many metres of where
         you are; inside, a feature's identifier, such as the current feature's. The results are kept, so
-        search_go and search_measure say the same description."""
+        search_go and search_measure say the same description.
+
+        The Search group keeps more than are given back: the best SEARCH_REPORT_LIMIT, so its report holds them
+        (P4-T17ba4, DP235). Only the first are put into words, reading their records; the rest are kept as the
+        search index gives them, with no record read, so typing stays quick."""
         w = self.world
         # A layer that is off is in no list, search's results too (SCP-6, DP186, P3-T33b): the store is asked only
         # for the layers that are on, so the results it gives are not used up by features that would be left out.
@@ -2170,9 +2182,11 @@ class MapSession:
         if any(not layer.on for layer in self.layers.layers()):
             layers = on if layers is None else set(layers) & on
         # Ranked from where you are, so of equals the nearest comes first (P3-T32f).
-        # Twice as many are asked for, so results listed once for being said alike leave no gap (P3-T32j).
-        found = self.store.search(text, 2 * limit, layers, None if near_m is None else (w.lat, w.lon, near_m),
-                                  inside, here=(w.lat, w.lon))
+        # Twice as many are put into words, so results listed once for being said alike leave no gap (P3-T32j);
+        # the best SEARCH_REPORT_LIMIT are asked for, for the Search group's report (P4-T17ba4).
+        worded = 2 * limit
+        found = self.store.search(text, max(worded, SEARCH_REPORT_LIMIT + limit), layers,
+                                  None if near_m is None else (w.lat, w.lon, near_m), inside, here=(w.lat, w.lon))
         # "disputed" or "unclaimed" lists those areas first (P3-T16a), within the narrowing chosen.
         word = text.strip().casefold()
         for kind in ("disputed", "unclaimed"):
@@ -2182,8 +2196,12 @@ class MapSession:
                 found = special + [f for f in found if f.id not in have]
         out = []
         kept = []
+        rest = []   # beyond those put into words: for the report only, as the index gives them
         listed: set[str] = set()
         for f in found:
+            if len(kept) >= worded:
+                rest.append(f)
+                continue
             area = self.store.feature(f.id)
             if area is None or not self._layer_on(area):   # disputed and unclaimed land is listed apart
                 continue
@@ -2203,10 +2221,19 @@ class MapSession:
             out.append({"id": f.id, "name": f.name, "description": f.description, "layer": f.layer,
                         "label": label})
         out, kept = self._said_once(out, kept)
-        out, kept = out[:limit], kept[:limit]
-        self.search_found = {f.id: f for f in kept}
+        group = {f.id: f for f in kept[:max(limit, SEARCH_REPORT_LIMIT)]}
+        unworded = []
+        if len(kept) >= worded:   # more may follow: the rest, to the report's limit, after the worded
+            for f in rest:
+                if len(group) >= SEARCH_REPORT_LIMIT:
+                    break
+                if f.id not in group:
+                    group[f.id] = f
+                    unworded.append(f.id)
+        self.search_found = group
+        self._search_unworded = frozenset(unworded)
         self.search_title, self.search_order = None, "relevance"
-        return out
+        return out[:limit]
 
     def _said_once(self, out: list[dict], kept: list) -> tuple[list[dict], list]:
         """Search results said with the same words told apart, or listed once (P3-T32j, SRB-1, ACC-9). Features
@@ -2279,9 +2306,17 @@ class MapSession:
         you are. Empty until you have searched. Those within SEARCH_MEASURE_M are measured to their nearest point, as
         Overlapping's are (_measured), so a place or line you stand at, as after Enter on it, is "here", and an area
         you are in "you are inside" (P3-T32l); the rest are said towards their own point (_spot_of), which is quick
-        for the thousands browsing can list."""
+        for the thousands browsing can list.
+
+        More than PANEL_FIRST: the first PANEL_FIRST in the group's order, then Run report holding them all
+        (P4-T17ba4, DP235). Those first are picked with no record read (_search_first), so only they are read and
+        measured, however many browsing or a query found."""
         # A result whose layer has been switched off since is left out, until it is on again (SCP-6, P3-T33b).
-        areas = [a for a in (self.store.feature(i) for i in self.search_found) if a is not None and self._layer_on(a)]
+        ids = [i for i in self.search_found if self._on(i)]
+        every = ids if len(ids) > PANEL_FIRST else None
+        if every is not None:
+            ids = self._search_first(ids)
+        areas = [a for a in (self.store.feature(i) for i in ids) if a is not None and self._layer_on(a)]
         nears = self._measured(areas, reach=SEARCH_MEASURE_M)
         items = []
         for area in areas:
@@ -2294,9 +2329,34 @@ class MapSession:
             else:
                 where = words.direction_text(bearing, self.settings["bearing"], heading)
             self._spots[("search", area.id)] = (area, lat, lon)
+            found = self.search_found[area.id]
+            if area.id in self._search_unworded:   # kept as the index gave it: its name as the Names setting says
+                found = self._found_named(found, area)
             items.append(self._item_at("search", area, area.id, "search.item", lat, lon, heading, distance, bearing,
-                                       description=self.search_found[area.id].description, where=where))
+                                       description=found.description, where=where))
+        if every is not None:
+            items.append(self._reports.line("search", "all", every, "report.title_search", level=1,
+                                            name=self._heading_name("search", None)))
         return items, say("search.none")
+
+    def _search_first(self, ids: list[str]) -> list[str]:
+        """The first PANEL_FIRST of the Search group's features in its order (P4-T17ba4, DP235), so Ctrl+S changes
+        which are shown: as found, by name, or nearest or by direction to each feature's box in the feature table.
+        No record is read, so a query's thousands are quick; only those picked are then measured to their shape."""
+        how = self._sort_of("search")
+        if how == "natural":
+            return ids[:PANEL_FIRST]
+        if how == "name":
+            names = {i: self.search_found[i].name for i in ids}
+            return sorted(ids, key=lambda i: (str(names[i]).casefold(), i))[:PANEL_FIRST]
+        w = self.world
+        if how == "bearing":
+            lats, lons = box_centres(self.store.boxes_of(ids))
+            distances, bearings = geodesy.inverse_many(w.lat, w.lon, lats, lons)
+            clockwise = (np.asarray(bearings) - (describer.facing(w) or 0.0)) % 360.0
+            order = np.lexsort((np.asarray(distances), clockwise))[:PANEL_FIRST]
+            return [ids[k] for k in order.tolist()]
+        return [ids[k] for k in self.store.nearest_boxes(ids, w.lat, w.lon, PANEL_FIRST)]
 
     def _group_bookmarks(self, current, heading) -> tuple[list[dict], str]:
         """Bookmarks (USR-3, DP219, P4-T8c): a heading for each bookmark list that is on, in the lists' order,
@@ -2555,8 +2615,8 @@ class MapSession:
         return [f for f in self.store.special_areas(kind, inside) if self._on(f.id)]
 
     def _browse_choose(self, index: int = -1, **_a) -> Response:
-        """A kind chosen: every feature of it inside the current feature goes into the Search group, by name,
-        up to BROWSE_LIMIT."""
+        """A kind chosen: every feature of it inside the current feature goes into the Search group, by name: its
+        first PANEL_FIRST, then Run report holding them all (P4-T17ba4, DP235)."""
         current = self.current_feature
         if current is None or not 0 <= index < len(self._choices):
             return Response().earcon("blocked")
@@ -2566,10 +2626,10 @@ class MapSession:
         else:
             layer = self.layers.get(which)
             found, label = self.store.browse(layer.id, current.id), layer.name
-        self.search_found = {f.id: f for f in found[:BROWSE_LIMIT]}
+        self.search_found = {f.id: f for f in found}
+        self._search_unworded = frozenset()
         self.search_title, self.search_order = None, "name"
-        key = "browse.done_capped" if len(found) > BROWSE_LIMIT else "browse.done"
-        text = say(key, count=len(found), layer=label, name=current.name, limit=BROWSE_LIMIT)
+        text = say("browse.done", count=f"{len(found):,}", layer=label, name=current.name)
         return Response(panel_stale=True).speak(text, ASSERTIVE)
 
     # The query builder (P3-T10a; INF-9) -----------------------------------------------------------------------
@@ -2645,13 +2705,13 @@ class MapSession:
         heading, found = self.query(layer, relation, of, metres)
         if not found:
             return Response(error=say("query.nothing", heading=heading[:1].lower() + heading[1:]))
-        self.search_found = {f.id: f for f in found[:BROWSE_LIMIT]}
+        self.search_found = {f.id: f for f in found}   # all of it: Run report holds them (P4-T17ba4, DP235)
+        self._search_unworded = frozenset()
         self.search_title = heading
         # The order the answer came in (P3-T32k): nearest first, a line's areas from its start, else by name.
         line = relation == "crossing" and self._geometry(self.store.feature(of)) == "line"
         self.search_order = "nearest" if relation == "near" else "from_start" if line else "name"
-        key = "query.done_capped" if len(found) > BROWSE_LIMIT else "query.done"
-        text = say(key, heading=heading, count=f"{len(found):,}", limit=f"{BROWSE_LIMIT:,}")
+        text = say("query.done", heading=heading, count=f"{len(found):,}")
         return Response(panel_stale=True).speak(text, ASSERTIVE)
 
     def query(self, layer: str, relation: str, identifier: str, metres: float | None = None) -> tuple[str, list[Found]]:
@@ -2837,7 +2897,7 @@ class MapSession:
         group counts as one item, as NVDA's "1 of 3" does."""
         n = len(items)
         return say("panel.count_none", group=name) if n == 0 else (
-            say("panel.count_one", group=name) if n == 1 else say("panel.count", group=name, count=n))
+            say("panel.count_one", group=name) if n == 1 else say("panel.count", group=name, count=f"{n:,}"))
 
     def _details_feature(self):
         """The feature Details is about: the selected item, or the current feature, the smallest area here or

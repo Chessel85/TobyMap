@@ -221,27 +221,36 @@ def test_a_line_wholly_inside_is_not_listed_as_crossing_from_a_pack_without_the_
 
 # For a line: the areas it passes through ------------------------------------------------------------------
 
+def _passes(group):
+    """The areas under "Passes through", a line's subgroup (P4-T17bd, DP231)."""
+    heading = _heading(group, "Passes through ")
+    return [] if heading is None else [c for c in heading["children"] if not c.get("report")]
+
+
 def test_a_line_lists_the_areas_it_passes_through_in_order_from_its_start_with_shares(test_pack):
-    """England and the United Kingdom hold all of the River Itchen, so Up reaches them, and they are not listed."""
-    s = _session(test_pack, IN_SOUTHAMPTON, ITCHEN)
+    """England and the United Kingdom hold all of the River Itchen, so Up reaches them, and they are not listed.
+    The group's heading follows the line (DP231): "Crossings of River Itchen", with the areas under "Passes
+    through"."""
+    s = _session(test_pack, dict(IN_SOUTHAMPTON, zoom_m=100000), ITCHEN)
     g = _group(s)
-    assert g["label"] == "Overlapping River Itchen, 2 items, from its start"
-    assert [i["name"] for i in g["items"]] == ["Hampshire", "Southampton"]
-    hants, soton = g["items"]
+    assert g["label"] == "Crossings of River Itchen, 1 item, from its start"
+    assert g["items"][0]["label"] == "Passes through 2"
+    assert [i["name"] for i in _passes(g)] == ["Hampshire", "Southampton"]
+    hants, soton = _passes(g)
     assert hants["label"].endswith(", 70 percent of River Itchen is inside it")
     assert soton["label"] == "Southampton, you are inside, 30 percent of River Itchen is inside it"
     s.store.close()
 
 
 def test_a_lines_areas_can_be_sorted_and_come_back_to_their_order_from_its_start(test_pack):
-    s = _session(test_pack, IN_SOUTHAMPTON, RHINE)
-    assert [i["name"] for i in _group(s)["items"]] == ["Switzerland", "Germany", "France",
-                                                        "Büsingen am Hochrhein"]
+    """At Scale 1,000 kilometres Büsingen am Hochrhein, a few kilometres across, is too small to be shown (DP231)."""
+    s = _session(test_pack, dict(IN_SWITZERLAND, zoom_m=1000000), RHINE)
+    assert [i["name"] for i in _passes(_group(s))] == ["Switzerland", "Germany", "France"]
     s.run("panel.overlapping")
     s.run("panel.sort")
     g = _group(s)
     assert g["label"].endswith(", by name")
-    assert [i["name"] for i in g["items"]] == ["Büsingen am Hochrhein", "France", "Germany", "Switzerland"]
+    assert [i["name"] for i in _passes(g)] == ["France", "Germany", "Switzerland"]
     s.run("panel.sort_back")
     assert _group(s)["label"].endswith(", from its start")
     s.store.close()
@@ -363,3 +372,75 @@ def test_enter_on_a_line_item_of_overlapping_makes_it_the_current_feature(test_p
     assert s.current_feature.id == ITCHEN
     assert _within_labels(s)[0] == "River Itchen, here"
     s.store.close()
+
+
+# Only what is shown here, and Run report for the rest (P4-T17bd, DP231) ---------------------------------------
+
+def _report_ids(s, line):
+    return s._reports.lists[line["id"]][3]
+
+
+def test_an_area_lists_only_what_has_some_part_in_the_map_window(test_pack):
+    """At Scale 2.5 kilometres in Winchester, the New Forest National Park and the River Itchen's crossing of
+    Hampshire's border, by Southampton, are outside the map window, so neither is listed. A last line, Run report,
+    holds everything that overlaps Hampshire, with no window or scale limit."""
+    s = _session(test_pack, dict(IN_HAMPSHIRE, zoom_m=2500), HAMPSHIRE)
+    g = _group(s)
+    assert len(g["items"]) == 1 and g["items"][0].get("report")
+    assert {PARK, ITCHEN} <= set(_report_ids(s, g["items"][0]))
+    assert g["label"].startswith("Overlapping Hampshire, ")
+    s.store.close()
+
+
+def test_a_crossing_line_lists_only_its_crossings_in_the_map_window(test_pack):
+    """The River Itchen crosses Southampton's border twice, kilometres apart. At Scale 2.5 kilometres at one
+    crossing, only that one is in the window: it is listed, and opened, only it."""
+    s = _session(test_pack, IN_SOUTHAMPTON, SOUTHAMPTON)
+    points = dict((i, p) for i, p in s.store.relationships(SOUTHAMPTON)["crossed_at"])[ITCHEN]
+    points = geodesy.merge_close(points, geodesy.ONE_CROSSING_M)
+    assert len(points) == 2 and geodesy.inverse(*points[0], *points[1])[0] > 5000
+    s.store.close()
+    s = _session(test_pack, {"lat": points[0][0], "lon": points[0][1], "zoom_m": 2500, "step_m": 500}, SOUTHAMPTON)
+    itchen = _heading(_group(s, ITCHEN), "Lines crossing its border ")["children"][0]
+    assert itchen["label"].startswith("River Itchen, crosses once, nearest ")
+    assert len(itchen["children"]) == 1
+    s.store.close()
+
+
+def test_a_layer_outside_its_scale_range_is_left_out_and_in_the_report(test_pack):
+    s = _session(test_pack, IN_HAMPSHIRE, HAMPSHIRE)
+    assert _heading(_group(s), "Lines crossing its border ") is not None
+    s.run("layers.set", layer="rivers", field="max_zoom_m", value=50000)
+    g = _group(s)
+    assert _heading(g, "Lines crossing its border ") is None and _heading(g, "National parks ") is not None
+    assert g["items"][-1].get("report") and ITCHEN in _report_ids(s, g["items"][-1])
+    s.store.close()
+
+
+def test_a_subgroup_with_more_than_is_shown_ends_with_run_report(test_pack):
+    """The Rhine at Scale 1,000 kilometres: Büsingen am Hochrhein is too small to be shown, so Passes through
+    lists three, then Run report, which holds all four."""
+    s = _session(test_pack, dict(IN_SWITZERLAND, zoom_m=1000000), RHINE)
+    children = _heading(_group(s), "Passes through ")["children"]
+    assert children[-1].get("report") and len(children) == 4
+    assert len(_report_ids(s, children[-1])) == 4
+    s.store.close()
+
+
+def test_a_line_far_away_lists_nothing_but_its_report(test_pack):
+    s = _session(test_pack, dict(IN_SWITZERLAND, zoom_m=2500), ITCHEN)
+    g = _group(s)
+    assert g["label"].startswith("Crossings of River Itchen, ")
+    assert len(g["items"]) == 1 and g["items"][0].get("report")
+    assert set(_report_ids(s, g["items"][0])) >= {HAMPSHIRE, SOUTHAMPTON}
+    s.store.close()
+
+
+def test_the_words_of_overlapping_about_a_line_and_the_window():
+    from mapcore.describe import say
+    assert say("overlapping.heading_line", name="River Itchen") == "Crossings of River Itchen"
+    assert say("overlapping.passes_heading", count="2") == "Passes through 2"
+    assert say("overlapping.none_line", name="M3") == "No crossings of M3."
+    assert say("overlapping.none_shown", name="Hampshire") == "Nothing overlapping Hampshire is in the map window."
+    assert say("report.title_overlapping_all", name="Hampshire", count="12") == "Overlapping Hampshire, 12 items"
+    assert say("report.title_passes_through", name="M5", count="140") == "Areas M5 passes through, 140 items"

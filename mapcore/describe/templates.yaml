@@ -1016,6 +1016,13 @@ overlapping:
   partly_little: "{name}, {where}, less than 1 percent of {current} is inside it"
   order_from_start: "from its start"
   none: "Nothing overlaps {name}."
+  # Something overlaps it, but none of it is shown here: of a layer on and in its scale range, passing the size
+  # rule, with some part in the map window (P4-T17bd, DP231). The Run report line holds it all.
+  none_shown: "Nothing overlapping {name} is in the map window."
+  # For a line the group's heading is "Crossings of River Itchen" (DP231), and its areas are under "Passes through".
+  heading_line: "Crossings of {name}"
+  none_line: "No crossings of {name}."
+  passes_heading: "Passes through {count}"
 search:
   none: "No search yet."
   # A search result (P3-T8b, SRB-1): the description that tells it apart, such as "Paris, Île-de-France,
@@ -1294,12 +1301,17 @@ poi_categories:
 # first 25, then the line Run report; Enter on it opens the report dialog with every item of the list.
 report:
   line: "Run report, {count} items"
+  # Overlapping's line can hold one, beyond the map window (P4-T17bd).
+  line_one: "Run report, 1 item"
   # The dialog's title names the list and the feature it is about.
   title_shores: "Shores of {name}, {layer}, {count} items"
   title_contains: "{layer} in {name}, {count} items"
   title_overlapping: "{layer} overlapping {name}, {count} items"
   title_crossing: "Lines crossing the border of {name}, {count} items"
   title_along: "Lines along the border of {name}, {count} items"
+  # Overlapping's last line when a subgroup has nothing in the map window: everything the group holds (P4-T17bd).
+  title_overlapping_all: "Overlapping {name}, {count} items"
+  title_passes_through: "Areas {name} passes through, {count} items"
   title_crossed: "{layer} passed over on the last move, {count} items"
   # The Search group's: "Search, 500 items", or after a query "Rivers crossing Germany, 3,012 items".
   title_search: "{name}, {count} items"

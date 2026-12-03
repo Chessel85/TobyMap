@@ -206,14 +206,17 @@ class ReportDialog:
         else:
             self.points[line_id] = points
         self.lists[line_id] = (gid, title, values, ids)
-        label = say("report.line", count=f"{len(ids):,}")
+        label = say("report.line_one") if len(ids) == 1 else say("report.line", count=f"{len(ids):,}")
         return {"id": line_id, "label": label, "level": level, "name": label, "report": True}
 
-    def capped(self, gid: str, key: str, items: list[dict], ids, title: str, level: int = 2, **values) -> list[dict]:
+    def capped(self, gid: str, key: str, items: list[dict], ids, title: str, level: int = 2, beyond: bool = False,
+               **values) -> list[dict]:
         """A list's items for the panel: all of them, or, when `ids` holds more than PANEL_FIRST, the PANEL_FIRST
-        nearest of the items, in their own order, then the Run report line holding every id."""
+        nearest of the items, in their own order, then the Run report line holding every id. With `beyond`, the
+        items are only some of `ids`, such as those in the map window (P4-T17bd), so the line comes whenever `ids`
+        holds one that is not an item."""
         ids = list(dict.fromkeys(ids))
-        if len(ids) <= PANEL_FIRST:
+        if len(ids) <= PANEL_FIRST and not (beyond and set(ids) - {i["id"] for i in items}):
             return items
         nearest = {id(i) for i in sorted(items, key=lambda i: (i["distance_m"], i["id"]))[:PANEL_FIRST]}
         return [i for i in items if id(i) in nearest] + [self.line(gid, key, ids, title, level, **values)]

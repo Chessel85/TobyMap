@@ -1476,6 +1476,8 @@ class MapSession:
         if gid == "search" and self.search_title:   # after a query: "Rivers crossing Germany" (P3-T10a)
             return self.search_title
         if panel_table.GROUPS[gid].about_current and current is not None and self.current_bookmark is None:
+            if gid == "overlapping" and self._geometry(current) == "line":   # DP231, P4-T17bd
+                return say("overlapping.heading_line", name=current.name)
             return say("panel.about", group=name, name=current.name)
         return name
 
@@ -2014,24 +2016,29 @@ class MapSession:
         return items, say("contains.none", name=current.name)
 
     def _group_overlapping(self, current, heading) -> tuple[list[dict], str]:
-        """Overlapping (INF-5, INF-6, P3-T29e), from the stored relationships only, which the build made from the
-        real shapes: a bounding box never puts anything here. Not limited by the view, but only from layers that are
-        on. Every distance is to the item's nearest point on its real shape, or, for a line crossing the border, to
-        its nearest crossing.
+        """Overlapping (INF-5, INF-6, P3-T29e, P4-T17bd), from the stored relationships only, which the build made
+        from the real shapes: a bounding box never puts anything here. Every distance is to the item's nearest point
+        on its real shape, or, for a line crossing the border, to its nearest crossing in the map window.
 
-        * For an area: the areas that cover part of it ("overlaps"), under a heading for each layer, each with how
-          much each covers of the other, leaving out the land round a lake or sea and the waters on a coast, which
-          are in Bordering; then "Lines crossing its border", the lines partly inside it ("partly_by"; in a
-          pack written before it, "crossed_by" and "crossed_at", less any line whose "in" holds the area), each with how many times
-          it crosses and its nearest crossing, opening to each crossing; then "Lines along its border" ("along"),
-          such as the Rhine for Switzerland.
-        * For a line: the areas it passes through ("crosses", in order from its start), each with its share of the
-          line ("partly"), less an area that holds all of it ("in"), which Up reaches.
-        * For a place: nothing, as a place is either inside an area or not."""
+        * For an area, "Overlapping Somerset": the areas that cover part of it ("overlaps"), under a heading for each
+          layer, each with how much each covers of the other, leaving out the land round a lake or sea and the
+          waters on a coast, which are in Bordering; then "Lines crossing its border", the lines partly inside it
+          ("partly_by"; in a pack written before it, "crossed_by" and "crossed_at", less any line whose "in" holds
+          the area), each with how many times it crosses and its nearest crossing, opening to each crossing; then
+          "Lines along its border" ("along"), such as the Rhine for Switzerland.
+        * For a line, "Crossings of River Itchen": _areas_of_line.
+        * For a place: nothing, as a place is either inside an area or not.
+
+        The panel lists only what is shown here (_overlap_shown, DP231): of a layer that is on and in its scale
+        range, passing the size rule, with some part in the map window, tested as Nearby tests it (P4-T17az); a line
+        crossing the border when one of its crossings is in the window, and opened, only those crossings. Each
+        subgroup with nothing shown is left out. Each subgroup's Run report holds all of it, of layers that are on,
+        with no window or scale limit, whenever it holds more than is listed; and when a subgroup is left out, a
+        last Run report line holds everything the group would hold."""
         empty = say("overlapping.none", name=current.name)
         kind = self._geometry(current)
         if kind == "line":
-            return self._areas_of_line(current, heading), empty
+            return self._areas_of_line(current, heading), say("overlapping.none_line", name=current.name)
         if kind != "area":
             return [], empty
         rel = self.store.relationships(current.id)
@@ -2062,61 +2069,119 @@ class MapSession:
             # the build kept one for them stores both.
             crossing.append((line, geodesy.merge_close(crossed_at.get(identifier, ()), geodesy.ONE_CROSSING_M)))
         along = [a for a in (self.store.feature(i) for i in along_ids) if a is not None]
-        nears = self._measured([a for a, _m, _t in areas] + along + [ln for ln, pts in crossing if not pts])
-        items = []
+        window = self._window()
+        every_crossing = [ln.id for ln, _p in crossing]
+        # A crossing line is shown by its crossings in the window; one with no crossing stored, by its shape.
+        crossing = [(line, [p for p in points if window.contains(p[0], p[1])] if points else None)
+                    for line, points in crossing if self._shown_at_scale(line)]
+        nears = self._overlap_shown([a for a, _m, _t in areas] + along
+                                    + [ln for ln, pts in crossing if pts is None], window)
+        everything = [a.id for a, _m, _t in areas] + every_crossing + [a.id for a in along]
+        items, left_out = [], False
         by_layer: dict[str, list] = {}
+        every_of_layer: dict[str, list] = {}
         for area, mine, theirs in areas:
-            by_layer.setdefault(area.layer, []).append(self._measured_item(
-                area, nears.get(area.id), "overlapping.item", heading, mine=self._percent(mine),
-                theirs=self._percent(theirs), current=current.name))
+            every_of_layer.setdefault(area.layer, []).append(area.id)
+            if area.id in nears:
+                by_layer.setdefault(area.layer, []).append(self._measured_item(
+                    area, nears[area.id], "overlapping.item", heading, mine=self._percent(mine),
+                    theirs=self._percent(theirs), current=current.name))
         for layer in self.layers.layers():
             children = by_layer.get(layer.id)
-            if children:
-                children = self._reports.capped("overlapping", layer.id, self._sorted("overlapping", children),
-                                                [c["id"] for c in children], "report.title_overlapping",
-                                                layer=layer.name, name=current.name)
-                items.append(panel_table.heading("overlapping:" + layer.id, say(
-                    "contains.heading", layer=layer.name, count=f"{len(by_layer[layer.id]):,}"),
-                    children, name=layer.name))
+            if not children:
+                left_out = left_out or bool(every_of_layer.get(layer.id))
+                continue
+            count = len(children)
+            children = self._reports.capped("overlapping", layer.id, self._sorted("overlapping", children),
+                                            every_of_layer[layer.id], "report.title_overlapping", beyond=True,
+                                            layer=layer.name, name=current.name)
+            items.append(panel_table.heading("overlapping:" + layer.id, say(
+                "contains.heading", layer=layer.name, count=f"{count:,}"), children, name=layer.name))
         lines = [self._crossing_item(line, points, heading) if points else
-                 self._measured_item(line, nears.get(line.id), "overlapping.crosses", heading)
-                 for line, points in crossing]
+                 self._measured_item(line, nears[line.id], "overlapping.crosses", heading)
+                 for line, points in crossing if points or line.id in nears]
         if lines:
             label = say("overlapping.crossing_heading", count=f"{len(lines):,}")
             lines = self._reports.capped("overlapping", "crossing", self._sorted("overlapping", lines),
-                                         [ln["id"] for ln in lines], "report.title_crossing", name=current.name)
+                                         every_crossing, "report.title_crossing", beyond=True,
+                                         name=current.name)
             items.append(panel_table.heading("overlapping:crossing", label, lines))
             for line in lines:   # each crossing point, one level below its line
                 for point in line.get("children", ()):
                     point["level"] = 3
-        alongside = [self._measured_item(line, nears.get(line.id), "overlapping.along", heading) for line in along]
+        else:
+            left_out = left_out or bool(every_crossing)
+        alongside = [self._measured_item(line, nears[line.id], "overlapping.along", heading)
+                     for line in along if line.id in nears]
         if alongside:
             label = say("overlapping.along_heading", count=f"{len(alongside):,}")
             alongside = self._reports.capped("overlapping", "along", self._sorted("overlapping", alongside),
-                                             [a["id"] for a in alongside], "report.title_along", name=current.name)
+                                             [a.id for a in along], "report.title_along", beyond=True,
+                                             name=current.name)
             items.append(panel_table.heading("overlapping:along", label, alongside))
-        return items, empty
+        else:
+            left_out = left_out or bool(along)
+        if left_out:
+            items.append(self._reports.line("overlapping", "all", everything, "report.title_overlapping_all", 1,
+                                            name=current.name))
+        return items, say("overlapping.none_shown", name=current.name) if everything else empty
 
     def _areas_of_line(self, line, heading) -> list[dict]:
-        """Overlapping for a line (INF-6, P3-T29e): the areas it passes through, in the order it meets them from
-        its start (the stored "crosses"), then any other area it is partly inside, each with its share of the line.
-        An area that holds all of it is left out: Up in hierarchy mode reaches it."""
+        """Overlapping for a line, "Crossings of River Itchen" (INF-6, P3-T29e, P4-T17bd): under "Passes through",
+        the areas it passes through, in the order it meets them from its start (the stored "crosses"), then any
+        other area it is partly inside, each with its share of the line. An area that holds all of it is left out:
+        Up in hierarchy mode reaches it. Only those shown here are listed (_overlap_shown), and the Run report holds
+        them all, of layers that are on. "Crossed by", the lines crossing or joining it, waits for the build to
+        store them (P4-T17be)."""
         rel = self.store.relationships(line.id)
         holds_all = set(rel.get("in", ()))
         share = {i: s for i, s in rel.get("partly", ())}
         ids = [i for i in dict.fromkeys((*rel.get("crosses", ()), *share))
                if i not in holds_all and i != line.id and self._on(i)]
         areas = [a for a in (self.store.feature(i) for i in ids) if a is not None]
-        nears = self._measured(areas)
+        nears = self._overlap_shown(areas, self._window())
         out = []
         for area in areas:
+            if area.id not in nears:
+                continue
             if area.id in share:
-                out.append(self._measured_item(area, nears.get(area.id), "overlapping.partly", heading,
+                out.append(self._measured_item(area, nears[area.id], "overlapping.partly", heading,
                                                share=self._percent(share[area.id]), current=line.name))
             else:   # it passes through, but less than 0.5 percent of the line is inside
-                out.append(self._measured_item(area, nears.get(area.id), "overlapping.partly_little", heading,
+                out.append(self._measured_item(area, nears[area.id], "overlapping.partly_little", heading,
                                                current=line.name))
-        return out
+        if not areas:
+            return []
+        if not out:
+            return [self._reports.line("overlapping", "all", [a.id for a in areas], "report.title_passes_through",
+                                       1, name=line.name)]
+        count = len(out)
+        out = self._reports.capped("overlapping", "passes", out, [a.id for a in areas],
+                                   "report.title_passes_through", beyond=True, name=line.name)
+        return [panel_table.heading("overlapping:passes", say("overlapping.passes_heading", count=f"{count:,}"),
+                                    out)]
+
+    def _shown_at_scale(self, feature) -> bool:
+        """Whether a feature's layer is on and in its scale range, and it passes the size rule (DP80, DP231)."""
+        layer = self.layers.get(feature.layer)
+        zoom = self.world.zoom_m
+        return (layer is None or (layer.on and layer.in_zoom(zoom))) and \
+            self.visible.big_enough(layer, feature.record, zoom)
+
+    def _overlap_shown(self, features: list, window) -> dict:
+        """Of Overlapping's features, those shown here (P4-T17bd, DP231), each with its nearest point to you, by
+        identifier: of a layer on and in its scale range, passing the size rule, and with some part in the map
+        window, cheapest test first: the bounding box against the window's reach, then the nearest point within
+        the window's farthest corner, then the window's own test (Store.in_window), as Nearby's (P4-T17az)."""
+        keep = []
+        for f in features:
+            box = f.record.get("bbox")
+            if self._shown_at_scale(f) and (box is None or window.box_may_meet(box)):
+                keep.append(f)
+        if not keep:
+            return {}
+        got = self.store.nearest_many(keep, self.world.lat, self.world.lon, window.reach_m)
+        return {i: near for i, near in got.items() if self.store.in_window(near, window)}
 
     def _on(self, identifier: str) -> bool:
         """Whether a feature's layer is on, from the feature table, so no record of a layer that is off is read."""

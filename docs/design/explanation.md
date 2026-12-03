@@ -651,20 +651,25 @@ Every group can be sorted with Ctrl+S, and the other way round with Ctrl+Shift+S
 
 ### 5. Overlapping
 
-One group on Shift+5, whose heading follows the current feature (DP231, 2 December 2026). Today the heading is always "Overlapping", and the window limit below is not yet made: P4-T17bd makes both.
+One group on Shift+5, whose heading follows the current feature (DP231, 2 December 2026, made in P4-T17bd on 3 December 2026).
 
 * For an area, the heading is "Overlapping Somerset", with three subgroups:
   * Areas of other layers that cover part of it, under a heading for each layer, each with how much each covers of the other. The land round a lake or sea is in Bordering's Shores, not here.
   * Lines crossing its border, such as rivers, roads and railways, each with how many times it crosses the border and the nearest crossing. Opened, it lists each crossing point.
   * Lines that run along its border, such as the Rhine for Switzerland.
 * For a line, the heading is "Crossings of River Itchen", with two subgroups:
-  * Passes through: the areas it passes through, in the order it meets them from its start, each with its share of the line. An area that holds all of the line is not listed: you reach it with Up in hierarchy mode.
+  * Passes through: the areas it passes through, in the order it meets them from its start, each with its share of the line, such as "Passes through 2". An area that holds all of the line is not listed: you reach it with Up in hierarchy mode.
   * Crossed by: the lines that cross it or join it, nearest first, each with its kind where OpenStreetMap gives it, such as a bridge, a tunnel, a ford or a junction. The build does not store these yet: P4-T17be tries it on the Hampshire pack first, with streets and streams included.
 * For a place: nothing. A place is either inside an area or not.
-* What the panel lists: only items whose layer is on and inside its scale range, that pass the size rule, and that have some part in the map window. A line crossing an area's border is listed when one of its crossing points is in the window. So scaled out, you hear only the major roads and rivers; scaled in, streets and streams too.
-* First 25, then Run report (DP227). The report holds everything that overlaps or crosses the feature, with no window or scale limit.
+* What the panel lists: only items whose layer is on and inside its scale range, that pass the size rule, and that have some part in the map window, tested as Nearby tests it. A line crossing an area's border is listed when one of its crossing points is in the window; its count, such as "crosses twice", and its crossings when opened, are those in the window. So scaled out, you hear only the major roads and rivers; scaled in, streets and streams too.
+* A subgroup with nothing in the window is left out. Then a last line, Run report, holds everything the group would hold. With nothing in the window at all, that line is all there is, and the group says "Nothing overlapping Somerset is in the map window."
+* First 25, then Run report (DP227). Each subgroup's Run report holds all of that subgroup, with no window or scale limit, and comes whenever there is more than the panel lists, even fewer than 25.
 * Street-scale lines, such as streets, paths and streams, are not listed for an area: the build gives an area no list of them.
-* Speed: a closed group costs nothing. An open one is made again after each move, once the keys stop (P4-T16). Measured on 2 December 2026, before the window limit, with the world and England packs: England 373 rows in 0.9 seconds on the desktop, Europe 365 in 0.55, Hampshire 103 in 0.2, Somerset 61 in 0.2. The window limit keeps an open group short.
+* Speed: a closed group costs nothing. An open one is made again after each move, once the keys stop (P4-T16). Measured on 2 December 2026, before the window limit, with the world and England packs: England 373 rows in 0.9 seconds on the desktop, Europe 365 in 0.55, Hampshire 103 in 0.2, Somerset 61 in 0.2. With the window limit (P4-T17bd, 3 December 2026), on a walk with the group open, made again after each step, England, Europe, Somerset and the M5 at 2.5, 25 and 250 kilometres, the middle time of each walk:
+  * Desktop: 6 to 31 milliseconds, where it was 18 to 99. England at 25 kilometres went from 90 to 27.
+  * Chromium: 10 to 76 milliseconds, where it was 31 to 233.
+  * Firefox: 15 to 86 milliseconds, where it was 40 to 240.
+  * Items listed: 0 to 54, where it was always 52 to 142. tools/time_overlapping.py and time_overlapping_web.py measure it.
 
 ### 6. Passed over
 

@@ -757,8 +757,8 @@ The high level requirements document stays the product owner's own statement of 
 * Acceptance criteria:
   * The location announcement (ANN-1), "where am I" and the Within group use every layer that is switched on and inside its zoom range (DP160). The step never changes them, and nor does the size rule. With Regions given a minimum zoom of 100 km, at a 250 km zoom you hear "Kent, United Kingdom", not "Kent, England, United Kingdom".
   * If there are areas here, but every one is in a layer outside its zoom range, "No data at this zoom level" is said. If every one is in a layer that is switched off, "Every layer here is switched off" is said, as before (LOC-6).
-  * Contained by, Nearby, look around, and Passed over include only features whose layer is visible at the current zoom (NAV-13). For example, with default layer settings, motorways appear at every zoom, and bus stops only at 1 km zoom or closer.
-  * Within, Bordering, Overlapping, Crossing and Search are about the current feature's own relationships, or about what the user asked for, so they use every active layer, whatever the zoom (DP80).
+  * Contained by, Nearby, look around, Overlapping and Passed over include only features whose layer is visible at the current zoom (NAV-13); Overlapping since P4-T17bd (DP231). For example, with default layer settings, motorways appear at every zoom, and bus stops only at 1 km zoom or closer.
+  * Within, Bordering and Search are about the current feature's own relationships, or about what the user asked for, so they use every active layer, whatever the zoom (DP80).
   * At the United Kingdom zoomed to fit, Contained by does not offer bus stops, so the application never has to list tens of thousands of them.
 
 ---
@@ -824,7 +824,9 @@ The high level requirements document stays the product owner's own statement of 
 * Outcome: A user can find areas that overlap the current area, and how much of it each one covers.
 * Source: HLR
 * Priority: Must. Status: Agreed.
-* Acceptance criteria: The New Forest National Park is reported as overlapping Hampshire and Wiltshire, with a percentage for each.
+* Acceptance criteria:
+  * The New Forest National Park is reported as overlapping Hampshire and Wiltshire, with a percentage for each.
+  * The group's heading names the area: "Overlapping Somerset". It lists only areas of layers on and in their scale range, passing the size rule, with some part in the map window; its Run report lines hold everything, with no window or scale limit (DP231, P4-T17bd).
 
 ### INF-6 Line features in relation to areas
 * Outcome: For a line feature, the user can hear its length, start and end, the areas it passes through in order, and what it crosses. For an area, they can list the line features crossing it or forming part of its border.
@@ -832,6 +834,7 @@ The high level requirements document stays the product owner's own statement of 
 * Priority: Must. Status: Agreed.
 * Acceptance criteria:
   * The River Rhine lists the countries it passes through, in order from its source.
+  * For a line the group's heading is "Crossings of River Itchen", with the areas under "Passes through", and later the lines crossing or joining it under "Crossed by" (DP231, P4-T17be). A line crossing an area's border is listed when one of its crossings is in the map window, and opened, it lists only those (P4-T17bd).
   * Each country in that list offers the usual actions (INF-10).
 
 ### INF-7 What is nearby
@@ -886,7 +889,7 @@ The high level requirements document stays the product owner's own statement of 
   * Groups are filled when opened, so movement is never slowed by them (NFR-1).
   * The selected item is highlighted on the visual map.
   * Every list can be sorted by name, by distance, or by bearing clockwise from ahead. One key cycles the sort order and announces it. Within also offers its natural order, smallest to largest, which is its default. Nearby defaults to distance, Bordering to bearing, and the others to name.
-  * Contained by, Nearby, and Passed over show only visible features (ANN-7). Within follows the layers' zoom ranges, as the place does (DP160). Bordering, Overlapping, Crossing and Search are not limited by zoom (DP80).
+  * Contained by, Nearby, Overlapping and Passed over show only visible features (ANN-7); Contained by, Nearby and Overlapping only those with some part in the map window (P4-T17az, P4-T17bd). Within follows the layers' zoom ranges, as the place does (DP160). Bordering and Search are not limited by zoom (DP80).
   * A group of more than 25 items shows the first 25 in its sort order, then a last line "Run report". Enter on it opens a report of everything the group holds: Contained by, Bordering, Overlapping and Passed over under each heading (DP227, DP233), Search for a search's best 500 or all of a browse or query (DP235), and Bookmarks under each list (DP236). The report fills only the rows in view, says the position, such as "1 of 30,285", sorts by name, distance or bearing, filters by typing, and has Go to and Close (ACC-7). Until the names are read it says it is waiting (P4-T17ba).
   * The groups, their order and their sorting are set in one place in the code, so they can be changed easily after testing.
 

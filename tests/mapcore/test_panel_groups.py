@@ -244,6 +244,14 @@ def test_overlapping_an_area_lists_lines_across_then_along_under_their_headings(
     items = group(s.panel(open={"overlapping"}), "overlapping")["items"]
     assert items[-1]["label"] == "Lines crossing its border 1"
     assert items[-1]["children"][0]["label"].startswith("River Itchen, crosses once, nearest ")
+    # Switzerland, from Hampshire: the Rhine is far outside the map window, so it is only in the last line, Run
+    # report (P4-T17bd, DP231).
+    s.set_current_feature("osm:r51701")
+    items = group(s.panel(open={"overlapping"}), "overlapping")["items"]
+    assert items[-1]["label"] == "Run report, 1 item"
+    s.store.close()
+    s = MapSession(packs=[test_pack], saved_state={"lat": 46.8, "lon": 8.2, "zoom_m": 100000, "step_m": 1000})
+    s.start()
     s.set_current_feature("osm:r51701")
     items = group(s.panel(open={"overlapping"}), "overlapping")["items"]
     assert items[-1]["label"] == "Lines along its border 1"

@@ -42,10 +42,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-PYODIDE_VERSION = "314.0.7"
+PYODIDE_VERSION = "314.0.8"
 PYODIDE_CORE_URL = (f"https://github.com/pyodide/pyodide/releases/download/{PYODIDE_VERSION}/"
                     f"pyodide-core-{PYODIDE_VERSION}.tar.bz2")
-PYODIDE_CORE_SHA256 = "2abdcc2e35208af406e07724cffa85bc582ced97e9028383ecf5462541393f95"
+PYODIDE_CORE_SHA256 = "ff3e5f9d9bc8e98ff30b99515535fc24d375994f47a978c61975d653e162ca37"
 PYODIDE_CDN = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/"
 PYODIDE_PACKAGES = ("numpy", "pyyaml", "shapely")
 PYODIDE_DIR = ROOT / "web" / "vendor" / "pyodide"
@@ -129,8 +129,11 @@ def check(data: bytes, expected: str, what: str) -> None:
 
 
 def fetch_pyodide() -> None:
-    marker = PYODIDE_DIR / "pyodide.js"
-    if not marker.is_file():
+    package_file = PYODIDE_DIR / "package.json"
+    installed = None
+    if package_file.is_file() and (PYODIDE_DIR / "pyodide.js").is_file():
+        installed = json.loads(package_file.read_text(encoding="utf-8")).get("version")
+    if installed != PYODIDE_VERSION:  # missing, or an older release left from before
         data = download(PYODIDE_CORE_URL)
         check(data, PYODIDE_CORE_SHA256, "Pyodide core")
         if PYODIDE_DIR.exists():

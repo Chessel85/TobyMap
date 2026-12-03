@@ -78,7 +78,7 @@ def test_shift_8_shows_each_bookmark_list_as_a_heading_with_its_bookmarks(window
     QApplication.processEvents()
     item = window.tree.currentItem()
     assert item is top(window, "bookmarks") and item.isExpanded()
-    assert item.text(0) == "Bookmarks, 1 item, in list order" and item.childCount() == 1
+    assert item.text(0) == "Bookmarks, 1 item, by distance"   # not a route: nearest first (P4-T17bg) and item.childCount() == 1
     heading = item.child(0)
     assert heading.text(0) == "Bookmarks, 1 item" and heading.childCount() == 1
     assert heading.child(0).text(0).startswith("Spot, ") and "north" in heading.child(0).text(0)

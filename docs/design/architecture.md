@@ -63,7 +63,7 @@ This version brings in what spikes S1, S3, S5 and S6 decided, and your answers t
 * AD-10 and sections 4.5 and 5.5: two sound modes from TobyMap's own processing, stereo with pitch by default and HRTF with pitch as an option. Synthizer and OpenAL Soft are not used (spike S1, DP100).
 * AD-10 and section 4.6: the spatial voice is Piper, with the Alba voice by default, on the desktop and in the browser. eSpeak NG and the Windows voices are ruled out (spike S6, DP90, DP98).
 * Section 4.1: Python 3.14, the version the current Pyodide runs. NumPy in the browser is 32-bit, so the core uses NumPy's own index type.
-* Section 4.2: PySide6 6.12.0.
+* Section 4.2: PySide6 6.12.1.
 * Section 4.3: the web version downloads about 17 MB and starts in about 9 to 10 seconds (DP96). The Piper voice loads after the map is ready (DP98).
 * Section 4.4: the web version uses ariaNotify, which Firefox and Chrome both support, with live regions as the fall-back (DP94).
 * Section 4.8: the installer installs for the current user, with no administrator prompt (DP95), and is built on every push.
@@ -282,7 +282,7 @@ Each choice gives the reason and the main alternative considered. Every library 
 * Alternative considered: Rust or C++ for the core. Rejected for now, because Python is fast enough with precomputed relations (AD-8) and is far easier for Claude Code to maintain and for tests to cover. If a hot spot is found, it can be moved to a compiled extension later without changing the design.
 
 ### 4.2 Desktop user interface: PySide6
-* PySide6 (Qt 6, LGPL), always the latest release, which is 6.12.0 in Phase 0. Qt's accessibility keeps improving, so at the start of each phase Claude Code checks for a newer PySide6, upgrades, and runs the full test suite. Version 6.8 is the minimum, because it added the accessibility announcements that NVDA receives as UI Automation notifications. RecallScore already relies on this.
+* PySide6 (Qt 6, LGPL), always the latest release, which is 6.12.1 as of 3 December 2026. Qt's accessibility keeps improving, so at the start of each phase Claude Code checks for a newer PySide6, upgrades, and runs the full test suite. Version 6.8 is the minimum, because it added the accessibility announcements that NVDA receives as UI Automation notifications. RecallScore already relies on this.
 * PySide6 brings its own copy of Qt, installed by pip. Your separate Qt download for C++ is not used, so it does not matter how old it is.
 * The map is a custom widget that paints the core's shape list (AD-6). The Information panel is a standard tree view, the Details panel a read-only text box, and the menu a standard menu bar.
 * Alternative considered: wxPython. Rejected because RecallScore has already proven PySide6 with NVDA.

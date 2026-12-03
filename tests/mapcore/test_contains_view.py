@@ -13,6 +13,7 @@ from dataclasses import replace
 
 import pytest
 
+import mapcore.report as report_mod
 from mapcore.describe import words
 from mapcore.session import MapSession
 
@@ -38,6 +39,17 @@ def contains(s):
 
 def children(s):
     return [c for h in contains(s) for c in h["children"]]
+
+
+def listed_ids(s):
+    """Every feature Contains lists: those shown, and those a Run report line holds beyond its first (P4-T17ba1)."""
+    ids = set()
+    for c in children(s):
+        if report_mod.is_report_line(c["id"]):
+            ids |= set(s._reports.lists[c["id"]][3])
+        else:
+            ids.add(c["id"])
+    return ids
 
 
 def england(s):
@@ -157,7 +169,7 @@ def test_down_lists_the_same_features_as_contains(test_pack, place, current):
     s = start(test_pack, *place)
     if current:
         s.set_current_feature(england(s).id)
-    listed = {c["id"] for c in children(s)}
+    listed = listed_ids(s)
     s.run("mode.toggle")
     if current:
         s.set_current_feature(england(s).id)   # the toggle keeps you here; the current feature is set again

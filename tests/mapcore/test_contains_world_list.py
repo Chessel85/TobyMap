@@ -10,6 +10,7 @@ Now every area the World list puts under the current area, and wholly inside it,
 the rest of Contains is as before, limited to the view. One only partly inside, such as Russia across Europe and
 Asia, is in Overlapping, as before.
 """
+import mapcore.report as report_mod
 from mapcore.session import MapSession
 from mapcore.store import contents
 
@@ -20,9 +21,16 @@ def start(pack, lat, lon, zoom_m):
     return s
 
 
-def contains_ids(s):
+def contains_ids(s, held=True):
+    """The features Contains lists: those shown, and with `held` those a Run report line holds (P4-T17ba1)."""
     g = next(g for g in s.panel(open={"contains"}) if g["id"] == "contains")
-    return {c["id"] for h in g["items"] for c in h.get("children", ())}
+    ids = set()
+    for c in (c for h in g["items"] for c in h.get("children", ())):
+        if not report_mod.is_report_line(c["id"]):
+            ids.add(c["id"])
+        elif held:
+            ids |= set(s._reports.lists[c["id"]][3])
+    return ids
 
 
 def world_list_inside(s, identifier):
@@ -73,10 +81,12 @@ def test_a_country_only_partly_inside_stays_in_overlapping(continents_pack):
 
 
 def test_the_rest_of_contains_is_still_limited_to_the_view(continents_pack):
-    """What the World list does not hold, such as a town, is listed only within the zoom distance, as before."""
+    """What the World list does not hold, such as a town, is shown only with some part in the map window (P4-T17az,
+    DP230), which reaches beyond the scale distance to its corners."""
     s = start(continents_pack, 51.06, -1.31, 25000)
     s.set_current_feature("continent:europe")
-    for i in contains_ids(s) - {i for i, _n in s.store.tree_children("continent:europe")}:
+    w = s._window()
+    for i in contains_ids(s, held=False) - {i for i, _n in s.store.tree_children("continent:europe")}:
         near = s.store.measure(s.store.feature(i), s.world.lat, s.world.lon)
-        assert near is None or near.distance_m <= s.world.zoom_m * 1.01 or near.inside, i
+        assert near is None or near.inside or s.store.in_window(near, w), i
     s.store.close()

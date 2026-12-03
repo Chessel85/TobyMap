@@ -648,15 +648,15 @@ The high level requirements document stays the product owner's own statement of 
 * The zoom sets:
   * the zoom of the visual map
   * the hearing range (SON-9)
-  * the Nearby search radius (INF-7) and the range of look around (SON-4)
+  * with the window's size, how far Nearby (INF-7), look around (SON-4) and Contains reach: what is in the map window (P4-T17az)
   * which features are visible, and so which appear in Contains, Nearby, and Crossed and passed (ANN-7)
-* The zoom is given as a distance, the view radius. "Zoom 5 kilometres" means that everything within 5 km of the location is in view and in hearing range. Changing the size of the window never changes what is in view or in hearing range (DP76).
+* The zoom is given as a distance, the view radius. "Zoom 5 kilometres" means that everything within 5 km of the location is in view and in hearing range. Changing the size of the window never changes what is in hearing range (DP76). Nearby, look around and Contains follow the map window instead, so a larger window lists more (the PO, 1 December 2026; P4-T17az, DP230).
 * The visual map has a fixed scale for each zoom, as on paper: the zoom distance is always drawn the same distance from the centre, so a bigger window shows more map round the edges, beyond the view radius (DP138). V says how much map the window shows.
 * In imperial units the zoom and step lists have their own round sizes, in yards and miles. Switching units moves to the nearest size in the other list (DP136).
 * A feature is visible when all of these are true:
   * its layer is switched on (SCP-6)
   * the zoom is inside its layer's zoom range (SCP-7)
-  * at least part of it is within the view radius
+  * at least part of it is in view: for Nearby, look around and Contains, in the map window, tested on the map's own projection (P4-T17az); otherwise within the view radius
   * for an area, it is large enough to see at this zoom: its width is at least its layer's minimum size, by default 2% of the zoom distance (proposed, DP80). At a 5 km zoom, a 50 m pond is not visible, but a 200 m lake is.
 * Acceptance criteria:
   * The available zooms are 100 m, 250 m, 500 m, 1 km, 2.5 km, 5 km, 10 km, 25 km, 50 km, 100 km, 250 km, 500 km, 1000 km, 2500 km and 10,000 km (DP79). At 10,000 km the whole hemisphere is in view. The list can be edited in settings.
@@ -837,7 +837,7 @@ The high level requirements document stays the product owner's own statement of 
 * Acceptance criteria:
   * The 20 nearest bus stops are returned within 1 second (proposed), sorted by distance.
   * Switching to bearing order lists the same items clockwise from ahead, relative to the current orientation.
-  * Only visible features are listed (NAV-13), so the search covers the view radius. If nothing is visible, the user is told "Nothing nearby in view", and a command widens the search beyond the view.
+  * Only visible features are listed (NAV-13), so the search covers the map window: a feature is listed when some part of it is in the window, and never when it is wholly outside it (P4-T17az, 1 December 2026). If nothing is visible, the user is told "Nothing nearby in view", and a command widens the search beyond the view.
 
 ### INF-8 Far-away features
 * Outcome: A user can relate the location or current feature to a feature that is not nearby, found by search or bookmark.

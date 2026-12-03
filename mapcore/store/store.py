@@ -230,6 +230,21 @@ def _boxes_reach(boxes: np.ndarray, reach) -> np.ndarray:
     return out
 
 
+def _boxes_in_reach(boxes: np.ndarray, reach) -> np.ndarray:
+    """Whether each feature box (west, south, east, north; west greater than east across the 180 degree line) meets
+    any of the boxes in reach, none of which crosses the line: the map window's reach (render.window, P4-T17az). The
+    boxes are kept in single precision, so their edges are given a little slack."""
+    slack = 1e-3
+    west, south, east, north = boxes[:, 0], boxes[:, 1], boxes[:, 2], boxes[:, 3]
+    crosses = west > east
+    out = np.zeros(len(boxes), dtype=bool)
+    for w, s, e, n in reach:
+        rows = (south <= n + slack) & (north >= s - slack)
+        lon = np.where(crosses, (west <= e + slack) | (east >= w - slack), (west <= e + slack) & (east >= w - slack))
+        out |= rows & lon
+    return out
+
+
 def _meet_boxes(box, own) -> list[tuple[float, float, float, float]]:
     """Where a box that does not cross the 180 degree line meets a feature's own box, which may."""
     w, s, e, n = box
@@ -1332,8 +1347,9 @@ class Store:
     # Nearby ------------------------------------------------------------------------
 
     def nearby(self, lat: float, lon: float, radius_m: float, limit: int = 20,
-               layers=None, exclude=(), accept=None, zoom_km: float | None = None) -> list[Near]:
-        """The areas within radius_m of the point, nearest first, at most `limit`.
+               layers=None, exclude=(), accept=None, zoom_km: float | None = None, window=None) -> list[Near]:
+        """The areas within radius_m of the point, nearest first, at most `limit`. With `window` (render.window.Window),
+        only those with some part in the map window (in_window, P4-T17az); radius_m is then its reach_m.
 
         Each has its nearest point, found in a flat view round the location
         and then measured on the ellipsoid (INF-3, INF-7). Areas the point is
@@ -1367,6 +1383,10 @@ class Store:
             index = self._indexes[p]
             numbers, boxes = index.boxes
             rows = self._rows_within(boxes, lat, radius_m)
+            if layers is not None and len(rows):
+                rows = self._rows_of_layers(index, numbers, rows, layers)
+            if window is not None and len(rows):
+                rows = rows[_boxes_in_reach(boxes[rows], window.boxes)]
             bound = self._box_distance_m(boxes[rows], lat, lon)
             # Only boxes within reach are sorted (P4-T16d): the latitude band alone held most of England's
             # features at 25 km, and sorting them all was a fifth of the panel's time. The loop stops at the
@@ -1386,13 +1406,32 @@ class Store:
                         or (accept is not None and not accept(area)):
                     continue
                 found = self._nearest(p, area, flat, lat, lon, near_m, radius_m, coarse=zoom_km is not None)
-                if found is not None and not self._hidden(p, area.layer, found.lat, found.lon, skip):
+                if found is not None and not self._hidden(p, area.layer, found.lat, found.lon, skip) \
+                        and (window is None or self.in_window(found, window)):
                     whole = self._area(p, int(numbers[k]))   # given as one feature (P4-T3b)
                     if mine.add(replace(found, area=whole) if whole is not None else found):
                         results = sorted(mine.items, key=by_distance)
             for found in results[:limit]:
                 best.add(found)
         return sorted(best.items, key=by_distance)[:limit]
+
+    @staticmethod
+    def _rows_of_layers(index, numbers: np.ndarray, rows: np.ndarray, layers) -> np.ndarray:
+        """The rows whose features are in the layers, from the compact feature table, all at once, before they are
+        measured and sorted (P4-T17az): the map window's corner reaches farther than the scale distance, and at
+        25 kilometres England's streets in reach, none of them shown, took most of Nearby's time. Unchanged when
+        the pack has no table: _layer_maybe then lets each through, and its record decides."""
+        if index._boxes is None:
+            index._read_table()
+        table = index._table
+        if table is None:
+            return rows
+        wanted = np.array([k for k, name in enumerate(table.layer_names) if name in layers], dtype=np.intp)
+        found = numbers[rows]
+        inside = (found >= 0) & (found < table.count)
+        keep = ~inside
+        keep[inside] = np.isin(table.layer_codes[found[inside]], wanted)
+        return rows[keep]
 
     def points_near(self, lat: float, lon: float, radius_m: float, layer: str) -> list[Near]:
         """The places of one point in a layer within radius_m of the point, nearest first, measured on the
@@ -2229,6 +2268,46 @@ class Store:
                                 with self._shapes:
                                     out.append(data.shape(i))
         return out
+
+    def in_window(self, near: Near, window) -> bool:
+        """Whether a feature has some part in the map window (render.window.Window, P4-T17az, NAV-13, DP230), from
+        Near, its nearest point to the centre: cheapest first, that point nearer than the window's nearest edge, or
+        in the window; else its bounding box against the window's reach; else its shapes there, projected."""
+        if near.distance_m <= window.inner_m or window.contains(near.lat, near.lon):
+            return True
+        bbox = near.area.record.get("bbox")
+        if bbox is None or (bbox[0] == bbox[2] and bbox[1] == bbox[3]) or not window.box_may_meet(bbox):
+            return False   # a place of one point is in the window only if that point is
+        return window.meets(self._window_parts(near.area, window))
+
+    def _window_parts(self, area: Area, window) -> list:
+        """The shapes of a feature's parts in the window's reach, for in_window: from the coarsest drawing level that
+        holds it and is finer than a thousandth of the window's reach, about a pixel, as the map draws it, else from
+        the exact pack tiles, as _parts. With England's pack open, the exact tiles of a wide window hold every street."""
+        index = self._indexes[area.pack]
+        fits = [d for d in index.pack.drawing_levels.values()
+                if d.get("tolerance_m", math.inf) * 1000 <= window.reach_m
+                and area.layer in d.get("layers", (area.layer,))
+                and (not area.area_km2 or area.area_km2 >= d.get("min_km2", 0))]
+        if not fits:
+            return self._parts(area, window.boxes)
+        import shapely
+
+        draw = max(fits, key=lambda d: d.get("tolerance_m", 0.0))
+        level, out = draw["tile_level"], []
+        for box in window.boxes:
+            for w, s, e, n in _meet_boxes(box, area.record["bbox"]):
+                x0, y0 = tiles.tile_of(w, s, level)
+                x1, y1 = tiles.tile_of(e, n, level)
+                for x, y in index.tiles_in("draw", draw["id"], x0, x1, y0, y1):
+                    data = self._tile(area.pack, "draw", draw["id"], x, y)
+                    for i in data.by_feature.get(area.number, ()):
+                        if data.entries[i].kind == tiles.COVERED:
+                            out.append(shapely.box(*tiles.tile_box(level, x, y)))
+                        else:
+                            with self._shapes:
+                                out.append(data.shape(i))
+        return out   # a part the drawing level leaves out is smaller than a pixel
 
     def _pieces_with_tiles(self, area: Area, boxes) -> list[tuple]:
         """Like _parts, each with the box of its pack tile: [(shape, tile box)]."""

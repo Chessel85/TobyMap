@@ -131,7 +131,7 @@ def test_enter_during_an_item_goes_to_it(session):
     r = session.press("Enter", "map")
     if session._geometry(area) == "area" and area.record.get("bbox"):
         lat, lon = session._point_of(area)   # its own point (P3-T19g)
-    assert (session.world.lat, session.world.lon) == pytest.approx((lat, lon))
+    assert (session.world.lat, session.world.lon) == pytest.approx((lat, lon), abs=1e-6)   # the place is kept to 6 decimals
     assert r.announcements and r.stop_voice and r.focus is None, "the place is said; the focus stays on the map"
     assert session.back_places, "a jump, so Alt+comma comes back"
 

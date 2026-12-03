@@ -333,7 +333,8 @@ class VisibleRule:
                        for n in by_shape)
         return frozenset(out)
 
-    def features_meeting(self, lat: float, lon: float, zoom_m: float, box, layers: list | None = None) -> list[str]:
+    def features_meeting(self, lat: float, lon: float, zoom_m: float, box, layers: list | None = None,
+                         reach_m: float | None = None) -> list[str]:
         """The ids of the features whose bounding boxes reach into the view and meet `box` (west, south, east,
         north; west greater than east across the 180 degree line), passing the size rule at any zoom range: the
         candidates for what a feature with that box contains (P3-T20b). The boxes are only a first filter: no
@@ -341,9 +342,11 @@ class VisibleRule:
         The caller checks each candidate against the stored relationships, then measures the nearest point of
         those inside on their real shapes (Store.nearest_many, P3-T29c), which decides the edge of the view.
         Nearest box first, so a caller that stops at a limit keeps the nearest (Contains, P4-T17a). `layers`, when
-        given, a list, is filled with each one's layer in the same order, from the feature table (P4-T17q)."""
+        given, a list, is filled with each one's layer in the same order, from the feature table (P4-T17q).
+        `reach_m`, when given, is how far the boxes may be, the map window's farthest corner (P4-T17az); the zoom
+        still decides the size rule and the zoom ranges."""
         lon = geodesy.wrap_lon(lon)
-        rho = zoom_m / geodesy.R_MEAN_M
+        rho = (zoom_m if reach_m is None else reach_m) / geodesy.R_MEAN_M
         west, south, east, north = box
         spans = [(west, east)] if west <= east else [(west, 180.0), (-180.0, east)]
         out: list[str] = []

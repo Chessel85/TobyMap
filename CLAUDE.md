@@ -61,6 +61,7 @@ Windows, Python 3.14 (the version the current Pyodide runs), in `.venv`:
 .venv\Scripts\python.exe tools\time_stage.py <pack> <stage>            # one stage alone: time, peak memory, files compared byte for byte (P4-T1l)
 .venv\Scripts\python.exe tools	ime_stage.py <pack> <stage>          # one stage alone: time, peak memory, files compared byte for byte (P4-T1l)
 .venv\Scripts\python.exe tools\time_tap.py <packs folder>              # each tap of Right and the panel after it, at 25 to 2.5 km (P4-T16a, --at lat,lon)
+.venv\Scripts\python.exe tools\time_nearby.py <pack>...                # Within, Nearby and Passed over after each step at 2.5, 25 and 250 km, two window sizes (P4-T17az, --at lat,lon)
 .venv\Scripts\python.exe tools\time_bookmarks.py <pack>                # 50,000 made-up bookmarks in three layouts while stepping: group, drawing, report (P4-T17ba5); time_bookmarks_web.py: both browsers
 .venv\Scripts\python.exe tools\check_search_places.py <pack>...        # search for Europe's capitals and largest towns, alone and with their country: found or missing (P4-T17l, --top)
 .venv\Scripts\python.exe tools\time_pack_start.py desktop <pack>...     # start-up, first place said, memory; also: web <pack>... (--together: open them together, P4-T3d), pad <pack> --mb N --out F

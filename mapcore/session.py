@@ -1854,16 +1854,19 @@ class MapSession:
         is reached, no later feature's record is read or measured. Those left out are found inside by what the packs
         store or by their boxes (Store.wholly_in_ids), not measured, for the kind's Run report line."""
         lat, lon, zoom = self.world.lat, self.world.lon, self.world.zoom_m
+        window = self._window()   # only what has some part in the map window is listed (P4-T17az, DP230)
         box = current.record.get("bbox")
         # Area layers outside their zoom range count, as the PO chose, so Down from England, fitted at 250 km,
         # still lists its counties; the size rule still leaves out what is too small to see (DP188). Line and point
         # layers, which the size rule does not thin, keep their zoom ranges (P4-T17a): Somerset at 100 km listed
         # some 70,000 streets, paths and shops, and took over a minute.
         # A feature whose bounding box does not meet the current feature's cannot be inside it, and one whose box
-        # does not reach the view cannot be in it, so the boxes are a first filter only (P3-T20b); the view's edge
-        # is decided by each feature's nearest point, below.
+        # does not reach the window's farthest corner cannot be in it, so the boxes are a first filter only (P3-T20b);
+        # the window's edge is decided by each feature's nearest point and, past the window's nearest edge, its
+        # shape (Store.in_window), below.
         layer_of: list[str] = []   # each candidate's layer, from the feature table, as it is found (P4-T17q)
-        candidates = (self.visible.features_meeting(lat, lon, zoom, box, layer_of) if box is not None
+        candidates = (self.visible.features_meeting(lat, lon, zoom, box, layer_of, reach_m=window.reach_m)
+                      if box is not None
                       else self.visible.features(lat, lon, zoom, any_zoom_range=True))
         if len(layer_of) != len(candidates):
             layer_of = [self.store.layer_of(i) for i in candidates]
@@ -1915,8 +1918,8 @@ class MapSession:
                             seen.add(area.id)
                             batch.append(area)
                 if batch:
-                    got = self.store.nearest_many(batch, lat, lon, zoom)
-                    nears.extend(got[a.id] for a in batch if a.id in got)
+                    got = self.store.nearest_many(batch, lat, lon, window.reach_m)
+                    nears.extend(got[a.id] for a in batch if a.id in got and self.store.in_window(got[a.id], window))
             left = [identifier for identifier in ids[i:]
                     if contents.water_may_hold(current.layer, self.store.layer_of(identifier))]
             if left:
@@ -2899,7 +2902,8 @@ class MapSession:
         current = current if current is not None and self._geometry(current) != "area" else None
         key = (self.world.lat, self.world.lon, self.settings["units"], self.settings["bearing"],
                self.settings["nearby_count"], zoom, shown, heading, self._interval(), self._crossed_gen,
-               id(self.crossed), current.id if current is not None else None)
+               id(self.crossed), current.id if current is not None else None, tuple(self.map_size),
+               self._window().view.up)
         if self._panel_cache and self._panel_cache["key"] == key:
             return self._panel_cache
         units = self.settings["units"]
@@ -2929,10 +2933,13 @@ class MapSession:
                 a.name, distance, bearing - (describer.facing(self.world) or 0.0)))
         inside = {a.id for a in self.areas}   # Contains is never limited by the zoom (ANN-7)
         count = self.settings["nearby_count"]
-        # Nearby searches within the zoom (NAV-13), and lists only visible features.
+        # Nearby searches the map window, never listing a feature wholly outside it (P4-T17az, NAV-13), and lists
+        # only visible features.
+        window = self._window()
         limit = count + len(inside) + 1
         while True:
-            near = self.store.nearby(self.world.lat, self.world.lon, zoom, limit=limit, exclude=inside,
+            near = self.store.nearby(self.world.lat, self.world.lon, window.reach_m, limit=limit, exclude=inside,
+                                     window=window,
                                      layers=shown, zoom_km=zoom / 1000.0, accept=lambda a: self.visible.big_enough(self.layers.get(a.layer), a.record, zoom)
                                      and self._interval_ok(a.record))
             # A line you are on, such as the graticule's 100 degrees west at 100 degrees west, is not
@@ -2962,6 +2969,20 @@ class MapSession:
         # "lazy" keeps the lazy groups once filled, by group: (what they were made from, the group).
         self._panel_cache = {"key": key, "groups": groups, "heading": heading, "lazy": {}}
         return self._panel_cache
+
+    def _window(self):
+        """The map window as the map draws it, at its size, scale and turn (render.window, P4-T17az): what Nearby
+        and Contained by list from. Kept until one of those changes."""
+        from mapcore.render import window as window_mod
+
+        width, height = self.map_size
+        heading_up = bool(self.settings["heading_up"])
+        key = (self.world.lat, self.world.lon, self.world.zoom_m, width, height, heading_up, self.world.heading,
+               self.world.orientation)
+        kept = getattr(self, "_window_kept", None)
+        if kept is None or kept[0] != key:
+            kept = self._window_kept = (key, window_mod.Window.of(self.world, width, height, heading_up))
+        return kept[1]
 
     def _nearest_point_of(self, feature) -> tuple[float, float]:
         """The point of a line or a place that Within's first item measures to and Enter goes to: its nearest

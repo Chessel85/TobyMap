@@ -23,6 +23,20 @@ import numpy as np
 from mapcore.geo import geodesy
 from mapcore.search import normalise
 
+# A plain-ASCII name made plain as search.normalise makes it, quicker (P4-T17ba5): no accents to take off, so
+# lower case, the apostrophe and backquote left out, any other mark a space. Kept here, as mapcore.search is in the
+# build's fingerprints.
+_ASCII_PLAIN = str.maketrans({chr(c): (None if chr(c) in "'`" else " ")
+                              for c in range(128) if not chr(c).isalnum()})
+
+
+def plain(name: str) -> str:
+    """search.normalise(name), the same words, a few times quicker for a name in plain ASCII."""
+    if name.isascii():
+        return " ".join(name.lower().translate(_ASCII_PLAIN).split())
+    return normalise(name)
+
+
 PANEL_FIRST = 25   # items a list in the Information panel shows before its Run report line (DP227)
 SORTS = ("distance", "bearing", "name")   # the report's orders: nearest first, clockwise, by name
 
@@ -101,7 +115,7 @@ class Report:
         """Each name made plain, as search compares names: no accents, lower case (made once, when first needed,
         once every name is read)."""
         if self._keys is None:
-            self._keys = [normalise(n or "") for n in self.names]
+            self._keys = [plain(n or "") for n in self.names]
         return self._keys
 
     def _order(self, how: str) -> np.ndarray:
@@ -169,6 +183,8 @@ class ReportDialog:
         self.s = session
         self.Response = response
         self.lists: dict[str, tuple] = {}   # line id: (group, title template, its values, every id)
+        # line id: (lats, lons, names) of a list that is not of features, a bookmark list's (P4-T17ba5, DP236)
+        self.points: dict[str, tuple] = {}
         self.report: Report | None = None
         self.group: str | None = None
         self.title = ""
@@ -177,12 +193,18 @@ class ReportDialog:
 
     # The panel's line. -----------------------------------------------------------------------------------------
 
-    def line(self, gid: str, key: str, ids, title: str, level: int = 2, **values) -> dict:
+    def line(self, gid: str, key: str, ids, title: str, level: int = 2, points=None, **values) -> dict:
         """The Run report line for a list: "Run report, 30,285 items". `title` is the report's title template,
-        filled with `values` and the count when it opens."""
+        filled with `values` and the count when it opens. `points`, (lats, lons, names) in the order of ids, is
+        for a list that is not of features, such as a bookmark list (P4-T17ba5): its report is made from them,
+        with no store read."""
         from mapcore.describe import say
-        ids = list(dict.fromkeys(ids))
         line_id = f"{REPORT_PREFIX}{gid}:{key}"
+        if points is None:
+            ids = list(dict.fromkeys(ids))
+            self.points.pop(line_id, None)
+        else:
+            self.points[line_id] = points
         self.lists[line_id] = (gid, title, values, ids)
         label = say("report.line", count=f"{len(ids):,}")
         return {"id": line_id, "label": label, "level": level, "name": label, "report": True}
@@ -206,12 +228,18 @@ class ReportDialog:
         if held is None:
             return self.Response()
         gid, title, values, ids = held
-        boxes = self.s.store.boxes_of(ids) if ids else np.zeros((0, 4))
-        found = ~np.all(boxes == np.array(NO_BOX), axis=1)
-        kept = [ids[k] for k in np.flatnonzero(found).tolist()]
-        lats, lons = box_centres(boxes[found])
         w = self.s.world
-        self.report = Report(kept, lats, lons, w.lat, w.lon, ahead=describer.facing(w) or 0.0)
+        points = self.points.get(item or "")
+        if points is not None:   # a bookmark list: its own points and names, so nothing waits (P4-T17ba5)
+            lats, lons, names = points
+            self.report = Report(ids, lats, lons, w.lat, w.lon, ahead=describer.facing(w) or 0.0, names=names)
+            kept = []
+        else:
+            boxes = self.s.store.boxes_of(ids) if ids else np.zeros((0, 4))
+            found = ~np.all(boxes == np.array(NO_BOX), axis=1)
+            kept = [ids[k] for k in np.flatnonzero(found).tolist()]
+            lats, lons = box_centres(boxes[found])
+            self.report = Report(kept, lats, lons, w.lat, w.lon, ahead=describer.facing(w) or 0.0)
         self.group = gid
         self.title = say(title, count=f"{self.report.count:,}", **values)
         self._gen += 1
@@ -298,6 +326,17 @@ class ReportDialog:
         in the panel, as after Enter there (P4-T14e)."""
         rep = self.report
         k = rep.shown_at(int(row)) if rep is not None and row is not None else None
+        if k is not None and self.group == "bookmarks":   # a bookmark: its point, as Enter in the panel (P4-T17ba5)
+            from mapcore.bookmarks import Spot
+            mark = self.s._bookmark_of_id(rep.ids[k])
+            if mark is None:
+                return self.Response()
+            group = self.group
+            self.close()
+            r = self.s._go_to_bookmark(Spot(rep.ids[k], mark.name, mark.lat, mark.lon))
+            r.focus = {"region": "panel", "group": group, "heading": True}
+            r.report = {"open": False}
+            return r
         area = self.s.store.feature(rep.ids[k]) if k is not None else None
         if area is None:
             return self.Response()

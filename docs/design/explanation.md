@@ -693,11 +693,11 @@ One group on Shift+5, whose heading follows the current feature (DP231, 2 Decemb
 
 * What is in it: a heading for each bookmark list that is switched on and inside its zoom range, with its bookmarks under it, each with its distance and direction from where you are.
 * Not limited by the map window: a list is something you chose, and a short list, such as a walking route, should show every stop wherever you are (DP236, 2 December 2026).
-* How many: under each list, the first 25 in the group's sort order, then Run report, whose report holds the whole list. Today every bookmark is listed; P4-T17ba brings in the 25.
+* How many: under each list, the first 25 in the group's sort order, then Run report, whose report holds the whole list (P4-T17ba5). Ctrl+S changes which 25 are shown: the first 25 of the list, the 25 nearest, the first 25 clockwise from ahead, or the first 25 by name. The heading counts the whole list, "Walks, 50,000 items".
 * Order: a list marked as a route starts in its own order, each bookmark numbered, "3 of 12, Kings Worthy"; any other list starts nearest first. Ctrl+S sorts by name, distance or bearing, and for a route also by route order. Routes come with P4-T17bg; today every list starts in its own order.
 * Files: both are public standards. GeoJSON opens in GIS programs such as QGIS, and TobyMap adds a section of its own for the lists' settings, which other programs leave alone. GPX opens in walking and GPS apps. Neither has a sequence number, but both keep the order of the bookmarks. A route list is saved as a GPX route, which walking apps read as a sequence, and a GPX route opens as a route list.
-* Large collections: opening a file of more than about 1,000 bookmarks says how many and suggests setting the list's zoom range. On the map, bookmarks join the drawing limit, so a dense cluster at a wide scale leaves out names that would overlap.
-* Speed: each bookmark is a single point, so its distance and direction are one quick sum, with no map data read. With 25 per list, an open group is quick whatever the size of the list.
+* Large collections: opening a file of more than 1,000 bookmarks says how many and suggests giving the list a scale range, with Scale range in the bookmark manager. There is no hard limit. On the map, bookmarks join the drawing limit: at most 2,000 are drawn, those nearest the centre of the map, and the status line says the drawing was trimmed. A name that would overlap another bookmark's name is left out, so the names nearest the centre are kept; the selected bookmark always keeps its name.
+* Speed: each bookmark is a single point, so its distance and direction are one quick sum, with no map data read. The 25 shown are picked with one sum over the whole list at once, and only they are put into words, so an open group is quick whatever the size of the list: with 50,000 bookmarks, under a tenth of a second at each step on the desktop.
 
 ### Hierarchy mode and the panel
 

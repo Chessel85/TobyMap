@@ -564,6 +564,9 @@ status:
   layer_none: "{line}. {layer}: none here."
   # The drawing's limit left out the smallest features (P3-T24a, DP202).
   trimmed: "{line}. Some small areas are not drawn at this scale."
+  # Bookmarks join the drawing's limit: those furthest from the centre are left out (P4-T17ba5, DP236).
+  trimmed_bookmarks: "{line}. Some bookmarks are not drawn at this scale."
+  trimmed_both: "{line}. Some small areas and some bookmarks are not drawn at this scale."
 
 controls:
   group: "Move and scale"
@@ -899,6 +902,9 @@ bookmark_files:
   opened_lists: "Opened {lists} lists with {count} bookmarks: {names}."
   left_out: "{count} routes and tracks were left out, as TobyMap opens only waypoints."
   left_out_one: "1 route or track was left out, as TobyMap opens only waypoints."
+  # A file of more than 1,000 bookmarks (P4-T17ba5, DP236): no limit, but a scale range keeps the map and the panel quick.
+  large: "That is {count} bookmarks. To keep the map and the Information panel quick, you can give the list a scale range, with Scale range in this dialog."
+  large_lists: "That is {count} bookmarks. To keep the map and the Information panel quick, you can give each list a scale range, with Scale range in this dialog."
   # A list's name when a GPX file has none and the shell gave no file name, and a point or waypoint with no name.
   opened_waypoints: "Opened waypoints"
   unnamed: "Bookmark {number}"
@@ -1290,6 +1296,8 @@ report:
   title_crossed: "Passed over, {count} items"
   # The Search group's: "Search, 500 items", or after a query "Rivers crossing Germany, 3,012 items".
   title_search: "{name}, {count} items"
+  # A bookmark list's: "Castles, 50,000 items" (P4-T17ba5, DP236).
+  title_bookmarks: "{name}, {count} items"
   help: "Every item of the list, with its distance and direction to its centre. Choose an order, or type in the filter to list only the names holding what you type. Go to moves you to the chosen item."
   # Each row: the distance and direction are to the item's centre, so no outline is read.
   item: "{name}, {distance} {direction}"

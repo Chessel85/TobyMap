@@ -397,12 +397,15 @@ class MapSession:
         # (group, item id): (feature, lat, lon) of Nearby and Crossed and passed. By group too, as an
         # area can be in both, at its nearest point in one and where it was crossed in the other.
         self._bookmarks_rev = 0   # changes with the bookmarks, so the Bookmarks group is filled again (P4-T8c)
+        # Each bookmark list's points as arrays, and its name order, until the bookmarks change (P4-T17ba5).
+        self._bookmark_arrays: dict = {}
         self._spots: dict[tuple[str, str], tuple] = {}
         self._scene = None
         # The current layer (P3-T24b, DP202): the current feature is the area of this layer where you are.
         self.current_layer: str | None = None
         self._layer_here: tuple | None = None   # ((lat, lon, layer), the area or None), worked out once a place
         self.drawing_trimmed = False   # the last drawing left out its smallest features (P3-T24a)
+        self.bookmarks_trimmed = False  # the last drawing left out bookmarks, those furthest out (P4-T17ba5)
         self._beacon_mark: tuple | None = None  # (the setting's value, the bookmark it means), to follow a rename (P4-T8g)
         self._beacon_near: bool | None = None   # the beacon is on and silent near the North Pole (P2-T9)
         self.isolated: str | None = None        # the one feature shown, with Isolate (VIS-2)
@@ -884,17 +887,29 @@ class MapSession:
                                   fills=self._fills(), paint=self._paint(layers),
                                   bookmarks=() if self.isolated or blank else self._bookmarks_drawn(world.zoom_m),
                                   blank=blank)
-        frame["trimmed"] = trimmed
+        # Bookmarks join the drawing's limit (P4-T17ba5, DP236): those left out make it trimmed too.
+        marks_trimmed = bool(frame.get("bookmarks_trimmed", False))
+        frame["trimmed"] = trimmed or marks_trimmed
         self.drawing_trimmed = trimmed   # the status line says so (P3-T24a)
+        self.bookmarks_trimmed = marks_trimmed
         memory.settle()   # what the drawing read is kept out of full garbage collections (P3-T24a)
         self.last_frame = {k: frame[k] for k in ("project_ms", "choose_ms", "projecting_ms", "points")}
         return frame
 
-    def _bookmarks_drawn(self, zoom_m: float) -> list[tuple]:
-        """The bookmarks the map shows at this zoom, (item id, name, lat, lon) each, the id the one the Bookmarks
-        group gives it, so the item selected there is drawn highlighted (P4-T8f)."""
-        return [(f"bookmark:{li}:{bi}", m.name, m.lat, m.lon)
-                for li, lst in self._bookmark_lists_shown(zoom_m) for bi, m in enumerate(lst.bookmarks)]
+    def _bookmarks_drawn(self, zoom_m: float) -> dict:
+        """The bookmarks the map shows at this zoom, {"ids", "names", "lats", "lons"}, each id the one the Bookmarks
+        group gives it, so the item selected there is drawn highlighted (P4-T8f). As arrays, kept until the
+        bookmarks or the lists shown change, so 50,000 cost nothing at each step (P4-T17ba5)."""
+        shown = tuple(li for li, _lst in self._bookmark_lists_shown(zoom_m))
+        cache = self._bookmark_cache()
+        got = cache.get(("drawn", shown))
+        if got is None:
+            parts = [self._bookmark_points(li) for li in shown]
+            got = {"ids": [i for p in parts for i in p[0]], "names": [n for p in parts for n in p[3]],
+                   "lats": np.concatenate([p[1] for p in parts]) if parts else np.zeros(0),
+                   "lons": np.concatenate([p[2] for p in parts]) if parts else np.zeros(0)}
+            cache[("drawn", shown)] = got
+        return got
 
     def _bookmark_lists_shown(self, zoom_m: float) -> list[tuple]:
         """(place, list) of each bookmark list shown at this zoom, in order (P4-T8f, SCP-6, DP213): none while the
@@ -1218,8 +1233,9 @@ class MapSession:
                 out.append(base["groups"][gid])
                 continue
             hit = cached.get(gid)
-            # Which of the Search group's are shown follows its order (P4-T17ba4, DP235).
-            mine = context + (self._sort_of(gid),) if gid == "search" else context
+            # Which of the Search group's, and of a long bookmark list, are shown follows its order (P4-T17ba4,
+            # P4-T17ba5; DP235, DP236).
+            mine = context + (self._sort_of(gid),) if gid in ("search", "bookmarks") else context
             if hit is None or hit[0] != mine:
                 hit = cached[gid] = (mine, self._fill_group(gid, current, base["heading"]))
             out.append(hit[1])
@@ -2364,7 +2380,11 @@ class MapSession:
         and direction from where you are, "here" under a metre away. Enter goes to the bookmark's point
         (_panel_go), Space hears it, Shift+M measures to it. A list switched off is not shown (SCP-6), nor one
         outside its zoom range, nor any while the Bookmarks layer is off or outside its range (P4-T8f), as on the
-        map. With no bookmark in any list that is on, the group is empty and says how to make one."""
+        map. With no bookmark in any list that is on, the group is empty and says how to make one.
+
+        A list of more than PANEL_FIRST: the first PANEL_FIRST in the group's order, then Run report holding the
+        whole list (P4-T17ba5, DP236), not limited by the map window. Those first are picked from the list's points
+        as arrays (_bookmark_points), so only they are put into words, however long the list."""
         w = self.world
         if not self._bookmarks_layer_on():
             return [], say("bookmarks_group.layer_off")
@@ -2376,10 +2396,14 @@ class MapSession:
             return [], say("bookmarks_group.out_of_zoom")
         units, bearing_setting = self._units(), self.settings["bearing"]
         ahead = describer.facing(w) or 0.0
+        how = self._sort_of("bookmarks")
         out = []
         for li, lst in shown:
+            marks = lst.bookmarks
+            places = range(len(marks)) if len(marks) <= PANEL_FIRST else self._bookmarks_first(li, how, ahead)
             children = []
-            for bi, mark in enumerate(lst.bookmarks):
+            for bi in places:
+                mark = marks[bi]
                 distance, bearing, _ = geodesy.inverse(w.lat, w.lon, mark.lat, mark.lon)
                 spot = bookmarks_mod.Spot(f"bookmark:{li}:{bi}", mark.name, mark.lat, mark.lon)
                 self._spots[("bookmarks", spot.id)] = (spot, mark.lat, mark.lon, True)
@@ -2387,9 +2411,55 @@ class MapSession:
                     "bookmarks_group.item", name=mark.name, distance=words.distance_text(distance, units),
                     direction=words.direction_text(bearing, bearing_setting, heading))
                 children.append(panel_table.item(spot.id, label, mark.name, distance, bearing - ahead))
-            out.append(panel_table.heading(f"bookmarks:{li}", self._count_label(lst.name, children), children,
+            if len(marks) > PANEL_FIRST:
+                ids, lats, lons, names = self._bookmark_points(li)
+                children.append(self._reports.line("bookmarks", str(li), ids, "report.title_bookmarks",
+                                                   points=(lats, lons, names), name=lst.name))
+            out.append(panel_table.heading(f"bookmarks:{li}", self._count_label(lst.name, marks), children,
                                            name=lst.name))
         return out, ""
+
+    def _bookmark_points(self, li: int) -> tuple[list[str], np.ndarray, np.ndarray, list[str]]:
+        """A bookmark list's ids, latitudes, longitudes and names, as arrays, made once for each change to the
+        bookmarks (P4-T17ba5): the panel's first PANEL_FIRST, its Run report and the map use them."""
+        cache = self._bookmark_cache()
+        got = cache.get(li)
+        if got is None:
+            marks = self.bookmarks.lists[li].bookmarks
+            got = ([f"bookmark:{li}:{bi}" for bi in range(len(marks))],
+                   np.fromiter((m.lat for m in marks), np.float64, len(marks)),
+                   np.fromiter((m.lon for m in marks), np.float64, len(marks)),
+                   [m.name for m in marks])
+            cache[li] = got
+        return got
+
+    def _bookmark_cache(self) -> dict:
+        """What is made from the bookmarks to be quick, emptied whenever they change (P4-T17ba5)."""
+        if self._bookmark_arrays.get("rev") != self._bookmarks_rev:
+            self._bookmark_arrays = {"rev": self._bookmarks_rev}
+        return self._bookmark_arrays
+
+    def _bookmarks_first(self, li: int, how: str, ahead: float) -> list[int]:
+        """The places in a bookmark list of its first PANEL_FIRST in the group's order (P4-T17ba5, DP236): the
+        list's own order, by name, nearest, or clockwise from ahead, the nearer first at the same bearing. Only
+        distances are summed, as arrays; nothing is put into words."""
+        _ids, lats, lons, names = self._bookmark_points(li)
+        if how == "natural":
+            return list(range(PANEL_FIRST))
+        if how == "name":
+            cache = self._bookmark_cache()
+            order = cache.get((li, "name"))
+            if order is None:   # the same at every step, so kept until the bookmarks change
+                order = cache[(li, "name")] = sorted(range(len(names)), key=lambda k: (names[k].casefold(), k))
+            return order[:PANEL_FIRST]
+        w = self.world
+        distances, bearings = geodesy.inverse_many(w.lat, w.lon, lats, lons)
+        distances = np.asarray(distances, np.float64)
+        if how == "bearing":
+            clockwise = (np.asarray(bearings, np.float64) - ahead) % 360.0
+            return np.lexsort((distances, clockwise))[:PANEL_FIRST].tolist()
+        near = np.argpartition(distances, PANEL_FIRST)[:PANEL_FIRST]
+        return near[np.argsort(distances[near], kind="stable")].tolist()
 
     # The search dialog (P3-T8c, P3-T8d; SRB-1, SRB-2, NAV-8) -----------------------------------------------
 
@@ -4081,8 +4151,9 @@ class MapSession:
         if self.current_layer is not None and self._area_of_layer_here() is None:   # P3-T24b, DP202
             layer = self.layers.get(self.current_layer)
             line = say("status.layer_none", line=line, layer=layer.name if layer else self.current_layer)
-        if self.drawing_trimmed:   # the drawing's limit left some out (P3-T24a, DP202)
-            line = say("status.trimmed", line=line)
+        if self.drawing_trimmed or self.bookmarks_trimmed:   # the drawing's limit left some out (P3-T24a, DP202)
+            key = ("status.trimmed_both" if self.bookmarks_trimmed else "status.trimmed") if self.drawing_trimmed                 else "status.trimmed_bookmarks"
+            line = say(key, line=line)
         return line
 
     def controls(self) -> dict:

@@ -21,6 +21,7 @@ from mapcore.bookmarks import BookmarkFileError
 from mapcore.describe import say, words
 
 ASSERTIVE = "assertive"
+LARGE_FILE = 1000   # bookmarks in an opened file above which a scale range is suggested (P4-T17ba5, DP236)
 
 
 class BookmarkDialogs:
@@ -345,15 +346,19 @@ class BookmarkDialogs:
         made = [self.lists[i] for i in places]
         count = sum(len(l.bookmarks) for l in made)
         if len(made) > 1:
-            text = say("bookmark_files.opened_lists", lists=len(made), count=count, names=", ".join(l.name for l in made))
+            text = say("bookmark_files.opened_lists", lists=len(made), count=f"{count:,}",
+                       names=", ".join(l.name for l in made))
         elif count == 0:
             text = say("bookmark_files.opened_empty", name=made[0].name)
         else:
-            text = say("bookmark_files.opened_one" if count == 1 else "bookmark_files.opened", count=count,
+            text = say("bookmark_files.opened_one" if count == 1 else "bookmark_files.opened", count=f"{count:,}",
                        name=made[0].name)
         if opened.left_out:
             text += " " + (say("bookmark_files.left_out_one") if opened.left_out == 1 else
                            say("bookmark_files.left_out", count=opened.left_out))
+        if count > LARGE_FILE:   # no limit, but a scale range is suggested (P4-T17ba5, DP236)
+            text += " " + say("bookmark_files.large_lists" if len(made) > 1 else "bookmark_files.large",
+                              count=f"{count:,}")
         return self._changed(self.Response(bookmark_manager=self.manager_listing(places[0])).speak(text, ASSERTIVE))
 
     # The bookmark list dialog ---------------------------------------------------------------------

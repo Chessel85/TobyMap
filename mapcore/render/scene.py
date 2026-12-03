@@ -23,7 +23,9 @@ of the globe, "line_runs" where each run starts, and "line_style" and
 Bookmarks are drawn on top of everything (P4-T8f, DP219 point 5): "bookmarks" holds, for each bookmark
 on the near side of the globe and on the map, its point in screen pixels, the half-width of its diamond, a
 fixed size on screen scaled by the Label size setting, whether it is the item selected, and its name, to
-be drawn left-aligned beside it; "bookmark_style" the theme's colours for them.
+be drawn left-aligned beside it; "bookmark_style" the theme's colours for them. At most BOOKMARK_DRAW_LIMIT are
+drawn, those nearest the centre, and "bookmarks_trimmed" says when some were left out; a name that would overlap
+another bookmark's name is left out, the names nearer the centre kept (P4-T17ba5, DP236).
 
 Artificial edges, the cuts along pack tile boundaries (which include the
 180 degree line and the South Pole), are marked as seams: filled, never
@@ -63,6 +65,10 @@ WATER_LAST = 100   # added to a land layer's order, so all water is painted firs
 BOOKMARK_PX = 12.0        # a bookmark's diamond, corner to corner, at a Label size of 100% (DP219 point 5)
 BOOKMARK_NAME_PX = 12.0   # its name's size at 100%
 BOOKMARK_GAP_PX = 4.0     # between the diamond and its name
+# Bookmarks a drawing holds at most, those nearest the map's centre (P4-T17ba5, DP236): bookmarks join the drawing's
+# limit, as 50,000 in one small area would hide the map and take a second to paint.
+BOOKMARK_DRAW_LIMIT = 2000
+BOOKMARK_CELL_PX = 64.0   # the grid that finds names that would overlap
 CLIP_CHUNK = 2000   # shapes cut to the view in one step of a drawing (P3-T24a)
 NAMES_PER_STEP = 15   # names placed in one step
 LINE_CHUNK = 3000   # lines turned into screen points in one step
@@ -720,28 +726,61 @@ class SceneBuilder:
         """The bookmarks' marks (P4-T8f, DP219 point 5): a diamond the same size on screen at every zoom, so it
         never covers the map at a wide zoom or vanishes at a close one, scaled by the Label size setting, with
         the bookmark's name to its right, when names are drawn. A mark is left out on the far side of the globe
-        or off the map. No name is moved for another: they are drawn where they fall, as the places' markers."""
+        or off the map. bookmarks is (id, name, lat, lon) each, or {"ids", "names", "lats", "lons"}.
+
+        Bookmarks join the drawing's limit (P4-T17ba5, DP236): of more than BOOKMARK_DRAW_LIMIT on the map, those
+        nearest the centre are drawn, and bookmarks_trimmed is True. Names are placed from the centre out, and one
+        that would overlap a name placed already is left out, its diamond still drawn; the selected one always
+        has its name."""
         theme = self.theme
         style = {"fill": theme.get("bookmark", theme["marker"]),
                  "stroke": theme.get("bookmark_outline", theme["marker_outline"]),
                  "selected_fill": theme["highlight_fill"], "selected_stroke": theme["highlight_outline"],
                  "colour": theme["name_text"], "halo": theme["name_halo"]}
+        if isinstance(bookmarks, dict):
+            ids, texts, lats, lons = bookmarks["ids"], bookmarks["names"], bookmarks["lats"], bookmarks["lons"]
+        else:
+            ids, texts = [b[0] for b in bookmarks], [b[1] for b in bookmarks]
+            lats, lons = [b[2] for b in bookmarks], [b[3] for b in bookmarks]
+        if not len(ids):
+            return {"bookmarks": [], "bookmark_style": style, "bookmarks_trimmed": False}
+        px, py, depth = globe.project_points(view, np.asarray(lats, np.float64), np.asarray(lons, np.float64))
+        sx, sy = cx + r * np.asarray(px), cy - r * np.asarray(py)
+        half = BOOKMARK_PX / 2 * scale
+        size = BOOKMARK_NAME_PX * scale
+        on = np.flatnonzero((np.asarray(depth) >= 0) & (sx >= -half) & (sx <= width + half)
+                            & (sy >= -half) & (sy <= height + half))
+        # From the centre out, so the nearest are kept by the limit and have their names first.
+        away = np.hypot(sx[on] - cx, sy[on] - cy)
+        trimmed = len(on) > BOOKMARK_DRAW_LIMIT
+        if trimmed:
+            near = np.argpartition(away, BOOKMARK_DRAW_LIMIT)[:BOOKMARK_DRAW_LIMIT]
+            on, away = on[near], away[near]
+        on = on[np.argsort(away, kind="stable")].tolist()
+        chosen = next((k for k in on if highlight and ids[k] == highlight), None)
+        if chosen is not None:   # the selected bookmark's name first, so it is never the one left out
+            on.remove(chosen)
+            on.insert(0, chosen)
+        grid: dict[tuple[int, int], list] = {}
         out = []
-        if bookmarks:
-            lats = np.array([b[2] for b in bookmarks], float)
-            lons = np.array([b[3] for b in bookmarks], float)
-            px, py, depth = globe.project_points(view, lats, lons)
-            sx, sy = cx + r * px, cy - r * py
-            half = BOOKMARK_PX / 2 * scale
-            size = BOOKMARK_NAME_PX * scale
-            for k, (ident, name, _lat, _lon) in enumerate(bookmarks):
-                x, y = float(sx[k]), float(sy[k])
-                if depth[k] < 0 or not (-half <= x <= width + half and -half <= y <= height + half):
-                    continue
-                out.append({"x": round(x, 1), "y": round(y, 1), "half": half, "selected": bool(highlight and ident == highlight),
-                            "text": name if names else "", "text_x": round(x + half + BOOKMARK_GAP_PX * scale, 1),
-                            "text_y": round(y, 1), "text_size": size})
-        return {"bookmarks": out, "bookmark_style": style}
+        gap = NAME_GAP_PX
+        for k in on:
+            x, y = float(sx[k]), float(sy[k])
+            text_x = x + half + BOOKMARK_GAP_PX * scale
+            text = str(texts[k]) if names else ""
+            if text:
+                box = (text_x, y - LINE_HEIGHT * size / 2, text_x + CHAR_WIDTH * size * len(text), y + LINE_HEIGHT * size / 2)
+                cells = [(i, j) for i in range(int(box[0] // BOOKMARK_CELL_PX), int(box[2] // BOOKMARK_CELL_PX) + 1)
+                         for j in range(int(box[1] // BOOKMARK_CELL_PX), int(box[3] // BOOKMARK_CELL_PX) + 1)]
+                if any(box[0] < b[2] + gap and b[0] < box[2] + gap and box[1] < b[3] + gap and b[1] < box[3] + gap
+                       for c in cells for b in grid.get(c, ())):
+                    text = ""
+                else:
+                    for c in cells:
+                        grid.setdefault(c, []).append(box)
+            out.append({"x": round(x, 1), "y": round(y, 1), "half": half, "selected": bool(highlight and ids[k] == highlight),
+                        "text": text, "text_x": round(text_x, 1), "text_y": round(y, 1), "text_size": size})
+        return {"bookmarks": out, "bookmark_style": style, "bookmarks_trimmed": trimmed}
 
     def _frame(self, view, width, height, cx, cy, r, xy, ring_off, poly_off, idx, feats, boxes, current, highlight,
                plan=None):

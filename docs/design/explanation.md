@@ -632,9 +632,10 @@ Every group can be sorted with Ctrl+S, and the other way round with Ctrl+Shift+S
 * Shores, for a lake or sea: the land round it, a subgroup for each layer, each with its length of shore.
 * Coast, for land: a subgroup whose heading gives the whole coast's length, such as "Coast, 180 kilometres", listing the most detailed water it touches, such as the English Channel, each with its length of coast. Today it lists every level of water, so the North Atlantic Ocean and the English Channel are both there for the same coast, and the heading gives only a count. P3-T28b fixes this.
 * Not limited by the view, but only from layers that are on.
+* How many: the first 25 of each subgroup, then Run report, whose report holds everything (P4-T17ba1).
 * Being tried: each stretch of coast as a neighbour, with its length and its ends, where it meets the next area along the coast, such as West Sussex or Southampton for Hampshire (your answer to Q3). P3-T30 tries it on a small sample first.
 
-### 4. Contains
+### 4. Contained by
 
 * What is in it: the visible features wholly inside the current feature, that are in the view. A feature only partly inside is in Overlapping, not here. Done in P3-T29c; partly inside features come back under Overlapping in P3-T29e. So Down from Europe no longer lists Azerbaijan, Georgia, Kazakhstan or Turkey, which are only partly in Europe; the world tree (W) still lists them under Europe, and Browse by category still lists everything fully or partly inside, saying "partly in Europe".
 * What is inside what is worked out by the build, from the real shapes, and stored in the pack. Nothing about being inside is decided by a bounding box.

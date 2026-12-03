@@ -337,7 +337,7 @@ The scale sets:
 * the scale of the visual map
 * the hearing range: everything in view can be heard (section 8.3)
 * the Nearby radius, and the range of look around
-* which layers are visible, and so what appears in Contains, Nearby, and Crossed and passed (section 4.3)
+* which layers are visible, and so what appears in Contained by, Nearby, and Passed over (section 4.3)
 
 When a sighted user scales with the mouse wheel or a pinch, the scale changes in the same way, and the blind user hears the new scale.
 
@@ -385,7 +385,7 @@ This works like a sighted map: scaled out to the whole United Kingdom, you do no
 
 The lists split into two kinds (DP80):
 
-* Lists that gather many features in an area are limited to what is visible: Contains, Nearby, look around, and Crossed and passed. For Crossed and passed, only the scale range and size rule apply, because a long step can reach beyond the view.
+* Lists that gather many features in an area are limited to what is visible: Contained by, Nearby, look around, and Passed over. For Passed over, only the scale range and size rule apply, because a long step can reach beyond the view.
 * Lists about one feature's own relationships, or about what you asked for, always show everything from the layers that are switched on: Within, Bordering, Overlapping, Crossing and Search. Otherwise, scaled in to a street in Paris, Bordering for France would be empty, and a search for Tokyo would find nothing.
 
 What is said about where you are follows the layers' scale ranges, as the map does (DP160). This covers the place said after a step, "Where am I" and Within. A layer outside its scale range is treated as switched off: with Counties visible to 100 km, at a 250 km scale you hear "England, United Kingdom", not "Kent, England, United Kingdom". Scaleing changes the place the map is named after, and says only what changed in it (section 4.1); Space says the whole new place. If every area here is in a layer outside its scale range, you hear "No data at this scale level".
@@ -535,7 +535,7 @@ The panel is a tree. Its top level holds these groups:
 * Within: every area containing the location, from smallest to largest (LOC-3). Each item says the distance and direction to the area's centre, the centre of its bounding box (DP155): "England, centre 140 kilometres west".
 * Nearby: the visible features of each active layer, with distance and bearing (INF-7).
 * Bordering: the neighbours of the current feature, each with the shared border length, or the distance and bearing for areas that only nearly touch (INF-2).
-* Contains: the types of visible feature inside the current feature, each with a count, then the features of each type (INF-4).
+* Contained by: the types of visible feature inside the current feature, each with a count, then the features of each type (INF-4). It was called Contains; the new name is not heard as what holds the feature (the PO, 2 December 2026).
 * Overlapping: areas that overlap the current feature, with how much of it each covers (INF-5). The lines that cross an area, and for a line the areas it passes through in order, are to come here (INF-6, P3-T29e); there is no Crossing group.
 * Passed over: what the last move crossed or passed close to (section 3.2). It was called Crossed and passed.
 * Search: the last search results.
@@ -547,7 +547,9 @@ Every list can be sorted three ways: by name, by distance, or by bearing clockwi
 
 Each group heading says how many items it holds: "Nearby, 5 items", "Within, 1 item", or "Passed over, no items".
 
-Contains, Nearby, and Crossed and passed show only visible features (section 4.4). One exception: Contains, and hierarchy mode's Down, always list the areas the World tree puts under the current area and wholly inside it, at any scale, from anywhere, however small, so Asia's Contains lists Malaysia even from Xinjiang at 2,500 kilometres (P4-T17i). A country only partly in a continent, such as Russia, is in Overlapping instead. Within follows the layers' scale ranges, as the place does (DP160). The other groups are not limited by scale (DP80).
+A group of more than 25 items shows its first 25, then a last line, Run report. Enter on it opens a report of everything the group holds, with no scale or window limit: Contained by, Bordering, Overlapping and Passed over under each heading, Search (a search's best 500, or all of a browse or query), and Bookmarks under each list. The report shows only the rows in view and says where you are, such as "1 of 30,285"; it sorts, filters by typing, and has Go to and Close (P4-T17ba, DP227, DP233, DP235, DP236).
+
+Contained by, Nearby, and Passed over show only visible features (section 4.4). One exception: Contained by, and hierarchy mode's Down, always list the areas the World tree puts under the current area and wholly inside it, at any scale, from anywhere, however small, so Asia's Contains lists Malaysia even from Xinjiang at 2,500 kilometres (P4-T17i). A country only partly in a continent, such as Russia, is in Overlapping instead. Within follows the layers' scale ranges, as the place does (DP160). The other groups are not limited by scale (DP80).
 
 Each group is filled when it is opened, so it never slows down movement. After a move, the groups are refreshed the next time the user goes to the panel.
 
@@ -557,7 +559,7 @@ F3 goes to the Information panel from any region, back to the item you were last
 
 A key in the map region opens some groups directly and speaks their first item. Whether these stay is DP109:
 
-* Shift+1 to Shift+8: Within, Nearby, Bordering, Contains, Overlapping, Passed over, Search, Bookmarks (P3-T29a, USR-3).
+* Shift+1 to Shift+8: Within, Nearby, Bordering, Contained by, Overlapping, Passed over, Search, Bookmarks (P3-T29a, USR-3).
 
 From there, arrow keys move through the tree. Tab returns to the map.
 

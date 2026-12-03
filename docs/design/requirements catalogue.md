@@ -753,9 +753,9 @@ The high level requirements document stays the product owner's own statement of 
 * Acceptance criteria:
   * The location announcement (ANN-1), "where am I" and the Within group use every layer that is switched on and inside its zoom range (DP160). The step never changes them, and nor does the size rule. With Regions given a minimum zoom of 100 km, at a 250 km zoom you hear "Kent, United Kingdom", not "Kent, England, United Kingdom".
   * If there are areas here, but every one is in a layer outside its zoom range, "No data at this zoom level" is said. If every one is in a layer that is switched off, "Every layer here is switched off" is said, as before (LOC-6).
-  * Contains, Nearby, look around, and Crossed and passed include only features whose layer is visible at the current zoom (NAV-13). For example, with default layer settings, motorways appear at every zoom, and bus stops only at 1 km zoom or closer.
+  * Contained by, Nearby, look around, and Passed over include only features whose layer is visible at the current zoom (NAV-13). For example, with default layer settings, motorways appear at every zoom, and bus stops only at 1 km zoom or closer.
   * Within, Bordering, Overlapping, Crossing and Search are about the current feature's own relationships, or about what the user asked for, so they use every active layer, whatever the zoom (DP80).
-  * At the United Kingdom zoomed to fit, Contains does not offer bus stops, so the application never has to list tens of thousands of them.
+  * At the United Kingdom zoomed to fit, Contained by does not offer bus stops, so the application never has to list tens of thousands of them.
 
 ---
 
@@ -813,6 +813,8 @@ The high level requirements document stays the product owner's own statement of 
   * A feature partly inside counts as inside, and is not marked as partly inside. The New Forest National Park is listed under Hampshire.
   * Each list can be sorted by name, distance or bearing (INF-10). Typing the start of a name jumps to it.
   * With the zoom at 5 km, the railway stations listed for the United Kingdom are only those within 5 km of the location.
+  * The group is called "Contained by" everywhere, in its heading ("Contained by Somerset"), menus and help, so it is not heard as what holds the feature (the PO, 2 December 2026).
+  * Under each layer's heading the group shows the first 25, then a line "Run report" whose report holds every feature, with no scale or window limit (DP227, P4-T17ba1).
 
 ### INF-5 Overlapping areas
 * Outcome: A user can find areas that overlap the current area, and how much of it each one covers.
@@ -863,7 +865,7 @@ The high level requirements document stays the product owner's own statement of 
   * Within (LOC-3), on Shift+1
   * Nearby (INF-7), on Shift+2
   * Bordering (INF-2), on Shift+3
-  * Contains (INF-4), on Shift+4
+  * Contained by (INF-4), on Shift+4; it was called Contains
   * Overlapping (INF-5, INF-6), on Shift+5
   * Passed over (ANN-2), on Shift+6; it was called Crossed and passed
   * Search (SRB-1, INF-9), on Shift+7
@@ -880,7 +882,8 @@ The high level requirements document stays the product owner's own statement of 
   * Groups are filled when opened, so movement is never slowed by them (NFR-1).
   * The selected item is highlighted on the visual map.
   * Every list can be sorted by name, by distance, or by bearing clockwise from ahead. One key cycles the sort order and announces it. Within also offers its natural order, smallest to largest, which is its default. Nearby defaults to distance, Bordering to bearing, and the others to name.
-  * Contains, Nearby, and Crossed and passed show only visible features (ANN-7). Within follows the layers' zoom ranges, as the place does (DP160). Bordering, Overlapping, Crossing and Search are not limited by zoom (DP80).
+  * Contained by, Nearby, and Passed over show only visible features (ANN-7). Within follows the layers' zoom ranges, as the place does (DP160). Bordering, Overlapping, Crossing and Search are not limited by zoom (DP80).
+  * A group of more than 25 items shows the first 25 in its sort order, then a last line "Run report". Enter on it opens a report of everything the group holds: Contained by, Bordering, Overlapping and Passed over under each heading (DP227, DP233), Search for a search's best 500 or all of a browse or query (DP235), and Bookmarks under each list (DP236). The report fills only the rows in view, says the position, such as "1 of 30,285", sorts by name, distance or bearing, filters by typing, and has Go to and Close (ACC-7). Until the names are read it says it is waiting (P4-T17ba).
   * The groups, their order and their sorting are set in one place in the code, so they can be changed easily after testing.
 
 ### INF-11 Grid values

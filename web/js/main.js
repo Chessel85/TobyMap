@@ -17,7 +17,7 @@ import { WorkerClient } from "./worker_client.js";
 const $ = (id) => document.getElementById(id);
 const mapEl = $("map"), mapArea = $("map-area"), canvas = $("canvas"), treeEl = $("tree"), details = $("details");
 const dialog = $("dialog"), dialogTitle = $("dialog-title"), dialogText = $("dialog-text"), dialogClose = $("dialog-close");
-const settingsDialog = $("settings"), keyDialog = $("keydialog"), inputDialog = $("inputdialog"), layersDialog = $("layersdialog"), viewsDialog = $("viewsdialog"), bookmarkDialog = $("bookmarkdialog"), bookmarkManagerDialog = $("bookmarkmanagerdialog"), bookmarkListDialog = $("bookmarklistdialog"), packManagerDialog = $("packmanagerdialog"), searchDialog = $("searchdialog"), treeDialog = $("treedialog"), queryDialog = $("querydialog"), messageBox = $("messagebox");
+const settingsDialog = $("settings"), keyDialog = $("keydialog"), inputDialog = $("inputdialog"), layersDialog = $("layersdialog"), viewsDialog = $("viewsdialog"), bookmarkDialog = $("bookmarkdialog"), bookmarkManagerDialog = $("bookmarkmanagerdialog"), bookmarkListDialog = $("bookmarklistdialog"), packManagerDialog = $("packmanagerdialog"), searchDialog = $("searchdialog"), treeDialog = $("treedialog"), queryDialog = $("querydialog"), reportDialog = $("reportdialog"), messageBox = $("messagebox");
 const REGIONS = ["map", "panel", "details"];  // Tab never reaches the menu bar (DP93)
 const STORAGE_KEY = "tobymap";
 // The bookmarks file (P4-T8a, USR-5, DP219): all the bookmark lists, as the core's GeoJSON text, in the
@@ -201,6 +201,11 @@ function handle(result, keyAt, held = false, named = false) {
   if (result.map_label !== undefined) { if (named) mapLabel = result.map_label; else setMapLabel(result.map_label); }
   if (r.focus && !focusFirst) applyFocus(r.focus);
   if (r.dialog) openDialog(r.dialog);
+  if (r.report) reportUpdate(r.report);   // the report's list changed, as when its names arrive (P4-T17ba3)
+  if (r.report_names) {   // the report's names, read when the worker is idle, as the Crossed and passed search is
+    const { width, height } = mapSize();
+    client.idle({ type: "report_names", width, height }).then((b) => handle(b)).catch(showError);
+  }
   if (r.save_file) saveFile(r.save_file);
   if (r.background) {   // the Crossed and passed search, when the worker is free (P2-T5)
     const { width, height } = mapSize();
@@ -422,7 +427,7 @@ function moveRegion(step) {
 }
 
 function openModal() {
-  return dialog.open || settingsDialog.open || keyDialog.open || inputDialog.open || layersDialog.open || viewsDialog.open || bookmarkDialog.open || bookmarkManagerDialog.open || bookmarkListDialog.open || packManagerDialog.open || searchDialog.open || treeDialog.open || queryDialog.open || messageBox.open;
+  return dialog.open || settingsDialog.open || keyDialog.open || inputDialog.open || layersDialog.open || viewsDialog.open || bookmarkDialog.open || bookmarkManagerDialog.open || bookmarkListDialog.open || packManagerDialog.open || searchDialog.open || treeDialog.open || queryDialog.open || reportDialog.open || messageBox.open;
 }
 
 document.addEventListener("keydown", (e) => {
@@ -491,7 +496,7 @@ function tabbable(container) {
 }
 
 function trapTab(e) {  // keep focus inside a dialog
-  const open = [messageBox, settingsDialog, inputDialog, layersDialog, viewsDialog, bookmarkListDialog, bookmarkManagerDialog, packManagerDialog, bookmarkDialog, searchDialog, treeDialog, queryDialog, dialog].find((d) => d.open);   // the top one first
+  const open = [messageBox, settingsDialog, inputDialog, layersDialog, viewsDialog, bookmarkListDialog, bookmarkManagerDialog, packManagerDialog, bookmarkDialog, searchDialog, treeDialog, queryDialog, reportDialog, dialog].find((d) => d.open);   // the top one first
   const items = tabbable(open);
   const i = items.indexOf(document.activeElement);
   e.preventDefault();
@@ -544,6 +549,7 @@ function openDialog(d) {
   if (d.kind === "search") return openSearch(d);
   if (d.kind === "tree") return openTree(d);
   if (d.kind === "query") return openQuery(d);
+  if (d.kind === "report") return openReport(d);
   if (d.kind === "confirm") return openConfirm(d);
   if (d.copy && navigator.clipboard) navigator.clipboard.writeText(d.copy).catch(() => {});
   dialogTitle.textContent = d.title;
@@ -1703,6 +1709,154 @@ function openSearch(d) {
   field.focus();
 }
 
+// The report of a long list (P4-T17ba3; INF-10, DP227, ACC-7): the order, the filter, the count shown, a list that
+// puts only the rows in view into the page (at most d.rows at a time, each asked for from the core, which makes only
+// those), the chosen row's place such as "1 of 30,285", Go to and Close. The list is one stop for Tab, a listbox of
+// options with their place in the whole (aria-posinset, aria-setsize); Up, Down, Page Up, Page Down, Home and End
+// move through it, Enter goes. All words, the order and the rows come from the core.
+let reportView = null;
+function reportUpdate(state) { if (reportView) reportView.update(state); }
+
+function openReport(d) {
+  const box = reportDialog;
+  box.replaceChildren();
+  box.setAttribute("aria-label", d.title);
+  const words = d.words;
+  const AT = d.rows || 25;
+  const make = (tag, text, id) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (id) e.id = id; return e; };
+  const title = make("h2", d.title);
+  const help = make("p", d.help, "report-help");
+  const sortLabel = make("label", words.sort_label);
+  const sort = make("select", undefined, "report-sort");
+  sortLabel.htmlFor = sort.id;
+  for (const s of d.sorts) {
+    const o = make("option", s.label);
+    o.value = s.id;
+    sort.appendChild(o);
+  }
+  sort.value = d.sort;
+  const filterLabel = make("label", words.filter_label);
+  const filter = make("input", undefined, "report-filter");
+  filter.type = "text";
+  filter.autocomplete = "off";
+  filter.spellcheck = false;
+  filterLabel.htmlFor = filter.id;
+  const shown = make("p", "", "report-shown");
+  shown.setAttribute("role", "status");
+  const listLabel = make("label", words.list_label, "report-list-label");
+  const list = make("div", undefined, "report-list");
+  list.setAttribute("role", "listbox");
+  list.setAttribute("aria-labelledby", listLabel.id);
+  list.setAttribute("aria-describedby", "report-place");
+  list.tabIndex = 0;
+  const place = make("p", "", "report-place");
+  const message = make("p", "", "report-message");
+  message.setAttribute("role", "status");
+
+  let total = d.state.shown, sel = 0, top = 0, rev = null, newest = 0, timer = null, sending = false, ended = false;
+  const cache = new Map();   // row -> {id, label}, and its place, for the rows seen since the list last changed
+  const placeOf = new Map();
+  const ask = (name, args) => {
+    const { width, height } = mapSize();
+    return client.send({ type: "run", commands: [[name, args]], width, height });
+  };
+  const paintList = () => {
+    list.replaceChildren();
+    const end = Math.min(total, top + AT);
+    for (let i = top; i < end; i++) {
+      const row = cache.get(i);
+      const o = make("div", row ? row.label : "");
+      o.id = "report-row-" + i;
+      o.setAttribute("role", "option");
+      o.setAttribute("aria-posinset", String(i + 1));
+      o.setAttribute("aria-setsize", String(total));
+      o.setAttribute("aria-selected", i === sel ? "true" : "false");
+      if (row) markWhole(o, row.label);
+      o.addEventListener("click", () => { sel = i; show(); });
+      list.appendChild(o);
+    }
+    const here = $("report-row-" + sel);
+    if (here) { list.setAttribute("aria-activedescendant", here.id); here.scrollIntoView({ block: "nearest" }); }
+    else list.removeAttribute("aria-activedescendant");
+    place.textContent = placeOf.get(sel) || "";
+  };
+  // Show the window holding the chosen row, asking the core for the rows of it not seen yet.
+  const show = () => {
+    if (total === 0) { top = 0; sel = 0; paintList(); return Promise.resolve(); }
+    sel = Math.min(Math.max(sel, 0), total - 1);
+    if (sel < top) top = sel;
+    else if (sel >= top + AT) top = sel - AT + 1;
+    top = Math.max(0, Math.min(top, total - 1));
+    let missing = false;
+    for (let i = top; i < Math.min(total, top + AT); i++) if (!cache.has(i)) { missing = true; break; }
+    if (!missing) { paintList(); return Promise.resolve(); }
+    paintList();   // the place and selection now; the words when the core answers
+    const mine = ++newest;
+    return client.send({ type: "report_rows", start: top, count: AT }).then((r) => {
+      if (mine !== newest || !r) return;
+      learn(r.langs);
+      for (const row of r.rows) cache.set(row.row, { id: row.id, label: row.label });
+      for (const p of r.position) placeOf.set(p.row, p.text);
+      paintList();
+    }).catch(showError);
+  };
+  const update = (state) => {
+    if (!state.open || ended) return;
+    const key = JSON.stringify(state.rev);
+    if (key !== rev) {
+      rev = key;
+      cache.clear();
+      placeOf.clear();
+      total = state.shown;
+      show();
+    }
+    shown.textContent = state.shown_text;
+    if (sort.value !== state.sort) sort.value = state.sort;
+  };
+  const apply = (name, args) => ask(name, args).then((r) => { handle(r); return r; }).catch(showError);
+  const filterNow = () => { timer = null; return apply(d.filter_command, { text: filter.value }); };
+  const flush = async () => { if (timer !== null) { clearTimeout(timer); await filterNow(); } };
+  const close = () => {
+    if (ended) return;
+    ended = true;
+    clearTimeout(timer);
+    newest++;
+    reportView = null;
+    run(d.close);
+    box.close();
+  };
+  const go = async () => {
+    if (sending || ended) return;   // Enter can arrive twice: one answer at a time
+    sending = true;
+    await flush();
+    if (total === 0) { sending = false; return; }
+    ask(d.go, { row: sel }).then((r) => {
+      sending = false;
+      const state = r.response.report;
+      if (!state || state.open !== false) return;   // nothing to go to
+      ended = true;
+      reportView = null;
+      closeWithAnswer(box, [r]);
+    }).catch((error) => { sending = false; showError(error); });
+  };
+  sort.addEventListener("change", () => apply(d.sort_command, { sort: sort.value }));
+  filter.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(filterNow, 200); });
+  filter.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+  list.addEventListener("keydown", (e) => {
+    const to = { ArrowDown: sel + 1, ArrowUp: sel - 1, PageDown: sel + AT, PageUp: sel - AT, Home: 0, End: total - 1 }[e.key];
+    if (e.key === "Enter" && !e.altKey && !e.ctrlKey) { e.preventDefault(); go(); }
+    else if (to !== undefined && !e.altKey && !e.ctrlKey) { e.preventDefault(); sel = to; show(); }
+  });
+  const goButton = button(words.go, go, "report-go");
+  const closeButton = button(words.close, close, "report-close");
+  box.oncancel = (e) => { e.preventDefault(); close(); };   // Escape does the same as Close; the box is shared
+  box.append(title, help, sortLabel, sort, filterLabel, filter, shown, listLabel, list, place, message, goButton, closeButton);
+  reportView = { update };
+  update(d.state);
+  box.showModal();
+  list.focus();
+}
+
 // The query builder (P3-T10b, INF-9): three lists, Find, Relation and Of, a distance field shown only when the
 // chosen relation has a distance, and OK and Cancel (ACC-7). OK runs the core's query.run with the chosen ids;
 // an error is shown and spoken and the form stays open, an answer closes it. All words come from the core.
@@ -1923,6 +2077,7 @@ bookmarkListDialog.addEventListener("close", (e) => {
 searchDialog.addEventListener("close", afterClose);
 treeDialog.addEventListener("close", afterClose);
 queryDialog.addEventListener("close", afterClose);
+reportDialog.addEventListener("close", afterClose);
 // Enter in a settings field presses OK, as on the desktop (web checklist 5).
 settingsDialog.addEventListener("keydown", (e) => {
   const el = e.target;

@@ -372,7 +372,7 @@ function finish(result) {
 
 self.onmessage = async (event) => {
   const { id, type, commands, width, height, paintMs, saved, at, key, region, event: earcon, keyMs, handedMs, slowMs,
-          problem, samples, rate, factor, pitch, open, text, scope, index, system, bookmarks, entry, name, update, names } = event.data;
+          problem, samples, rate, factor, pitch, open, text, scope, index, system, bookmarks, entry, name, update, names, start, count, row } = event.data;
   try {
     await ready;
     let out;
@@ -382,6 +382,9 @@ self.onmessage = async (event) => {
     else if (type === "press") out = finish(bridge.press(key, region, width, height));
     else if (type === "release") out = finish(bridge.release(width, height));
     else if (type === "crossed") out = finish(bridge.crossed(width, height));
+    else if (type === "report_names") out = finish(bridge.report_names(width, height));   // the report's names, when idle (P4-T17ba3)
+    else if (type === "report_rows") out = { result: bridge.report_rows(start, count), transfer: [] };
+    else if (type === "report_position") out = { result: bridge.report_position(row), transfer: [] };
     else if (type === "regions") out = finish(bridge.regions());   // the panel and Details, once the keys stop (P4-T16b)
     else if (type === "scene") out = finish(bridge.scene(width, height));
     else if (type === "scene_more") out = finish(bridge.scene_more(width, height));   // the drawing's next steps (P3-T24a)

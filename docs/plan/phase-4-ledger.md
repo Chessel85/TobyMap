@@ -69,4 +69,12 @@ P4-T17ba1 done, 2 December 2026, in a session the PO started directly (see its t
 
 P4-T17ba2 done, 2 December 2026: the desktop report dialog (desktop/dialogs.py ReportDialog, a model-based list asking for rows 25 at a time; the position such as "1 of 30,285" from the core, report.position; names read on a thread, _ReportNames in desktop/window.py); tests/desktop/test_report_desktop.py, 6 tests.
 
-Loop: go - next P4-T17ba3, Sonnet
+P4-T17ba3 part done, 3 December 2026: the web report dialog is written and committed (openReport in web/js/main.js; web/bridge.py report_rows, report_position, report_names; worker messages; styling in web/css/app.css); tests/web/test_report_page.py, 5 tests, passing in Chromium and Firefox. Still to do, in this order:
+
+* Debug tools/time_report_web.py. Searching for Baltic Sea in the world pack in the browser says Nothing found, even when the page starts at 58, 20; find out why (the search scope? the pack still being read?) before anything else.
+* Take the Baltic times in Chromium and Firefox with that tool, and add them to docs/plan/p4-t17ba-timing-report.md. Each must be under 1 second (opening, Page Down, order by name, filter); the names read in the background are timed apart. If any is over, the task stops and reports.
+* Run the full browser tests (tests/web, Chromium and Firefox), then commit and push, mark P4-T17ba3 done here, and end with the loop line.
+
+Hand-over tips: each browser test run starts Pyodide afresh, about 2 minutes. In the test pack, North Atlantic Ocean has 71 shores, so Run report appears without patching PANEL_FIRST; the search finds South Atlantic Ocean first, so the tests go to North Atlantic Ocean from its Bordering list.
+
+Loop: stop - P4-T17ba3 is not finished (the Baltic times in the browsers)

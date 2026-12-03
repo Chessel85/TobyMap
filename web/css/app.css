@@ -86,3 +86,10 @@ dialog button { margin-top: 8px; font: inherit; padding: 4px 16px; }
 button[aria-disabled="true"] { color: GrayText; cursor: default; }
 #inputdialog input { width: 100%; box-sizing: border-box; font: inherit; }
 #history-list { width: 100%; font: inherit; }
+
+/* The report dialog (P4-T17ba3): its list holds only the rows in view. */
+#reportdialog button { margin: 4px 8px 4px 0; font: inherit; padding: 4px 16px; }
+#reportdialog input, #reportdialog select, #report-list { width: 100%; box-sizing: border-box; font: inherit; }
+#report-list { max-height: 16em; overflow-y: auto; border: 1px solid #444; }
+#report-list [role="option"] { padding: 0.1em 0.4em; cursor: default; }
+#report-list [aria-selected="true"] { background: #0b57d0; color: #fff; }

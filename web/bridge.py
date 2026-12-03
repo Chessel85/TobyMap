@@ -224,6 +224,22 @@ def crossed(width: int, height: int):
     return _js(_extras(_session.crossed_now(), {}, width, height))
 
 
+def report_rows(start: int, count: int):
+    """The report dialog's rows in view, from `start` (P4-T17ba3); only these are made, never the whole list."""
+    rows = _session.report_rows(int(start), int(count))
+    return _js({"rows": rows, "position": [{"row": r["row"], "text": _session.report_position(r["row"])} for r in rows],
+                "langs": _session.name_languages()})
+
+
+def report_position(row: int):
+    return _js({"text": _session.report_position(int(row))})
+
+
+def report_names(width: int, height: int):
+    """The report's names, read when the worker is idle (P4-T17ba3); a closed or newer report makes it empty."""
+    return _js(_extras(_session.report_names_now(), {}, width, height))
+
+
 def panel_open(open_json: str):
     """The groups the page has open in the Information panel (P3-T4a): the core fills those, and keeps
     the list for the panels it makes after each command, so a group not open is never filled by a step."""

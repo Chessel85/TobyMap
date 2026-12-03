@@ -237,10 +237,33 @@ These steps use the terminal and the guide, docs/data-manager/guide.md. Nothing 
 * 18.3 Run `.venv\Scripts\python.exe -m mapdata report england`. It writes England's quality report again from the kept stage folders, and says where. Open the text report. Does it read well with NVDA? Is anything in it worrying?
 * 18.4 Following "Correcting the data by rule", write a correction rule for something you found wrong in this checklist, but do not build with it. Tell me what you wrote, and I will check it and try it on the Hampshire and Isle of Wight rehearsal.
 
-## 19. Overall
+## 19. Speed on the difficult cases (P4-T17bc, DP228, DP233)
 
-* 19.1 Over the whole checklist, did any step take longer than you expected, or did TobyMap ever seem to hang?
-* 19.2 Tell me anything else that sounds wrong, slow or unclear.
+Speed so far has been timed by tools, not tried by you. These are the cases that were slowest (docs/plan/p4-t17q-panel-speed-report.md). The aim is under 1 second from pressing the key to hearing the answer. Use both packs, scale as given. Go to a feature with Ctrl+F, typing its name, and Enter on the result.
+
+For each step, say "works" if the answer came in under 1 second, or roughly how long you waited. If it is slow, listen for what the step says. Nothing here changes what is said, only how soon.
+
+The first time at a place is slower than the second, as TobyMap reads the packs from the disk. Try each step twice and tell me both.
+
+* 19.1 Bordering on the Baltic Sea. Search for "baltic sea", press Enter on the sea, and set the scale to 1,000 kilometres. Press Shift+3 for Bordering. If slow: you hear nothing, or Still drawing, for several seconds. You hear the neighbours, then the Shores heading, and under Islands a last line, Run report, with a count of about 30,000.
+* 19.2 With the focus on that Run report line, press Enter. A report opens. If slow: the dialog does not appear within a second. You hear its position, such as "1 of 30,285".
+* 19.3 In the report, press Page Down a few times. Each press should answer at once. If slow: the position is said late, or the names are blank for a moment. Names may fill in after the position is said.
+* 19.4 In the report, change the Sort choice to each way in turn (name, distance, bearing). Each should answer in under a second. If slow: the list seems frozen after you choose.
+* 19.5 In the Filter box type "gotland". The count shown falls at once, and the list holds only matching names. If slow: the count lags behind your typing. Clear the box. Press Close.
+* 19.6 In the panel press Ctrl+S three times. Each says the new sort at once. If slow: a pause of seconds, as the old list of 29,972 lines was written again.
+* 19.7 Contains on the South Downs. Search "south downs national park", Enter, and set the scale to 25 kilometres. Press Shift+4 for Contained by. Expect about 1.5 seconds the first time and 0.3 the second. If slow: more than 3 seconds before the heading is said.
+* 19.8 Contains on the New Forest. Search "new forest national park", Enter, scale 25 kilometres, Shift+4. Expect about 1.3 seconds the first time and 0.3 the second.
+* 19.9 Down from Somerset. Search "somerset", Enter, and set the scale to 100 kilometres. Press M for hierarchy mode, then Down. Expect about 2.3 seconds the first time and 0.7 the second. That is known to be over 1 second the first time. Tell me if it feels worse than that. Press M to leave hierarchy mode.
+* 19.10 Within, Nearby and Passed over on the Baltic Sea at 1,000 kilometres. Go back to the Baltic Sea and 1,000 kilometres. Press Shift+1, then Shift+2, then Shift+6, going back to the map with F2 each time. Expect 2.4 seconds the first time for all three together, and 1.4 after. That is also known to be slow. If much slower: tell me which one.
+* 19.11 A long hold at street scale. Go to 51.06,-1.31 (Winchester) and set the scale to 2.5 kilometres and the step to 2.5 kilometres. Press Shift+6 to open Passed over, and press F2 to go back to the map. Hold the Right key, with the map showing the road from Winchester towards Salisbury, for 30 kilometres, which is 12 steps, then let go. On 2 December this gave about 257 items in 0.8 seconds. If slow: the answer after the last step takes over a second, or the steps stutter while you hold the key.
+* 19.12 Press Shift+6. The heading says how many items, in subgroups, one for each layer, nearest first, with Run report after the first 25 of any subgroup of more than 25. (The subgroups are the work of P4-T17bf, and if you hear one long list instead, that is known.)
+* 19.13 A key pressed while the search runs. Do 19.11 again, and as soon as you let go of the key, press Left at once, and then Left again. Each Left should be said at once, without waiting for the search of the long hold. If slow: the Left is said only after a pause. If a key is lost, tell me which.
+* 19.14 Tell me how the speed felt overall. Was any step slower than 1 second that is not marked as known above?
+
+## 20. Overall
+
+* 20.1 Over the whole checklist, did any step take longer than you expected, or did TobyMap ever seem to hang?
+* 20.2 Tell me anything else that sounds wrong, slow or unclear.
 
 ## Finishing
 

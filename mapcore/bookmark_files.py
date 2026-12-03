@@ -5,7 +5,8 @@ Saving makes a file's text from one bookmark list or all of them:
 * GeoJSON: the same format as TobyMap's own bookmarks file (mapcore.bookmarks), so a file of all the lists is that file,
   and a file of one list holds that list alone, with whether it is on and its zoom range. It opens in QGIS with each
   bookmark at its place under its name.
-* GPX 1.1: one waypoint (wpt) for each bookmark, with its name, its note as desc, and the list's name and the feature's
+* GPX 1.1: one waypoint (wpt) for each bookmark, but a route list (P4-T17bg) is one route (rte) of route points (rtept)
+  in order, which walking apps read as a sequence; with its name, its note as desc, and the list's name and the feature's
   name in extensions of TobyMap's own, which other programs leave alone. The list's name, or "TobyMap bookmarks" for
   all lists, is the file's metadata name.
 
@@ -16,8 +17,9 @@ checked first, so a file that is not a bookmark file raises BookmarkFileError an
 * A GeoJSON file of TobyMap's opens as its lists. A GeoJSON file of points from another program, such as QGIS, opens
   into one list named from the file, or into the lists named in each point's "list".
 * A GPX file's waypoints open into one new list, named from its metadata name, else the file's name, else "Opened
-  waypoints". A GPX file saved by TobyMap with all the lists opens as those lists again. Routes and tracks are left out,
-  and counted, so the session can say how many.
+  waypoints". A GPX file saved by TobyMap with all the lists opens as those lists again. Each route (rte) opens as a
+  route list of its own, its points in order, named from the route's name (P4-T17bg). Tracks, and routes with no points,
+  are left out, and counted, so the session can say how many.
 
 This module does no I/O, and uses only the standard library (json, xml.etree).
 """
@@ -75,16 +77,26 @@ def gpx_text(b: Bookmarks, li: int | None = None) -> str:
     root = ET.Element(f"{{{GPX_NS}}}gpx", {"version": "1.1", "creator": "TobyMap"})
     metadata = ET.SubElement(root, f"{{{GPX_NS}}}metadata")
     ET.SubElement(metadata, f"{{{GPX_NS}}}name").text = b.lists[li].name if li is not None else say("bookmark_files.all_name")
-    for lst in chosen.lists:
-        for m in lst.bookmarks:
-            wpt = ET.SubElement(root, f"{{{GPX_NS}}}wpt", {"lat": _decimal(m.lat), "lon": _decimal(m.lon)})
-            ET.SubElement(wpt, f"{{{GPX_NS}}}name").text = m.name
-            if m.note:
-                ET.SubElement(wpt, f"{{{GPX_NS}}}desc").text = m.note
-            extensions = ET.SubElement(wpt, f"{{{GPX_NS}}}extensions")
-            ET.SubElement(extensions, f"{{{OWN_NS}}}list").text = lst.name
-            if m.feature:
-                ET.SubElement(extensions, f"{{{OWN_NS}}}feature").text = m.feature
+    def point(parent, tag: str, lst, m) -> None:
+        wpt = ET.SubElement(parent, f"{{{GPX_NS}}}{tag}", {"lat": _decimal(m.lat), "lon": _decimal(m.lon)})
+        ET.SubElement(wpt, f"{{{GPX_NS}}}name").text = m.name
+        if m.note:
+            ET.SubElement(wpt, f"{{{GPX_NS}}}desc").text = m.note
+        extensions = ET.SubElement(wpt, f"{{{GPX_NS}}}extensions")
+        ET.SubElement(extensions, f"{{{OWN_NS}}}list").text = lst.name
+        if m.feature:
+            ET.SubElement(extensions, f"{{{OWN_NS}}}feature").text = m.feature
+
+    for lst in chosen.lists:   # waypoints first, then routes, as the GPX schema orders them
+        if not lst.route:
+            for m in lst.bookmarks:
+                point(root, "wpt", lst, m)
+    for lst in chosen.lists:   # a route list is a route (rte): its points (rtept) in order, which walking apps read as a sequence
+        if lst.route:
+            rte = ET.SubElement(root, f"{{{GPX_NS}}}rte")
+            ET.SubElement(rte, f"{{{GPX_NS}}}name").text = lst.name
+            for m in lst.bookmarks:
+                point(rte, "rtept", lst, m)
     ET.indent(root, space="  ")
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
 
@@ -193,6 +205,21 @@ def _child_text(element, name: str) -> str:
     return (child.text or "").strip() if child is not None else ""
 
 
+def _gpx_point(wpt, number: int) -> tuple[str | None, Bookmark]:
+    """A waypoint or route point (wpt, rtept) as a bookmark, with the list name TobyMap put in its extensions."""
+    lat, lon = float(wpt.attrib["lat"]), float(wpt.attrib["lon"])
+    if not (math.isfinite(lat) and math.isfinite(lon)) or abs(lat) > 90 or abs(lon) > 180:
+        raise ValueError("not on the globe")
+    own = {}
+    extensions = _child(wpt, "extensions")
+    if extensions is not None:
+        own = {_local(c.tag): " ".join((c.text or "").split()) for c in extensions
+               if c.tag.startswith(f"{{{OWN_NS}}}")}
+    name = " ".join(_child_text(wpt, "name").split()) or say("bookmark_files.unnamed_waypoint", number=number)
+    note = _child_text(wpt, "desc") or _child_text(wpt, "cmt")
+    return own.get("list") or None, Bookmark(_name(name), lat, lon, own.get("feature", ""), note)
+
+
 def _read_gpx(text: str, stem: str) -> Opened:
     try:
         root = ET.fromstring(text)
@@ -201,25 +228,21 @@ def _read_gpx(text: str, stem: str) -> Opened:
     if root.tag not in ("gpx", f"{{{GPX_NS}}}gpx", f"{{{GPX_10_NS}}}gpx"):
         raise BookmarkFileError("neither")
     wpts = [c for c in root if _local(c.tag) == "wpt"]
-    left_out = sum(1 for c in root if _local(c.tag) in ("rte", "trk"))
-    if not wpts:
+    routes = [c for c in root if _local(c.tag) == "rte" and any(_local(p.tag) == "rtept" for p in c)]
+    left_out = sum(1 for c in root if _local(c.tag) == "trk") + sum(
+        1 for c in root if _local(c.tag) == "rte") - len(routes)   # tracks, and routes with no points
+    if not wpts and not routes:
         raise BookmarkFileError("no_waypoints")
-    marks = []
     try:
-        for number, wpt in enumerate(wpts, 1):
-            lat, lon = float(wpt.attrib["lat"]), float(wpt.attrib["lon"])
-            if not (math.isfinite(lat) and math.isfinite(lon)) or abs(lat) > 90 or abs(lon) > 180:
-                raise ValueError("not on the globe")
-            own = {}
-            extensions = _child(wpt, "extensions")
-            if extensions is not None:
-                own = {_local(c.tag): " ".join((c.text or "").split()) for c in extensions
-                       if c.tag.startswith(f"{{{OWN_NS}}}")}
-            name = " ".join(_child_text(wpt, "name").split()) or say("bookmark_files.unnamed_waypoint", number=number)
-            note = _child_text(wpt, "desc") or _child_text(wpt, "cmt")
-            marks.append((own.get("list") or None, Bookmark(_name(name), lat, lon, own.get("feature", ""), note)))
+        marks = [_gpx_point(w, n) for n, w in enumerate(wpts, 1)]
+        route_lists = []
+        for number, rte in enumerate(routes, 1):
+            points = [_gpx_point(p, n) for n, p in enumerate((p for p in rte if _local(p.tag) == "rtept"), 1)]
+            name = " ".join(_child_text(rte, "name").split()) or say("bookmark_files.opened_route", number=number)
+            route_lists.append(BookmarkList(name, [m for _own, m in points], route=True))
     except (KeyError, ValueError) as error:
         raise BookmarkFileError("damaged") from error
     metadata = _child(root, "metadata")
     named = _child_text(metadata, "name") if metadata is not None else _child_text(root, "name")   # GPX 1.1, or 1.0
-    return Opened(_grouped(marks, _list_name(named, stem)), "gpx", left_out)
+    lists = (_grouped(marks, _list_name(named, stem)) if marks else []) + route_lists
+    return Opened(lists, "gpx", left_out)

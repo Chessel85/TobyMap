@@ -59,13 +59,13 @@ def test_the_group_is_filled_only_when_open(s):
 def test_each_list_is_a_heading_with_its_count_and_its_bookmarks(s):
     stocked(s)
     g = group(s)
-    assert g["label"] == "Bookmarks, 2 items, in list order"
+    assert g["label"] == "Bookmarks, 2 items, by distance"
     assert [i["label"] for i in g["items"]] == ["Castles, 3 items", "Holidays, 1 item"]
     assert all(i["id"].startswith("heading:") for i in g["items"])
     castles = lists_of(g)["Castles, 3 items"]
-    assert castles[0].startswith("Zeta, ") and "north" in castles[0]
-    assert castles[1].startswith("Alpha, ") and "east" in castles[1]
-    assert castles[2] == "Here, here"
+    assert castles[0] == "Here, here"   # nearest first
+    assert castles[1].startswith("Zeta, ") and "north" in castles[1]
+    assert castles[2].startswith("Alpha, ") and "east" in castles[2]
     assert lists_of(g)["Holidays, 1 item"][0].startswith("Rome, ") and "kilometres" in lists_of(g)["Holidays, 1 item"][0]
 
 
@@ -120,7 +120,7 @@ def test_enter_on_a_list_heading_does_nothing(s):
 
 def test_space_hears_its_direction(s):
     stocked(s)
-    item = group(s)["items"][0]["children"][1]   # Alpha, east
+    item = group(s)["items"][0]["children"][2]   # Alpha, east
     r = s.run("panel.hear", item=item["id"], group="bookmarks")
     assert r.sounds and r.voice and "Alpha" in r.voice["text"]
 
@@ -128,10 +128,10 @@ def test_space_hears_its_direction(s):
 def test_shift_m_measures_to_it_without_moving(s):
     stocked(s)
     group(s)
-    zeta = group(s)["items"][0]["children"][0]
+    zeta = group(s)["items"][0]["children"][1]
     r = s.run("measure.to", item=zeta["id"], group="bookmarks")
     assert said(r).startswith("Zeta, ") and "north" in said(r)
-    here = group(s)["items"][0]["children"][2]
+    here = group(s)["items"][0]["children"][0]
     assert said(s.run("measure.to", item=here["id"], group="bookmarks")) == "Here, here"
     assert s.world.lon == pytest.approx(-1.31) and s.world.lat == pytest.approx(51.06)
 
@@ -148,16 +148,82 @@ def names(s):
     return [[c["name"] for c in i["children"]] for i in group(s)["items"]]
 
 
-def test_ctrl_s_cycles_list_order_name_distance_bearing(s):
+def test_ctrl_s_cycles_distance_bearing_name_when_no_list_is_a_route(s):
     stocked(s)
-    assert names(s)[0] == ["Zeta", "Alpha", "Here"] and group(s)["label"].endswith("in list order")
-    sort_to(s, 1)
-    assert names(s)[0] == ["Alpha", "Here", "Zeta"] and group(s)["label"].endswith("by name")
-    sort_to(s, 1)
     assert names(s)[0] == ["Here", "Zeta", "Alpha"] and group(s)["label"].endswith("by distance")
     sort_to(s, 1)
     assert names(s)[0].index("Zeta") < names(s)[0].index("Alpha")   # north, then east
     assert group(s)["label"].endswith("clockwise from north")
     sort_to(s, 1)
-    assert names(s)[0] == ["Zeta", "Alpha", "Here"] and group(s)["label"].endswith("in list order")
+    assert names(s)[0] == ["Alpha", "Here", "Zeta"] and group(s)["label"].endswith("by name")
+    sort_to(s, 1)
+    assert names(s)[0] == ["Here", "Zeta", "Alpha"] and group(s)["label"].endswith("by distance")
     assert [i["label"] for i in group(s)["items"]] == ["Castles, 3 items", "Holidays, 1 item"]   # the lists stay
+
+
+# Routes (P4-T17bg, DP236) ---------------------------------------------------------------------------------
+
+def test_a_route_list_starts_in_its_own_order_with_each_stop_numbered(s):
+    stocked(s)
+    s.bookmarks.set_route(0, True)
+    s.bookmarks_changed(s.start())
+    g = group(s)
+    labels = lists_of(g)["Castles, 3 items"]
+    assert labels[0].startswith("1 of 3, Zeta, ") and "north" in labels[0]
+    assert labels[1].startswith("2 of 3, Alpha, ") and "east" in labels[1]
+    assert labels[2] == "3 of 3, Here, here"
+    assert lists_of(g)["Holidays, 1 item"][0].startswith("Rome, ")   # another list: no number
+    assert g["label"].endswith("in route order, other lists nearest first")
+
+
+def test_a_group_of_routes_alone_says_in_route_order(s):
+    stocked(s)
+    s.bookmarks.set_route(0, True)
+    s.bookmarks.set_route(1, True)
+    s.bookmarks_changed(s.start())
+    assert group(s)["label"].endswith(", in route order")
+
+
+def test_ctrl_s_adds_route_order_to_the_sorts_while_a_list_is_a_route(s):
+    stocked(s)
+    s.bookmarks.set_route(0, True)
+    s.bookmarks_changed(s.start())
+    sort_to(s, 1)   # route order, then by name
+    assert names(s)[0] == ["Alpha", "Here", "Zeta"] and group(s)["label"].endswith("by name")
+    sort_to(s, 3)   # name, distance, bearing, and round to route order
+    assert names(s)[0] == ["Zeta", "Alpha", "Here"] and "in route order" in group(s)["label"]
+
+
+def test_a_numbered_stop_keeps_its_number_when_sorted(s):
+    stocked(s)
+    s.bookmarks.set_route(0, True)
+    s.bookmarks_changed(s.start())
+    sort_to(s, 1)
+    assert lists_of(group(s))["Castles, 3 items"][0].startswith("2 of 3, Alpha, ")
+
+
+def test_the_route_mark_is_dropped_when_the_list_is_switched_off(s):
+    stocked(s)
+    s.bookmarks.set_route(0, True)
+    s.bookmarks.set_on(0, False)
+    s.bookmarks_changed(s.start())
+    assert group(s)["label"].endswith("by distance")
+
+
+def test_the_manager_check_box_makes_a_list_a_route(s):
+    stocked(s)
+    s.run("bookmark.manager_open")
+    r = s.run("bookmark.manager_route", index=0, route=True)
+    assert s.bookmarks.lists[0].route is True and r.bookmark_manager["items"][0]["route"] is True
+    assert r.bookmark_manager["items"][0]["label"].startswith("Castles, route, 3 bookmarks")
+    s.run("bookmark.manager_route", index=0, route=False)
+    assert s.bookmarks.lists[0].route is False
+    s.run("bookmark.manager_route", index=0, route=True)
+    s.run("bookmark.manager_cancel")
+    assert s.bookmarks.lists[0].route is False   # held until OK like every change
+
+
+def test_a_new_list_is_not_a_route(s):
+    s.run("bookmark.manager_open")
+    r = s.run("bookmark.manager_new", text="Walk")
+    assert r.bookmark_manager["items"][-1]["route"] is False

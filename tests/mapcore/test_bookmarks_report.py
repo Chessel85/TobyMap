@@ -46,8 +46,17 @@ def shown(heading) -> list[dict]:
     return [c for c in heading["children"] if not is_report_line(c["id"])]
 
 
-def test_a_long_list_shows_its_first_25_in_its_own_order_then_run_report(s):
+def test_a_long_list_shows_its_first_25_nearest_first_then_run_report(s):
     stocked(s)
+    h = walks(s)
+    assert [c["id"] for c in shown(h)] == [f"bookmark:0:{k}" for k in range(59, 59 - PANEL_FIRST, -1)]
+    assert is_report_line(h["children"][-1]["id"])
+
+
+def test_a_long_route_shows_its_first_25_in_route_order_then_run_report(s):
+    stocked(s)
+    s.bookmarks.set_route(0, True)
+    s.bookmarks_changed(s.start())
     h = walks(s)
     assert h["label"] == "Walks, 60 items"   # the count is of the whole list
     assert [c["id"] for c in shown(h)] == [f"bookmark:0:{k}" for k in range(PANEL_FIRST)]
@@ -93,7 +102,7 @@ def test_run_report_holds_the_whole_list_with_its_names_and_goes_to_a_bookmark(s
 
 def test_a_change_to_the_bookmarks_is_seen_at_once(s):
     stocked(s)
-    s.bookmarks.lists[0].bookmarks[0].name = "Renamed"
+    s.bookmarks.lists[0].bookmarks[-1].name = "Renamed"   # the nearest, so among the first 25
     s.bookmarks_changed(s.start())
     assert shown(walks(s))[0]["name"] == "Renamed"
 

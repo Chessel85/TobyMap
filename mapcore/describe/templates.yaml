@@ -91,7 +91,8 @@ panel:
   # The Search group's first order (P3-T32k): a search's results as it ranked them; a query "within a distance of",
   # nearest first. A line's areas are "from its start" (overlapping.order_from_start); browsing is "by name".
   order_natural_search: "best match first"
-  order_natural_bookmarks: "in list order"   # the Bookmarks group's first order (P4-T8c)
+  order_route: "in route order"   # the Bookmarks group, when a list is a route: it starts in its own order (P4-T17bg)
+  order_route_mixed: "in route order, other lists nearest first"
   order_natural_nearest: "nearest first"  # Enter on an item, or on the map while look around plays one: its name, then the place there, as it
   # becomes the current feature (P3-T19a). Where the place starts with the item, only the place is said.
   gone: "{name}. {place}"
@@ -740,6 +741,8 @@ crossed:
 bookmarks_group:
   item: "{name}, {distance} {direction}"
   here: "{name}, here"
+  route_item: "{number} of {total}, {name}, {distance} {direction}"   # a bookmark in a route list (P4-T17bg, DP236)
+  route_here: "{number} of {total}, {name}, here"
   gone: "{name}. {place}"   # Enter: the bookmark's name, then the place there; it is now the current feature (P4-T8d)
   none: "No bookmarks. Press {key} to make one."
   # The Bookmarks layer switched off in Layers, or every list with bookmarks outside its zoom range (P4-T8f, SCP-6).
@@ -810,6 +813,7 @@ bookmark_manager:
   zoom: "Scale range"
   save_file: "Save to a file"
   open_file: "Load a file"
+  route: "Route: the order of its bookmarks matters"   # a check box for the chosen list (P4-T17bg, DP236)
   # Each button's access letter, pressed with Alt (P4-T17w). OK is Enter's button and Cancel is Escape's.
   access:
     open_list: "O"
@@ -835,6 +839,8 @@ bookmark_manager:
   contents: "{count} bookmarks"
   item: "{name}, {contents}"
   item_zoom: "{name}, {contents}, scale {range}"
+  item_route: "{name}, route, {contents}"
+  item_route_zoom: "{name}, route, {contents}, scale {range}"
   range_from: "from {low}"
   range_to: "up to {high}"
   range_between: "from {low} to {high}"
@@ -900,13 +906,14 @@ bookmark_files:
   opened_one: "Opened 1 bookmark into {name}."
   opened_empty: "Opened the list {name}, with no bookmarks."
   opened_lists: "Opened {lists} lists with {count} bookmarks: {names}."
-  left_out: "{count} routes and tracks were left out, as TobyMap opens only waypoints."
-  left_out_one: "1 route or track was left out, as TobyMap opens only waypoints."
+  left_out: "{count} tracks, or routes with no points, were left out, as TobyMap opens only waypoints and routes."
+  left_out_one: "1 track, or route with no points, was left out, as TobyMap opens only waypoints and routes."
   # A file of more than 1,000 bookmarks (P4-T17ba5, DP236): no limit, but a scale range keeps the map and the panel quick.
   large: "That is {count} bookmarks. To keep the map and the Information panel quick, you can give the list a scale range, with Scale range in this dialog."
   large_lists: "That is {count} bookmarks. To keep the map and the Information panel quick, you can give each list a scale range, with Scale range in this dialog."
   # A list's name when a GPX file has none and the shell gave no file name, and a point or waypoint with no name.
   opened_waypoints: "Opened waypoints"
+  opened_route: "Opened route {number}"   # a route in a GPX file with no name (P4-T17bg)
   unnamed: "Bookmark {number}"
   unnamed_waypoint: "Waypoint {number}"
 
@@ -922,7 +929,7 @@ bookmarks:
     damaged: "This bookmark file is damaged, so it cannot be opened. Nothing is changed."
     # Load a file in the bookmark manager (P4-T9b, P4-T9c): the file's content decides whether it is GeoJSON or GPX.
     neither: "This is not a bookmark file: it is neither GeoJSON nor GPX. Nothing is changed."
-    no_waypoints: "This GPX file has no waypoints. TobyMap opens only a GPX file's waypoints, not its routes or tracks. Nothing is changed."
+    no_waypoints: "This GPX file has no waypoints or routes. TobyMap opens only a GPX file's waypoints and routes, not its tracks. Nothing is changed."
 
 # The groups about the current feature (P3-T4, LOC-4). {name} is the current feature.
 # Bordering (INF-2): each neighbour, its direction from where you are, and the length of the shared

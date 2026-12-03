@@ -1243,8 +1243,14 @@ class MapSession:
 
     def _sort_cycle(self, gid: str) -> tuple[str, ...]:
         """The orders Ctrl+S goes through for a group: name, distance, bearing, with "natural" first for a
-        group whose first order is natural (P3-T4d, UX 6.1)."""
+        group whose first order is natural (P3-T4d, UX 6.1). The Bookmarks group has "route" first while a list is a
+        route (P4-T17bg)."""
+        if gid == "bookmarks":
+            return (("route",) if self._has_route() else ()) + panel_table.SORTS
         return (("natural",) if self._first_order(gid) == "natural" else ()) + panel_table.SORTS
+
+    def _has_route(self) -> bool:
+        return any(lst.route and lst.on for lst in self.bookmarks.lists)
 
     def _first_order(self, gid: str) -> str:
         """A group's first order: its own, but for Overlapping about a line, the order the line meets the areas
@@ -1253,6 +1259,8 @@ class MapSession:
             current = self.current_feature
             if current is not None and self._geometry(current) == "line":
                 return "natural"
+        if gid == "bookmarks":   # route order when a list is a route, else nearest first (P4-T17bg, DP236)
+            return "route" if self._has_route() else "distance"
         if gid == "search" and self.search_order == "name":   # browsing, and most queries, find them by name
             return "name"
         return panel_table.GROUPS[gid].default_sort
@@ -1267,6 +1275,8 @@ class MapSession:
         if not g["items"]:
             return g   # no items, no order: "Nearby, no items"
         how = self.panel_sorts.get(g["id"])
+        if g["id"] == "bookmarks" and g["items"]:   # ordered where it is made, as a route's own order is not a sort
+            how = None
         # The heading says the order after its count, made here so that it follows Ctrl+S and the cache is
         # kept (P3-T29g, INF-10). Headings inside the group keep their own words.
         label = say("panel.ordered", label=g["label"], order=self._order_words(g["id"], self._sort_of(g["id"])))
@@ -1293,12 +1303,13 @@ class MapSession:
             key = f"panel.order_natural_{gid}"
             if gid == "overlapping" or (gid == "search" and self.search_order == "from_start"):
                 return say("overlapping.order_from_start")
-            if gid == "bookmarks":
-                return say("panel.order_natural_bookmarks")
             if gid == "search":   # as the search ranked them, or nearest first (P3-T32k)
                 return say("panel.order_natural_nearest" if self.search_order == "nearest"
                            else "panel.order_natural_search")
             return say(key) if gid == "within" else say("panel.order_natural")
+        if how == "route":
+            return say("panel.order_route" if all(l.route for l in self.bookmarks.lists if l.on and l.bookmarks)
+                       else "panel.order_route_mixed")
         if how == "bearing" and describer.facing(self.world) is None:
             return say("panel.order_bearing_north")
         return say(f"panel.order_{how}")
@@ -2396,21 +2407,32 @@ class MapSession:
             return [], say("bookmarks_group.out_of_zoom")
         units, bearing_setting = self._units(), self.settings["bearing"]
         ahead = describer.facing(w) or 0.0
-        how = self._sort_of("bookmarks")
+        chosen = self._sort_of("bookmarks")
         out = []
         for li, lst in shown:
             marks = lst.bookmarks
-            places = range(len(marks)) if len(marks) <= PANEL_FIRST else self._bookmarks_first(li, how, ahead)
+            # A route list is in its own order unless another is chosen; every other list starts nearest first and
+            # follows Ctrl+S (P4-T17bg, DP236). "route" chosen leaves the other lists nearest first.
+            how = "route" if lst.route and chosen == "route" else ("distance" if chosen == "route" else chosen)
+            places = list(range(len(marks))) if len(marks) <= PANEL_FIRST else self._bookmarks_first(li, how, ahead)
             children = []
             for bi in places:
                 mark = marks[bi]
                 distance, bearing, _ = geodesy.inverse(w.lat, w.lon, mark.lat, mark.lon)
                 spot = bookmarks_mod.Spot(f"bookmark:{li}:{bi}", mark.name, mark.lat, mark.lon)
                 self._spots[("bookmarks", spot.id)] = (spot, mark.lat, mark.lon, True)
-                label = say("bookmarks_group.here", name=mark.name) if distance < HERE_M else say(
-                    "bookmarks_group.item", name=mark.name, distance=words.distance_text(distance, units),
-                    direction=words.direction_text(bearing, bearing_setting, heading))
+                where = {"distance": words.distance_text(distance, units),
+                         "direction": words.direction_text(bearing, bearing_setting, heading)}
+                if lst.route:   # each stop numbered by its place in the route, whatever the order shown
+                    label = say("bookmarks_group.route_here", number=bi + 1, total=len(marks), name=mark.name) \
+                        if distance < HERE_M else say("bookmarks_group.route_item", number=bi + 1, total=len(marks),
+                                                      name=mark.name, **where)
+                else:
+                    label = say("bookmarks_group.here", name=mark.name) if distance < HERE_M else say(
+                        "bookmarks_group.item", name=mark.name, **where)
                 children.append(panel_table.item(spot.id, label, mark.name, distance, bearing - ahead))
+            if len(marks) <= PANEL_FIRST and how != "route":
+                children = self._sorted("bookmarks", children, how)
             if len(marks) > PANEL_FIRST:
                 ids, lats, lons, names = self._bookmark_points(li)
                 children.append(self._reports.line("bookmarks", str(li), ids, "report.title_bookmarks",
@@ -2444,7 +2466,7 @@ class MapSession:
         list's own order, by name, nearest, or clockwise from ahead, the nearer first at the same bearing. Only
         distances are summed, as arrays; nothing is put into words."""
         _ids, lats, lons, names = self._bookmark_points(li)
-        if how == "natural":
+        if how == "route":
             return list(range(PANEL_FIRST))
         if how == "name":
             cache = self._bookmark_cache()

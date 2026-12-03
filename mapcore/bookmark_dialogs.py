@@ -49,6 +49,7 @@ class BookmarkDialogs:
             "bookmark.manager_rename": self.rename,
             "bookmark.manager_move": self.move,
             "bookmark.manager_on": self.on,
+            "bookmark.manager_route": self.route,
             "bookmark.manager_zoom": self.zoom,
             "bookmark.manager_delete": self.delete_ask,
             "bookmark.manager_delete_confirm": self.delete,
@@ -143,17 +144,18 @@ class BookmarkDialogs:
         n = len(lst.bookmarks)
         contents = say("bookmark_manager.contents_none") if n == 0 else (
             say("bookmark_manager.contents_one") if n == 1 else say("bookmark_manager.contents", count=n))
+        kind = "item_route" if lst.route else "item"
         if not lst.min_zoom_m and lst.max_zoom_m is None:
-            return say("bookmark_manager.item", name=lst.name, contents=contents)
-        return say("bookmark_manager.item_zoom", name=lst.name, contents=contents,
-                   range=self._range_text(lst.min_zoom_m, lst.max_zoom_m))
+            return say(f"bookmark_manager.{kind}", name=lst.name, contents=contents)
+        return say(f"bookmark_manager.{kind}_zoom" if lst.route else "bookmark_manager.item_zoom", name=lst.name,
+                   contents=contents, range=self._range_text(lst.min_zoom_m, lst.max_zoom_m))
 
     def manager_listing(self, current: int = 0) -> dict:
         """The lists as the dialog shows them: each line, whether it is on (its check box), whether it can move up
         or down, and its zoom range for the zoom dialog's boxes."""
         n = len(self.lists)
         return {"current": max(0, min(n - 1, current)), "items": [
-            {"label": self._line(l), "name": l.name, "on": l.on, "up": i > 0, "down": i < n - 1,
+            {"label": self._line(l), "name": l.name, "on": l.on, "route": l.route, "up": i > 0, "down": i < n - 1,
              "min_zoom_m": l.min_zoom_m or 0.0, "max_zoom_m": l.max_zoom_m}
             for i, l in enumerate(self.lists)]}
 
@@ -165,7 +167,7 @@ class BookmarkDialogs:
         zooms = [{"value": z, "label": words.distance_text(z, units)} for z in sorted(values)]
         keys = ("title", "list", "new", "rename", "open_list", "up", "down", "delete", "zoom", "save_file",
                 "open_file", "new_title", "rename_title", "name_label", "name_help", "zoom_title", "min_zoom",
-                "max_zoom", "delete_ok")
+                "max_zoom", "delete_ok", "route")
         w = {k: say(f"bookmark_manager.{k}") for k in keys} | {"ok": say("ui.ok"), "cancel": say("ui.cancel")}
         self._hold("manager")
         # It opens saying only its title, with the focus on the first list: there is no help line (P4-T17w).
@@ -175,6 +177,7 @@ class BookmarkDialogs:
             "lists": self.manager_listing(0),
             "commands": {"new": "bookmark.manager_new", "rename": "bookmark.manager_rename",
                          "move": "bookmark.manager_move", "on": "bookmark.manager_on",
+                         "route": "bookmark.manager_route",
                          "zoom": "bookmark.manager_zoom", "delete": "bookmark.manager_delete",
                          "open_list": "bookmark.list_open", "save_file": "bookmark.manager_save_file",
                          "open_file": "bookmark.manager_open_file", "listing": "bookmark.manager_listing",
@@ -235,6 +238,15 @@ class BookmarkDialogs:
         if li is None:
             return self.Response().earcon("blocked")
         self.s.bookmarks.set_on(li, bool(on))
+        return self._changed(self.Response(bookmark_manager=self.manager_listing(li)))
+
+    def route(self, index: int = -1, route: bool = False, **_a):
+        """The Route check box for the chosen list (P4-T17bg, DP236): the screen reader says on or off itself, so nothing
+        is said. A route list starts in its own order in the Bookmarks group, and is saved as a GPX route."""
+        li = self._place(index)
+        if li is None:
+            return self.Response().earcon("blocked")
+        self.s.bookmarks.set_route(li, bool(route))
         return self._changed(self.Response(bookmark_manager=self.manager_listing(li)))
 
     def zoom(self, index: int = -1, low=0.0, high=None, **_a):

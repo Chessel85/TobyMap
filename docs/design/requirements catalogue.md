@@ -1155,7 +1155,8 @@ Bookmarks replace the pins, markers and collections of earlier versions (DP203).
 * Acceptance criteria:
   * At first there is one bookmark list, called "Bookmarks". A new bookmark goes into the list used last (DP211). A bookmark is in one list. Phase 4.
   * The Information panel has a Bookmarks group, on Shift+8. Each bookmark list is a heading in it, with its count, and its bookmarks below it (INF-10, DP213). Phase 4.
-  * Each bookmark in the group says its distance and direction from where you are, as other items do. Ctrl+S sorts a list by list order, name, distance or bearing, and list order is where it starts. Sorting never changes the list's own order. Phase 4.
+  * Each bookmark in the group says its distance and direction from where you are, as other items do. A list starts nearest first. Ctrl+S sorts by name, distance or bearing. Sorting never changes the list's own order. Phase 4.
+  * A bookmark list can be marked as a route, with a check box in the bookmark manager, "Route: the order of its bookmarks matters", off for a new list. A route list starts in its own order in the Bookmarks group, each bookmark numbered by its place in the route, "3 of 12, Kings Worthy, 2 kilometres north". While a list is a route, Ctrl+S has route order among its sorts, and the list's first 25 and its Run report follow that order (DP236). P4-T17bg.
   * The bookmark list dialog works on one list's bookmarks: move up and down, copy or move to another list, and delete. It has a Close button (ACC-7). Phase 4.
   * The bookmark manager works on the lists themselves: new, rename, move up and down, delete, on or off, zoom range, save to a file and open a file. Deleting a list asks first, and says how many bookmarks it holds. It has a Close button (ACC-7). Phase 4.
   * A bookmark list that is switched off, or outside its zoom range, is gone from the map and from every announcement, as a layer that is off is (SCP-6). Phase 4.
@@ -1182,6 +1183,7 @@ Bookmarks replace the pins, markers and collections of earlier versions (DP203).
   * TobyMap keeps every bookmark list in one GeoJSON file of its own, in the settings folder on the desktop and in the browser's private storage on the web. It is written so that a crash never loses it, and Reset all settings does not touch it (DP209). Phase 4.
   * One bookmark list, or all of them, can be saved as a GeoJSON file that opens in QGIS with each bookmark at its place, under its name. A GeoJSON file can be opened. Phase 4.
   * One bookmark list, or all of them, can be saved as a GPX file, one waypoint for each bookmark. A GPX file's waypoints can be opened, into a new bookmark list (DP209, DP219). Phase 4.
+  * A route list is saved as a GPX route (its points in order), which walking apps read as a sequence; other lists stay waypoints. A GPX route opens as a route list named from the route's name; GPX tracks are left out and counted. A GeoJSON file keeps a list's route mark in TobyMap's own member, so TobyMap's own file and a saved list keep it (DP236). P4-T17bg.
   * Saving lists on the desktop and opening the file in the web version, or the other way round, gives the same lists, names, notes and order. Phase 4.
   * Opening a list whose name is already used keeps both: the one opened is called "My favourite castles 2" (DP217). Phase 4.
   * A file that is not a bookmark file is said to be so, and nothing changes. Phase 4.

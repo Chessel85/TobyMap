@@ -1304,17 +1304,25 @@ function openBookmarkManager(d) {
     box.setAttribute("aria-label", d.title);
     const title = document.createElement("h2");
     title.textContent = d.title;
-    let up, down;
+    let up, down, routeBox;
     const mark = (i) => {
       current = i;
       const item = items[i] || {};
       if (up) { setAvailable(up, !!item.up); setAvailable(down, !!item.down); }
+      if (routeBox) { routeBox.checked = !!item.route; routeBox.disabled = !items[i]; }
     };
     lines = bookmarkListBox("bm-list", words.list, {
       checks: true, onChange: mark,
       onCheck: (i, on) => command(commands.on, { index: i, on }),
       onEnter: () => openList(),
     });
+    const routeLabel = document.createElement("label");   // for the chosen list (P4-T17bg, DP236)
+    routeBox = document.createElement("input");
+    routeBox.type = "checkbox";
+    routeBox.id = "bm-route";
+    routeBox.addEventListener("change", () => command(commands.route, { index: current, route: routeBox.checked }));
+    routeLabel.append(routeBox, " " + words.route);
+    mark(current);
     const open = unavailableButton(words.open_list, () => openList(), "bm-open");
     const add = unavailableButton(words.new, () => showName(words.new_title, "", (text) => bookmarkRun(commands.new, { text })), "bm-new");
     const rename = unavailableButton(words.rename, () => {
@@ -1332,7 +1340,7 @@ function openBookmarkManager(d) {
     const openFile = unavailableButton(words.open_file, () => command(commands.open_file, {}), "bm-open-file");
     const ok = button(words.ok, () => end("ok"), "bm-ok");
     const cancel = button(words.cancel, () => end("cancel"), "bm-cancel");
-    body.append(title, lines.el, open, add, rename, up, down, del, zoom, save, openFile, ok, cancel);
+    body.append(title, lines.el, routeLabel, open, add, rename, up, down, del, zoom, save, openFile, ok, cancel);
     accessKeys(box, d.access, { open_list: open, new: add, rename, up, down, delete: del, zoom, save_file: save,
                                 open_file: openFile });
     lines.fill(items, current, false);

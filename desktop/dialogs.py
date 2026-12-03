@@ -1073,6 +1073,8 @@ class BookmarkManagerDialog(_BookmarkListsDialog):
         self.list = QListWidget()
         self.list.setAccessibleName(words["list"])
         layout.addWidget(self.list)
+        self.route_box = QCheckBox(words["route"])   # for the chosen list (P4-T17bg, DP236)
+        layout.addWidget(self.route_box)
         (self.open_button, self.new_button, self.rename_button, self.up_button, self.down_button, self.delete_button,
          self.zoom_button) = self._buttons(layout, ["open_list", "new", "rename", "up", "down", "delete", "zoom"])
         self.save_button, self.open_file_button = self._buttons(layout, ["save_file", "open_file"])
@@ -1086,13 +1088,14 @@ class BookmarkManagerDialog(_BookmarkListsDialog):
         self.zoom_button.on_press(self.zoom)
         self.save_button.on_press(lambda: self._do(commands["save_file"], index=self.row))
         self.open_file_button.on_press(lambda: self._do(commands["open_file"]))
-        chain = [self.list, self.open_button, self.new_button, self.rename_button, self.up_button, self.down_button,
-                 self.delete_button, self.zoom_button, self.save_button, self.open_file_button, self.ok_button,
+        chain = [self.list, self.route_box, self.open_button, self.new_button, self.rename_button, self.up_button,
+                 self.down_button, self.delete_button, self.zoom_button, self.save_button, self.open_file_button, self.ok_button,
                  self.cancel_button]
         for a, b in zip(chain, chain[1:]):
             QWidget.setTabOrder(a, b)
         self.list.currentRowChanged.connect(lambda _row: self._mark_buttons())
         self.list.itemChanged.connect(self._item_changed)
+        self.route_box.toggled.connect(self._route_toggled)
         self.fill(dialog["lists"])
         self.resize(560, 460)
         self.list.setFocus()
@@ -1118,6 +1121,15 @@ class BookmarkManagerDialog(_BookmarkListsDialog):
         item = self.items[self.row] if 0 <= self.row < len(self.items) else {}
         self.up_button.set_available(item.get("up", False))
         self.down_button.set_available(item.get("down", False))
+        self.route_box.blockSignals(True)
+        self.route_box.setChecked(bool(item.get("route", False)))
+        self.route_box.setEnabled(bool(item))
+        self.route_box.blockSignals(False)
+
+    def _route_toggled(self, route: bool) -> None:
+        row = self.row
+        if 0 <= row < len(self.items) and route != self.items[row]["route"]:
+            self._do(self._commands["route"], index=row, route=route)
 
     def _item_changed(self, line) -> None:
         row = self.list.row(line)

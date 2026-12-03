@@ -224,10 +224,10 @@ def test_ctrl_shift_b_opens_the_manager_with_its_buttons_in_tab_order(page, site
     app = open_with(page, site_url, bookmarks_text())
     open_manager(app)
     order = []
-    for _ in range(12):
+    for _ in range(13):
         order.append(app.evaluate("document.activeElement.closest('#bm-list') ? 'bm-list' : document.activeElement.id"))
         app.keyboard.press("Tab")
-    assert order == ["bm-list", "bm-open", "bm-new", "bm-rename", "bm-up", "bm-down", "bm-delete", "bm-zoom", "bm-save",
+    assert order == ["bm-list", "bm-route", "bm-open", "bm-new", "bm-rename", "bm-up", "bm-down", "bm-delete", "bm-zoom", "bm-save",
                      "bm-open-file", "bm-ok", "bm-cancel"]
     # The manager opens on the first list (P4-T17w), so it can go down but not up; Tab still reaches the unavailable
     # button. Each button but OK and Cancel has an Alt key.
@@ -238,6 +238,20 @@ def test_ctrl_shift_b_opens_the_manager_with_its_buttons_in_tab_order(page, site
     assert app.evaluate("document.getElementById('bm-help')") is None   # it opens saying only its title
     app.click("#bm-cancel")
     app.wait_for_function("!document.getElementById('bookmarkmanagerdialog').open")
+
+
+def test_the_route_check_box_marks_the_chosen_list_and_ok_writes_it(page, site_url):
+    text = bookmarks_text()
+    app = open_with(page, site_url, text)
+    open_manager(app)
+    assert app.inner_text("label:has(#bm-route)").strip() == "Route: the order of its bookmarks matters"
+    app.click("#bm-route")
+    app.wait_for_function("document.getElementById('bm-route').checked "
+                          "&& document.querySelector('#bm-list [aria-selected=true]').textContent.includes('route')")
+    assert stored(app, "tobymap-bookmarks") == text   # held until OK
+    app.click("#bm-ok")
+    app.wait_for_function("localStorage.getItem('tobymap-bookmarks') !== " + json.dumps(text))
+    assert json.loads(stored(app, "tobymap-bookmarks"))["tobymap"]["lists"][0]["route"] is True
 
 
 def test_space_switches_a_list_off_and_the_file_is_written_by_ok(page, site_url):

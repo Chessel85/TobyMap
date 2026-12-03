@@ -148,11 +148,77 @@ def test_a_gpx_with_no_name_is_named_from_the_file_or_else_opened_waypoints():
     assert bf.read(text).lists[0].name == "Opened waypoints"
 
 
-def test_a_gpx_with_routes_and_tracks_says_how_many_were_left_out():
+def test_a_gpx_with_tracks_and_empty_routes_says_how_many_were_left_out():
     text = gpx('<wpt lat="1" lon="2"><name>A</name></wpt>'
-               '<rte><rtept lat="1" lon="2"/></rte><trk><trkseg><trkpt lat="1" lon="2"/></trkseg></trk>'
+               '<rte><name>Empty</name></rte><trk><trkseg><trkpt lat="1" lon="2"/></trkseg></trk>'
                '<trk><trkseg/></trk>')
     assert bf.read(text).left_out == 3
+
+
+# Routes (P4-T17bg, DP236, USR-3, USR-5) ---------------------------------------------------------------
+
+def a_route():
+    """Walk: a route of three stops, in an order that is not name order; Castles: an ordinary list."""
+    b = bm.Bookmarks(lists=[bm.BookmarkList("Walk"), bm.BookmarkList("Castles")])
+    for name, lat, lon in (("Start", 51.0, -1.0), ("Alpha", 51.1, -1.1), ("Finish", 51.2, -1.2)):
+        b.add(0, name, lat, lon)
+    b.add(1, "Corfe", 50.6, -2.0)
+    b.set_route(0, True)
+    return b
+
+
+def test_a_route_list_saved_as_gpx_is_a_route_with_its_points_in_order():
+    root = ET.fromstring(bf.gpx_text(a_route(), 0))
+    assert root.findall(GPX + "wpt") == []
+    (rte,) = root.findall(GPX + "rte")
+    assert rte.find(GPX + "name").text == "Walk"
+    assert [p.find(GPX + "name").text for p in rte.findall(GPX + "rtept")] == ["Start", "Alpha", "Finish"]
+
+
+def test_other_lists_stay_waypoints_and_all_lists_hold_both():
+    root = ET.fromstring(bf.gpx_text(a_route()))
+    assert [w.find(GPX + "name").text for w in root.findall(GPX + "wpt")] == ["Corfe"]
+    assert len(root.findall(GPX + "rte")) == 1
+    assert [c.tag.rsplit("}", 1)[1] for c in root][:3] == ["metadata", "wpt", "rte"]   # the schema's order
+
+
+def test_a_route_keeps_its_order_and_mark_through_gpx_and_geojson():
+    for kind in ("gpx", "geojson"):
+        opened = bf.read(bf.file_text(a_route(), None, kind))
+        by_name = {l.name: l for l in opened.lists}
+        assert by_name["Walk"].route is True and by_name["Castles"].route is False, kind
+        assert [m.name for m in by_name["Walk"].bookmarks] == ["Start", "Alpha", "Finish"], kind
+
+
+def test_a_route_from_another_program_opens_as_a_route_list_named_from_the_route():
+    text = gpx('<rte><name>Coast path</name><rtept lat="1" lon="2"><name>One</name></rtept>'
+               '<rtept lat="3" lon="4"/></rte><trk><trkseg><trkpt lat="1" lon="2"/></trkseg></trk>')
+    opened = bf.read(text, "file.gpx")
+    (walk,) = opened.lists
+    assert walk.name == "Coast path" and walk.route is True and opened.left_out == 1
+    assert points(walk) == [("One", 1.0, 2.0, ""), ("Waypoint 2", 3.0, 4.0, "")]
+
+
+def test_a_gpx_of_waypoints_is_not_a_route_and_a_route_without_a_name_is_numbered():
+    assert bf.read(gpx('<wpt lat="1" lon="2"><name>A</name></wpt>')).lists[0].route is False
+    assert bf.read(gpx('<rte><rtept lat="1" lon="2"/></rte>')).lists[0].name == "Opened route 1"
+
+
+def test_a_geojson_file_without_the_mark_is_not_a_route_and_a_bad_mark_is_damaged():
+    data = json.loads(bf.geojson_text(some(), 0))
+    assert bm.Bookmarks.from_geojson(data).lists[0].route is False
+    data["tobymap"]["lists"][0]["route"] = "yes"
+    with pytest.raises(bm.BookmarkFileError) as refused:
+        bm.Bookmarks.from_geojson(data)
+    assert refused.value.reason == "damaged"
+
+
+def test_restoring_a_snapshot_brings_back_the_mark():
+    b = a_route()
+    held = b.snapshot()
+    b.set_route(0, False)
+    b.restore(held)
+    assert b.lists[0].route is True
 
 
 def test_a_gpx_with_only_tracks_is_refused():
@@ -284,10 +350,11 @@ def test_opening_a_gpx_with_tracks_says_how_many_were_left_out(s):
     text = gpx('<wpt lat="1" lon="2"><name>A</name></wpt><trk><trkseg/></trk><rte/>',
                "<metadata><name>Walk</name></metadata>")
     r = s.run("bookmark.manager_file_opened", text=text, file="walk.gpx")
-    assert said(r) == "Opened 1 bookmark into Walk. 2 routes and tracks were left out, as TobyMap opens only waypoints."
+    assert said(r) == ("Opened 1 bookmark into Walk. 2 tracks, or routes with no points, were left out, "
+                    "as TobyMap opens only waypoints and routes.")
     text = gpx('<wpt lat="1" lon="2"><name>A</name></wpt><trk/>', "<metadata><name>Walk</name></metadata>")
     assert said(s.run("bookmark.manager_file_opened", text=text)).endswith(
-        "1 route or track was left out, as TobyMap opens only waypoints.")
+        "1 track, or route with no points, was left out, as TobyMap opens only waypoints and routes.")
 
 
 @pytest.mark.parametrize("text, words", [

@@ -97,10 +97,24 @@ def test_the_manager_opens_on_the_lists_with_its_buttons_in_tab_order_and_ok_and
                dialog.cancel_button]
     assert [plain(b) for b in buttons] == ["Open list", "New list", "Rename", "Move up", "Move down", "Delete list",
                                            "Scale range", "Save to a file", "Load a file", "OK", "Cancel"]
-    assert tab_order(dialog, [dialog.list, *buttons]) == [dialog.list, *buttons]
+    assert tab_order(dialog, [dialog.list, dialog.route_box, *buttons]) == [dialog.list, dialog.route_box, *buttons]
     dialog.ok_button.click()
     QApplication.processEvents()
     assert not dialog.isVisible()
+
+
+def test_the_route_check_box_follows_the_chosen_list_and_is_held_until_ok(window):
+    dialog = manager(window)
+    assert dialog.route_box.text() == "Route: the order of its bookmarks matters" and not dialog.route_box.isChecked()
+    dialog.route_box.click()
+    assert window.session.bookmarks.lists[0].route and lines(dialog)[0].startswith("Castles, route, ")
+    dialog.list.setCurrentRow(1)
+    assert not dialog.route_box.isChecked()
+    dialog.list.setCurrentRow(0)
+    assert dialog.route_box.isChecked()
+    dialog.cancel_button.click()
+    QApplication.processEvents()
+    assert not window.session.bookmarks.lists[0].route
 
 
 def test_the_manager_opens_saying_only_its_title_on_the_first_list(window):

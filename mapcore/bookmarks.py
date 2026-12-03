@@ -58,6 +58,7 @@ class BookmarkList:
     on: bool = True
     min_zoom_m: float = 0.0             # the closest zoom it is shown at, as a layer's (NAV-13, DP213)
     max_zoom_m: float | None = None     # the farthest; None for no limit
+    route: bool = False                 # the order of its bookmarks matters, as a walking route's stops do (P4-T17bg, DP236)
 
     def in_zoom(self, zoom_m: float) -> bool:
         """Whether a zoom distance is within the list's zoom range, as a layer's (P4-T8f)."""
@@ -238,6 +239,10 @@ class Bookmarks:
         """The list's zoom range, as a layer's: ValueError if the minimum is larger than the maximum."""
         self.lists[li].min_zoom_m, self.lists[li].max_zoom_m = _zoom(min_zoom_m, max_zoom_m)
 
+    def set_route(self, li: int, route: bool) -> None:
+        """Whether the list is a route, its bookmarks a sequence (P4-T17bg, DP236, USR-3)."""
+        self.lists[li].route = bool(route)
+
     def use(self, li: int) -> None:
         self.lists[li]   # IndexError for a list that is not there
         self.last_used = li
@@ -247,7 +252,7 @@ class Bookmarks:
     def snapshot(self) -> tuple:
         """Everything as it is now, for restore(): the lists and bookmarks themselves, with each one's values, so
         that a restore brings back the same objects (the current bookmark and a cut bookmark still name them)."""
-        return (self.last_used, [(l, l.name, l.on, l.min_zoom_m, l.max_zoom_m,
+        return (self.last_used, [(l, l.name, l.on, l.min_zoom_m, l.max_zoom_m, l.route,
                                   [(m, m.name, m.lat, m.lon, m.feature, m.note) for m in l.bookmarks])
                                  for l in self.lists])
 
@@ -255,8 +260,8 @@ class Bookmarks:
         """Back to a snapshot(): every change since is undone."""
         last_used, lists = snapshot
         made = []
-        for lst, name, on, low, high, marks in lists:
-            lst.name, lst.on, lst.min_zoom_m, lst.max_zoom_m = name, on, low, high
+        for lst, name, on, low, high, route, marks in lists:
+            lst.name, lst.on, lst.min_zoom_m, lst.max_zoom_m, lst.route = name, on, low, high, route
             for mark, *values in marks:
                 mark.name, mark.lat, mark.lon, mark.feature, mark.note = values
             lst.bookmarks = [m[0] for m in marks]
@@ -269,7 +274,8 @@ class Bookmarks:
         features = [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [m.lon, m.lat]},
                      "properties": {"name": m.name, "list": l.name, "feature": m.feature, "note": m.note}}
                     for l in self.lists for m in l.bookmarks]
-        lists = [{"name": l.name, "on": l.on, "min_zoom_m": l.min_zoom_m, "max_zoom_m": l.max_zoom_m}
+        lists = [{"name": l.name, "on": l.on, "min_zoom_m": l.min_zoom_m, "max_zoom_m": l.max_zoom_m,
+                  **({"route": True} if l.route else {})}   # written only for a route, so other files stay as they were
                  for l in self.lists]
         return {"type": "FeatureCollection",
                 "tobymap": {"format": FORMAT, "version": VERSION, "last_used": self.lists[self.last_used].name,
@@ -309,7 +315,10 @@ class Bookmarks:
             if made._list_name_used(name):
                 raise ValueError("a list twice")
             low, high = _zoom(_number(entry.get("min_zoom_m", 0.0)), _number(entry.get("max_zoom_m")))
-            made.lists.append(BookmarkList(name, on=entry["on"], min_zoom_m=low, max_zoom_m=high))
+            route = entry.get("route", False)
+            if not isinstance(route, bool):
+                raise ValueError("route is not true or false")
+            made.lists.append(BookmarkList(name, on=entry["on"], min_zoom_m=low, max_zoom_m=high, route=route))
         for f in features:
             geometry, props = f["geometry"], f["properties"]
             if f["type"] != "Feature" or geometry["type"] != "Point" or len(geometry["coordinates"]) < 2:

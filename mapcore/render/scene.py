@@ -511,7 +511,7 @@ class SceneBuilder:
               centre_cross: bool = True, layers=None, min_widths=None, interval=None, theme: dict | None = None,
               isolate: str | None = None, names: bool = False, label_scale: float = 1.0,
               heading_up: bool = False, special_layers=frozenset(), fills: dict | None = None, limit=None,
-              paint: dict | None = None, bookmarks=()):
+              paint: dict | None = None, bookmarks=(), blank: bool = False):
         """One frame, made in steps: a generator that yields between them, so that the drawing never holds
         up what is said (P3-T24a, DP202), and returns the frame. limit is the drawing's limit, the features
         to draw by pack (see _collect_steps). theme is the theme to draw with (themes.effective), the builder's own when
@@ -532,8 +532,12 @@ class SceneBuilder:
         view = view_for(world, width, height, heading_up)
         cx, cy, r = width / 2, height / 2, globe._radius(view, width, height)
         rho = math.asin(min(1.0, math.hypot(cx, cy) / r))
-        geoms, feats, boxes, intervals, south, north = yield from self._collect_steps(
-            world.lat, world.lon, rho, world.zoom_m / 1000.0, layers, min_widths, interval, isolate, limit)
+        if blank:   # Draw the map is off (P4-T17ax): no pack tile is read and nothing is cut or projected
+            geoms, feats, boxes, intervals, south, north = np.empty(0, object), [], np.zeros((0, 4)), [], -90.0, 90.0
+            bookmarks = ()
+        else:
+            geoms, feats, boxes, intervals, south, north = yield from self._collect_steps(
+                world.lat, world.lon, rho, world.zoom_m / 1000.0, layers, min_widths, interval, isolate, limit)
         yield
         empty = np.zeros(0, np.intp)
         lines, line_idx, dots, dot_idx = np.empty(0, object), empty, np.empty(0, object), empty

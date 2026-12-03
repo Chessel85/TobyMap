@@ -199,7 +199,7 @@ def test_the_menus_as_the_po_set_them_out():
     menus = registry.menus("desktop")
     names = {m["label"]: [i["name"] for i in m["items"]] for m in menus}
     assert names["Map"] == ["zoom.out", "zoom.in", "mode.toggle", "layers.open", "views.open", "theme.next",
-                            "theme.previous", "isolate.toggle", "settings.open", "app.exit"]
+                            "theme.previous", "isolate.toggle", "map.draw", "settings.open", "app.exit"]
     assert names["Jump"][:8] == ["goto.coordinates", "search.open", "history.list", "history.back",
                                  "history.forward", "browse.open", "tree.open", "query.open"]
     assert names["Orientation aids"][:5] == ["beacon.toggle", "beacon.bookmark", "look.around", "look.go", "where.visible"]

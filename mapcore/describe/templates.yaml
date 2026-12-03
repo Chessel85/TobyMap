@@ -262,6 +262,8 @@ display:
   isolated: "Isolated: {name}. Only it is on the map. Press {key} again to show everything."
   isolate_off: "Showing everything."
   isolate_none: "No area here to isolate."
+  draw_on: "Map drawn."
+  draw_off: "Map not drawn."
 
 # The verbosity presets (P2-T11; ACC-5, DP144), said by the key that goes to the next one.
 verbosity:

@@ -472,6 +472,7 @@ class MapSession:
             "theme.next": lambda **a: self._theme_step(+1),
             "theme.previous": lambda **a: self._theme_step(-1),
             "isolate.toggle": self._isolate_toggle,
+            "map.draw": self._draw_map,
             "beacon.toggle": self._beacon_toggle,
             "beacon.bookmark": self._beacon_from_bookmark,
             "orientation.cycle": lambda **a: self._orientation_step(+1),
@@ -865,7 +866,8 @@ class MapSession:
         world = copy.copy(self.world)
         layers = self.visible.shown_layers(world.zoom_m)
         yield
-        limit, trimmed = (None, False) if self.isolated else self._limit(world, width, height, layers)
+        blank = not v["draw_map"]   # Draw the map is off (P4-T17ax): a plain background, no drawing work
+        limit, trimmed = (None, False) if self.isolated or blank else self._limit(world, width, height, layers)
         frame = yield from self._scene.steps(world, width, height, current=current, highlight=self.selected,
                                   centre_cross=v["centre_cross"],
                                   layers=layers, limit=limit,
@@ -877,7 +879,8 @@ class MapSession:
                                   special_layers=frozenset(layer.id for layer in self.layers.layers()
                                                            if layer.line_style == "special"),
                                   fills=self._fills(), paint=self._paint(layers),
-                                  bookmarks=() if self.isolated else self._bookmarks_drawn(world.zoom_m))
+                                  bookmarks=() if self.isolated or blank else self._bookmarks_drawn(world.zoom_m),
+                                  blank=blank)
         frame["trimmed"] = trimmed
         self.drawing_trimmed = trimmed   # the status line says so (P3-T24a)
         memory.settle()   # what the drawing read is kept out of full garbage collections (P3-T24a)
@@ -3103,7 +3106,7 @@ class MapSession:
         """Whether each menu item with a tick is on, by command name."""
         return {"step.link": bool(self.world.link), "sound.mute": bool(self.settings["mute"]),
                 "help.describer": bool(self.describing), "beacon.toggle": bool(self.settings["beacon_on"]),
-                "isolate.toggle": self.isolated is not None,
+                "isolate.toggle": self.isolated is not None, "map.draw": bool(self.settings["draw_map"]),
                 "mode.toggle": self.world.movement_mode == "hierarchy"}
 
     def settings_schema(self) -> dict:
@@ -4937,6 +4940,15 @@ class MapSession:
             r.speak(say("display.colour_refused", what=s.fields()[setting]["label"]), POLITE)
         return r
 
+    def _draw_map(self, on: bool | None = None, **_a) -> Response:
+        """Draw the map, on or off (P4-T17ax, R9). Off: the map is blank and nothing is drawn, so stepping is
+        quicker; the map region keeps its name, which gives the place. The scene is dropped, to free its memory."""
+        self.settings.set("draw_map", (not self.settings["draw_map"]) if on is None else bool(on))
+        if not self.settings["draw_map"]:
+            self._scene = None
+        key = "display.draw_on" if self.settings["draw_map"] else "display.draw_off"
+        return Response(redraw=True, settings_changed=True).speak(say(key), ASSERTIVE)
+
     def _isolate_toggle(self, **_a) -> Response:
         """Isolate: only the current feature and its outline, and again to show everything (VIS-2)."""
         if self.isolated is not None:
@@ -4984,6 +4996,8 @@ class MapSession:
             self.world.set_link(bool(value))
         if field == "units":
             self.world.use_units(value)   # imperial has its own round sizes, so the map may redraw (DP136)
+        if field == "draw_map" and not value:
+            self._scene = None   # nothing is drawn now, so its memory is freed (P4-T17ax)
         if field == "names":   # every name follows at once; the map's names are made again (P3-T12a)
             self.store.set_names(self.settings["names"])
             self._scene = None

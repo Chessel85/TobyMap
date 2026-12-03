@@ -29,7 +29,7 @@ menus:
   - label: Map
     access: M
     items: [zoom.out, zoom.in, "-", mode.toggle, layers.open, views.open, theme.next, theme.previous,
-            isolate.toggle, "-", settings.open, "-", app.exit]
+            isolate.toggle, map.draw, "-", settings.open, "-", app.exit]
   - label: Navigation
     access: N
     items: [move.north, {command: move.east, when: [fixed]}, move.south, move.west,
@@ -132,6 +132,8 @@ commands:
   - {name: theme.next, label: Next theme, region: map}
   - {name: theme.previous, label: Previous theme, region: map}
   - {name: isolate.toggle, label: Isolate the current area, region: map, toggle: true}
+  # Draw the map, on or off (P4-T17ax, R9). No key at first: it is in the Map menu and Settings.
+  - {name: map.draw, label: Draw the map, region: global, toggle: true}
   # Every setting back to a new installation's, after a yes in a message box (P2-T18h). Sent by the Reset all
   # settings button in Settings, after Cancel (the PO, 30 November 2026), so it has no key and no menu.
   - {name: settings.reset, label: Reset all settings, region: global, pointer: true}

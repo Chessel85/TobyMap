@@ -390,6 +390,11 @@ tabs:
         label: "Cardinal and free facing: turn the map so the way you face is up"
         kind: yes_no
         default: false
+      # Off: the map is not drawn and no drawing work is done, so stepping is quicker and memory lower (P4-T17ax, R9).
+      - id: draw_map
+        label: Draw the map
+        kind: yes_no
+        default: true
       - id: centre_cross
         label: Show the cross at the centre of the map
         kind: yes_no

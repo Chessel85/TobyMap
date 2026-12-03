@@ -45,6 +45,7 @@ Download the world pack,anywhere,No key,No key,No key,No key,None known,No probl
 Next theme,the map,T,T,T,T,None known,No problem known.
 Previous theme,the map,Shift+T,Shift+T,Shift+T,Shift+T,None known,No problem known.
 Isolate the current area,the map,Ctrl+I,Cmd+I,Ctrl+I,Cmd+I,None known,No problem known.
+Draw the map,anywhere,No key,No key,No key,No key,None known,No problem known.
 Reset all settings,anywhere,No key,No key,No key,No key,None known,No problem known.
 Look around,the map,L,L,L,L,None known,No problem known.
 Go to the item look around is playing,the map,Enter,Enter,Enter,Enter,None known,No problem known.
@@ -159,3 +160,8 @@ Copy the chosen bookmark to another list,anywhere,No key,No key,No key,No key,No
 Move the chosen bookmark to another list,anywhere,No key,No key,No key,No key,None known,No problem known.
 Ask to delete the chosen bookmark,anywhere,No key,No key,No key,No key,None known,No problem known.
 Delete the bookmark from its list,anywhere,No key,No key,No key,No key,None known,No problem known.
+Run report,anywhere,No key,No key,No key,No key,None known,No problem known.
+Put the report in the chosen order,anywhere,No key,No key,No key,No key,None known,No problem known.
+Show the report's items whose names hold the typed text,anywhere,No key,No key,No key,No key,None known,No problem known.
+Go to the chosen item of the report,anywhere,No key,No key,No key,No key,None known,No problem known.
+Close the report,anywhere,No key,No key,No key,No key,None known,No problem known.

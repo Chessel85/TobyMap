@@ -1695,8 +1695,11 @@ class MapSession:
             coast = [self._measured_item(a, nears.get(a.id), "bordering.coast", heading, gid="bordering",
                                          length=words.distance_text(km * 1000.0, units)) for a, km in kept]
         if coast:
-            out.append(panel_table.heading("coast", say("bordering.coast_heading",
-                                                        length=words.distance_text(whole * 1000.0, units)), coast))
+            length = words.distance_text(whole * 1000.0, units)
+            border = (rel or {}).get("outline_km")   # its share of the whole border (P4-T17ae)
+            label = (say("bordering.coast_heading_share", length=length, share=self._percent(min(whole / border, 1.0)))
+                     if border else say("bordering.coast_heading", length=length))
+            out.append(panel_table.heading("coast", label, coast))
         return out
 
     def _coast_stretch_items(self, current, stored: dict, whole: float, heading) -> list[dict]:

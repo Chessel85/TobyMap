@@ -930,6 +930,8 @@ bordering:
   shore: "{name}, {where}, {length} of shore"
   # The heading gives the whole coast's length, and its items only the most detailed water (P3-T28b).
   coast_heading: "Coast, {length}"
+  # With its share of the whole border, as the neighbours say theirs, from a pack that has the border's length (P4-T17ae).
+  coast_heading_share: "Coast, {length}, {share}"
   coast: "{name}, {where}, {length} of coast"
   # A pack that stores the stretches of coast (P3-T30b) lists them under Coast in place of the waters, west to east,
   # each said like a neighbour: its name, its sea, where its nearest point is, its length and its share of the coast.

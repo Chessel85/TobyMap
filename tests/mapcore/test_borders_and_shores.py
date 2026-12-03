@@ -53,7 +53,8 @@ def test_a_country_on_the_sea_lists_its_coast_under_a_heading_after_its_neighbou
     names = [c["name"] for c in coast["children"]]
     assert "Bay of Biscay" in names
     assert "North Atlantic Ocean" not in names   # the wider water is left out (P3-T28b)
-    assert coast["label"].startswith("Coast, ") and coast["label"].endswith(" kilometres")
+    assert coast["label"].startswith("Coast, ") and " kilometres" in coast["label"]
+    assert coast["label"].endswith(" percent") or coast["label"].endswith(" kilometres")   # share of the border (P4-T17ae)
     biscay = next(c for c in coast["children"] if c["name"] == "Bay of Biscay")
     assert biscay["label"].endswith(" of coast") and biscay["level"] == 2
     assert not any(panel_table.is_heading(i["id"]) for i in items[:-1])
@@ -530,3 +531,21 @@ def test_an_area_inside_holding_or_overlapping_it_is_not_a_neighbour(test_pack, 
     assert "Germany" in names and "France" in names
     assert {a.id for a, _t in s._across_cycle()["items"]}.isdisjoint({austria, italy})
     st.close()
+
+
+def test_the_coast_heading_gives_its_share_of_the_whole_border(test_pack, monkeypatch):
+    """P4-T17ae: "Coast, 8,510 kilometres, 93 percent", as a neighbour says its share; without the border's length, as before."""
+    s = _session(test_pack, FRANCE)
+    _without_stretches(s, monkeypatch)
+    plain = s.store.relationships
+
+    def with_border(identifier):
+        rel = dict(plain(identifier))
+        rel["outline_km"] = 1000.0
+        rel["coast"] = [(i, 400.0) for i, _km in rel.get("coast", [])[:1]]
+        return rel
+
+    monkeypatch.setattr(s.store, "relationships", with_border)
+    coast = _group(s, "bordering")["items"][-1]
+    assert coast["label"] == "Coast, 400 kilometres, 40 percent"
+    s.store.close()

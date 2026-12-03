@@ -391,6 +391,10 @@ Inside mapdata/:
   * Where: docs/data-manager/guide.md.
   * For: how to check, fetch, build, report, inspect and publish, written for a screen reader user (DMT-2).
   * Phase: 1 (start), 4 (complete). Owner: CC.
+* Tutorial, "Build your first regional pack"
+  * Where: docs/data-manager/tutorial.md.
+  * For: a first build of a regional pack, step by step, for the present way of working with Python (P4-T17ar). Rewritten when the Data Manager is packaged.
+  * Phase: 4. Owner: CC.
 * Configuration reference
   * Where: docs/data-manager/configuration.md.
   * For: every configuration file and setting, with examples.

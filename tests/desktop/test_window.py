@@ -146,8 +146,12 @@ def test_an_area_in_two_groups_is_selected_and_heard_in_the_group_focused(qtbot,
                                                          "zoom_m": 10000, "step_m": 1000})
     for _ in range(5):
         w.dispatch("move.east")
-    near, crossed = w._group_item("nearby").child(0), w._group_item("crossed").child(0)
-    qtbot.waitUntil(lambda: crossed.text(0).startswith("River Itchen"), timeout=5000)
+    near, group = w._group_item("nearby").child(0), w._group_item("crossed")
+    # Under the layer's heading, "Rivers 1" (P4-T17bf, DP233).
+    qtbot.waitUntil(lambda: group.child(0) is not None and group.child(0).child(0) is not None
+                    and group.child(0).child(0).text(0).startswith("River Itchen"), timeout=5000)
+    assert group.child(0).text(0) == "Rivers 1"
+    crossed = group.child(0).child(0)
     assert near.text(0) == "River Itchen, 320 metres north-west"
     assert crossed.text(0) == "River Itchen, crossed, 730 metres west"
     for item, said in ((near, "River Itchen, 320 metres"), (crossed, "River Itchen, 730 metres")):
@@ -1047,8 +1051,8 @@ def test_crossed_and_passed_is_filled_in_the_background_and_shift_3_goes_there(q
     spoken = len(w.announcer.texts)
     qtbot.keyClick(w.map, Qt.Key.Key_Right)
     group = w._group_item("crossed")
-    qtbot.waitUntil(lambda: group.childCount() and group.child(0).text(0).startswith("River Itchen, crossed"),
-                    timeout=5000)
+    qtbot.waitUntil(lambda: group.childCount() and group.child(0).childCount()
+                    and group.child(0).child(0).text(0).startswith("River Itchen, crossed"), timeout=5000)
     qtbot.waitUntil(lambda: "crossed_added" in w.sounds.played, timeout=2000)
     assert len(w.announcer.texts) == spoken    # still Southampton: only the tick; the river is never spoken
     qtbot.keyClick(w.map, Qt.Key.Key_6, Qt.KeyboardModifier.ShiftModifier)

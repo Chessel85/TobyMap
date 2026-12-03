@@ -167,8 +167,11 @@ def test_the_helper_script_isolates_the_page_and_the_pack_still_downloads(page, 
 ITCHEN_WEST = {"lat": 50.9074977, "lon": -1.4442289, "zoom_m": 10000, "step_m": 1000}
 
 
+ITEMS = '[role=group] > [role=treeitem]:not([data-id^="heading:"])'   # not a layer's heading, as Passed over's (P4-T17bf)
+
+
 def items_of(page, group):
-    return page.evaluate(f"""() => [...document.querySelectorAll('[data-id="group:{group}"] [role=group] > [role=treeitem]')]
+    return page.evaluate(f"""() => [...document.querySelectorAll('[data-id="group:{group}"] {ITEMS}')]
         .map((e) => e.firstChild.textContent)""")
 
 
@@ -177,7 +180,8 @@ def hear_item(page, group, index):
     page.evaluate(f"""() => {{
         const g = document.querySelector('[data-id="group:{group}"]');
         g.setAttribute('aria-expanded', 'true');
-        g.querySelectorAll('[role=group] > [role=treeitem]')[{index}].focus();
+        g.querySelectorAll('[data-id^="heading:"]').forEach((h) => h.setAttribute('aria-expanded', 'true'));
+        g.querySelectorAll('{ITEMS}')[{index}].focus();
     }}""")
     page.wait_for_timeout(200)
     count = page.evaluate("window.tobymap.labels.length")
@@ -195,8 +199,8 @@ def test_each_item_says_its_own_distance_when_an_area_is_in_two_groups(page, sit
     for _ in range(5):
         app.keyboard.press("ArrowRight")
         app.wait_for_timeout(300)
-    app.wait_for_function("""() => document.querySelector('[data-id="group:crossed"] [role=group] > [role=treeitem]')
-        .firstChild.textContent.startsWith('River Itchen')""", timeout=10_000)
+    app.wait_for_function(f"""() => document.querySelector('[data-id="group:crossed"] {ITEMS}')
+        ?.firstChild.textContent.startsWith('River Itchen')""", timeout=10_000)
     app.keyboard.press("F3")
     app.wait_for_function("document.activeElement.getAttribute('role') === 'treeitem'")
     near = items_of(app, "nearby")

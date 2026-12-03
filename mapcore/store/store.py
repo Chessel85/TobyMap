@@ -287,6 +287,22 @@ class Passed:
     along_m: float
 
 
+STEP_ENTRIES = 64   # a search along a path hands back after this many features of a pack tile (P4-T17bf)
+
+
+def _run_steps(steps, cancelled=None):
+    """Run a generator of steps, such as Store.along_path_steps, to its end, and give its return value. `cancelled`,
+    when given, is asked at each step, and when it says yes the run stops with Cancelled."""
+    while True:
+        try:
+            next(steps)
+        except StopIteration as done:
+            return done.value
+        if cancelled is not None and cancelled():
+            steps.close()
+            raise Cancelled()
+
+
 class Cancelled(Exception):
     """A search along a path was given up, because a newer move made it out of date."""
 
@@ -1149,12 +1165,19 @@ class Store:
     # Lines along a path (P2-T10a) ---------------------------------------------------
 
     def crossed_lines(self, path, layers=None, accept=None, zoom_km: float | None = None) -> list[Crossing]:
+        """The line features a move's path crosses: crossed_lines_steps, run to its end."""
+        return _run_steps(self.crossed_lines_steps(path, layers=layers, accept=accept, zoom_km=zoom_km))
+
+    def crossed_lines_steps(self, path, layers=None, accept=None, zoom_km: float | None = None):
         """The line features a move's path crosses, in the order it crosses them, each
         once, where it is first crossed (ANN-2, for Crossed and passed). `path` is the
         move's (lat, lon) points (geodesy.Move.path). `layers` limits the answer to
         some layer ids. Only layers whose definition says geometry: line are looked
         at, so a pack with none reads nothing. `accept`, when given, is a function of an
-        area that says whether to count it. `zoom_km` leaves out the packs wide_skip names (P4-T3h)."""
+        area that says whether to count it. `zoom_km` leaves out the packs wide_skip names (P4-T3h).
+
+        A generator: it yields between pack tiles, and every STEP_ENTRIES features within one, so the web can do it
+        in parts (P4-T17bf); its return value is the list."""
         import shapely
 
         pieces = [shapely.LineString(c) for c in path_pieces(path)]
@@ -1178,8 +1201,11 @@ class Store:
                     for x, y in index.tiles_in("tile", level, x0, x1, y0, y1):
                         if not piece.intersects(shapely.box(*tiles.tile_box(level, x, y))):
                             continue
+                        yield
                         data = self._tile(p, "tile", level, x, y)
                         for i, entry in enumerate(data.entries):
+                            if i and not i % STEP_ENTRIES:
+                                yield
                             # The layer first, from the feature table, so no street's shape is decoded only to
                             # be left out (P4-T3h).
                             if entry.kind != tiles.LINES or not self._layer_maybe(index, entry.feature, line_layers):
@@ -1203,27 +1229,32 @@ class Store:
 
     def along_path(self, path, passed_m: float, layers=None, accept=None, cancelled=None,
                    zoom_km: float | None = None) -> list[Passed]:
+        """along_path_steps, run to its end. `cancelled`, when given, is asked at each step, and when it says yes
+        the search stops with Cancelled."""
+        return _run_steps(self.along_path_steps(path, passed_m, layers=layers, accept=accept, zoom_km=zoom_km),
+                          cancelled)
+
+    def along_path_steps(self, path, passed_m: float, layers=None, accept=None, zoom_km: float | None = None):
         """Crossed and passed (P2-T5, ANN-2, architecture 7.5): what a move's path went over
         or near, in the order along the path. Lines it crosses; areas it enters and leaves
         with neither its start nor its end in them; points within passed_m of it. `layers`
         and `accept` limit the answer as in nearby(); the view does not, because a long step
-        can reach beyond it. `cancelled`, when given, is asked between pack tiles, and when
-        it says yes the search stops with Cancelled. `zoom_km` leaves out the packs wide_skip names (P4-T3h).
+        can reach beyond it. `zoom_km` leaves out the packs wide_skip names (P4-T3h).
+
+        A generator, which yields between pack tiles and every STEP_ENTRIES features within one, and returns the
+        list: the desktop runs it on a thread of its own, asking between steps whether to stop; the web runs a few
+        steps at a time when its worker is idle, so a key pressed during it is answered at once (P4-T17bf, DP233).
 
         It works across the 180 degree line and over the poles, through path_pieces()."""
         import shapely
-
-        def check():
-            if cancelled is not None and cancelled():
-                raise Cancelled()
 
         path = [tuple(p) for p in path]
         pieces = [shapely.LineString(c) for c in path_pieces(path)]
         if not pieces:
             return []
-        out: list[Passed] = [Passed(c.area, "crossed", c.lat, c.lon, 0.0, c.along_m)
-                             for c in self.crossed_lines(path, layers=layers, accept=accept, zoom_km=zoom_km)]
-        check()
+        lines = yield from self.crossed_lines_steps(path, layers=layers, accept=accept, zoom_km=zoom_km)
+        out: list[Passed] = [Passed(c.area, "crossed", c.lat, c.lon, 0.0, c.along_m) for c in lines]
+        yield
         start, end = path[0], path[-1]
         skip = self.wide_skip(zoom_km)
         ends = set()
@@ -1258,9 +1289,11 @@ class Store:
                         box = shapely.box(*tiles.tile_box(level, x, y))
                         if not wide.intersects(box):
                             continue
-                        check()
+                        yield
                         data = self._tile(p, "tile", level, x, y)
                         for i, entry in enumerate(data.entries):
+                            if i and not i % STEP_ENTRIES:
+                                yield
                             # The layer first, from the feature table, so no shape of a layer not asked for is
                             # decoded (P4-T3h).
                             if entry.kind == tiles.LINES or not self._layer_maybe(index, entry.feature, wanted):

@@ -1300,7 +1300,7 @@ report:
   title_overlapping: "{layer} overlapping {name}, {count} items"
   title_crossing: "Lines crossing the border of {name}, {count} items"
   title_along: "Lines along the border of {name}, {count} items"
-  title_crossed: "Passed over, {count} items"
+  title_crossed: "{layer} passed over on the last move, {count} items"
   # The Search group's: "Search, 500 items", or after a query "Rivers crossing Germany, 3,012 items".
   title_search: "{name}, {count} items"
   # A bookmark list's: "Castles, 50,000 items" (P4-T17ba5, DP236).

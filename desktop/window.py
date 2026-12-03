@@ -1189,6 +1189,8 @@ class MainWindow(QMainWindow):
         """Bring the tree up to date in place: existing items keep their identity and only
         change their words, so NVDA reads the item F3 moves to without Up then Down."""
         groups = self.session.panel(open=self._open_groups())
+        if self.session.crossed_due():   # Passed over opened: the search kept while it was closed (DP234)
+            self._background.start()
         self.tree.blockSignals(True)
         try:
             while self.tree.topLevelItemCount() > len(groups):

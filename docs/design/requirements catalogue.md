@@ -694,8 +694,9 @@ The high level requirements document stays the product owner's own statement of 
 
 ### ANN-2 Crossed and passed list
 * Outcome: After each move, the user can open a list of what the move jumped over or passed close to. Nothing in it is spoken automatically, but an earcon says that something was added.
-* Source: DP44, DP45, DP58
+* Source: DP44, DP45, DP58, DP233, DP234
 * Priority: Must. Status: Agreed.
+* The list is under a heading for each layer, in the layer order, each nearest first, with its first 25 and then Run report (DP233, INF-10).
 * The list holds:
   * line features crossed, such as rivers, roads, railways and borders
   * areas passed over completely, entered and left within the same step, such as a small lake
@@ -704,12 +705,15 @@ The high level requirements document stays the product owner's own statement of 
   * The "passed nearby" distance defaults to 10% of the step size. The user can change the percentage or set a fixed distance.
   * Only layers that are switched on (SCP-6), and whose zoom range includes the current zoom (ANN-7), are included. The step's path can reach beyond the view, so the "in view" part of the visible rule does not apply here.
   * The earcon for "something was added" is on by default and can be switched off.
+  * While the group is closed and the earcon is off, the search waits: the last move is kept, a held key's whole run as one, and searched when the group is opened (DP234).
 * Acceptance criteria:
   * A 1 km step across the River Itchen lists "River Itchen, crossed" and plays the earcon. Nothing about it is spoken.
   * With a 5 km step and the default setting, a step whose path passes 300 metres from a railway station lists that station with "closest 300 metres". A path passing 800 metres away does not.
   * A 5 km step over a small lake lists the lake as "passed over".
   * The list covers the most recent move only.
   * Building the list never delays the location announcement (NFR-1).
+  * A key pressed while the list is being built is answered within 0.15 seconds of when it would be with nothing running, on the desktop and the web (NFR-1, DP233).
+  * After a 30 km hold at Scale 2.5 kilometres with the group closed and its earcon off, opening the group lists the whole hold within about a second.
 
 ### ANN-3 Fast key repeat
 * Outcome: When the user holds down or rapidly presses a movement key, speech does not fall behind. Only the latest position is spoken.

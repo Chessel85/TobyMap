@@ -18,6 +18,7 @@ import math
 import time
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import quote
 
 import numpy as np
@@ -46,6 +47,8 @@ from mapcore.store.store import END_PROBE_M, Found, listed_as, special_kind
 from mapcore.world import WorldState
 from mapcore.sound.stretch import split_rate
 from mapcore.world.state import nearest_index
+
+CROSSED_STEP_S = 0.02   # the web's search along a path runs this long, then looks for a key (P4-T17bf), as a drawing does
 
 DEFAULTS_FILE = Path(__file__).resolve().parent / "defaults.yaml"
 SPEECH, BRAILLE = "speech", "braille"
@@ -392,6 +395,9 @@ class MapSession:
         self.crossed: list = []
         self._crossed_gen = 0
         self._crossed_job: dict | None = None
+        # A search kept until the group is opened, while it is closed and its earcon is off (P4-T17bf, DP234).
+        self._crossed_waiting: dict | None = None
+        self._crossed_run: tuple | None = None   # (job, its steps) of the web's search in parts (P4-T17bf)
         self._held_path: list = []        # the path of a held key's steps, joined, until the release
         self._panel_cache: tuple | None = None
         # (group, item id): (feature, lat, lon) of Nearby and Crossed and passed. By group too, as an
@@ -1216,6 +1222,9 @@ class MapSession:
         if open is not None:
             self.panel_open = frozenset(open)
         wanted = self.panel_open | ({self.panel_at_group} if self.panel_at_group else set())
+        if self._crossed_waiting is not None and self._crossed_wanted():
+            # Passed over opened: the last move's search, kept while it was closed, is done now (DP234).
+            self._crossed_job, self._crossed_waiting = self._crossed_waiting, None
         current = self.current_feature
         base = self._panel_base()
         out, cached = [], base["lazy"]
@@ -2902,7 +2911,8 @@ class MapSession:
         current = current if current is not None and self._geometry(current) != "area" else None
         key = (self.world.lat, self.world.lon, self.settings["units"], self.settings["bearing"],
                self.settings["nearby_count"], zoom, shown, heading, self._interval(), self._crossed_gen,
-               id(self.crossed), current.id if current is not None else None, tuple(self.map_size),
+               id(self.crossed), self._crossed_waiting is not None, current.id if current is not None else None,
+               tuple(self.map_size),
                self._window().view.up)
         if self._panel_cache and self._panel_cache["key"] == key:
             return self._panel_cache
@@ -2966,6 +2976,8 @@ class MapSession:
             {"id": "crossed", "label": self._group_label("crossed", self.crossed), "items": crossed,
              "empty": say("crossed.none")},
         ]}
+        if self._crossed_waiting is not None:   # kept until the group is opened: no count yet (DP234)
+            groups["crossed"] = self._closed_group("crossed", None)
         # "lazy" keeps the lazy groups once filled, by group: (what they were made from, the group).
         self._panel_cache = {"key": key, "groups": groups, "heading": heading, "lazy": {}}
         return self._panel_cache
@@ -3660,7 +3672,7 @@ class MapSession:
     def _crossed_clear(self) -> None:
         """A jump: there is no path, so the list of the last move is emptied."""
         self._crossed_gen += 1
-        self._crossed_job = None
+        self._crossed_job = self._crossed_waiting = None
         self.crossed = []
         self._held_path = []
 
@@ -3672,17 +3684,37 @@ class MapSession:
 
     def _crossed_after(self, r: Response, path) -> Response:
         """After a move is described, the search along its path waits to be done in the
-        background (architecture 7.5); the list is emptied until it is."""
+        background (architecture 7.5); the list is emptied until it is. While the group is closed
+        and its earcon is off, nothing needs the list, so the search is kept, not done, until the
+        group is opened (P4-T17bf, DP234): a run of taps is never slowed by it."""
         self._crossed_gen += 1
         self.crossed = []
+        self._crossed_job = self._crossed_waiting = None
         path = [tuple(p) for p in path or ()]
         if len(path) < 2:
-            self._crossed_job = None
             return r
-        self._crossed_job = {"gen": self._crossed_gen, "path": path, "passed_m": self.passed_distance_m(),
-                             "zoom_m": self.world.zoom_m, "layers": self.visible.shown_layers(self.world.zoom_m)}
+        job = {"gen": self._crossed_gen, "path": path, "passed_m": self.passed_distance_m(),
+               "zoom_m": self.world.zoom_m, "layers": self.visible.shown_layers(self.world.zoom_m)}
+        if not self._crossed_wanted():
+            self._crossed_waiting = job
+            return r
+        self._crossed_job = job
         r.background = True
         return r
+
+    def _crossed_wanted(self) -> bool:
+        """Whether the search along a move's path is wanted at once: Passed over is open or the focus is in it, or
+        its earcon is on, as the earcon and the heading's count need the list (DP234)."""
+        return ("crossed" in self.panel_open or self.panel_at_group == "crossed"
+                or self.earcon_on("crossed_added"))
+
+    def crossed_waiting(self) -> bool:
+        """Whether the last move's search is kept until Passed over is opened (DP234)."""
+        return self._crossed_waiting is not None
+
+    def crossed_due(self) -> bool:
+        """Whether a search is waiting for the shell to start it, as after panel() with Passed over just opened."""
+        return self._crossed_job is not None
 
     def crossed_job(self) -> dict | None:
         """The search waiting to be done, taken, or None. Call on the shell's own thread."""
@@ -3710,6 +3742,45 @@ class MapSession:
             return None
         return None if stale() else found
 
+    def _crossed_steps(self, job: dict):
+        """The search along the job's path as steps (Store.along_path_steps), for crossed_more."""
+        zoom = job["zoom_m"]
+
+        def accept(area) -> bool:
+            return self.visible.big_enough(self.layers.get(area.layer), area.record, zoom) \
+                and self._interval_ok(area.record)
+
+        return self.store.along_path_steps(job["path"], job["passed_m"], layers=job["layers"], accept=accept,
+                                           zoom_km=zoom / 1000.0)
+
+    def crossed_more(self, budget_s: float = CROSSED_STEP_S) -> Response:
+        """The web's search along a move's path, in parts (P4-T17bf, DP233): about budget_s of it, then back to the
+        worker, which asks again only when no key is waiting. A response with background set means there is more
+        to do; a move or a jump since makes the core drop the old search and start the new one. So a key pressed
+        during a long search is answered after at most one part, as the desktop's thread is stopped."""
+        if self._crossed_run is not None and self._crossed_run[0]["gen"] != self._crossed_gen:
+            self._crossed_run[1].close()
+            self._crossed_run = None
+        if self._crossed_run is None:
+            job = self.crossed_job()
+            if job is None:
+                return Response()
+            self._crossed_run = (job, self._crossed_steps(job))
+        job, steps = self._crossed_run
+        end = self.clock() + budget_s
+        try:
+            while True:
+                next(steps)
+                if self.clock() >= end:
+                    return Response(background=True)
+        except StopIteration as done:
+            found = done.value
+        except Exception:
+            self._crossed_run = None   # a damaged pack tile must never stop the worker; the list stays empty
+            raise
+        self._crossed_run = None
+        return self.crossed_finish(job, found)
+
     def crossed_finish(self, job: dict, found: list | None) -> Response:
         """The search is done: the list replaces the last one, and the earcon says something
         was added, if it is switched on. Nothing is spoken (ANN-2). Call on the shell's thread."""
@@ -3723,7 +3794,7 @@ class MapSession:
         return r
 
     def crossed_now(self) -> Response:
-        """The whole search at once, for the web worker between key presses, and for tests."""
+        """The whole search at once, for tests."""
         job = self.crossed_job()
         if job is None:
             return Response()
@@ -3753,10 +3824,12 @@ class MapSession:
         return self._reports.names_now()
 
     def _crossed_items(self, heading: float | None) -> list[dict]:
-        """The list's items, nearest first (P4-T14h), each with its distance and direction
-        from where you are now, relative to the way you face (ANN-2, NAV-12)."""
+        """The list's items under a heading for each layer, in the layer order, such as "Rivers 3" (P4-T17bf, DP233),
+        each nearest first (P4-T14h), with its distance and direction from where you are now, relative to the way
+        you face (ANN-2, NAV-12). Under each its first PANEL_FIRST, then Run report holding every one of the move's
+        of that layer."""
         units, style, w = self.settings["units"], self.settings["bearing"], self.world
-        items = []
+        by_layer: dict[str, list[dict]] = {}
         for c in self.crossed:
             distance, bearing, _ = geodesy.inverse(w.lat, w.lon, c.lat, c.lon)
             fields = {"name": c.area.name, "distance": words.distance_text(distance, units),
@@ -3765,11 +3838,26 @@ class MapSession:
             kind = {"crossed": "crossed", "passed over": "passed_over", "passed": "passed"}[c.kind]
             if distance < HERE_M:   # the step ended on it: "here", not "0 metres north" (P2-T18e)
                 kind += "_here"
-            items.append(panel_table.item(c.area.id, say(f"crossed.{kind}", **fields), c.area.name, distance,
-                                          bearing - (describer.facing(w) or 0.0)))
-        items = sorted(items, key=lambda i: (i["distance_m"], i["id"]))
-        # The first PANEL_FIRST, then Run report holding the whole move's (P4-T17ba1, DP227).
-        return self._reports.capped("crossed", "all", items, [i["id"] for i in items], "report.title_crossed", level=1)
+            by_layer.setdefault(c.area.layer, []).append(panel_table.item(
+                c.area.id, say(f"crossed.{kind}", **fields), c.area.name, distance,
+                bearing - (describer.facing(w) or 0.0)))
+        out = []
+        for layer in self._layers_in_order(by_layer):
+            items = sorted(by_layer[layer.id], key=lambda i: (i["distance_m"], i["id"]))
+            children = self._reports.capped("crossed", layer.id, items, [i["id"] for i in items],
+                                            "report.title_crossed", layer=layer.name)
+            out.append(panel_table.heading("crossed:" + layer.id, say("contains.heading", layer=layer.name,
+                                                                      count=f"{len(items):,}"),
+                                           children, name=layer.name))
+        return out
+
+    def _layers_in_order(self, layer_ids) -> list:
+        """The layers of these ids, in the catalogue's order; an id the catalogue does not know, last, by id."""
+        known = {}
+        for layer in self.layers.layers():
+            if layer.id in layer_ids:
+                known.setdefault(layer.id, layer)
+        return list(known.values()) + [SimpleNamespace(id=i, name=i) for i in sorted(set(layer_ids) - set(known))]
 
     def _moved(self, **extra) -> Response:
         self.selected = None

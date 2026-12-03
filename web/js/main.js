@@ -207,10 +207,15 @@ function handle(result, keyAt, held = false, named = false) {
     client.idle({ type: "report_names", width, height }).then((b) => handle(b)).catch(showError);
   }
   if (r.save_file) saveFile(r.save_file);
-  if (r.background) {   // the Crossed and passed search, when the worker is free (P2-T5)
-    const { width, height } = mapSize();
-    client.idle({ type: "crossed", width, height }).then((b) => handle(b)).catch(showError);
-  }
+  if (r.background) crossedMore();
+}
+
+// The Crossed and passed search (P2-T5), a part at a time when the worker is free, until the core says it is done
+// (P4-T17bf, DP233), so a key pressed during it waits for one part at most.
+function crossedMore() {
+  const { width, height } = mapSize();
+  client.idle({ type: "crossed", width, height }).then((b) => { if (b && b.more) crossedMore(); else handle(b); })
+    .catch(showError);
 }
 
 // A file for the browser to save (P4-T9d): downloaded as the core's name and type, then the core's words. Tests read
@@ -289,6 +294,7 @@ details.addEventListener("focus", () => regionsNow());
 
 function refreshRegions(result) {
   if (result.panel) tree.fill(result.panel);
+  if (result.crossed_due) crossedMore();   // Passed over opened: the search kept while it was closed (DP234)
   if (result.details !== undefined) {
     details.value = result.details;
     details.setSelectionRange(0, 0);  // so Tab or F4 always lands on the first line
@@ -2629,7 +2635,7 @@ async function boot() {
   // neighbour in Bordering, which lists the ends of the shared border (P3-T4a, P3-T24f).
   const sendOpen = () => {
     const open = [...tree.openGroups(), ...[...tree.expanded].filter((id) => !id.startsWith("heading:"))];
-    client.send({ type: "panel", open }).then((r) => { if (r) { learn(r.langs); tree.fill(r.panel); } }).catch(showError);
+    client.send({ type: "panel", open }).then((r) => { if (r) { learn(r.langs); refreshRegions(r); } }).catch(showError);
   };
   tree = new Tree(treeEl, (id, group) => run("panel.select", { item: id, group }), null, sendOpen, sendOpen);
   menubar = new MenuBar($("menubar"), registry.menus, (name) => { mapEl.focus(); run(name, name === "help.keys" ? { region: "map" } : {}); },

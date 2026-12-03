@@ -8,6 +8,7 @@ repeats, goes to Braille without speech on the desktop, and to the screen reader
 """
 import pytest
 
+from mapcore import panel as panel_table
 from mapcore.geo import geodesy
 from mapcore.session import MapSession
 from mapcore.sound.scene import BEHIND_PITCH, VOICE_BEHIND_PITCH
@@ -180,7 +181,7 @@ def test_it_works_on_crossed_and_passed(session):
     session.run("move.east")
     session.crossed_now()
     crossed = next(g for g in session.panel() if g["id"] == "crossed")["items"]
-    item = next(i for i in crossed if i["name"] == "Southampton Central")
+    item = next(i for i in panel_table.walk(crossed) if i["name"] == "Southampton Central")
     session.run("panel.select", item=item["id"], group="crossed")
     r = session.press("Space", "panel")
     assert r.voice["text"].startswith("Southampton Central, ")
@@ -218,7 +219,7 @@ def test_an_area_in_nearby_and_in_crossed_and_passed_is_heard_from_each_ones_own
     s = crossed_the_itchen(test_pack)
     groups = {g["id"]: g["items"] for g in s.panel()}
     near = groups["nearby"][0]
-    crossed = next(i for i in groups["crossed"] if i["id"] == near["id"])
+    crossed = next(i for i in panel_table.walk(groups["crossed"]) if i["id"] == near["id"])
     assert near["label"].startswith("River Itchen, ") and distance_words(near["label"]) != distance_words(crossed["label"])
     for group, item in (("nearby", near), ("crossed", crossed)):
         s.run("panel.select", item=item["id"], group=group)

@@ -19,7 +19,7 @@ from js import Object, Uint8Array
 from pyodide.ffi import to_js
 
 from mapcore.describe import say
-from mapcore.session import PANEL_SETTLE_S, MapSession
+from mapcore.session import PANEL_SETTLE_S, MapSession, Response
 
 _session: MapSession | None = None
 _slow_ms = 0.0   # a stand-in for a slow drawing, for the held key test only (?slowdraw= in the address)
@@ -149,6 +149,7 @@ def _regions(out: dict, panel: bool, details: bool) -> dict:
     if panel:
         out["panel"] = _session.panel()
         out["map_label"] = _session.map_label()
+        out["crossed_due"] = _session.crossed_due()   # Passed over opened: its kept search is done now (DP234)
     if details:
         out["details"] = _session.details()
     return out
@@ -220,8 +221,15 @@ def release(width: int, height: int):
 
 def crossed(width: int, height: int):
     """The Crossed and passed search (P2-T5), which the page asks for when nothing else is
-    waiting, so it never delays a key press. A newer move has already made an old one empty."""
-    return _js(_extras(_session.crossed_now(), {}, width, height))
+    waiting, so it never delays a key press. It is done in parts (P4-T17bf, DP233): a response with
+    background set asks for the next part, again when nothing else is waiting, so a key pressed
+    during a long search is answered after one part. A newer move has already made an old one empty.
+    A part with more to come answers only {"more": true}: the whole answer, with the saved state and the panel
+    if it was waiting, after every part of 20 ms, made the list four times as long to come."""
+    response = _session.crossed_more()
+    if response.background and response == Response(background=True):
+        return _js({"more": True})
+    return _js(_extras(response, {}, width, height))
 
 
 def report_rows(start: int, count: int):
@@ -245,7 +253,7 @@ def panel_open(open_json: str):
     the list for the panels it makes after each command, so a group not open is never filled by a step."""
     panel = _session.panel(open=json.loads(open_json))
     _waiting["panel"] = False
-    return _js({"panel": panel, "langs": _session.name_languages()})
+    return _js({"panel": panel, "langs": _session.name_languages(), "crossed_due": _session.crossed_due()})
 
 
 def hold():

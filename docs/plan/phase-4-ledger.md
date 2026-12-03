@@ -77,4 +77,6 @@ P4-T17ba3 part done, 3 December 2026: the web report dialog is written and commi
 
 Hand-over tips: each browser test run starts Pyodide afresh, about 2 minutes. In the test pack, North Atlantic Ocean has 71 shores, so Run report appears without patching PANEL_FIRST; the search finds South Atlantic Ocean first, so the tests go to North Atlantic Ocean from its Bordering list.
 
-Loop: stop - P4-T17ba3 is not finished (the Baltic times in the browsers)
+P4-T17ba3 timed, 3 December 2026, and STOPPED: Page Down is 3.2 s (Chromium) and 2.5 s (Firefox) while the names are being read, 31 ms after; the web worker reads them in one call that cannot be interrupted. Opening 0.2 s, order by name and filter under 0.1 s. Fix to do: read the names in small steps in report_names_now (bridge and core), then re-time and run the full browser tests. Details in docs/plan/p4-t17ba-timing-report.md. The search 'Nothing found' was the old installed world pack (8 November, no search index); time against E:\osmdata	obymap\output\world\world.pack.
+
+Loop: stop - P4-T17ba3 Page Down over 1 second in both browsers while names are read; the choice of fix is in its timing report

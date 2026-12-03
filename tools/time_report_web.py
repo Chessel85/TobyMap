@@ -15,6 +15,8 @@ import re
 import sys
 from pathlib import Path
 
+import os
+DEBUG = bool(os.environ.get("REPORT_DEBUG"))
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
@@ -80,6 +82,8 @@ def run(context, url: str, feature: str) -> list[tuple[str, float]]:
     page.wait_for_function("document.querySelector('#report-row-0') && document.querySelector('#report-row-0').textContent !== ''",
                            timeout=300_000)
     times.append(("Opened, with its first rows", page.evaluate("performance.now()") - started))
+    if os.environ.get("REPORT_PAUSE"):
+        page.wait_for_timeout(int(os.environ["REPORT_PAUSE"]))
     page.keyboard.press("PageDown")
     page.keyboard.press("PageDown")
     times.append(("Two presses of Page Down: the new rows", wait_text(
@@ -90,13 +94,17 @@ def run(context, url: str, feature: str) -> list[tuple[str, float]]:
                       timeout=600_000) if False else None
     page.locator("#report-sort").select_option(label="By name")
     page.wait_for_timeout(100)
-    waited = wait_text(page, "document.querySelector('#report-row-0') && document.querySelector('#report-row-0').textContent !== ''")
+    if DEBUG:
+        for _ in range(30):
+            page.wait_for_timeout(5000)
+            print("   ", page.evaluate("[document.querySelector('#report-message').textContent, document.querySelector('#report-shown').textContent, document.querySelector('#report-sort').value, document.querySelector('#report-row-0') && document.querySelector('#report-row-0').textContent]"), flush=True)
+    waited = wait_text(page, "(document.querySelector('#report-list [role=option]') || {textContent: ''}).textContent !== ''")
     times.append(("Order by name, answered (waits for the names if not read)", waited))
     started = page.evaluate("performance.now()")
     page.locator("#report-filter").fill("a")
     page.wait_for_function("document.querySelector('#report-shown').textContent.length > 0")
     page.wait_for_timeout(50)
-    page.wait_for_function("document.querySelector('#report-row-0') && document.querySelector('#report-row-0').textContent !== ''",
+    page.wait_for_function("(document.querySelector('#report-list [role=option]') || {textContent: ''}).textContent !== ''",
                            timeout=300_000)
     times.append(("Filter by a, including the 200 millisecond pause after typing", page.evaluate("performance.now()") - started))
     page.close()

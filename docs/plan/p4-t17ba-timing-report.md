@@ -63,3 +63,23 @@ The same Baltic, cold, on the desktop, with names read only when needed:
 * Filtered by a: 3 milliseconds.
 
 Each is under 1 second. The browsers are timed in P4-T17ba3.
+
+## Web times, Baltic Sea, 3 December 2026 (P4-T17ba3)
+
+Taken with tools/time_report_web.py on the world pack of 27 November (E:\osmdata\tobymap\output\world\world.pack), largest Run report line under the Baltic Sea: 29,972 items. The world pack installed in the PO's TobyMap packs folder (8 November) has no search index, so searching in it finds nothing; that was the cause of "Nothing found". The tool had also looked for row 0 after Page Down; row numbers are absolute, so that is fixed.
+
+Chromium:
+
+* Opened, with its first rows: 209 milliseconds.
+* Two presses of Page Down, straight after opening: 3,209 milliseconds. Over 1 second.
+* Order by name: 4 milliseconds. Filter by a: 84 milliseconds.
+
+Firefox:
+
+* Opened, with its first rows: 225 milliseconds.
+* Two presses of Page Down, straight after opening: 2,454 milliseconds. Over 1 second.
+* Order by name: 6 milliseconds. Filter by a: 75 milliseconds.
+
+Cause: with REPORT_PAUSE=60000 (a minute's wait before Page Down) Chromium's Page Down takes 31 milliseconds. The slow Page Down is the worker busy reading the names in one call (report_names_now, run when idle), which cannot be interrupted, so the request for new rows waits behind it. The desktop reads names on a thread, so it does not have this.
+
+Choices: read the names in the worker in small steps (for example 500 items at a time, each call returning so rows can be asked for in between); or leave names to be read only when the order by name or the filter needs them. The first keeps the 1 second rule everywhere.

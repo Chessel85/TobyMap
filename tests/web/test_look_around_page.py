@@ -35,7 +35,9 @@ def test_l_plays_every_nearby_item_one_after_another_then_enter_goes_nowhere(pag
     assert count >= 3
     placed = app.evaluate("window.tobymap.placed.length")
     before = look(app)
-    app.wait_for_function("!window.tobymap.scanPlaying()", timeout=90_000)
+    # Each item may wait up to 15 seconds for its label (scan.js ITEM_LIMIT_MS): in CI, Firefox's voice can be
+    # ready part way through and make each label slowly, so the time allowed grows with the items.
+    app.wait_for_function("!window.tobymap.scanPlaying()", timeout=(count * 16 + 30) * 1000)
     assert app.evaluate("window.tobymap.scanStarted.length") - before == count
     sounds = app.evaluate(f"window.tobymap.placed.slice({placed}).map(p => p.sound)")
     assert sum(s not in ("voice", "beacon") for s in sounds) >= count, "each item's own sound"

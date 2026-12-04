@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+from collections import Counter
 from collections.abc import Iterable
 import math
 import time
@@ -1159,7 +1160,26 @@ class MapSession:
                 continue   # land a canal or creek cuts off, as Ceuta's old town, is no island to say (P3-T32e)
             out.append(a)
             self._said_after(a, rec, areas, out)
-        return out
+        return self._said_apart(out)
+
+    def _said_apart(self, out: list) -> list:
+        """Two areas said with one name that are not the same land, as Malta the island and Malta the country, each
+        said with its kind: "Port Region, Malta the country, Malta the island, Maltese Islands" (DP242). The same land under
+        one name is first said once, as describer.said_once says it, so a renamed one cannot bring its twin back."""
+        kept = describer.said_once(out)
+        counts = Counter(str(a.name).casefold() for a in kept)
+        twice = {name for name, n in counts.items() if n > 1}
+        if not twice:
+            return out
+        kept_ids = {id(a) for a in kept}
+        apart = []
+        for a in out:
+            if str(a.name).casefold() not in twice or isinstance(a, _Said):
+                apart.append(a)
+            elif id(a) in kept_ids:
+                apart.append(_Said(a.id, say("place.name_kind", name=a.name, kind=self._type_text(a)), a.layer,
+                                   getattr(a, "record", None) or {}))
+        return apart
 
     def _same_as_one_before(self, a, before: list) -> bool:
         """Whether an area has the name of one before it that the build found to be the same land (DP198), as
@@ -3038,13 +3058,15 @@ class MapSession:
         listed = []
         # Smallest first by the area's size alone, whatever its layer: the Territorial waters of France, smaller
         # than the North Atlantic Ocean, come before it (P4-T17ac). "Where am I" keeps the view's layer order.
-        for a in sorted(self.areas, key=lambda a: getattr(a, "area_km2", 0.0)):   # stable: ties and unsized keep their order; the distance and direction to its centre, as Nearby has (P2-T17k, DP155)
+        for a in sorted(self.areas, key=lambda a: getattr(a, "area_km2", 0.0)):   # stable: ties and unsized keep their order
             if self._same_as_one_before(a, listed):
                 continue   # the same land under the same name, listed once, as Space says it (P4-T14k, DP198)
             listed.append(a)
+        named = self._named_apart(listed)
+        for a in listed:   # the distance and direction to its centre, as Nearby has (P2-T17k, DP155)
             distance, bearing, _ = geodesy.inverse(self.world.lat, self.world.lon, *centre_of(a.record))
             within.append(panel_table.item(a.id, say(
-                "within.here" if distance < HERE_M else "within.item", name=a.name,
+                "within.here" if distance < HERE_M else "within.item", name=named[a.id],
                 distance=words.distance_text(distance, units),
                 direction=words.direction_text(bearing, self.settings["bearing"], heading)),
                 a.name, distance, bearing - (describer.facing(self.world) or 0.0)))
@@ -3280,6 +3302,13 @@ class MapSession:
         if rec.get("wikipedia"):
             out.append(say("details.wikipedia", value=rec["wikipedia"]))
         return out
+
+    def _named_apart(self, areas) -> dict:
+        """Each area's name as a list says it: with its kind where another in the list has the same name, so
+        Within at Valletta says "Malta, island" and "Malta, country" (DP242). {id: name}."""
+        counts = Counter(str(a.name).casefold() for a in areas)
+        return {a.id: say("within.name_kind", name=a.name, kind=self._type_text(a))
+                if counts[str(a.name).casefold()] > 1 else a.name for a in areas}
 
     def _type_text(self, area) -> str:
         """What an area is, wherever its kind is said: Details, search's results, the World list and Up's choices.

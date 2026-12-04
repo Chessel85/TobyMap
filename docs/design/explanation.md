@@ -959,6 +959,30 @@ The Isle of Wight is an island and a county on the same land. The pack keeps two
 * St Mary's in the Isles of Scilly, with the England pack: "island and civil parish of the Isles of Scilly". In the Political view Space starts with St Mary's the parish; in the Physical view with St Mary's the island.
 * Jersey: "island and Crown Dependency of the British Crown".
 
+## How two places of one name are told apart
+
+### The short version
+
+Malta the country holds Malta the island, and they are not the same land: the country has Gozo and Comino too. Both keep the name people use. Where both are in one list, each is said with its kind (DP242).
+
+### What you hear
+
+* Within: "Malta, island" and "Malta, country", each with its distance and direction.
+* Space: "Malta the country, Malta the island". In Space the places are parted by commas, so "the" joins each name to its kind.
+* Details for the country: "Official name: Republic of Malta".
+
+### How it works
+
+* TobyMap counts the names in the list. A name that comes twice or more is said with its kind; a name that comes once is said alone.
+* The same land under one name, such as the Isle of Wight the island and the county, is said once first (see the section before). Only then are the names counted, so a pair said once is never split again.
+* When the pack is built, the official-names stage finds each country, region or county that holds an island of its name, the island being at least half its land. For each, it reads OpenStreetMap's English official name and puts it in Details. The names themselves are not changed.
+
+### Worked example
+
+* At Valletta, the Western Europe trial pack: Within lists "Port Region", "Malta, island", "Malta, country", "Maltese Islands" and "Europe".
+* A search for Malta finds the country first, as before.
+* At St Peter Port, Space says "St Peter Port, Guernsey, Channel Islands, British Isles, Europe": Guernsey the region is the same land as the island, and part of the country, so Guernsey is said once.
+
 ## How the build decides which places and lines a view shows
 
 ### The short version

@@ -1,5 +1,5 @@
-"""The official-names stage (P4-T17aa): an area that shares its name with an island in it, not the same land, is said
-by its official name, such as the Bailiwick of Guernsey."""
+"""The official-names stage (P4-T17aa, DP242): an area that shares its name with an island in it, not the same land,
+keeps its name and gets its English official name in Details, such as the Bailiwick of Guernsey."""
 from __future__ import annotations
 
 import json
@@ -44,19 +44,39 @@ def test_only_an_area_holding_an_island_of_its_name_that_is_not_the_same_land_is
     assert on.candidates(copy(), REL, ["countries", "regions", "counties"], "islands") == [(0, 4)]
 
 
-def test_the_bailiwick_of_guernsey_is_said_by_its_official_name_and_jersey_is_not_changed():
+def test_guernsey_keeps_its_name_with_its_official_name_in_details_and_jersey_is_not_changed():
     records = copy()
-    lines, n = on.rename(records, on.candidates(records, REL, ["countries", "regions", "counties"], "islands"), TAGS)
-    assert n == 1 and records[0]["name"] == "Bailiwick of Guernsey" and records[0]["local_name"] == "Bailiwick of Guernsey"
-    assert [r["name"] for r in records[1:]] == [r["name"] for r in RECORDS[1:]]
-    assert lines == ["Renamed: Guernsey (osm:r270009, countries), with the island Guernsey (osm:r3064410) in it, to "
-                     "Bailiwick of Guernsey. It was Guernsey."]
+    found = on.candidates(records, REL, ["countries", "regions", "counties"], "islands")
+    lines, n = on.give_official(records, found, TAGS, "2026-10-26")
+    assert n == 1 and [r["name"] for r in records] == [r["name"] for r in RECORDS]
+    assert [r.get("local_name") for r in records] == [r.get("local_name") for r in RECORDS]
+    assert records[0]["facts"] == {"official_name": {"value": "Bailiwick of Guernsey", "source": "OpenStreetMap",
+                                                     "fetched": "2026-10-26"}}
+    assert all("facts" not in r for r in records[1:])
+    assert lines == ["Official name: Guernsey (osm:r270009, countries), with the island Guernsey (osm:r3064410) in "
+                     "it: Bailiwick of Guernsey."]
 
 
-def test_the_english_official_name_comes_first_and_the_local_one_stays_local():
+def test_malta_keeps_its_name_and_its_english_official_name_replaces_wikidatas_maltese_one():
+    # DP242: a search for Malta finds the country first, and Details says Republic of Malta.
+    records = [{"id": "osm:r365307", "layer": "countries", "name": "Malta", "local_name": "Malta",
+                "facts": {"official_name": {"value": "Repubblika ta' Malta", "source": "Wikidata",
+                                            "fetched": "2026-11-13"}, "population": {"value": 1}}},
+               {"id": "osm:r7118334", "layer": "islands", "name": "Malta", "local_name": "Malta"}]
+    tags = {"r365307": {"official_name": "Repubblika ta' Malta", "official_name:en": "Republic of Malta"}}
+    lines, n = on.give_official(records, [(0, 1)], tags, "2026-10-26")
+    assert n == 1 and records[0]["name"] == "Malta" and records[0]["local_name"] == "Malta"
+    assert records[0]["facts"]["official_name"]["value"] == "Republic of Malta"
+    assert records[0]["facts"]["population"] == {"value": 1}
+    assert lines[0].endswith(": Republic of Malta, where Wikidata's was Repubblika ta' Malta.")
+
+
+def test_the_english_official_name_comes_first():
     rec = {"id": "osm:r365307", "name": "Malta", "local_name": "Malta"}
     tags = {"official_name": "Repubblika ta' Malta", "official_name:en": "Republic of Malta"}
-    assert on.official(rec, tags) == ("Republic of Malta", "Repubblika ta' Malta")
+    assert on.official(rec, tags) == "Republic of Malta"
+    assert on.official({"name": "Guernsey", "local_name": "Guernsey"},
+                       {"official_name": "Bailiwick of Guernsey"}) == "Bailiwick of Guernsey"
 
 
 def test_an_official_name_in_another_language_or_without_the_name_is_not_used():
@@ -66,10 +86,10 @@ def test_an_official_name_in_another_language_or_without_the_name_is_not_used():
     assert on.official({"name": "Guernsey", "local_name": "Guernsey"}, {}) is None
 
 
-def test_an_area_with_no_official_name_keeps_its_name_and_the_log_says_so():
+def test_an_area_with_no_official_name_is_left_as_it_was_and_the_log_says_so():
     records = copy()
-    lines, n = on.rename(records, [(0, 4)], {})
-    assert n == 0 and records[0]["name"] == "Guernsey"
+    lines, n = on.give_official(records, [(0, 4)], {}, "")
+    assert n == 0 and records == RECORDS
     assert lines[0].endswith("OpenStreetMap gives it no official name.")
 
 
@@ -89,7 +109,7 @@ class Lines:
         self.logged.append(text)
 
 
-def test_the_stage_renames_and_passes_the_shapes_and_relationships_on(tmp_path, monkeypatch):
+def test_the_stage_gives_the_official_name_and_passes_the_shapes_and_relationships_on(tmp_path, monkeypatch):
     before, out = tmp_path / "before", tmp_path / "here"
     before.mkdir()
     out.mkdir()
@@ -97,12 +117,15 @@ def test_the_stage_renames_and_passes_the_shapes_and_relationships_on(tmp_path, 
     (before / REL_FILE).write_text(json.dumps({str(k): v for k, v in REL.items()}), encoding="utf-8")
     asked = []
     monkeypatch.setattr(on, "read_planet", lambda ctx, gol, boxes: asked.append(boxes) or TAGS)
+    (tmp_path / "planet.gol").write_bytes(b"")
     ctx = types.SimpleNamespace(settings={"source": "planet"}, previous=before, folder=out, progress=Lines(),
                                 claim=lambda p: p, source=lambda key: (None, tmp_path / "planet.gol"))
     on.run(ctx)
     records, geoms = features.load(out)
     assert asked == [{"r270009": [0.0, 0.0, 1.0, 1.0]}]
-    assert [r["name"] for r in records][:2] == ["Bailiwick of Guernsey", "Jersey"] and len(geoms) == len(RECORDS)
+    assert [r["name"] for r in records][:2] == ["Guernsey", "Jersey"] and len(geoms) == len(RECORDS)
+    assert records[0]["facts"]["official_name"]["value"] == "Bailiwick of Guernsey"
+    assert records[0]["facts"]["official_name"]["fetched"] == on.source_date(tmp_path / "planet.gol")
     assert (out / REL_FILE).read_bytes() == (before / REL_FILE).read_bytes()
     assert ctx.progress.lines[-1].startswith("Official names: 1 areas share their name") and ctx.progress.logged
 

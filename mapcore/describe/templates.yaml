@@ -497,6 +497,9 @@ place:
   condominium: "{name}, shared by {owners}"
   list_separator: ", "
   and: " and "
+  # Two areas said with one name that are not the same land, each with its kind, so the list's commas do not part
+  # them: "Port Region, Malta the country, Malta the island" (DP242).
+  name_kind: "{name} the {kind}"
   none: "No area here"
   layers_off: "Every layer here is switched off"
   # Every layer here is on, but none is in its zoom range (DP160).
@@ -727,6 +730,8 @@ within:
   # The current feature, when it is a line or a place: first in the group, to its nearest point (P3-T29h).
   current_item: "{name}, {distance} {direction}"
   current_here: "{name}, here"
+  # An area whose name another in the group has too, said with its kind: "Malta, island", "Malta, country" (DP242).
+  name_kind: "{name}, {kind}"
 
 # Passed over (ANN-2): what the last move went over or near. The distance and
 # direction are from where you are now; closest is how near the path came.

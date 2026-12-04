@@ -108,8 +108,10 @@ def test_an_exclave_that_is_the_same_land_as_its_region_is_still_said_as_one(ses
                    area("x", "Kaliningrad", "exclaves",
                         exclave={"sovereign": "Russia", "beside": ["lt", "pl"], "coast": True, "enclave": False}),
                    area("eu", "Europe", "continents")]
-    assert names(session, kaliningrad) == ["Kaliningrad", "Kaliningrad", "Russia",
-                                           "exclave on the coast of Lithuania and Poland", "Europe"]
+    # The county and the region are two areas of one name, not the same land, so each says its kind (DP242).
+    said = names(session, kaliningrad)
+    assert said[2:] == ["Russia", "exclave on the coast of Lithuania and Poland", "Europe"]
+    assert said[0].startswith("Kaliningrad the ") and said[1].startswith("Kaliningrad the ") and said[0] != said[1]
 
 
 def test_an_exclave_named_as_an_area_said_before_it_is_not_named_again(session):

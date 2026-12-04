@@ -1,31 +1,32 @@
-"""Stage "official-names": an area that shares its name with an island in it is said by its official name (P4-T17aa).
+"""Stage "official-names": an area that shares its name with an island in it gets its official name in Details
+(P4-T17aa, DP242).
 
 The Bailiwick of Guernsey takes in Alderney, Sark and Herm as well as the island of Guernsey, and OpenStreetMap
-names both "Guernsey", so Within said "Guernsey" twice (checklist 14.2). The rule, for any pack:
+names both "Guernsey". The country keeps its name, as people say it: the PO, 4 December 2026, "no one goes around
+calling it the Republic of Malta. That's something that goes in the Details region". The core tells the two apart
+where both are in one list, by saying each one's kind. The rule, for any pack:
 
 * An area of the layers setting (countries, regions and counties) is looked at when an island of the islands layer
   has the same name, made plain as search makes it, is inside the area (the relationships stage's "in"), and is
   not the same land as the area (not in its "same", DP71). The island of Guernsey is inside the Bailiwick, but is
   only about five sixths of its land.
-* The island must also be at least min_share of the area's land (0.5), so the two are easily confused. The world's
-  data has a small island named Australia in Australia and one named Paraguay in Paraguay: neither renames its
-  country, which would then be "Commonwealth of Australia" everywhere in it.
-* Such an area takes OpenStreetMap's English official name (official_name:en), or its official name
-  (official_name) when the area's English name is its own name, so the official name is in English too. The
-  official name must hold the area's name as whole words, and differ from it: "Bailiwick of Guernsey". The local
-  name becomes the official name, where OpenStreetMap's official name holds the local name.
-* An area that is the same land as its island, such as Jersey, the country, and Jersey, the island, keeps its
-  name: the two are one place, said once with both kinds (P4-T17ab). So are the Isle of Wight and Sark.
+* The island must also be at least min_share of the area's land (0.5), so the two are easily confused.
+* Such an area's official name in Details, the fact official_name, becomes OpenStreetMap's English official name
+  (official_name:en), or its official name (official_name) when the area's English name is its own name, so it is
+  in English: "Republic of Malta", where Wikidata's preferred official name is "Repubblika ta' Malta". The official
+  name must hold the area's name as whole words, and differ from it. The area's names are not changed.
+* An area that is the same land as its island, such as Jersey, the country, and Jersey, the island, is left alone:
+  the two are one place, said once with both kinds (P4-T17ab). So are the Isle of Wight and Sark.
 
 The official names are read from the planet file in a short-lived process, only for the areas the rule finds:
 each is looked for among the areas with an official name in its own box, as looking an object up by its number
 alone reads the whole planet file each time (on the world's 120 areas it ran for 15 minutes, using 25 GB, and was
-stopped). An area with no official name, or one that does not hold its name, keeps its
-name, and the log says so.
+stopped). An area with no official name, or one that does not hold its name, keeps its facts as they were, and the
+log says so.
 
-The stage is placed just before the corrections stage, so a correction rule can still rename any area, and a change
-here runs only the corrections, the writing and the checks again. It writes the features record again, with the
-names changed; the shapes and the relationships are passed on unchanged.
+The stage is placed just before the corrections stage, so a change here runs only the corrections, the writing and
+the checks again. It writes the features record again, with the facts changed; the shapes and the relationships
+are passed on unchanged.
 
 Settings: source (planet), layers ([countries, regions, counties]), islands_layer (islands) and min_share (0.5).
 """
@@ -95,8 +96,8 @@ def _holds(longer: str, shorter: str) -> bool:
     return bool(b) and f" {b} " in f" {a} "
 
 
-def official(record: dict, tags: dict) -> tuple[str, str] | None:
-    """The area's new English and local names from its OpenStreetMap tags, or None when it keeps its own."""
+def official(record: dict, tags: dict) -> str | None:
+    """The area's English official name from its OpenStreetMap tags, or None when it has none to give."""
     name = record.get("name") or ""
     local = record.get("local_name") or name
     english = (tags.get("official_name:en") or "").strip()
@@ -105,15 +106,14 @@ def official(record: dict, tags: dict) -> tuple[str, str] | None:
         english = own   # the English name is the area's own, so its official name is English too
     if not english or not _holds(english, name) or normalise(english) == normalise(name):
         return None
-    new_local = own if own and _holds(own, local) and normalise(own) != normalise(local) else local
-    if new_local == local and local == name:
-        new_local = english
-    return english, new_local
+    return english
 
 
-def rename(records: list[dict], found: list[tuple[int, int]], tags: dict[str, dict]) -> tuple[list[str], int]:
-    """Gives each area found its official name, in place. Returns the log's lines and how many were renamed."""
-    lines, renamed = [], 0
+def give_official(records: list[dict], found: list[tuple[int, int]], tags: dict[str, dict],
+                  dated: str) -> tuple[list[str], int]:
+    """Gives each area found its English official name as the fact official_name, in place, from OpenStreetMap,
+    dated as the planet file. Returns the log's lines and how many were given one."""
+    lines, given = [], 0
     for a, i in found:
         r = records[a]
         key = osm_key(r["id"])
@@ -124,13 +124,20 @@ def rename(records: list[dict], found: list[tuple[int, int]], tags: dict[str, di
             lines.append(f"Kept: {where}: " + (f"its official name, {have}, does not hold its name, or is not in "
                                                 "English." if have else "OpenStreetMap gives it no official name."))
             continue
-        old = r["name"]
-        r["name"], r["local_name"] = got
-        renamed += 1
-        lines.append(f"Renamed: {where}, to {r['name']}" + (f", local name {r['local_name']}"
-                                                             if r["local_name"] != r["name"] else "")
-                     + f". It was {old}.")
-    return lines, renamed
+        facts = r.setdefault("facts", {})
+        before = (facts.get("official_name") or {}).get("value")
+        facts["official_name"] = {"value": got, "source": "OpenStreetMap", "fetched": dated}
+        given += 1
+        lines.append(f"Official name: {where}: {got}" + (f", where Wikidata's was {before}." if before and before != got
+                                                         else "."))
+    return lines, given
+
+
+def source_date(path: Path) -> str:
+    """The planet file's date, as YYYY-MM-DD, from when it was last changed, as the pack's sources give it."""
+    import datetime as dt
+
+    return dt.datetime.fromtimestamp(Path(path).stat().st_mtime, dt.timezone.utc).date().isoformat()
 
 
 # Reading the official names from the planet file, in a short-lived process -----------------------------------------
@@ -197,12 +204,14 @@ def run(ctx) -> None:
         boxes[k] = [min(w, old[0]), min(so, old[1]), max(e, old[2]), max(n, old[3])]
     del shapes_of
     tags: dict[str, dict] = {}
+    dated = ""
     if boxes:
         _src, gol = ctx.source(s.get("source", "planet"))
         ctx.progress.line(f"Reading the official names of {len(boxes):,} areas from the planet file {gol.name} in a "
                           "separate process, searching each area's own box.")
         tags = read_planet(ctx, gol, boxes)
-    lines, renamed = rename(records, found, tags)
+        dated = source_date(gol)
+    lines, given = give_official(records, found, tags, dated)
     features.write_json(ctx.claim(ctx.folder / "features.json"), {"records": records, "shapes": shapes})
     features.keep_file(ctx.previous / "shapes.wkb", ctx.claim(ctx.folder / "shapes.wkb"))
     features.keep_file(rel_path, ctx.claim(ctx.folder / REL_FILE))
@@ -211,8 +220,8 @@ def run(ctx) -> None:
     areas = len({a for a, _i in pairs})
     ctx.progress.line(f"Official names: {areas:,} areas share their name with an island inside them that is not the "
                       f"same land; in {len(found):,} the island is at least {float(s['min_share']):.0%} of the land, "
-                      f"and {renamed:,} of those take their official name. In {time.perf_counter() - t0:.0f} "
-                      "seconds." + (" The log lists each." if found else ""))
+                      f"and {given:,} of those have their official name from OpenStreetMap in Details. "
+                      f"In {time.perf_counter() - t0:.0f} seconds." + (" The log lists each." if found else ""))
 
 
 if __name__ == "__main__":

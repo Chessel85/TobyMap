@@ -89,7 +89,7 @@ As before: Opus does anything that changes what is stored in a pack, design choi
 
 ## 3. Islands, borders and centres
 
-* P4-T17aa, Opus: The Bailiwick of Guernsey said differently from the island of Guernsey, such as "Bailiwick of Guernsey", from OpenStreetMap's official name. Jersey checked the same. Needs a build. (14.2.)
+* P4-T17aa, Opus: The Bailiwick of Guernsey said differently from the island of Guernsey, such as "Bailiwick of Guernsey", from OpenStreetMap's official name. Jersey checked the same. Needs a build. (14.2.) Done on 4 December 2026: a generic rule, the new official-names stage; Jersey, the country, is the same land as the island, so it is left to P4-T17ab.
 * P4-T17ab, Opus: An island and a political area that are the same land, as agreed in R3: said once, with both kinds where kinds are said, such as "Isle of Wight, island and county of England"; in its political place in the Political view and its physical place in the Physical view; found by search under either kind. Sark, the Isle of Wight, the Isles of Scilly, St Mary's, Anglesey. (14.4, 14.9.)
 * P4-T17ac, Sonnet (was Opus, model review of 2 December 2026): Territorial waters before the ocean in Within. Within is "smallest first", but it sorts by layer before size, and Territorial waters is a layer after the oceans. Within sorts by the area's size alone, so the Territorial waters of France, smaller than the North Atlantic Ocean, come before it. (13.2.) Done on 3 December 2026.
 * P4-T17ad, Opus: The centre of an area, as you decided on 30 November 2026: the centroid (the middle of the area) of its largest part. For an area in one part, that is the centroid of the whole area; for a country of several parts, the centroid of the largest, so the United Kingdom's centre is in Great Britain. If the centroid falls outside the part, as it can for a crescent-shaped bay, the nearest point inside the part is used instead, so Enter never puts you outside the area. Worked out by the build and stored, and used by Within's distance and by Enter alike. Needs a build. To revisit once you have used the map more (your note of 30 November 2026). (13.2; toDo.txt, the Baltic Sea and Gibraltar.)
@@ -291,7 +291,7 @@ The rule of "Who does each task" stands: Opus for what a pack stores, design cho
 Each task still to do, with its model:
 
 * P4-T17o, Sonnet: closed on 3 December 2026; the PO retested and it works.
-* P4-T17aa, Opus, held: unchanged, as it changes the pack.
+* P4-T17aa, Opus: done on 4 December 2026, in a session the PO started directly; needs the next build to reach the packs.
 * P4-T17ab, Opus, held: unchanged, a design across layers and the pack.
 * P4-T17ac, held: from Opus to Sonnet. Within sorted by area size alone is a clear rule in the core.
 * P4-T17ad, Opus, held: unchanged, as it changes each area's stored point.

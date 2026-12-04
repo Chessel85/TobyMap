@@ -39,6 +39,8 @@ STAGE_MB = {
     "enclaves": (20, 3.5), "relationships": (50, 3.8), "coast-stretches": (50, 3.8),
     # The features record and relationships written again; the shapes are linked, not copied (P4-T4a).
     "corrections": (50, 1.0),
+    # The features record written again; the shapes and relationships linked (P4-T17aa).
+    "official-names": (50, 1.0),
     "wikidata": (20, 3.6), "checks": (10, 0.1), "write": (100, 2.2),
 }
 UNKNOWN_STAGE_MB = (100, 2.0)

@@ -207,6 +207,10 @@ stages:
   - stage: relationships
   # Each area's coast in stretches between its neighbours, with their ends (P3-T30b, INF-2). Settings: see configuration.md.
   - stage: coast-stretches
+  # An area that shares its name with an island in it, not the same land, is said by its official name from
+  # OpenStreetMap: the Bailiwick of Guernsey (P4-T17aa). Settings: see configuration.md.
+  - stage: official-names
+    source: planet
   # The correction rules, in mapdata/config/corrections.yaml, just before the writing, so a changed rule runs only
   # the writing and the checks again (P4-T4a, DMT-4). Settings: see configuration.md.
   - stage: corrections

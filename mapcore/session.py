@@ -28,7 +28,7 @@ import mapcore
 from mapcore import bookmarks as bookmarks_mod
 from mapcore.bookmark_dialogs import BookmarkDialogs
 from mapcore.pack_manager import PackManager
-from mapcore.report import PANEL_FIRST, ReportDialog, box_centres, is_report_line
+from mapcore.report import PANEL_FIRST, ReportDialog, is_report_line
 from mapcore import memory
 from mapcore import views as views_mod
 from mapcore import names as names_mod
@@ -2482,7 +2482,7 @@ class MapSession:
             return sorted(ids, key=lambda i: (str(names[i]).casefold(), i))[:PANEL_FIRST]
         w = self.world
         if how == "bearing":
-            lats, lons = box_centres(self.store.boxes_of(ids))
+            lats, lons, _found = self.store.centres_of(ids)   # each one's centre, from the feature table (P4-T17ad)
             distances, bearings = geodesy.inverse_many(w.lat, w.lon, lats, lons)
             clockwise = (np.asarray(bearings) - (describer.facing(w) or 0.0)) % 360.0
             order = np.lexsort((np.asarray(distances), clockwise))[:PANEL_FIRST]

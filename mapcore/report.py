@@ -12,7 +12,7 @@ it runs in Pyodide: indexes are np.intp.
 
 Names are read only when needed (P4-T17ba1, choice 1 of docs/plan/p4-t17ba-timing-report.md): reading the Baltic's
 30,285 names takes 0.8 seconds, as its islands are spread across every feature group of the pack. The report opens
-with its distances and bearings only, from the feature table's boxes; the rows in view read their own names; the rest
+with its distances and bearings only, to each feature's centre in the feature table (P4-T17ad); the rows in view read their own names; the rest
 are read in the background (MapSession.report_names_job). Name order and the filter need every name: asked for
 before they are read, they wait (`pending`) and are made when the names come (give_all_names).
 """
@@ -39,16 +39,6 @@ def plain(name: str) -> str:
 
 PANEL_FIRST = 25   # items a list in the Information panel shows before its Run report line (DP227)
 SORTS = ("distance", "bearing", "name")   # the report's orders: nearest first, clockwise, by name
-
-
-def box_centres(boxes: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """The centre of each box (west, south, east, north), as (lats, lons): the middle of its latitudes, and of its
-    longitudes, across the 180 degree line for a box whose west is greater than its east (AD-17)."""
-    boxes = np.asarray(boxes, dtype=np.float64).reshape(-1, 4)
-    west, south, east, north = boxes[:, 0], boxes[:, 1], boxes[:, 2], boxes[:, 3]
-    lons = np.where(west <= east, (west + east) / 2.0, (west + east + 360.0) / 2.0)
-    lons = (lons + 180.0) % 360.0 - 180.0
-    return (south + north) / 2.0, lons
 
 
 class Report:
@@ -159,7 +149,6 @@ class Report:
 
 
 REPORT_PREFIX = "heading:report:"   # a Run report line's id: a heading, so Space, sorting and the map pass it by
-NO_BOX = (1.0, 0.0, -1.0, 0.0)      # Store.boxes_of's box for a feature not found
 
 
 def is_report_line(item_id: str | None) -> bool:
@@ -238,10 +227,10 @@ class ReportDialog:
             self.report = Report(ids, lats, lons, w.lat, w.lon, ahead=describer.facing(w) or 0.0, names=names)
             kept = []
         else:
-            boxes = self.s.store.boxes_of(ids) if ids else np.zeros((0, 4))
-            found = ~np.all(boxes == np.array(NO_BOX), axis=1)
+            # To each feature's centre, the one Within and Enter use, from the feature table (P4-T17ad).
+            lats, lons, found = self.s.store.centres_of(ids)
             kept = [ids[k] for k in np.flatnonzero(found).tolist()]
-            lats, lons = box_centres(boxes[found])
+            lats, lons = lats[found], lons[found]
             self.report = Report(kept, lats, lons, w.lat, w.lon, ahead=describer.facing(w) or 0.0)
         self.group = gid
         self.title = say(title, count=f"{self.report.count:,}", **values)

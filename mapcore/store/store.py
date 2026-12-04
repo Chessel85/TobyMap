@@ -48,6 +48,7 @@ from mapcore.describe import say
 from mapcore.geo import geodesy
 from mapcore.packs import tiles
 from mapcore.packs.pack import DamagedRecord, Pack
+from mapcore.packs.table import box_centre as box_centre_of
 from mapcore.store import contents
 from mapcore.store.packs_combined import coverage_of, detail_order, merge_records, merge_relationships
 from mapcore.store.contents import TREE_LAYERS, special_kind  # noqa: F401 (special_kind is used by the session)
@@ -570,6 +571,14 @@ class _PackIndex:
         if self._boxes is None:
             self._read_table()
         return self._boxes
+
+    @property
+    def points(self):
+        """Each feature's point (lon, lat) from the feature table, in the order of `boxes`; None for a pack whose
+        table holds no points, written before P4-T17ad, or that has no table."""
+        if self._boxes is None:
+            self._read_table()
+        return None if self._table is None else self._table.points
 
     @property
     def sizes(self):
@@ -2003,10 +2012,23 @@ class Store:
                     names[k] = self.naming.name_of(record)
         return names, boxes
 
-    def boxes_of(self, identifiers) -> np.ndarray:
-        """Each feature's box (west, south, east, north) from its pack's feature table, with no record read: what a
-        report's distances and bearings are measured to (P4-T17ba1). A feature not found has the box (1, 0, -1, 0)."""
-        return self._table_boxes(list(identifiers))
+    def centres_of(self, identifiers) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Each feature's centre as (lats, lons, found), from its pack's feature table, with no record read: what a
+        report's distances and bearings are measured to (P4-T17ad). An area's centre is the point the build stored,
+        where Within and Enter go too; a pack written before the table held points gives its box's centre. found is
+        False for a feature no pack holds."""
+        identifiers = list(identifiers)
+        lats, lons = np.zeros(len(identifiers)), np.zeros(len(identifiers))
+        found = np.zeros(len(identifiers), dtype=bool)
+        for k, identifier in enumerate(identifiers):
+            for p, number in self._holding(identifier)[:1]:
+                numbers, boxes = self._indexes[p].boxes
+                if not (0 <= number < len(numbers) and numbers[number] == number):
+                    continue
+                points = self._indexes[p].points
+                lon, lat = points[number] if points is not None else box_centre_of(boxes[number])
+                lats[k], lons[k], found[k] = lat, lon, True
+        return lats, lons, found
 
     LIKE_SHARE = 0.2     # box_like: the least share of the box's width and of its height
     LIKE_MARGIN = 0.1    # box_like: how far outside the box, as a share of its width or height

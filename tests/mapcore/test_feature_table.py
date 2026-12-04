@@ -94,6 +94,57 @@ def test_widths_come_back_exactly_whether_stored_as_whole_numbers_or_not(widths,
     assert np.array_equal(table._read_widths(stored_as, data), widths)
 
 
+def test_the_table_holds_each_features_point_as_its_record_does():
+    """P4-T17ad: an area's centre, which a report measures to with no record read."""
+    p = pack.Pack(MemorySource(selfcheck.build(), "t.pack"), check_app=False)
+    t = p.table()
+    assert t.points is not None and t.points.shape == (p.feature_count, 2)
+    for n in range(p.feature_count):
+        assert t.points[n].tolist() == p.feature(n)["point"]
+
+
+@pytest.mark.parametrize("points, how", [([[-1.5, 50.0], [179.9999999, -17.0], [0.1234567, -90.0]], "i4e7"),
+                                         ([[-1.5, 50.0], [0.123456789, 1.0]], "f8")])
+def test_points_come_back_exactly_whether_stored_as_whole_numbers_or_not(points, how):
+    points = np.array(points, dtype=np.float64)
+    stored_as, data = table._points_record(points)
+    assert stored_as == how
+    assert np.array_equal(table._read_points(stored_as, data, len(points)), points)
+
+
+def test_a_record_with_no_point_has_its_boxs_centre_in_the_table():
+    builder = table.TableBuilder()
+    builder.add(0, {"id": "a", "layer": "x", "bbox": [179.0, -18.0, -179.0, -16.0]})
+    t = table.FeatureTable(dict(builder.records()))
+    assert t.points.tolist() == [[-180.0, -17.0]]
+
+
+def test_a_table_written_before_points_gives_none_and_the_store_uses_the_box_centre():
+    builder = table.TableBuilder()
+    builder.add(0, {"id": "a", "layer": "x", "bbox": [0.0, 50.0, 2.0, 52.0], "point": [0.5, 50.5]})
+    records = {k: v for k, v in builder.records() if k != "table/points"}
+    assert table.FeatureTable(records).points is None
+
+
+def test_the_store_gives_each_features_centre_from_the_table(test_pack, old_packs):
+    from mapcore.packs.table import box_centre
+
+    new = store_of(test_pack)
+    ids = list(new._indexes[0].ids[:50])
+    lats, lons, found = new.centres_of(ids + ["no:such"])
+    assert found.tolist() == [True] * len(ids) + [False]
+    for k, identifier in enumerate(ids):
+        assert [lons[k], lats[k]] == new.feature(identifier).record["point"]
+    old = store_of(old_packs[0])   # no table: each box's centre, as before
+    lats, lons, found = old.centres_of(ids)
+    assert found.all()
+    for k, identifier in enumerate(ids):
+        lon, lat = box_centre(old.feature(identifier).record["bbox"])
+        assert (lats[k], lons[k]) == pytest.approx((lat, lon))
+    new.close()
+    old.close()
+
+
 def test_the_same_pack_written_twice_is_the_same_bytes():
     assert selfcheck.build() == selfcheck.build()
 

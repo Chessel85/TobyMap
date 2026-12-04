@@ -736,6 +736,9 @@ class Pack:
                         got = {}
                         for key in table.KEYS:
                             got[key] = self.get(key)
+                        for key in table.OPTIONAL_KEYS:   # read when the pack has them (P4-T17ad)
+                            if key in self.directory:
+                                got[key] = self.get(key)
                         try:
                             self._table = table.FeatureTable(got)
                         except (ValueError, KeyError, TypeError):

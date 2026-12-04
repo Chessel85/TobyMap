@@ -819,7 +819,7 @@ So you stood on one centre and were told how far away the other was.
 
 1. Within's distance to an area is to the same spot Enter takes you to. After Enter on an area in Within, the area's centre is where you are.
 2. Search and hierarchy mode go to the new centre too, so jumping to a country lands nearer its middle than before.
-3. The Run report dialog (P4-T17ba) still measures to the middle of each feature's rectangle, as it reads only the pack's table of boxes, not the records, to stay quick with tens of thousands of items. It changes when the pack holds the centres in that table too.
+3. The Run report dialog (P4-T17ba) measures to the same centre. To stay quick with tens of thousands of items it reads no feature's full details, only the pack's feature table, so the build now writes each feature's centre into that table beside its rectangle. A pack built before then has no centres in its table, and its report measures to the middle of each rectangle until it is rebuilt.
 4. Packs built before P4-T17ad hold the old point on the land. With them, Within now measures to that point, so Within and Enter already agree; the centre moves to the middle of the largest part when the packs are rebuilt.
 5. The PO wants to look at this again once the map has been used more.
 

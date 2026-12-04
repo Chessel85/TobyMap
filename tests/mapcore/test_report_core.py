@@ -126,6 +126,16 @@ def test_run_report_opens_the_report_with_no_name_read(atlantic, monkeypatch):
     assert s.report_rows(46, 10)[-1]["row"] == 47
 
 
+def test_the_report_measures_to_each_features_stored_centre(atlantic):
+    """P4-T17ad: the centre Within and Enter use, the point the build stored, from the feature table."""
+    s = atlantic
+    open_report(s)
+    rep = s._reports.report
+    for k, identifier in enumerate(rep.ids):
+        lon, lat = s.store.feature(identifier).record["point"]
+        assert (rep.lats[k], rep.lons[k]) == pytest.approx((lat, lon))
+
+
 def test_name_order_waits_then_comes_with_the_names(atlantic):
     s = atlantic
     open_report(s)

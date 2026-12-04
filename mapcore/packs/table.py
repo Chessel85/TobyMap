@@ -17,6 +17,10 @@ stores them as a few records of whole numbers, read in one go, all in feature nu
 * table/layers: each feature's layer, as its place in "layers", 1 byte (2 bytes when there are over 256 layers).
 * table/ids: the identifiers, UTF-8, one after another.
 * table/id_lengths: each identifier's length in bytes, 2 bytes.
+* table/points: each feature's point, its centre for an area (P4-T17ad), which a report measures to with no record
+  read. Optional: a pack written before it has none, and the reader then gives None. "i4e7": longitude, then
+  latitude, in ten-millionths of a degree, as 4-byte whole numbers, the two columns one after another; "f8"
+  otherwise, longitude and latitude of each feature as 8-byte floats. A record with no point has its box's centre.
 
 Every number is little-endian, and each record of numbers of more than one byte is stored byte-shuffled: the first
 byte of every number, then the second byte of every number, and so on, which zlib compresses far better.
@@ -35,6 +39,7 @@ from array import array
 import numpy as np
 
 KEYS = ("table", "table/boxes", "table/widths", "table/layers", "table/ids", "table/id_lengths")
+OPTIONAL_KEYS = ("table/points",)   # added after format 5 was first written: read when the pack has them (P4-T17ad)
 MAX_ID_BYTES = 2 ** 31 - 1   # all the identifiers' bytes, so an offset fits Pyodide's 32-bit np.intp
 MAX_ID_LENGTH = 65_535       # one identifier's bytes
 DEGREE = 10_000_000          # "i4e7": ten-millionths of a degree, as compact coordinates (coords.SCALE)
@@ -90,6 +95,32 @@ def _read_boxes(how: str, data: bytes, n: int) -> np.ndarray:
     return out
 
 
+def box_centre(box) -> tuple[float, float]:
+    """A box's centre (west, south, east, north) as (lon, lat), across the 180 degree line where west > east."""
+    west, south, east, north = (float(v) for v in box)
+    if west > east:
+        east += 360.0
+    lon = (west + east) / 2.0
+    return (lon + 180.0) % 360.0 - 180.0, (south + north) / 2.0
+
+
+def _points_record(points: np.ndarray) -> tuple[str, bytes]:
+    """points, (n, 2) float64 (lon, lat), as the table stores them, and how."""
+    scaled = np.round(points * DEGREE)
+    if len(points) and not (np.isfinite(points).all() and np.abs(points).max() <= 180.0
+                            and np.array_equal(scaled / DEGREE, points)):
+        return "f8", _shuffle(points.astype("<f8"))
+    return "i4e7", _shuffle(np.ascontiguousarray(scaled.astype(np.int64).astype("<i4").T).reshape(-1))
+
+
+def _read_points(how: str, data: bytes, n: int) -> np.ndarray:
+    if how == "f8":
+        return _unshuffle(data, "<f8").astype(np.float64).reshape(n, 2)
+    if how != "i4e7":
+        raise ValueError(f"points stored as {how} are not read")
+    return _unshuffle(data, "<i4").reshape(2, n).T.astype(np.float64) / DEGREE
+
+
 def _widths_record(widths: np.ndarray) -> tuple[str, bytes]:
     finite = np.isfinite(widths)
     known = widths[finite]
@@ -119,6 +150,7 @@ class TableBuilder:
     def __init__(self):
         self.count = 0
         self._boxes = array("d")
+        self._points = array("d")
         self._widths = array("d")
         self._layer_code: dict[str, int] = {}
         self._layers = array("H")
@@ -140,6 +172,8 @@ class TableBuilder:
             raise TableError(f"feature {record['id']} has a bbox without four numbers")
         self._group, self._last = group, key
         self._boxes.extend(float(v) for v in box)
+        point = record.get("point")
+        self._points.extend(float(v) for v in (point if point and len(point) == 2 else box_centre(box)))
         width = record.get("width_km")
         self._widths.append(math.inf if width is None else float(width))
         code = self._layer_code.setdefault(record.get("layer", ""), len(self._layer_code))
@@ -155,8 +189,9 @@ class TableBuilder:
         layers = list(self._layer_code)
         boxes_how, boxes = _boxes_record(np.frombuffer(self._boxes, dtype=np.float64).reshape(-1, 4))
         widths_how, widths = _widths_record(np.frombuffer(self._widths, dtype=np.float64))
+        points_how, points = _points_record(np.frombuffer(self._points, dtype=np.float64).reshape(-1, 2))
         head = json.dumps({"count": self.count, "layers": layers, "aliases": self._aliases, "boxes": boxes_how,
-                           "widths": widths_how}, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                           "widths": widths_how, "points": points_how}, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
                           allow_nan=False).encode("utf-8")
         code_type = "<u1" if len(layers) <= 256 else "<u2"
         return [
@@ -166,6 +201,7 @@ class TableBuilder:
             ("table/layers", _shuffle(np.frombuffer(self._layers, dtype=np.uint16).astype(code_type))),
             ("table/ids", bytes(self._ids)),
             ("table/id_lengths", _shuffle(np.frombuffer(self._lengths, dtype=np.uint16).astype("<u2"))),
+            ("table/points", points),
         ]
 
 
@@ -241,6 +277,9 @@ class FeatureTable:
         if n and (int(ends[-1]) != len(records["table/ids"]) or int(self.layer_codes.max()) >= len(self.layer_names)):
             raise ValueError("the feature table's identifiers or layers are not whole")
         self.numbers = np.arange(n, dtype=np.intp)
+        # Each feature's point (lon, lat), or None for a pack written before table/points (P4-T17ad).
+        self.points = (_read_points(head.get("points", "f8"), records["table/points"], n)
+                       if "table/points" in records else None)
 
     def layer_of(self, number: int) -> str:
         return self.layer_names[int(self.layer_codes[number])]

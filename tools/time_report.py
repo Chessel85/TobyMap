@@ -37,13 +37,12 @@ def main(argv=None) -> int:
     ap.add_argument("--letter", default="a", help="the letter the filter is given")
     ap.add_argument("--made-up", type=int, default=0, help="time this many made-up items, with no pack")
     args = ap.parse_args(argv)
-    from mapcore.report import Report, box_centres
+    from mapcore.report import Report
 
     times: list[float] = []
     background: list[float] = []
     if args.packs:
         from mapcore.session import MapSession
-        from mapcore.report import NO_BOX
         import numpy as np
 
         session = MapSession(packs=args.packs)
@@ -55,9 +54,8 @@ def main(argv=None) -> int:
         print(f"{found[0].name}: {len(ids):,} features on its shores.")
 
         def build():   # as ReportDialog.open: boxes from the feature table, no name read (P4-T17ba1)
-            boxes = session.store.boxes_of(ids)
-            kept = ~np.all(boxes == np.array(NO_BOX), axis=1)
-            lats, lons = box_centres(boxes[kept])
+            lats, lons, kept = session.store.centres_of(ids)   # as the report measures them (P4-T17ad)
+            lats, lons = lats[kept], lons[kept]
             return Report([ids[k] for k in np.flatnonzero(kept).tolist()], lats, lons, found[0].lat, found[0].lon)
 
         def names_of_rows(report):   # the rows in view read their own names

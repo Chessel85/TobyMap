@@ -202,7 +202,7 @@ From 17 November 2026, in format 4 (P3-T20c, DP194): what is inside each area, s
 
 ### table and table/...
 
-From format 5 (P4-T3f, DP225): the compact feature table. The store needs every feature's identifier, layer, width and bounding box, for the drawing's visible rule, the places under a point and the merging of records across packs. Before format 5 it read every feature record to make them, which for the England pack took 10.4 GB and 37 seconds. Six records, all in feature number order:
+From format 5 (P4-T3f, DP225): the compact feature table. The store needs every feature's identifier, layer, width and bounding box, for the drawing's visible rule, the places under a point and the merging of records across packs. Before format 5 it read every feature record to make them, which for the England pack took 10.4 GB and 37 seconds. Six records, and a seventh from P4-T17ad, all in feature number order:
 
 * table: JSON, `{"count": N, "layers": [layer ids, in the order first met], "aliases": {alias: identifier}, "boxes": how table/boxes is stored, "widths": how table/widths is stored}`. The aliases are those of the feature records (P4-T1h), the first feature's where two give the same alias.
 * table/boxes: each feature's bbox. Stored as "i4e7" when every value is a whole number of ten-millionths of a degree, as the pipeline gives them: four columns one after another, west, south, east minus west and north minus south, each a 4-byte whole number in ten-millionths of a degree. The two differences wrap round at 2^32, so a box across the 180 degree line, with east less than west, comes back exactly. Otherwise stored as "f8": west, south, east, north of each feature as 8-byte floats.
@@ -210,6 +210,7 @@ From format 5 (P4-T3f, DP225): the compact feature table. The store needs every 
 * table/layers: each feature's layer, as its place in "layers": 1 byte, or 2 bytes when there are more than 256 layers.
 * table/ids: the identifiers, UTF-8, one after another with nothing between. At most 2^31 - 1 bytes in all, so the reader can hold where each ends as Pyodide's 32-bit np.intp.
 * table/id_lengths: each identifier's length in bytes, a 2-byte whole number.
+* table/points (P4-T17ad, 4 December 2026): each feature's point, which for an area is its centre, the centroid of its largest part kept inside it. A report measures to it with no feature record read. Stored as "i4e7" when every value is a whole number of ten-millionths of a degree: two columns one after another, longitude then latitude, each a 4-byte whole number. Otherwise "f8": longitude and latitude of each feature as 8-byte floats. "points" in the table record says which. A record with no point has its box's centre. This record is optional: a format 5 pack written before it has none, and the reader then measures to each box's centre. The format number is unchanged.
 
 All numbers are little-endian. A record of numbers of more than one byte is stored byte-shuffled: the first byte of every number, then the second byte of every number, and so on, which zlib compresses far better. The values read back are exactly those of the feature records, so the application's answers are the same as from the records.
 

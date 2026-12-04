@@ -58,6 +58,13 @@ SEARCH_LIMIT = 25    # results the search dialog lists (P3-T8b; 25, up from 20, 
 # A search by name's best matches kept for the Search group, whose report holds them all (P4-T17ba4, DP235).
 # Browse by category and the query builder keep all they find.
 SEARCH_REPORT_LIMIT = 500
+# An island and a political area of one name on the same land are one row of the search index (P4-T17ab, R3). The
+# build keeps a country's, region's or county's row over an island's, and an island's over a district's or parish's
+# (mapdata.stages.search_index: ADMIN, then the layer's rank). So search narrowed to a layer also asks for the
+# layers whose row may stand in for it, and only those, as asking for more makes it slow.
+SEARCH_KEPT_FOR = {"islands": ("countries", "regions", "counties"),
+                   "island-groups": ("countries", "regions", "counties"),
+                   "districts": ("islands", "island-groups"), "parishes": ("islands", "island-groups")}
 OUTSIDE_ZOOM_M = 100_000.0   # Contains leaves out boxes outside the area's shape first only at this zoom or closer (P4-T17q)
 # How far the Search group measures its items to their nearest point (P3-T32l); beyond it, towards their own point,
 # so the thousands browsing can list are quick (2,000 lakes of Europe took 1.6 seconds measured to half the world).
@@ -2289,7 +2296,13 @@ class MapSession:
         # Twice as many are put into words, so results listed once for being said alike leave no gap (P3-T32j);
         # the best SEARCH_REPORT_LIMIT are asked for, for the Search group's report (P4-T17ba4).
         worded = 2 * limit
-        found = self.store.search(text, max(worded, SEARCH_REPORT_LIMIT + limit), layers,
+        # An island and a political area of one name on the same land are one row of the search index, the build's
+        # choice of the two, so narrowed to one kind the other kind's rows are asked for too, and such a row found
+        # in its partner's place (P4-T17ab, R3): Sark narrowed to the islands is found through its region.
+        asked = layers
+        if layers is not None:
+            asked = set(layers).union(*(SEARCH_KEPT_FOR.get(layer, ()) for layer in layers))
+        found = self.store.search(text, max(worded, SEARCH_REPORT_LIMIT + limit), asked,
                                   None if near_m is None else (w.lat, w.lon, near_m), inside, here=(w.lat, w.lon))
         # "disputed" or "unclaimed" lists those areas first (P3-T16a), within the narrowing chosen.
         word = text.strip().casefold()
@@ -2302,10 +2315,18 @@ class MapSession:
         kept = []
         rest = []   # beyond those put into words: for the report only, as the index gives them
         listed: set[str] = set()
+        looked = 0   # results of the other kind looked at for their partner: the best `limit`, so a search stays quick
         for f in found:
             if len(kept) >= worded:
-                rest.append(f)
+                if layers is None or f.layer in layers:
+                    rest.append(f)
                 continue
+            if layers is not None and f.layer not in layers:   # asked for only to find an island or area through it
+                looked += 1
+                partner = self._same_named_land(f, layers) if looked <= limit else []
+                if not partner:
+                    continue
+                f = dataclasses.replace(f, id=partner[0].id, layer=partner[0].layer)
             area = self.store.feature(f.id)
             if area is None or not self._layer_on(area):   # disputed and unclaimed land is listed apart
                 continue
@@ -3240,7 +3261,50 @@ class MapSession:
         return out
 
     def _type_text(self, area) -> str:
-        """What an area is, for Details: its tier and the area above it, such as "constituent country of
+        """What an area is, wherever its kind is said: Details, search's results, the World list and Up's choices.
+        An island and a political area of its name that are the same land are one place (P4-T17ab, R3), so either
+        is said with both kinds, the island's first: "island and county of England"."""
+        pair = self._island_and_area(area)
+        if pair is None:
+            return self._own_type_text(area)
+        island, political = pair
+        return say("details.kinds_joined", island=self._own_type_text(island),
+                   political=self._own_type_text(political))
+
+    def _same_named_land(self, area, layers) -> list:
+        """The areas of the given layers that the build found to be the same land as an area (relationships
+        "same"), under its name, and whose layer is on: the Isle of Wight the island, for the county. Only their
+        layers' records are read. The area may be a search result, with its identifier and name."""
+        same = self.store.relationships(area.id).get("same", ()) if area is not None else ()
+        if not same:
+            return []
+        name, out = str(area.name).casefold(), []
+        for identifier in same:
+            if self.store.layer_of(identifier) not in layers:
+                continue
+            other = self.store.feature(identifier)
+            if other is not None and str(other.name).casefold() == name and self._layer_on(other):
+                out.append(other)
+        return out
+
+    def _island_and_area(self, area):
+        """(island, political area) when an area is one of an island, or group of islands, and a political area
+        of one name on the same land (P4-T17ab, R3), else None. Of several, the island before the group, and the
+        smallest political area, as the Political view says it first: Sark's county before its region."""
+        islands, political = views_mod.island_layers(), views_mod.political_layers()
+        if area is None or area.layer not in (*islands, *political):
+            return None
+        if area.layer in political:
+            # Most political areas have no island like them: the feature table says so with no record read.
+            if not self.store.box_like((getattr(area, "record", None) or {}).get("bbox"), islands):
+                return None
+            found = self._same_named_land(area, islands)
+            return (min(found, key=lambda o: islands.index(o.layer)), area) if found else None
+        found = self._same_named_land(area, political)
+        return (area, max(found, key=lambda o: political.index(o.layer))) if found else None
+
+    def _own_type_text(self, area) -> str:
+        """What an area is by itself: its tier and the area above it, such as "constituent country of
         the United Kingdom" or "region of France" (P3-T17); or, in a pack written before tiers, its layer's
         word. The area above is the nearest of its parents of a higher tier, so Berlin, a region used as its
         own county, is a region of Germany, not of Berlin."""

@@ -730,6 +730,7 @@ class Store:
         # waits for a whole search.
         self._shapes = threading.Lock()
         self._parted: dict[str, bool] = {}   # barely_parted's answers, by island
+        self._like_boxes: dict[tuple, tuple] = {}   # box_like's boxes of some layers, by pack and layers
         # water_islands' answers, by water: (the islands in it by their shore, how many of them the stored "held"
         # leaves out, and how many the stored "counts" leaves out) (P3-T32g)
         self._isles: dict[str, tuple[list[str], int, int]] = {}
@@ -2006,6 +2007,42 @@ class Store:
         """Each feature's box (west, south, east, north) from its pack's feature table, with no record read: what a
         report's distances and bearings are measured to (P4-T17ba1). A feature not found has the box (1, 0, -1, 0)."""
         return self._table_boxes(list(identifiers))
+
+    LIKE_SHARE = 0.2     # box_like: the least share of the box's width and of its height
+    LIKE_MARGIN = 0.1    # box_like: how far outside the box, as a share of its width or height
+
+    def box_like(self, box, layers) -> bool:
+        """Whether a feature of the given layers has a box like this one (west, south, east, north), from the feature
+        tables, with no record read (P4-T17ab): inside it, give or take a tenth of its width and height, and at least
+        a fifth of its width and of its height. An island that is the same land as a county has one, so the county's
+        relationships are read only when this is so. Jersey's island is 69% of its country's width and 28% of its
+        height, as the country reaches out to reefs."""
+        if not box or len(box) < 4:
+            return False
+        w, s, e, n = (float(v) for v in box[:4])
+        if e < w:
+            return True   # across the date line: not looked at here, so the relationships are read
+        mx, my = self.LIKE_MARGIN * (e - w), self.LIKE_MARGIN * (n - s)
+        least_w, least_h = self.LIKE_SHARE * (e - w), self.LIKE_SHARE * (n - s)
+        key = tuple(sorted(layers))
+        for p, index in enumerate(self._indexes):
+            got = self._like_boxes.get((p, key))
+            if got is None:
+                names, codes = index.layer_codes()
+                wanted = np.array([name in key for name in names] or [False])
+                _numbers, boxes = index.boxes
+                mine = boxes[wanted[codes]]   # by a table of the layer codes, as np.isin took most of a second
+                mine = mine[np.argsort(mine[:, 0], kind="stable")]
+                got = self._like_boxes[(p, key)] = (np.ascontiguousarray(mine[:, 0]), mine)
+            west, mine = got
+            lo, hi = np.searchsorted(west, [w - mx, e + mx - least_w], side="left")
+            if hi <= lo:
+                continue
+            b = mine[lo:hi]
+            if np.any((b[:, 1] >= s - my) & (b[:, 2] <= e + mx) & (b[:, 3] <= n + my)
+                      & (b[:, 2] - b[:, 0] >= least_w) & (b[:, 3] - b[:, 1] >= least_h)):
+                return True
+        return False
 
     def names_of(self, identifiers, cancelled=None, batch: int = 4000) -> list:
         """Each feature's name, as the Names setting chooses (None for one not found), for a report's names read in

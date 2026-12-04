@@ -57,6 +57,10 @@ drawing_order:
   # 12. Bookmarks, on top of everything, each a diamond with its name: TobyMap's own layer, in no pack (P4-T8f).
 
 political_layers: [countries, regions, counties, districts, parishes]
+# An island or group of islands and a political area of one name that the build found to be the same land, such as
+# the Isle of Wight the island and the county, are one place: said with both kinds, "island and county of England",
+# and found by search under either (P4-T17ab, R3).
+island_layers: [islands, island-groups]
 
 views:
   - id: political

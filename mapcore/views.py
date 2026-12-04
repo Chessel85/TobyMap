@@ -38,6 +38,11 @@ def political_layers() -> list[str]:
     return list(_data().get("political_layers", []))
 
 
+def island_layers() -> list[str]:
+    """The layers whose areas are joined to a political area of their name on the same land (P4-T17ab, R3)."""
+    return list(_data().get("island_layers", []))
+
+
 def built_in() -> list[dict]:
     """The built-in views, the default first: [{id, name, said, layers}]."""
     return [dict(v) for v in _data().get("views", [])]

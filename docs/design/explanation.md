@@ -928,3 +928,27 @@ Take a walk with nothing in memory.
 * The names appear in the Layers list, in the layer settings, in group headings such as "Second-level divisions 2", and in the details words.
 * A single area is still said in its own country's word: "Somerset, county of England".
 * Packs already built hold the old names. The core ignores them for these four layers and says the new ones, until the packs are rebuilt.
+
+## How an island that is also a political area is said
+
+### The short version
+
+The Isle of Wight is an island and a county on the same land. The pack keeps two features for it, one in the Islands layer and one in the Counties layer, and the build stores that they are the same land. TobyMap treats the two as one place (R3, P4-T17ab).
+
+### What you hear
+
+* Space says it once, in the place its view gives it. In the Political view the county is said, among the political areas. In the Physical view the island is said, among the physical features.
+* Wherever a kind is said, both kinds are said, the island's first: "Isle of Wight, island and county of England". This is in search results, Details, the World list and the choices Up offers.
+* Search finds it under either kind.
+
+### How it works
+
+* The two features are joined when they have the same name and the build stored them as the same land. Anglesey the island and the Isle of Anglesey the county are not joined, as their names differ and the county holds Holy Island too.
+* The search index holds one row for the two, so a name is not listed twice. The build keeps the county's row over the island's, and the island's over a parish's. When you narrow a search to Islands, TobyMap also looks at the rows of countries, regions and counties, and finds the island through its county.
+* Most counties have no island of their name. Before reading a county's stored relationships, TobyMap looks in the feature table, held in memory, for an island whose box is like the county's. Only a few counties pass, so the World list opens as quickly as before.
+
+### Worked example
+
+* Sark: the search result is "Sark, Guernsey, island and region of Guernsey".
+* St Mary's in the Isles of Scilly, with the England pack: "island and civil parish of the Isles of Scilly". In the Political view Space starts with St Mary's the parish; in the Physical view with St Mary's the island.
+* Jersey: "island and Crown Dependency of the British Crown".

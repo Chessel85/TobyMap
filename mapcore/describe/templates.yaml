@@ -147,6 +147,9 @@ details:
     district: district
     parish: parish
   tier_of: "{tier} of {owner}"
+  # An island and a political area of one name on the same land, said with both kinds, the island's first, in
+  # either view: "island and county of England", "island and region of Guernsey" (P4-T17ab, R3).
+  kinds_joined: "{island} and {political}"
   # The name a regional pack gives an island, lake or pond that OpenStreetMap leaves unnamed, by its type (P4-T1c,
   # DP87). The build writes it into the pack, so changing a word here makes the small-islands and osm-water stages
   # run again.

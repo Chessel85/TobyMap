@@ -510,7 +510,7 @@ Each feature record holds:
 * its rank, used to choose the smallest area for "where am I" (LOC-2)
 * its area or length, its bounding box, and its width, used by the size rule (NAV-13, DP80). The area is measured on the ellipsoid, and the bounding box understands the antimeridian, so Fiji's box runs from 177 degrees east to 178 degrees west, not round the whole world (AD-17).
 * its colour number, different from every neighbour in its layer (AD-19)
-* a representative point inside it, used when hierarchy mode moves to it (NAV-4)
+* a representative point inside it, used when hierarchy mode moves to it (NAV-4). For an area it is the area's centre: the centroid of its largest part, found on an equal-area map, or, where that falls outside the part, the middle of the part's width beside it (P4-T17ad). Within's distance, Enter, Space, search and hierarchy mode all use it, so they name one spot
 * the identifiers of the areas that contain it fully, and of those it is partly inside, used by Within, Contains and "up"
 * any boundaries it shares exactly with another feature, so the two can be announced once (NAV-4, DP71)
 * facts with their source and date, such as population, capital, elevation, the Wikidata identifier and the Wikipedia article title (DAT-7)
@@ -703,7 +703,7 @@ The line at 180 degrees east and west runs through Fiji, Russia's far east, the 
 * Artificial edges: edges along the 180 degree line are marked, and never announced as a border or coastline, drawn as an outline, crossed, or used in network mode.
 * Area: measured on the ellipsoid from all the pieces, and compared with Wikidata's figure in the quality report.
 * Bounding box and centre: worked out across the line, so Fiji's bounding box is 7.1 degrees wide, not nearly 360.
-* Jumping to a country: for a country spread over the ocean, the middle of its bounding box is in the sea (Kiribati's is 56 km from land, and the USA's 1,800 km out in the Pacific). So hierarchy mode and search jump to a point on the country's land, the nearest land to that middle, which the build works out.
+* Jumping to a country: for a country spread over the ocean, the middle of its bounding box is in the sea (Kiribati's is 56 km from land, and the USA's 1,800 km out in the Pacific). So hierarchy mode and search jump to a point on the country's land, which the build works out: the centre of its largest part (P4-T17ad).
 * The South Pole: Antarctica's outline is extended to the pole (AD-15), so the pole is in Antarctica, and Antarctica's centre is the pole.
 * Isolated drawing (VIS-2) and shape tracing (TCH-1): the drawing is centred on the feature's own centre, so Fiji appears as one compact group of islands, not split to the two edges of the screen.
 * Globe drawing: the orthographic projection has no edge at 180 degrees, so the parts either side join seamlessly. The shells fill artificial edges but never outline them, on the globe and in isolated drawings.

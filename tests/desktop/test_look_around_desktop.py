@@ -12,7 +12,7 @@ from desktop.audio.player import RecordingSpatial
 from desktop.audio.voice import RecordingVoice
 from desktop.sounds import RecordingSounds
 from desktop.window import MainWindow
-from mapcore.session import MapSession, box_centre
+from mapcore.session import MapSession, centre_of
 
 STATION = (50.9074977, -1.4142289)
 
@@ -134,7 +134,7 @@ def test_enter_while_an_item_plays_goes_to_it(window, qtbot):
     area = window.session.store.feature(target["id"])
     _area, lat, lon = window.session._spots[("nearby", target["id"])]
     if window.session._geometry(area) == "area":
-        lat, lon = box_centre(area.record["bbox"])
+        lat, lon = centre_of(area.record)
     qtbot.keyClick(window.map, Qt.Key.Key_Return)
     assert (window.session.world.lat, window.session.world.lon) == pytest.approx((lat, lon))
     assert not window.scan.playing

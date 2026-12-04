@@ -532,7 +532,7 @@ The Information panel answers "what is around me, and how does it relate to me?"
 
 The panel is a tree. Its top level holds these groups:
 
-* Within: every area containing the location, from smallest to largest (LOC-3). Each item says the distance and direction to the area's centre, the centre of its bounding box (DP155): "England, centre 140 kilometres west".
+* Within: every area containing the location, from smallest to largest (LOC-3). Each item says the distance and direction to the area's centre (DP155): the middle of its largest part, kept inside the area, which the build stores (P4-T17ad). Enter, search and hierarchy mode go to the same centre: "England, centre 140 kilometres west".
 * Nearby: the visible features of each active layer, with distance and bearing (INF-7).
 * Bordering: the neighbours of the current feature, each with the shared border length, or the distance and bearing for areas that only nearly touch (INF-2).
 * Contained by: the types of visible feature inside the current feature, each with a count, then the features of each type (INF-4). It was called Contains; the new name is not heard as what holds the feature (the PO, 2 December 2026).
@@ -567,7 +567,7 @@ From there, arrow keys move through the tree. Tab returns to the map.
 
 In Phase 2, two actions have their own keys:
 
-* Enter goes there, as a jump, so Alt+comma comes back (DP155). A point goes to the point. An area goes to its centre, the centre of its bounding box. A line goes to the place its item is about: its nearest point, or where it was crossed. The new place is said, and the focus stays in the panel, on the heading of the group the item was in, as the group is filled again for the new place and its items have changed (P4-T14e; the PO's note on checklist step 3.3).
+* Enter goes there, as a jump, so Alt+comma comes back (DP155). A point goes to the point. An area goes to its centre, the one Within measures to (P4-T17ad). A line goes to the place its item is about: its nearest point, or where it was crossed. The new place is said, and the focus stays in the panel, on the heading of the group the item was in, as the group is filled again for the new place and its items have changed (P4-T14e; the PO's note on checklist step 3.3).
 * Space hears its direction (DP143).
 * On a group heading, Enter and Space say and do nothing (the PO, 10 November 2026). Right and Left open and close the group.
 * An item less than a metre away, such as a station you went to with Enter, says "here" in place of a distance and direction: "Southampton Central, here". A line you stand on, such as the graticule's 100 degrees west at 100 degrees west, is not in Nearby, as an area you are in is not (P2-T18e).

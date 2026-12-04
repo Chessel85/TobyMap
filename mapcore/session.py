@@ -224,6 +224,17 @@ class Response:
         return out
 
 
+def centre_of(record: dict) -> tuple[float, float]:
+    """A feature's centre, as (lat, lon): the point the build stored for it, else the centre of its bounding box.
+    For an area the build stores the centroid of its largest part, kept inside it (P4-T17ad); a pack built before
+    that holds a point on its land. Within's distance, Enter, Space and hierarchy mode all use it, so they name
+    one spot: Gibraltar is no longer 440 metres from itself (13.2)."""
+    point = record.get("point")
+    if point:
+        return point[1], point[0]
+    return box_centre(record["bbox"])
+
+
 def box_centre(bbox) -> tuple[float, float]:
     """The centre of an area's bounding box (west, south, east, north), as (lat, lon). A bounding box across the
     180 degree line has west greater than east (AD-17)."""
@@ -1507,13 +1518,8 @@ class MapSession:
 
     def _spot_of(self, area) -> tuple[float, float]:
         """Where Enter goes for a feature in a group about the current feature, and where Space hears it
-        from: an area's centre, the centre of its bounding box, as Within's (DP155); a point's own point;
-        a line's point on it, else its box's centre."""
-        rec = area.record
-        if self._geometry(area) != "area" and rec.get("point"):
-            lon, lat = rec["point"]
-            return lat, lon
-        return box_centre(rec["bbox"])
+        from: an area's centre, as Within's (DP155, P4-T17ad); a point's own point; a line's point on it."""
+        return centre_of(area.record)
 
     def _near_items(self, gid: str, nears: list, heading: float | None) -> list[dict]:
         """Items for many features at once, each already measured to its nearest point (Store.nearest_many), as
@@ -3021,7 +3027,7 @@ class MapSession:
             if self._same_as_one_before(a, listed):
                 continue   # the same land under the same name, listed once, as Space says it (P4-T14k, DP198)
             listed.append(a)
-            distance, bearing, _ = geodesy.inverse(self.world.lat, self.world.lon, *box_centre(a.record["bbox"]))
+            distance, bearing, _ = geodesy.inverse(self.world.lat, self.world.lon, *centre_of(a.record))
             within.append(panel_table.item(a.id, say(
                 "within.here" if distance < HERE_M else "within.item", name=a.name,
                 distance=words.distance_text(distance, units),
@@ -3046,9 +3052,9 @@ class MapSession:
             if len(near) >= count or found < limit:   # enough, or there are no more to ask for
                 break
             limit += count   # some were left out: ask for more so that Nearby still has its count
-        # Within: you are inside, so its place is the centre of the area, taken as the centre of
-        # its bounding box (the PO's answer, 8 November 2026).
-        self._spots = {("within", a.id): (a, *box_centre(a.record["bbox"])) for a in self.areas}
+        # Within: you are inside, so its place is the centre of the area (the PO's answer, 8 November 2026): the
+        # centre the build stored, where Enter in hierarchy mode and search go too (P4-T17ad).
+        self._spots = {("within", a.id): (a, *centre_of(a.record)) for a in self.areas}
         self._spots.update(within_spots)
         self._spots.update({("nearby", n.area.id): (n.area, n.lat, n.lon) for n in near[:count]})
         self._spots.update({("crossed", c.area.id): (c.area, c.lat, c.lon) for c in self.crossed})
@@ -4589,8 +4595,8 @@ class MapSession:
 
     def _panel_go(self, item: str | None = None, group: str | None = None, **_a) -> Response:
         """Enter on an item of the Information panel: go there, as a jump, so Alt+comma comes back
-        (P2-T17k, INF-10, DP155). A point goes to the point; an area to its centre, the centre of
-        its bounding box, as Within's distance is; a line to the place its item is about, the
+        (P2-T17k, INF-10, DP155). A point goes to the point; an area to its centre (centre_of), the
+        one Within's distance is measured to (P4-T17ad); a line to the place its item is about, the
         nearest point or where it was crossed. The focus stays in the panel, on the heading of the
         group the item was in, as the group's items change with the place (P4-T14e)."""
         if is_report_line(item or (self.panel_item if self.panel_on_item else None)):   # P4-T17ba1, DP227
@@ -4654,8 +4660,8 @@ class MapSession:
         return r.speak(self._place_text(), ASSERTIVE)
 
     def _own_point(self, area, lat: float, lon: float) -> tuple[float, float]:
-        """The point Enter goes to for an item's feature: a point or line, the item's place; an area, its own point,
-        on its land, as search and hierarchy mode use: the centre of its bounding box can be outside it, as for the
+        """The point Enter goes to for an item's feature: a point or line, the item's place; an area, its centre
+        (centre_of, P4-T17ad), as search and hierarchy mode use: the centre of its bounding box can be outside it, as for the
         Moselle condominium, a long strip of river (P3-T19g, checklist 13.2)."""
         layer = self.layers.get(area.layer)
         if (layer is None or layer.geometry == "area") and area.record.get("bbox"):
@@ -5173,12 +5179,8 @@ class MapSession:
         return {"name": current.name, "items": [(a, t) for *_, a, t in found], "index": None, "at": None}
 
     def _point_of(self, area) -> tuple[float, float]:
-        """Where hierarchy mode puts you for a feature: its own point, on its land (architecture 6.13), else
-        the centre of its bounding box. As (lat, lon)."""
-        point = area.record.get("point")
-        if point:
-            return point[1], point[0]
-        return box_centre(area.record["bbox"])
+        """Where hierarchy mode puts you for a feature: its centre (centre_of). As (lat, lon)."""
+        return centre_of(area.record)
 
     def _fit_zoom(self, area, lat: float, lon: float) -> float | None:
         """The closest zoom whose view, round the feature's point, reaches its bounding box's edges north,

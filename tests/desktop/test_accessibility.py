@@ -80,7 +80,7 @@ def test_tree_focus_is_the_current_item_at_any_level(window):
     tree.setFocus()
     tree.setCurrentItem(tree.topLevelItem(0).child(1))
     QApplication.processEvents()
-    assert focus_name(tree) == "England, centre 140 kilometres west"
+    assert focus_name(tree) == "England, centre 170 kilometres west"
     tree.setCurrentItem(tree.topLevelItem(1))
     QApplication.processEvents()
     assert focus_name(tree) == "Nearby, 1 item, by distance"

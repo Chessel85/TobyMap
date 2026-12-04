@@ -155,14 +155,16 @@ def test_on_a_group_heading_after_an_item_it_says_and_does_nothing(session):
 
 def test_on_a_within_item_it_comes_from_the_centre_of_the_area(session):
     """The PO's answer, 8 November 2026 (checklist 9.5): you are inside the area, so its sound
-    and its label come from the centre of the area, with the distance to it."""
+    and its label come from the centre of the area, with the distance to it: the centre the build
+    stored (P4-T17ad)."""
     from mapcore.describe import words
-    from mapcore.session import box_centre
+    from mapcore.session import centre_of
 
     area = session.areas[0]
     session.run("panel.select", item=area.id, group="within")
     r = session.press("Space", "panel")
-    lat, lon = box_centre(area.record["bbox"])
+    lat, lon = centre_of(area.record)
+    assert [lat, lon] == area.record["point"][::-1]
     distance, _, _ = geodesy.inverse(session.world.lat, session.world.lon, lat, lon)
     assert r.voice["text"] == f"{area.name}, {words.distance_text(distance, 'metric')}" and r.sounds
 

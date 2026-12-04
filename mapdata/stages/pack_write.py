@@ -420,10 +420,62 @@ def feature_record(record: dict, geom) -> dict:
     up = geodesy.distance_m(box.south, 0.0, box.north, 0.0)
     out.setdefault("width_km", round(max(across, up) / 1000, 3))
     out.setdefault("colour", None)  # worked out from P1-T4 (AD-19)
-    point = shapely.point_on_surface(geom)
-    out.setdefault("point", [round(point.x, 7), round(point.y, 7)])
+    if "point" not in out:
+        centre = area_centre(geom)   # an area's centre (P4-T17ad); a line's point is on the line
+        if centre is None:
+            point = shapely.point_on_surface(geom)
+            centre = (point.x, point.y)
+        out["point"] = [round(centre[0], 7), round(centre[1], 7)]
     out.setdefault("parents", [record["parent"]] if record.get("parent") else [])
     return out
+
+
+def area_centre(geom) -> tuple[float, float] | None:
+    """An area's centre, as (lon, lat): the centroid of its largest part (P4-T17ad, the PO's decision of
+    30 November 2026). For an area of one part, the centroid of the whole; for the United Kingdom, of Great
+    Britain. Where the centroid falls outside the part, as for a crescent-shaped bay or a country's territorial
+    waters along its coast, the point used is inside the part, near the centroid: the middle of the part's
+    width there. So Enter, which goes to it, never leaves you outside the area. None for a shape with no area.
+
+    The centroid is found on an equal-area map (Lambert's cylindrical, true to scale at the middle of the
+    area's latitudes), so a large area's centre is not pulled towards the pole as it would be in degrees, and
+    the largest part is the largest on the ground. A shape split at the 180 degree line is in parts already
+    (AD-17), so each part's longitudes run on."""
+    parts = [p for p in shapely.get_parts(geom) if shapely.get_type_id(p) == 3 and not p.is_empty]
+    if not parts:
+        return None
+    south, north = (min(p.bounds[1] for p in parts), max(p.bounds[3] for p in parts))
+    k = math.cos(math.radians(max(-80.0, min(80.0, (south + north) / 2.0))))
+
+    def to_flat(xy):
+        return np.column_stack((np.radians(xy[:, 0]) * k, np.sin(np.radians(xy[:, 1])) / k))
+
+    flats = [shapely.transform(p, to_flat) for p in parts]
+    part = max(flats, key=lambda p: p.area)
+    centre = part.centroid
+    if not part.contains(centre):
+        centre = _inside_near(part, centre)
+    x, y = centre.x, centre.y
+    return math.degrees(x / k), math.degrees(math.asin(max(-1.0, min(1.0, y * k))))
+
+
+def _inside_near(part, outside):
+    """A point inside the part near a point outside it: from the outside point, past the nearest point of the
+    part's edge and on into the part, the middle of the stretch inside. Any point inside it if that fails."""
+    edge = shapely.Point(shapely.get_coordinates(shapely.shortest_line(part, outside))[0])
+    dx, dy = edge.x - outside.x, edge.y - outside.y
+    length = math.hypot(dx, dy)
+    if length > 0:
+        west, south, east, north = part.bounds
+        reach = math.hypot(east - west, north - south) / length
+        ray = shapely.LineString([(outside.x, outside.y), (edge.x + dx * reach, edge.y + dy * reach)])
+        stretches = [s for s in shapely.get_parts(shapely.intersection(ray, part)) if shapely.get_type_id(s) == 1]
+        if stretches:
+            first = min(stretches, key=lambda s: s.distance(edge))
+            middle = first.interpolate(0.5, normalized=True)
+            if part.contains(middle):
+                return middle
+    return shapely.point_on_surface(part)
 
 
 def full_manifest(manifest: dict) -> dict:

@@ -213,7 +213,7 @@ def test_f2_f3_f4_and_ctrl_alt_m_go_where_they_should(app):
     app.wait_for_function("document.activeElement.id === 'details'")
     app.keyboard.press("F3")
     app.wait_for_function("document.activeElement.getAttribute('role') === 'treeitem'")
-    assert app.evaluate("document.activeElement.textContent") == "Kent, centre 35 kilometres west"
+    assert app.evaluate("document.activeElement.textContent") == "Kent, centre 32 kilometres west"
     app.keyboard.press("F2")
     app.wait_for_function("document.activeElement.id === 'map'")
     go_to_menu_bar(app)

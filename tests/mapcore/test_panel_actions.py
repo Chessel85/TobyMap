@@ -11,7 +11,7 @@ import pytest
 from mapcore.commands import registry
 from mapcore.describe import words
 from mapcore.geo import geodesy
-from mapcore.session import MapSession, box_centre
+from mapcore.session import MapSession, centre_of
 
 KENT = {"lat": 51.2, "lon": 1.2, "zoom_m": 100000, "step_m": 25000}   # 8 Nearby items
 STATION = (50.9074977, -1.4142289)
@@ -62,7 +62,7 @@ def test_go_to_a_group_keeps_its_plain_name(session):
 def test_within_says_the_distance_and_direction_to_the_area_centre(session):
     items = group(session, "within")["items"]
     england = next(a for a in session.areas if a.name == "England")
-    lat, lon = box_centre(england.record["bbox"])
+    lat, lon = centre_of(england.record)   # the centre the build stored (P4-T17ad)
     distance, _, _ = geodesy.inverse(session.world.lat, session.world.lon, lat, lon)
     label = next(i["label"] for i in items if i["label"].startswith("England, "))
     assert label == f"England, centre {words.distance_text(distance, 'metric')} west"   # Kent is in its south-east
@@ -82,6 +82,19 @@ def test_enter_on_a_within_item_goes_to_its_own_point_and_makes_it_current(sessi
     assert spoken(r) == ["England. " + session._place_text()] and r.redraw and r.panel_stale
     assert session.current_feature.id == england.id
     assert r.focus == {"region": "panel", "group": "within", "heading": True}
+
+
+def test_within_and_enter_name_one_centre(session):
+    """P4-T17ad (13.2, Gibraltar): Within's distance is to the spot Enter goes to, so after Enter the area's
+    centre is where you are, not 440 metres off."""
+    group(session, "within")
+    for area in session.areas:
+        assert session._spots[("within", area.id)][1:] == session._point_of(area) == centre_of(area.record)
+    england = next(a for a in session.areas if a.name == "England")
+    session.run("panel.select", item=england.id, group="within")
+    session.press("Enter", "panel")
+    lat, lon = centre_of(england.record)
+    assert geodesy.inverse(session.world.lat, session.world.lon, lat, lon)[0] < 1.0
 
 
 def test_enter_on_a_point_goes_to_the_point(test_pack):

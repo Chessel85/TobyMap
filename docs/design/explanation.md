@@ -785,42 +785,48 @@ The rehearsal report (docs/plan/p4-t1j-rehearsal-report.md) listed leaving these
 
 ### The short version
 
-Today TobyMap takes the centre of an area to be the middle of the rectangle drawn round it (its bounding box). That is quick, but for an odd-shaped area the middle of the rectangle can be far from the area, or outside it. A change is agreed, but not built yet: the centre will become the middle of the area's largest part, kept inside the area.
+The centre of an area is the middle of its largest part, kept inside the area. The build works it out and stores it in the pack, and everything that goes to or measures to an area's centre uses that one stored point: Within's distance and direction, Enter, Space, search and hierarchy mode. This is task P4-T17ad, which the PO decided on 30 November 2026. Before it, Within measured to the middle of the rectangle drawn round the area (its bounding box), which is how the two examples below went wrong.
 
-### How it works today
+### How it was before P4-T17ad
 
-1. Within, in the Information panel, says how far away the "centre" of each area you are in is, and in which direction. It uses the middle of the rectangle round the area (box_centre in mapcore/session.py).
-2. Enter on an area does something different. It takes you to the area's own point, a point on its land that the build stored for the area (architecture 6.13). Only if an area has no stored point does it fall back to the middle of the rectangle.
-3. The same stored point is used by search and by hierarchy mode, so those three agree with each other. Within is the odd one out.
+1. Within, in the Information panel, said how far away the centre of each area you are in was, and in which direction. It used the middle of the rectangle round the area.
+2. Enter on an area did something different. It took you to a point the build stored for the area, which was any point on its land.
+3. Search and hierarchy mode used the stored point too. Within was the odd one out.
 
 ### Worked example 1: the Territorial waters of France
 
-The Territorial waters of France run from the Channel, round the Atlantic coast, to the Mediterranean. The rectangle round them reaches from the north of France to the south-east. Its middle is about 500 kilometres south-east of the northern end, in the middle of France, on land, nowhere near the water. Within would say the centre of the waters is there.
+The Territorial waters of France run from the Channel, round the Atlantic coast, to the Mediterranean. The rectangle round them reaches from the north of France to the south-east. Its middle is about 500 kilometres south-east of the northern end, in the middle of France, on land, nowhere near the water. Within said the centre of the waters was there.
 
 ### Worked example 2: Gibraltar
 
-The PO pressed Enter on Gibraltar, then went to Within and was told that the centre of Gibraltar was 440 metres west. The reason is the two different centres:
+The PO pressed Enter on Gibraltar, then went to Within and was told that the centre of Gibraltar was 440 metres west. The reason was the two different centres:
 
 1. Enter took you to Gibraltar's stored point on its land.
-2. Within measured to the middle of Gibraltar's rectangle, which is a different spot. The middle of a rectangle round an area is not the middle of the land, and for a small, narrow area such as Gibraltar the two can be hundreds of metres apart.
+2. Within measured to the middle of Gibraltar's rectangle, which is a different spot.
 
-So you stood on one centre and were told how far away the other was. The distance of 440 metres is the gap between the two.
+So you stood on one centre and were told how far away the other was.
 
-### The agreed change (not yet built)
+### How the centre is found now
 
-This is task P4-T17ad. The PO decided it on 30 November 2026. It has not been built, and nothing here changes until it is.
+1. The build takes the area's parts. An area of one part has one; the United Kingdom has many, one for each island.
+2. It picks the largest part, measured on the ground. So the centre of the United Kingdom is in Great Britain, not in the sea between its islands.
+3. It takes the centroid of that part. The centroid is the middle of the area, the point where a cut-out of the shape would balance.
+4. The centroid is found on a map that keeps every area its true size. On an ordinary map of latitude and longitude a degree near the pole holds less ground than a degree near the equator, so a large northern area's middle would be pulled north. For an area from 50 to 70 degrees north, the centre is at 58.5 degrees north, not 60.
+5. If the centroid falls outside the part, as it can for a crescent-shaped bay or a band of territorial waters round a coast, the build goes from the centroid to the nearest edge of the part, and on across the part, and takes the middle of that stretch. For the Territorial waters of France that is in the middle of the band of water. So Enter never puts you outside the area.
+6. The point is stored in the pack as the area's point. A line still stores a point on the line, and a place its own point.
 
-1. The centre of an area becomes the centroid of its largest part. The centroid is the middle of the area, the point where a cut-out of the shape would balance.
-2. An area of one part uses the centroid of the whole area.
-3. An area of several parts uses the centroid of its largest part. So the centre of the United Kingdom is in Great Britain, not out in the sea between its islands.
-4. If the centroid falls outside the part, as it can for a crescent-shaped bay, the nearest point inside the part is used instead. So Enter never puts you outside the area.
-5. The build works the centre out and stores it in the pack. Within's distance and Enter then use the same stored centre.
-6. Because the pack holds it, the packs must be rebuilt.
-7. The PO wants to revisit this once the map has been used more.
+### What you will notice
 
-### Why
+1. Within's distance to an area is to the same spot Enter takes you to. After Enter on an area in Within, the area's centre is where you are.
+2. Search and hierarchy mode go to the new centre too, so jumping to a country lands nearer its middle than before.
+3. The Run report dialog (P4-T17ba) still measures to the middle of each feature's rectangle, as it reads only the pack's table of boxes, not the records, to stay quick with tens of thousands of items. It changes when the pack holds the centres in that table too.
+4. Packs built before P4-T17ad hold the old point on the land. With them, Within now measures to that point, so Within and Enter already agree; the centre moves to the middle of the largest part when the packs are rebuilt.
+5. The PO wants to look at this again once the map has been used more.
 
-With one centre, the two examples stop disagreeing: Within and Enter name the same spot, so Gibraltar is no longer 440 metres from itself. And the centre of an area like the Territorial waters of France lands on the waters, not in the middle of the country.
+### Limits worth knowing
+
+1. An island cut in two by the 180 degree line, such as Wrangel Island, is stored as two parts (AD-17), so its centre is the middle of the larger half.
+2. The map that keeps areas their true size is less true to shape far north or south of the area's middle. For a very tall area, such as Chile, the point chosen when the centroid falls outside may be a little off the nearest edge. It is still inside the area.
 
 
 ## How east works along a line of latitude

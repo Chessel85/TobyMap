@@ -132,8 +132,8 @@ def ocean(test_pack, monkeypatch):
     def layer_of(identifier):
         return "sea-places" if identifier == BROCKENHURST else real_layer_of(identifier)
 
-    def features_meeting(lat, lon, zoom_m, box, layers=None, reach_m=None):
-        ids = real_meeting(lat, lon, zoom_m, box, layers)
+    def features_meeting(lat, lon, zoom_m, box, layers=None, reach_m=None, hidden=None):
+        ids = real_meeting(lat, lon, zoom_m, box, layers, hidden=hidden)
         if layers is not None:
             layers[:] = ["sea-places" if i == BROCKENHURST else x for i, x in zip(ids, layers)]
         return ids

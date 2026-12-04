@@ -1,0 +1,49 @@
+# How the shown-from stage ranks the features of each point and line layer, most important first (P4-T17bh, DP237).
+# The reference is docs/data-manager/configuration.md, "The importance record".
+#
+# For each layer, "by" lists what decides, in order; the next decides only between features the ones before leave
+# equal:
+#
+# * type: the feature's type, in the order of "types", first most important. A type not listed comes after them all.
+# * population: the population, from OpenStreetMap or Wikidata; more is more important.
+# * elevation: the height in metres; higher is more important.
+# * length: a line's length; longer is more important.
+# * named: a feature with a name of its own comes before one named only by its type ("Bench", "Unnamed stream").
+# * wikidata: a feature with a Wikidata link comes before one without.
+# * sitelinks: how many Wikimedia sites have the feature; more is more important.
+#
+# Features still equal are chosen evenly across the view, not by name. A layer not listed here, or whose features
+# the record cannot tell apart (more than "apart_share" of them equal), is given no shown from scale: the stage
+# measures its density and suggests a scale range for the whole layer instead, in its report.
+#
+# How many features of one layer a view should hold is per_view, in the layer files (mapdata/config/layers).
+# Changing this file runs the shown-from stage and the writing stage again, never the reading stages.
+
+apart_share: 0.9
+
+layers:
+  # Places.
+  towns: {by: [type, population, sitelinks], types: [city, town]}
+  villages: {by: [type, population, wikidata, sitelinks], types: [village, suburb, hamlet, quarter, neighbourhood]}
+  peaks: {by: [elevation, sitelinks]}
+  sea-places: {by: [type, sitelinks], types: [sea, strait, bay]}
+  # Roads and railways: by class, then length.
+  roads: {by: [type, length], types: [motorway, trunk road]}
+  railways: {by: [type, length], types: [high-speed railway, railway]}
+  main-roads: {by: [type, length], types: [primary road, secondary road]}
+  streets: {by: [type, named, length], types: [tertiary road, unclassified road, residential street, living street,
+                                               pedestrian street, road, busway, service road]}
+  paths: {by: [type, named, length], types: [bridleway, cycle path, footpath, track, path, steps]}
+  # Rivers and streams: by length.
+  rivers: {by: [length]}
+  streams: {by: [named, length]}
+  # Points of interest: by type, then whether they have a name.
+  stops: {by: [type, named], types: [railway station, tram stop, bus stop, taxi rank, crossing]}
+  shops-food: {by: [type, named], types: [supermarket, pub, restaurant, cafe, bakery, butcher, chemist,
+                                          convenience shop, fast food, bar, hairdresser, shop]}
+  services: {by: [type, named], types: [hospital, railway station, police station, fire station, library,
+                                        post office, church, community centre, pharmacy, doctors, dentist, hotel,
+                                        fuel station, toilets, cash machine, charging point, information board,
+                                        car park]}
+  street-furniture: {by: [named]}
+  buildings: {by: [wikidata, sitelinks]}

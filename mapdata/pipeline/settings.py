@@ -156,6 +156,10 @@ SHOWN_FIELDS = ("group", "geometry", "switched_on", "min_zoom_m", "max_zoom_m", 
 # name is in every stage's fingerprint, so changing it builds every layer again from the planet file; changing
 # shown_name only writes the pack again (P3-T17: Regions shown as "Regions and constituent countries").
 FILLS = ("land", "water", "none")
+# per_view: how many features of one point or line layer a view should hold, for the shown-from stage (P4-T17bh,
+# DP237). Given at the top of a layer file, it is the default for that file's layers and those of the files after it;
+# a layer may give its own. Read by the build only, never written into the pack.
+PER_VIEW = 25
 GEOMETRIES = ("area", "line", "point")
 
 
@@ -168,6 +172,7 @@ class Layer:
     shown: tuple = ()   # (field, value) pairs from SHOWN_FIELDS, as the layer file gives them
     group_file: str = ""   # the layer file it came from, such as base for mapdata/config/layers/base.yaml
     made_by: str = ""   # the stage that makes the layer, when it is not the grid squares and join (P3-T1e)
+    per_view: int = PER_VIEW   # features of the layer a view should hold, for the shown-from stage (P4-T17bh)
 
     @property
     def geometry(self) -> str:
@@ -185,7 +190,7 @@ class Layer:
 
 def _check_shown(item: dict, path: Path) -> tuple:
     name = f"The layer {item['id']} in {path.name}"
-    unknown = sorted(set(item) - {"id", "name", "rank", "kind", "made_by", *SHOWN_FIELDS})
+    unknown = sorted(set(item) - {"id", "name", "rank", "kind", "made_by", "per_view", *SHOWN_FIELDS})
     if unknown:
         raise BuildStopped(f"{name} has a setting mapdata does not know: {', '.join(unknown)}. "
                            "Check the spelling against docs/data-manager/configuration.md.")
@@ -218,11 +223,21 @@ def _check_shown(item: dict, path: Path) -> tuple:
     return tuple((k, item[k]) for k in SHOWN_FIELDS if k in item)
 
 
+def _per_view(value, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise BuildStopped(f"{name} has per_view: {value}; use a whole number, 1 or more.")
+    return value
+
+
 def load_layers(groups: list[str], config_dir: Path = CONFIG_DIR) -> dict[str, Layer]:
     out: dict[str, Layer] = {}
+    per_view = PER_VIEW
     for group in groups:
         path = config_dir / "layers" / f"{group}.yaml"
-        for item in _read(path).get("layers") or []:
+        data = _read(path)
+        if "per_view" in data:
+            per_view = _per_view(data["per_view"], f"The layer file {path.name}")
+        for item in data.get("layers") or []:
             for needed in ("id", "name", "rank", "kind"):
                 if needed not in item:
                     raise BuildStopped(f"A layer in {path.name} has no {needed}. Add it, then build again.")
@@ -231,8 +246,10 @@ def load_layers(groups: list[str], config_dir: Path = CONFIG_DIR) -> dict[str, L
                                    "use land or water.")
             if item["id"] in out:
                 raise BuildStopped(f"The layer {item['id']} is defined twice. Keep one, then build again.")
+            own = (_per_view(item["per_view"], f"The layer {item['id']} in {path.name}") if "per_view" in item
+                   else per_view)
             out[item["id"]] = Layer(item["id"], item["name"], int(item["rank"]), item["kind"],
-                                    _check_shown(item, path), group, str(item.get("made_by") or ""))
+                                    _check_shown(item, path), group, str(item.get("made_by") or ""), own)
     return out
 
 

@@ -658,12 +658,14 @@ The high level requirements document stays the product owner's own statement of 
   * the zoom is inside its layer's zoom range (SCP-7)
   * at least part of it is in view: for Nearby, look around and Contains, in the map window, tested on the map's own projection (P4-T17az); otherwise within the view radius
   * for an area, it is large enough to see at this zoom: its width is at least its layer's minimum size, by default 2% of the zoom distance (proposed, DP80). At a 5 km zoom, a 50 m pond is not visible, but a 200 m lake is.
+  * for a point or a line, the zoom is no wider than its shown from scale, where the pack gives it one (DP237, P4-T17bh): the widest scale at which it is shown, worked out when the pack is built so a view holds about 25 features of one layer, the most important first. Search, Bookmarks, the Run report dialog and "where am I" are never limited by it, and Contained by's report holds the features it leaves out.
 * Acceptance criteria:
   * The available zooms are 100 m, 250 m, 500 m, 1 km, 2.5 km, 5 km, 10 km, 25 km, 50 km, 100 km, 250 km, 500 km, 1000 km, 2500 km and 10,000 km (DP79). At 10,000 km the whole hemisphere is in view. The list can be edited in settings.
   * One pair of keys zooms in and out, and announces it, for example "Zoom 5 kilometres". The step size does not change unless it is linked (NAV-2).
   * Zooming the visual map with the mouse wheel or a pinch changes the zoom to the nearest value in the list, and the new zoom is announced.
   * With the zoom at 5 km, a feature 4 km away is heard and is in view whether the window is maximised or half the width of the screen.
   * Imperial equivalents are used when imperial units are selected.
+  * At Scale 25 kilometres over Somerset, about 25 villages are drawn and listed, not all of the hundreds in view; at Scale 5 kilometres over Taunton, the hamlets round it too (DP237). Built: P4-T17bh, needs the England pack rebuilt.
 
 ### NAV-14 Driving
 * Outcome: A user can move continuously instead of in steps, at a speed they choose, in network mode or stepping mode.
@@ -1231,6 +1233,7 @@ Bookmarks replace the pins, markers and collections of earlier versions (DP203).
   * parks and public spaces
   * school grounds
   * points of interest such as bus stops, crossings, bins and amenities
+* The build gives each point and line its shown from scale (NAV-13, DP237), so a view holds about 25 features of one layer however dense the data. A layer whose features cannot be told apart, such as benches, gets a suggested scale range for the whole layer in the quality report instead.
 * Acceptance criteria: The street-level acceptance scripts pass for the UK test region and for a second, contrasting test region (see DAT-10).
 
 ### DAT-3 Accurate coastlines

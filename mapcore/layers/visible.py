@@ -6,11 +6,14 @@ A feature is visible when:
 * the zoom is within its layer's zoom range;
 * for an area, its stored width is at least its layer's minimum size, by
   default 2% of the zoom distance;
+* the zoom is no wider than its shown from scale, where the build gave it one
+  (P4-T17bh, DP237): the widest scale at which it is shown, so a view holds
+  about 25 features of a layer;
 * at least part of it is within the view, the circle on the Earth's surface
   round the location whose radius is the zoom distance.
 
-The first three tests use only the layer and the feature record, so they cost
-almost nothing. The last is done in three steps, cheapest first:
+The first four tests use only the layer and the feature record, or the feature
+table, so they cost almost nothing. The last is done in three steps, cheapest first:
 
 1. Each feature's box is compared with the view. A box wholly outside it is
    out, and a box wholly inside it is in. This decides nearly every feature.
@@ -42,6 +45,12 @@ from mapcore.packs import tiles
 HALF_PI = math.pi / 2
 MARGIN = 1.02            # the shapes are cut a little wider than the view, so nothing at its edge is lost
 SLACK = 1e-3             # degrees added to the cheap tests of the box edges kept in single precision
+SHOWN_SLACK_M = 1e-6     # metres: a zoom equal to a feature's shown from scale shows it, whatever the rounding
+
+
+def shown_at(shown_from_km, zoom_m: float) -> bool:
+    """Whether a feature with this shown from scale (km, or None for none) is shown at the zoom (P4-T17bh, DP237)."""
+    return shown_from_km is None or shown_from_km * 1000.0 >= zoom_m - SHOWN_SLACK_M
 
 
 def _angles(lat1: float, lon1: float, lat2, lon2) -> np.ndarray:
@@ -201,7 +210,10 @@ class VisibleRule:
     @staticmethod
     def big_enough(layer, record: dict, zoom_m: float) -> bool:
         """The size rule: an area at least its layer's minimum size across, as a share of
-        the zoom distance (DP80). Lines and points, and records with no width, pass."""
+        the zoom distance (DP80). Lines and points, and records with no width, pass. And the shown from scale
+        (P4-T17bh, DP237): a feature the build gave one is shown only at that scale or closer."""
+        if not shown_at(record.get("shown_from_km"), zoom_m):
+            return False
         width = record.get("width_km")
         if layer is None or layer.geometry != "area" or width is None:
             return True
@@ -213,6 +225,20 @@ class VisibleRule:
         if layer is not None and not (layer.on and layer.in_zoom(zoom_m)):
             return False
         return self.big_enough(layer, record, zoom_m)
+
+    def shown_from(self, p: int):
+        """Each feature's shown from scale in km, in the order of the pack's feature table, infinity where it has
+        none; None for a pack built without them, which shows every feature (P4-T17bh)."""
+        index = self.store._indexes[p]
+        self._table(p)   # the table is read first
+        return getattr(getattr(index, "_table", None), "shown_from", None)
+
+    def shown_rows(self, p: int, rows: np.ndarray, zoom_m: float) -> np.ndarray:
+        """A mask of the rows whose shown from scale holds the zoom (P4-T17bh); all True for a pack without them."""
+        shown_from = self.shown_from(p)
+        if shown_from is None:
+            return np.ones(len(rows), bool)
+        return shown_from[rows] * 1000.0 >= zoom_m - SHOWN_SLACK_M
 
     def _table(self, p: int):
         """The pack's features: numbers, boxes, widths and layers, read once with the store's boxes."""
@@ -263,14 +289,17 @@ class VisibleRule:
         return got[1]
 
     def _candidates(self, p: int, zoom_m: float, lat: float | None = None, reach: float = 180.0,
-                    lon: float | None = None, rho: float = math.pi, any_zoom_range: bool = False) -> np.ndarray:
+                    lon: float | None = None, rho: float = math.pi, any_zoom_range: bool = False,
+                    any_shown_from: bool = False) -> np.ndarray:
         """The rows of the pack's feature table that pass the first three tests and, when lat
         is given, whose box reaches within `reach` degrees of latitude of it and, when lon is
         given too, shares a longitude with the cap of angular radius rho round the point.
         any_zoom_range leaves out the zoom range test for area layers, keeping the size rule (DP188); line and point
         layers, which the size rule does not thin, keep their zoom ranges (P4-T17a), so a county at 100 km does not
-        list every street, path and shop in it."""
+        list every street, path and shop in it. any_shown_from keeps the features whose shown from scale is closer
+        than the zoom (P4-T17bh), for Contained by's report, which lists them all."""
         numbers, boxes, widths, layer_of = self._table(p)
+        shown_from = None if any_shown_from else self.shown_from(p)
         ids, _code = self._layer_codes(p)
         cut = None
         if lat is not None and lon is not None:
@@ -291,6 +320,8 @@ class VisibleRule:
                 rows = rows[keep]
             if layer is not None and layer.geometry == "area":
                 rows = rows[widths[rows] * 1000.0 >= layer.min_size * zoom_m]
+            if shown_from is not None:
+                rows = rows[shown_from[rows] * 1000.0 >= zoom_m - SHOWN_SLACK_M]
             found.append(rows)
         return np.concatenate(found) if found else np.zeros(0, np.intp)
 
@@ -334,7 +365,7 @@ class VisibleRule:
         return frozenset(out)
 
     def features_meeting(self, lat: float, lon: float, zoom_m: float, box, layers: list | None = None,
-                         reach_m: float | None = None) -> list[str]:
+                         reach_m: float | None = None, hidden: list | None = None) -> list[str]:
         """The ids of the features whose bounding boxes reach into the view and meet `box` (west, south, east,
         north; west greater than east across the 180 degree line), passing the size rule at any zoom range: the
         candidates for what a feature with that box contains (P3-T20b). The boxes are only a first filter: no
@@ -344,7 +375,9 @@ class VisibleRule:
         Nearest box first, so a caller that stops at a limit keeps the nearest (Contains, P4-T17a). `layers`, when
         given, a list, is filled with each one's layer in the same order, from the feature table (P4-T17q).
         `reach_m`, when given, is how far the boxes may be, the map window's farthest corner (P4-T17az); the zoom
-        still decides the size rule and the zoom ranges."""
+        still decides the size rule and the zoom ranges. `hidden`, when given, a list, is filled with
+        (identifier, layer) of each feature that meets the box but whose shown from scale is closer than the zoom
+        (P4-T17bh), nearest box first: Contained by does not list them, but its report holds them."""
         lon = geodesy.wrap_lon(lon)
         rho = (zoom_m if reach_m is None else reach_m) / geodesy.R_MEAN_M
         west, south, east, north = box
@@ -352,10 +385,12 @@ class VisibleRule:
         out: list[str] = []
         layer_of: list[str] = []
         nearness: list[np.ndarray] = []
+        hidden_found: list[tuple[float, str, str]] = []
         drawn = self.drawn(lat, lon, zoom_m, rho * MARGIN)
         for p in drawn:
             numbers, boxes, _w, _l = self._table(p)
-            rows = self._candidates(p, zoom_m, lat, math.degrees(rho), lon, rho * MARGIN, any_zoom_range=True)
+            rows = self._candidates(p, zoom_m, lat, math.degrees(rho), lon, rho * MARGIN, any_zoom_range=True,
+                                    any_shown_from=hidden is not None)
             rows = self.unhidden(p, rows, drawn)
             if not len(rows):
                 continue
@@ -370,6 +405,14 @@ class VisibleRule:
                 for shift in (-360.0, 0.0, 360.0):
                     w = b[:, 0] + shift
                     meets |= (w <= x1) & (w + b_spans >= x0)
+            if hidden is not None:
+                shown = self.shown_rows(p, rows, zoom_m)
+                gone = keep & meets & ~shown
+                if gone.any():
+                    names, codes = self._layer_codes(p)
+                    hidden_found.extend(zip(near[gone].tolist(), self.store._indexes[p].ids[rows[gone]].tolist(),
+                                            (names[c] for c in codes[rows[gone]].tolist())))
+                keep = keep & shown
             out.extend(self.store._indexes[p].ids[rows[keep & meets]].tolist())
             if layers is not None:
                 names, codes = self._layer_codes(p)
@@ -382,6 +425,9 @@ class VisibleRule:
                 layer_of = [layer_of[i] for i in order]
         if layers is not None:
             layers.extend(layer_of)
+        if hidden is not None:
+            hidden_found.sort(key=lambda h: h[0])
+            hidden.extend((identifier, layer) for _near, identifier, layer in hidden_found)
         return out
 
     def numbers(self, lat: float, lon: float, zoom_m: float) -> set:

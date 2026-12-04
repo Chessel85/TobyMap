@@ -1889,7 +1889,10 @@ class MapSession:
         # the window's edge is decided by each feature's nearest point and, past the window's nearest edge, its
         # shape (Store.in_window), below.
         layer_of: list[str] = []   # each candidate's layer, from the feature table, as it is found (P4-T17q)
-        candidates = (self.visible.features_meeting(lat, lon, zoom, box, layer_of, reach_m=window.reach_m)
+        # A feature whose shown from scale is closer than the zoom is not listed, but its report holds it (P4-T17bh).
+        hidden: list[tuple[str, str]] = []
+        candidates = (self.visible.features_meeting(lat, lon, zoom, box, layer_of, reach_m=window.reach_m,
+                                                    hidden=hidden)
                       if box is not None
                       else self.visible.features(lat, lon, zoom, any_zoom_range=True))
         if len(layer_of) != len(candidates):
@@ -1905,6 +1908,13 @@ class MapSession:
             listed_ids.add(identifier)
             if contents.water_may_hold(current.layer, layer_id):
                 by_kind.setdefault(CONTAINS_KIND.get(layer_id, layer_id), []).append(identifier)
+        not_shown: dict = {}
+        for identifier, layer_id in hidden:
+            if identifier == current.id or identifier in listed_ids:
+                continue
+            listed_ids.add(identifier)
+            if contents.water_may_hold(current.layer, layer_id):
+                not_shown.setdefault(CONTAINS_KIND.get(layer_id, layer_id), []).append(identifier)
         held = self.store.held_numbers(current)   # read once, for every candidate (P4-T17q)
         if box is not None and current.layer not in contents.HOLDER_LAYERS and zoom <= OUTSIDE_ZOOM_M:
             # With nothing stored of what it holds, as for a national park, a feature whose box does not meet the
@@ -1921,10 +1931,10 @@ class MapSession:
         holder_packs = self.store.packs_of(current.id)
         listed_nears = self._world_list_inside(current, seen, holder_packs, held)
         rest: dict[str, list[str]] = {}
-        for kind in sorted(by_kind, key=lambda k: rank.get(k, len(rank))):
+        for kind in sorted(set(by_kind) | set(not_shown), key=lambda k: rank.get(k, len(rank))):
             if kind not in rank:
                 continue   # a layer the catalogue does not have is never listed
-            ids, i, nears = by_kind[kind], 0, []
+            ids, i, nears = by_kind.get(kind, []), 0, []
             # Read and measured in batches no bigger than the room left, as some are not wholly inside and some
             # are beyond the view's edge; with no limit, all in one batch.
             while i < len(ids) and (limit is None or len(nears) < limit):
@@ -1944,7 +1954,7 @@ class MapSession:
                 if batch:
                     got = self.store.nearest_many(batch, lat, lon, window.reach_m)
                     nears.extend(got[a.id] for a in batch if a.id in got and self.store.in_window(got[a.id], window))
-            left = [identifier for identifier in ids[i:]
+            left = [identifier for identifier in ids[i:] + not_shown.get(kind, [])
                     if contents.water_may_hold(current.layer, self.store.layer_of(identifier))]
             if left:
                 rest[kind] = self.store.wholly_in_ids(current, left, held)
@@ -2018,12 +2028,17 @@ class MapSession:
         a last line, Run report, holding every one found (P4-T17ba1, DP227, DP230), which is not a feature."""
         items = []
         kinds, more = self._contained_upto(current, PANEL_FIRST)
-        for layer_id, nears in kinds.items():
+        # A kind with none shown at this scale, only some its shown from scale leaves out, is listed too, with only
+        # its Run report (P4-T17bh).
+        order = {layer.id: k for k, layer in enumerate(self.layers.layers())}
+        for layer_id in sorted(set(kinds) | set(more), key=lambda k: order.get(k, len(order))):
+            nears = kinds.get(layer_id, [])
             layer = self.layers.get(layer_id)
             children = self._near_items("contains", nears, heading)
             every = [n.area.id for n in nears] + more.get(layer_id, [])
+            # beyond: a Run report line also when only features the scale hides are left out (P4-T17bh).
             children = self._reports.capped("contains", layer.id, self._sorted("contains", children), every,
-                                            "report.title_contains", layer=layer.name, name=current.name)
+                                            "report.title_contains", beyond=True, layer=layer.name, name=current.name)
             items.append(panel_table.heading(layer.id, say("contains.heading", layer=layer.name,
                                                            count=f"{len(set(every)):,}"), children, name=layer.name))
         return items, say("contains.none", name=current.name)
@@ -3041,7 +3056,7 @@ class MapSession:
         limit = count + len(inside) + 1
         while True:
             near = self.store.nearby(self.world.lat, self.world.lon, window.reach_m, limit=limit, exclude=inside,
-                                     window=window,
+                                     window=window, shown_m=zoom,
                                      layers=shown, zoom_km=zoom / 1000.0, accept=lambda a: self.visible.big_enough(self.layers.get(a.layer), a.record, zoom)
                                      and self._interval_ok(a.record))
             # A line you are on, such as the graticule's 100 degrees west at 100 degrees west, is not

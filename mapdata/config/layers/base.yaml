@@ -15,6 +15,11 @@
 # events from mapcore/describe/earcons.yaml). Changing these makes the build
 # write the pack again, but does not build the areas again.
 
+# per_view: how many features of one point or line layer a view should hold, for the shown-from stage (P4-T17bh,
+# DP237). The default for every layer of every layer file; a layer may give its own per_view. Changing it runs the
+# shown-from stage and the writing stage again.
+per_view: 25
+
 layers:
   # The continents, built from the countries (P3-T1e, DP174). Not painted on the map: the countries are.
   - {id: continents, name: Continents, rank: 1, kind: land, made_by: continents, group: Boundaries, geometry: area, switched_on: true, fill: none, sound: layer_continent}

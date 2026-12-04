@@ -43,6 +43,7 @@ import time
 import numpy as np
 
 from mapcore.geo import geodesy
+from mapcore.layers.visible import SHOWN_SLACK_M
 from mapcore.packs import tiles
 from mapcore.render import globe
 
@@ -418,6 +419,10 @@ class SceneBuilder:
             index = self.store._indexes[p]
             cutters = [cov for q in drawn if q < p for cov in [coverage_of_pack(self.store, q)] if cov is not None]
             kind, d = self._source(zoom_km, index)
+            if getattr(index, "_boxes", True) is None:
+                index._read_table()
+            # Each feature's shown from scale, from the feature table, or None for a pack without them (P4-T17bh).
+            shown_from = getattr(getattr(index, "_table", None), "shown_from", None)
             # The layers asked for; isolating a feature may need any layer (VIS-2).
             every = [x["id"] for x in index.pack.layers]
             wanted = every if layers is None or isolate is not None else [x for x in every if x in layers]
@@ -470,6 +475,15 @@ class SceneBuilder:
                                 mask = np.fromiter((n in wanted_here for n in numbers.tolist()), bool, len(numbers))
                                 if not mask.all():
                                     shapes, numbers = shapes[mask], numbers[mask]
+                                if not len(numbers):
+                                    continue
+                        if shown_from is not None and isolate is None:
+                            # A feature is drawn only at its shown from scale or closer (P4-T17bh, DP237).
+                            inside = (numbers >= 0) & (numbers < len(shown_from))
+                            mask = ~inside
+                            mask[inside] = shown_from[numbers[inside]] * 1000.0 >= zoom_km * 1000.0 - SHOWN_SLACK_M
+                            if not mask.all():
+                                shapes, numbers = shapes[mask], numbers[mask]
                                 if not len(numbers):
                                     continue
                         found = [self._feature(p, n) for n in numbers.tolist()]

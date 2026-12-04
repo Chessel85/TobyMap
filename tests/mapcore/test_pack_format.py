@@ -53,7 +53,8 @@ def test_every_kind_of_record_comes_back(data):
     assert p.feature_by_id("test:nowhere") is None
     assert sorted(k for k in p.keys() if not k.startswith(("features/", "tile/", "draw/", "table"))) == \
         ["attribution", "layers", "licence", "manifest"]
-    assert sorted(k for k in p.keys() if k.startswith("table")) == sorted(table.KEYS + table.OPTIONAL_KEYS)   # P4-T3f, P4-T17ad
+    # P4-T3f, P4-T17ad; table/shown_from only when a feature has a shown from scale, and none here has (P4-T17bh)
+    assert sorted(k for k in p.keys() if k.startswith("table")) == sorted(table.KEYS + ("table/points",))
 
 
 def test_feature_records_are_grouped_and_numbered(data):
@@ -210,7 +211,7 @@ def test_reading_uses_only_the_byte_source(data):
     p.feature(0)
     p.feature(1)  # each record read alone, from its group's record (P4-T3g)
     p.feature(0)  # kept: no second read
-    assert source.calls == opened + 1 + len(table.KEYS + table.OPTIONAL_KEYS) + 2 == p.reads + 2
+    assert source.calls == opened + 1 + len(table.KEYS + ("table/points",)) + 2 == p.reads + 2
 
 
 def test_written_to_a_file_with_its_checksum_beside_it(tmp_path, data):

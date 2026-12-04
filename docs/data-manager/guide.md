@@ -113,6 +113,7 @@ The report starts with an "In short" list of one count for each section. Then ea
 * Matches made by name for Wikidata: features Wikidata linked by name and place, not by a link in OpenStreetMap.
 * Correction rules applied: each rule applied, not found or not applied.
 * Size by layer: each layer's share of the pack, largest first.
+* Shown from scale: for each point and line layer, how many of its features are shown at 2.5, 25 and 250 kilometres and how many a view there holds, about 25 (P4-T17bh). A layer the importance record cannot rank, such as benches, has a suggested scale range instead: to use it, set the layer's max_zoom_m in its layer file to that number. To show more or fewer in a view, change per_view at the top of mapdata/config/layers/base.yaml; to change which come first, change mapdata/config/importance.yaml. Either runs only the shown-from and writing stages again.
 * Differences from the last build: by layer and by feature, the ones added, left out and renamed.
 
 A section that says "Not recorded by this build yet" names facts that no stage keeps for this pack. For the differences, each build keeps a small summary beside the pack, "<pack> quality summary of this build.json.gz". When the pack changes, the summary the build before kept becomes "<pack> quality summary of the build before.json.gz", and the report compares with that. The first build says there is no earlier build to compare with. Making the report again for the same pack changes neither summary.

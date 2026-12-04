@@ -1390,7 +1390,8 @@ class Store:
     # Nearby ------------------------------------------------------------------------
 
     def nearby(self, lat: float, lon: float, radius_m: float, limit: int = 20,
-               layers=None, exclude=(), accept=None, zoom_km: float | None = None, window=None) -> list[Near]:
+               layers=None, exclude=(), accept=None, zoom_km: float | None = None, window=None,
+               shown_m: float | None = None) -> list[Near]:
         """The areas within radius_m of the point, nearest first, at most `limit`. With `window` (render.window.Window),
         only those with some part in the map window (in_window, P4-T17az); radius_m is then its reach_m.
 
@@ -1402,7 +1403,8 @@ class Store:
         (the visible rule's size test, NAV-13). `zoom_km`, when given, leaves out a regional pack the map is
         not drawn from at that zoom (wide_skip, P4-T3h). Each thing is listed once (P4-T17c): a street whose parts
         are in two layers (listed_as), and two features of one name and kind at one place (same_place), at the
-        nearer.
+        nearer. `shown_m`, when given, the zoom in metres, leaves out at once, from the feature table, a feature whose
+        shown from scale is closer (P4-T17bh): Somerset's thousands of hamlets at 25 km are not read to be refused.
         """
         lon = geodesy.wrap_lon(lon)
         flat = Flat(lat, lon)
@@ -1428,6 +1430,8 @@ class Store:
             rows = self._rows_within(boxes, lat, radius_m)
             if layers is not None and len(rows):
                 rows = self._rows_of_layers(index, numbers, rows, layers)
+            if shown_m is not None and len(rows):
+                rows = self._rows_shown(index, numbers, rows, shown_m)
             if window is not None and len(rows):
                 rows = rows[_boxes_in_reach(boxes[rows], window.boxes)]
             bound = self._box_distance_m(boxes[rows], lat, lon)
@@ -1474,6 +1478,21 @@ class Store:
         inside = (found >= 0) & (found < table.count)
         keep = ~inside
         keep[inside] = np.isin(table.layer_codes[found[inside]], wanted)
+        return rows[keep]
+
+    @staticmethod
+    def _rows_shown(index, numbers: np.ndarray, rows: np.ndarray, zoom_m: float) -> np.ndarray:
+        """The rows whose shown from scale holds the zoom, from the compact feature table (P4-T17bh); unchanged when
+        the pack has none, and then each record decides (VisibleRule.big_enough)."""
+        from mapcore.layers.visible import SHOWN_SLACK_M
+
+        shown_from = getattr(index._table, "shown_from", None)
+        if shown_from is None:
+            return rows
+        found = numbers[rows]
+        inside = (found >= 0) & (found < len(shown_from))
+        keep = ~inside
+        keep[inside] = shown_from[found[inside]] * 1000.0 >= zoom_m - SHOWN_SLACK_M
         return rows[keep]
 
     def points_near(self, lat: float, lon: float, radius_m: float, layer: str) -> list[Near]:

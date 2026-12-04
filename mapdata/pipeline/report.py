@@ -13,6 +13,7 @@ folder, and the pack itself:
 * the correction rules applied: the corrections stage's corrections.txt;
 * matches with the world pack, for a regional pack: the match stage's matches.csv and match.json (P4-T1h);
 * size by layer: the pack, measured as tools/pack_layers.py does (mapdata/pipeline/pack_size.py);
+* shown from scale: the shown-from stage's "shown from.json" (P4-T17bh);
 * differences from the last build: a small summary of each build, kept beside the pack, compared with the one the
   build before kept.
 
@@ -55,6 +56,7 @@ def file_names(pack: str) -> dict[str, str]:
         "rules": f"{base} correction rules.csv",
         "world matches": f"{base} matches with the world pack.csv",
         "size": f"{base} size by layer.csv",
+        "shown from": f"{base} shown from scale.csv",
         "by layer": f"{base} differences by layer.csv",
         "by feature": f"{base} differences by feature.csv",
         "summary": f"{base} summary of this build.json.gz",
@@ -322,6 +324,48 @@ def not_recorded(what: str) -> list[str]:
     return [f"{NOT_RECORDED}: {what}"]
 
 
+def gather_shown_from(stage_folders) -> dict | None:
+    """The shown-from stage's report, by layer (P4-T17bh); None when the pack has no shown-from stage."""
+    for _, kind, folder in reversed(stage_folders):
+        if kind == "shown-from" and (folder / "shown from.json").is_file():
+            return json.loads((folder / "shown from.json").read_text(encoding="utf-8"))
+    return None
+
+
+SHOWN_FROM_COLUMNS = ["layer", "features", "shown from scale given", "per view", "shown at 2.5 km",
+                      "a view at 2.5 km holds", "shown at 25 km", "a view at 25 km holds", "shown at 250 km",
+                      "a view at 250 km holds", "suggested scale range, metres and closer"]
+
+
+def shown_from_section(got: dict | None, csv_name: str) -> tuple[str, list[str], list[dict]]:
+    """The short line, the lines and the CSV rows of the section "Shown from scale" (P4-T17bh)."""
+    if got is None:
+        return (f"Shown from scale: {NOT_RECORDED}.", not_recorded("this pack has no shown-from stage."), [])
+    rows, lines = [], []
+    for layer, f in got.items():
+        row = {"layer": layer, "features": f["features"], "shown from scale given": "yes" if f["told_apart"] else "no",
+               "per view": f["per_view"]}
+        if f["told_apart"]:
+            for km in ("2.5", "25", "250"):
+                at = f["at_km"].get(km, {})
+                row[f"shown at {km} km"] = at.get("shown", "")
+                row[f"a view at {km} km holds"] = at.get("typical_in_a_view", "")
+            lines.append(f"{layer}: {f['features']:,} features. Shown at 2.5 km: {row['shown at 2.5 km']:,}, a view "
+                         f"holding {row['a view at 2.5 km holds']}; at 25 km: {row['shown at 25 km']:,}, a view "
+                         f"holding {row['a view at 25 km holds']}; at 250 km: {row['shown at 250 km']:,}, a view "
+                         f"holding {row['a view at 250 km holds']}.")
+        else:
+            row["suggested scale range, metres and closer"] = f["suggested_max_zoom_m"]
+            lines.append(f"{layer}: {f['features']:,} features, given no shown from scale, as {f['reason']}. "
+                         f"Suggested scale range for the layer: {f['suggested_max_zoom_m']:,g} metres and closer.")
+        rows.append(row)
+    given = sum(1 for f in got.values() if f["told_apart"])
+    head = f"Shown from scale: given in {given} of {plural(len(got), 'point and line layer')}."
+    return head, [f"{given} of {plural(len(got), 'point and line layer')} have a shown from scale for each feature, "
+                  f"so a view holds about the number each layer asks for. The full list is in {csv_name}.",
+                  *lines[:EXAMPLES]], rows
+
+
 def make_report(pack_name: str, title: str, target: Path, stage_folders: list[tuple[int, str, Path]],
                 build_log_path: Path | None, ledger: Ledger, say=print) -> Path:
     """Write the report and its CSV files beside the pack, and return the report's path. stage_folders are the
@@ -463,6 +507,12 @@ def make_report(pack_name: str, title: str, target: Path, stage_folders: list[tu
                        + (f", {r['features']:,} features" if r["features"] != "" else "") for r in rows], names["size"])
     write_csv(out_dir / names["size"], ["layer", "features", "megabytes", "share of the pack %", "points"], rows, ledger)
     section("Size by layer", lines)
+
+    # 7b Shown from scale (P4-T17bh)
+    line, lines, rows = shown_from_section(gather_shown_from(stage_folders), names["shown from"])
+    short.append(line)
+    write_csv(out_dir / names["shown from"], SHOWN_FROM_COLUMNS, rows, ledger)
+    section("Shown from scale", lines)
 
     # 8 Differences from the last build
     if before is None:

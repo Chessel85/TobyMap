@@ -740,9 +740,10 @@ A feature is visible (NAV-13) when:
 * its layer is on
 * the zoom is within its layer's zoom range
 * for an area, its stored width is at least its layer's minimum size, by default 2% of the zoom distance
+* for a point or a line with a shown from scale, the zoom is no wider than it (P4-T17bh, DP237). The build's shown-from stage works it out so a view holds about 25 features of one layer, and stores it in the record and in the feature table, so the drawing, Nearby and Contained by test it with no record read. Contained by's report still holds what it leaves out; Search, Bookmarks and the report dialog never test it
 * it is at least partly within the view, which is the circle on the Earth's surface whose radius is the zoom distance
 
-The first three tests use only the layer definition and the feature record, so they cost almost nothing. The last uses the drawing tiles at that zoom and a quick local projection, then a precise check for features near the edge.
+The first four tests use only the layer definition and the feature record or table, so they cost almost nothing. The last uses the drawing tiles at that zoom and a quick local projection, then a precise check for features near the edge.
 
 ### 7.5 Crossed and passed
 1. Take the step's path from the move result.

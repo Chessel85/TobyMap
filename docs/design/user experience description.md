@@ -380,6 +380,7 @@ Many lists would be far too long without a limit. The United Kingdom has 2,570 r
 * the scale is inside its layer's scale range. Each layer has one. With the default settings, motorways are visible at every scale, towns from 250 km in, fields from 10 km in, and bus stops from 1 km in.
 * at least part of it is in view
 * for an area, it is large enough to see at this scale (DP80). By default its width must be at least 2% of the scale distance. At a 5 km scale, a 50 m pond is not visible, but a 200 m lake is. Each area layer can set its own minimum size.
+* for a place or a line, the scale is no wider than its shown from scale (DP237, P4-T17bh). The build gives each one the widest scale at which it is shown, so a view holds about 25 features of one layer, the most important first: at Scale 25 kilometres over Somerset the larger villages, not all of the hundreds in view, and at 5 kilometres over Taunton the hamlets round it too. Points and lines of a layer the build cannot rank, such as benches, have none, and are shown wherever their layer is. Contained by's Run report still holds the features this leaves out, under each layer's heading, even when none of that layer is listed. A pack built before P4-T17bh shows every feature, as before.
 
 This works like a sighted map: scaled out to the whole United Kingdom, you do not see bus stops or fields, so they are not listed either. It also keeps the application fast, because it never has to gather tens of thousands of bus stops (DP80).
 

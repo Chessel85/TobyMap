@@ -21,6 +21,10 @@ stores them as a few records of whole numbers, read in one go, all in feature nu
   read. Optional: a pack written before it has none, and the reader then gives None. "i4e7": longitude, then
   latitude, in ten-millionths of a degree, as 4-byte whole numbers, the two columns one after another; "f8"
   otherwise, longitude and latitude of each feature as 8-byte floats. A record with no point has its box's centre.
+* table/shown_from: each feature's shown from scale, its shown_from_km (P4-T17bh, DP237): the widest scale at which
+  the feature is shown. Stored as table/widths is ("i4e3" or "f8"), infinity where the record has none, which is
+  shown at every scale. Optional: written only when some record has one, and "shown_from" in "table" says how; a
+  pack without it gives None, and every feature is shown, as before.
 
 Every number is little-endian, and each record of numbers of more than one byte is stored byte-shuffled: the first
 byte of every number, then the second byte of every number, and so on, which zlib compresses far better.
@@ -39,7 +43,8 @@ from array import array
 import numpy as np
 
 KEYS = ("table", "table/boxes", "table/widths", "table/layers", "table/ids", "table/id_lengths")
-OPTIONAL_KEYS = ("table/points",)   # added after format 5 was first written: read when the pack has them (P4-T17ad)
+OPTIONAL_KEYS = ("table/points", "table/shown_from")   # added after format 5 was first written: read when the pack
+# has them (P4-T17ad, P4-T17bh)
 MAX_ID_BYTES = 2 ** 31 - 1   # all the identifiers' bytes, so an offset fits Pyodide's 32-bit np.intp
 MAX_ID_LENGTH = 65_535       # one identifier's bytes
 DEGREE = 10_000_000          # "i4e7": ten-millionths of a degree, as compact coordinates (coords.SCALE)
@@ -152,6 +157,7 @@ class TableBuilder:
         self._boxes = array("d")
         self._points = array("d")
         self._widths = array("d")
+        self._shown_from = array("d")
         self._layer_code: dict[str, int] = {}
         self._layers = array("H")
         self._ids = bytearray()
@@ -176,6 +182,8 @@ class TableBuilder:
         self._points.extend(float(v) for v in (point if point and len(point) == 2 else box_centre(box)))
         width = record.get("width_km")
         self._widths.append(math.inf if width is None else float(width))
+        shown_from = record.get("shown_from_km")
+        self._shown_from.append(math.inf if shown_from is None else float(shown_from))
         code = self._layer_code.setdefault(record.get("layer", ""), len(self._layer_code))
         self._layers.append(code)
         self._ids += key
@@ -190,8 +198,14 @@ class TableBuilder:
         boxes_how, boxes = _boxes_record(np.frombuffer(self._boxes, dtype=np.float64).reshape(-1, 4))
         widths_how, widths = _widths_record(np.frombuffer(self._widths, dtype=np.float64))
         points_how, points = _points_record(np.frombuffer(self._points, dtype=np.float64).reshape(-1, 2))
-        head = json.dumps({"count": self.count, "layers": layers, "aliases": self._aliases, "boxes": boxes_how,
-                           "widths": widths_how, "points": points_how}, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+        fields = {"count": self.count, "layers": layers, "aliases": self._aliases, "boxes": boxes_how,
+                  "widths": widths_how, "points": points_how}
+        shown_from = np.frombuffer(self._shown_from, dtype=np.float64)
+        extra = []
+        if np.isfinite(shown_from).any():   # only a pack built with the shown-from stage has them (P4-T17bh)
+            fields["shown_from"], data = _widths_record(shown_from)
+            extra.append(("table/shown_from", data))
+        head = json.dumps(fields, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
                           allow_nan=False).encode("utf-8")
         code_type = "<u1" if len(layers) <= 256 else "<u2"
         return [
@@ -202,6 +216,7 @@ class TableBuilder:
             ("table/ids", bytes(self._ids)),
             ("table/id_lengths", _shuffle(np.frombuffer(self._lengths, dtype=np.uint16).astype("<u2"))),
             ("table/points", points),
+            *extra,
         ]
 
 
@@ -280,6 +295,11 @@ class FeatureTable:
         # Each feature's point (lon, lat), or None for a pack written before table/points (P4-T17ad).
         self.points = (_read_points(head.get("points", "f8"), records["table/points"], n)
                        if "table/points" in records else None)
+        # Each feature's shown from scale in km, infinity where it has none; None for a pack without them (P4-T17bh).
+        self.shown_from = (_read_widths(head.get("shown_from", "f8"), records["table/shown_from"])
+                           if "table/shown_from" in records else None)
+        if self.shown_from is not None and len(self.shown_from) != n:
+            raise ValueError("the feature table's records do not agree on how many features there are")
 
     def layer_of(self, number: int) -> str:
         return self.layer_names[int(self.layer_codes[number])]

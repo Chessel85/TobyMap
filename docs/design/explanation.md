@@ -618,7 +618,7 @@ Every group can be sorted with Ctrl+S, and the other way round with Ctrl+Shift+S
 ### 2. Nearby
 
 * What is in it: the nearest visible features, of any kind, all in one list with no subgroups by layer (your decision, 1 December 2026). Left out: the areas you are in, a line you are on, and a place you are at. Done in P3-T29b.
-* Visible: the feature's layer is switched on and inside its scale range, and an area passes the size rule. The size rule: when the pack is built, each area is given a width, the larger of its bounding box's width and height. Each area layer has a minimum size, a share of the scale, 2 percent unless the layer sets its own (land use, parks, and schools and colleges have 1 percent). An area narrower than that share is left out. So at a 250 kilometre scale an area must be at least 5 kilometres across, and at 25 kilometres at least 500 metres. It comes from your answer to DP80. It applies to Nearby, look around, Contains, Passed over and the drawing, never to Within or to what is said. It is not shown in the Layers dialog.
+* Visible: the feature's layer is switched on and inside its scale range, and an area passes the size rule. The size rule: when the pack is built, each area is given a width, the larger of its bounding box's width and height. Each area layer has a minimum size, a share of the scale, 2 percent unless the layer sets its own (land use, parks, and schools and colleges have 1 percent). An area narrower than that share is left out. So at a 250 kilometre scale an area must be at least 5 kilometres across, and at 25 kilometres at least 500 metres. It comes from your answer to DP80. It applies to Nearby, look around, Contains, Passed over and the drawing, never to Within or to what is said. It is not shown in the Layers dialog. Points and lines have their own test instead, the shown from scale (P4-T17bh): see "How the build decides which places and lines a view shows".
 * How many: the setting "Number of nearby items", in Settings, Movement, from 1 to 30. It starts at 8. Nearby is the few nearest things, not everything round you: listing everything is what Contains is for (your answer, 1 December 2026).
 * Keeping the count full: features less than 1 metre from you, a line you are on or a place you are at, are dropped after the search. When that leaves fewer than the count, TobyMap asks for more. It happens only when you are exactly on a line or a place, such as after a jump to a town.
 * Where it looks: the map window, what the map shows (your decision, 1 December 2026; done in P4-T17az). It never lists a feature wholly outside the window. A feature counts when any part of it is in the window, so a long river whose nearest point is just beyond an edge is listed if it bends into a corner. The window has the map's own shape: in a wide window Nearby reaches farther east and west than north and south, and with heading-up the window turns with you. The scale distance is the distance from the centre to the nearer edges of a window 600 pixels high; a larger window shows, and lists, more. Before P4-T17az it looked in a circle whose radius was the scale distance, whatever the size of the window.
@@ -958,3 +958,45 @@ The Isle of Wight is an island and a county on the same land. The pack keeps two
 * Sark: the search result is "Sark, Guernsey, island and region of Guernsey".
 * St Mary's in the Isles of Scilly, with the England pack: "island and civil parish of the Isles of Scilly". In the Political view Space starts with St Mary's the parish; in the Physical view with St Mary's the island.
 * Jersey: "island and Crown Dependency of the British Crown".
+
+## How the build decides which places and lines a view shows
+
+### The short version
+
+* Each place and each line in a pack has a shown from scale: the widest scale at which it is drawn and listed. Closer in than that it is shown; farther out it is not. The build works it out (P4-T17bh, your answer to DP237).
+* The aim is about 25 features of one layer in a view, the most important first, spread across the view. At Scale 25 kilometres over Somerset you hear the larger villages, not all of Somerset's hundreds; at Scale 5 kilometres over Taunton, the hamlets and suburbs round it too.
+* Areas do not have one. They keep the size rule, which leaves out an area too small to see at the scale.
+* The layer's own scale range still switches the whole layer on and off, as before.
+
+### How the build works it out
+
+1. Each layer's features are put in order of importance, by the importance record, mapdata/config/importance.yaml. Villages, suburbs and hamlets: by type (village, then suburb, hamlet, quarter, neighbourhood), then population, then whether Wikidata knows them. Roads and railways: by class, then length. Rivers and streams: by length. Points of interest: by type, such as a railway station before a bus stop, then whether they have a name of their own. Features still equal are taken in an order spread evenly across the map.
+2. Starting at the widest scale, 10,000 kilometres, the map is cut into grid squares half a view across. In each square, the most important features not yet kept are kept, until the square holds a quarter of 25, counting those already kept at wider scales. A view is then about four squares, so it holds about 25.
+3. The build does the same at each scale in turn, closer and closer, metric and imperial together, so either kind of scale holds about 25. A feature kept at a scale is shown from that scale.
+4. At the closest scale, 100 yards, every feature left is kept, so everything is shown when you are close enough.
+
+### When a layer's features cannot be told apart
+
+* Benches, bins and post boxes are all equal to the importance record: none has a name of its own, and no kind matters more. Choosing some of them would be choosing at random.
+* So such a layer gets no shown from scale. Instead the build measures how crowded it is (the 95th percentile of the 1 kilometre squares that hold any of them) and suggests a scale range for the whole layer, in its report, where a view would hold about 25. For post boxes, benches and bins in England: 27 to a square kilometre, so 250 metres and closer.
+
+### Where it applies
+
+* The drawing, Nearby and look around, Contained by, Overlapping and Passed over show only features whose shown from scale holds the scale you are at.
+* Contained by still knows the rest: they are in its Run report, under their layer's heading, so the report holds everything wholly inside the feature.
+* Search, Bookmarks and the Run report dialog are never limited by it, nor is "where am I".
+* A pack built before P4-T17bh has no shown from scales, and every feature in it is shown, as before.
+
+### Worked examples
+
+From the England pack's data of 28 November 2026, worked out by the stage (it took 43 seconds for all of England), with a view of twice the scale across:
+
+* Scale 25 kilometres over Somerset: 29 of the 686 villages, suburbs and hamlets in the view, such as South Petherton, Bishops Lydeard, Street, Cannington and Creech St Michael. Main roads: 22 of 51.
+* Scale 5 kilometres over Taunton: 22 of the 62, such as Creech St Michael, Bishop's Hull, Norton Fitzwarren, Trull, Staplegrove, Monkton Heathfield and Henlade. Main roads: all 11. Stops: 25 of 806, Taunton station and the busier bus stops.
+* Scale 25 kilometres over London: 21 of 1,034 places; stops 30 of 92,868, all railway stations.
+* Scale 5 kilometres over London: 25 of 136, such as Kensington, Islington, Marylebone, Whitechapel, Brixton and Clerkenwell.
+
+### Changing it
+
+* The number in a view is per_view, at the top of mapdata/config/layers/base.yaml: 25. A layer may give its own.
+* The order of importance is in mapdata/config/importance.yaml. Changing either runs only the shown-from stage and the writing stage again, a few minutes, never the reading of the planet file.

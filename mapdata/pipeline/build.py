@@ -126,6 +126,8 @@ STAGES = {
                           ("mapdata.stages.osm_pois", "mapdata.stages.osm_places", *_READING)),
     "line-crossings": StageKind("finding where lines cross or join each other", "mapdata.stages.line_crossings",
                                 ("mapdata.stages.line_crossings", *_READING)),
+    "shown-from": StageKind("working out the scale each point and line is shown from", "mapdata.stages.shown_from",
+                            ("mapdata.stages.shown_from",)),
     "match": StageKind("giving features the world pack's identifiers", "mapdata.stages.match",
                        ("mapdata.stages.match", "mapdata.stages.coverage", "mapcore.packs.pack",
                         "mapcore.packs.tiles", "mapcore.packs.coords", "mapcore.search")),
@@ -208,6 +210,9 @@ def fingerprint(pack: PackSettings, stage: dict, previous: str, source_prints: d
     extra = extra(stage) if extra is not None else None
     if extra is not None:   # what a stage reads besides its settings and sources, such as the counties record
         parts["extra"] = extra
+    if stage["stage"] == "shown-from":   # how many features a view holds, and the layers' kinds (P4-T17bh)
+        parts["layer_definitions"] = [v.definition() for v in pack.layers.values()]
+        parts["per_view"] = {k: v.per_view for k, v in pack.layers.items()}
     if stage["stage"] == "write":   # only the pack's writing uses how layers are shown and sounded (SCP-7)
         parts["layer_definitions"] = [v.definition() for v in pack.layers.values()]
     return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()

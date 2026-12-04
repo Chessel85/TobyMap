@@ -127,6 +127,7 @@ Each feature record holds, in Phase 1 (architecture 6.4):
 * area_km2: its area on the ellipsoid.
 * bbox: west, south, east, north. West is greater than east when the box crosses the 180 degree line, as for Fiji (AD-17).
 * width_km: its width, for the size rule (NAV-13).
+* shown_from_km (optional, P4-T17bh, DP237): for a point or a line, its shown from scale in kilometres, the widest scale at which the application shows it, from the build's shown-from stage. Rounded up to a whole metre, so 100 yards is 0.092. A record without it is shown at every scale, as in a pack written before.
 * colour: its colour number (AD-19).
 * point: longitude and latitude of a point on its land.
 * parents: the identifiers of the areas that contain it.
@@ -202,7 +203,7 @@ From 17 November 2026, in format 4 (P3-T20c, DP194): what is inside each area, s
 
 ### table and table/...
 
-From format 5 (P4-T3f, DP225): the compact feature table. The store needs every feature's identifier, layer, width and bounding box, for the drawing's visible rule, the places under a point and the merging of records across packs. Before format 5 it read every feature record to make them, which for the England pack took 10.4 GB and 37 seconds. Six records, and a seventh from P4-T17ad, all in feature number order:
+From format 5 (P4-T3f, DP225): the compact feature table. The store needs every feature's identifier, layer, width and bounding box, for the drawing's visible rule, the places under a point and the merging of records across packs. Before format 5 it read every feature record to make them, which for the England pack took 10.4 GB and 37 seconds. Six records, a seventh from P4-T17ad and an eighth from P4-T17bh, all in feature number order:
 
 * table: JSON, `{"count": N, "layers": [layer ids, in the order first met], "aliases": {alias: identifier}, "boxes": how table/boxes is stored, "widths": how table/widths is stored}`. The aliases are those of the feature records (P4-T1h), the first feature's where two give the same alias.
 * table/boxes: each feature's bbox. Stored as "i4e7" when every value is a whole number of ten-millionths of a degree, as the pipeline gives them: four columns one after another, west, south, east minus west and north minus south, each a 4-byte whole number in ten-millionths of a degree. The two differences wrap round at 2^32, so a box across the 180 degree line, with east less than west, comes back exactly. Otherwise stored as "f8": west, south, east, north of each feature as 8-byte floats.
@@ -211,6 +212,7 @@ From format 5 (P4-T3f, DP225): the compact feature table. The store needs every 
 * table/ids: the identifiers, UTF-8, one after another with nothing between. At most 2^31 - 1 bytes in all, so the reader can hold where each ends as Pyodide's 32-bit np.intp.
 * table/id_lengths: each identifier's length in bytes, a 2-byte whole number.
 * table/points (P4-T17ad, 4 December 2026): each feature's point, which for an area is its centre, the centroid of its largest part kept inside it. A report measures to it with no feature record read. Stored as "i4e7" when every value is a whole number of ten-millionths of a degree: two columns one after another, longitude then latitude, each a 4-byte whole number. Otherwise "f8": longitude and latitude of each feature as 8-byte floats. "points" in the table record says which. A record with no point has its box's centre. This record is optional: a format 5 pack written before it has none, and the reader then measures to each box's centre. The format number is unchanged.
+* table/shown_from (P4-T17bh, 4 December 2026): each feature's shown_from_km, stored as table/widths is ("i4e3" or "f8"), infinity where the record has none. "shown_from" in the table record says how. Optional: written only when some record has one, so a pack built without the shown-from stage has none, and the reader then shows every feature. The drawing, Nearby and Contained by read it with no feature record read. The format number is unchanged.
 
 All numbers are little-endian. A record of numbers of more than one byte is stored byte-shuffled: the first byte of every number, then the second byte of every number, and so on, which zlib compresses far better. The values read back are exactly those of the feature records, so the application's answers are the same as from the records.
 

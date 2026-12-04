@@ -124,6 +124,8 @@ STAGES = {
                           ("mapdata.stages.osm_land", "mapdata.stages.osm_lines", *_READING)),
     "osm-pois": StageKind("reading the points of interest", "mapdata.stages.osm_pois",
                           ("mapdata.stages.osm_pois", "mapdata.stages.osm_places", *_READING)),
+    "line-crossings": StageKind("finding where lines cross or join each other", "mapdata.stages.line_crossings",
+                                ("mapdata.stages.line_crossings", *_READING)),
     "match": StageKind("giving features the world pack's identifiers", "mapdata.stages.match",
                        ("mapdata.stages.match", "mapdata.stages.coverage", "mapcore.packs.pack",
                         "mapcore.packs.tiles", "mapcore.packs.coords", "mapcore.search")),

@@ -230,6 +230,8 @@ def _without_region_lines(name: str) -> dict:
     data = yaml.safe_load((CONFIG_DIR / "packs" / f"{name}.yaml").read_text(encoding="utf-8"))
     for key in ("name", "title", "space_needed_mb"):
         data.pop(key)
+    # The line-crossings stage is a trial on the rehearsal only, until the PO's yes on its report (P4-T17be).
+    data["stages"] = [st for st in data["stages"] if st["stage"] != "line-crossings"]
     for st in data["stages"]:
         st.pop("box", None)
         if st["stage"] == "checks":

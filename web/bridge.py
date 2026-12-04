@@ -179,6 +179,7 @@ def start(width: int, height: int, startup_ms: float, packs, saved_json: str, st
     out["map_label"] = _session.map_label()
     out["start_label"] = _session.start_label()   # the map's name as the focus first arrives (P2-T17d)
     out["details"] = _session.details()
+    _session.map_resized(width, height)   # before the first panel, so Nearby lists from the map shown (DP230)
     out["panel"] = _session.panel()
     _want_drawing(width, height)
     out["drawing"] = True
@@ -262,9 +263,13 @@ def hold():
 
 
 def scene(width: int, height: int):
-    """The map region changed size: a new drawing, made by scene_more."""
+    """The map region changed size: a new drawing, made by scene_more, and the panel made again, as Nearby and
+    Contained by list from the map window (DP230, NAV-13)."""
+    out = {"drawing": True}
+    if _session.map_resized(width, height).panel_stale:
+        out["panel"] = _session.panel()
     _want_drawing(width, height)
-    return _js({"drawing": True})
+    return _js(out)
 
 
 def scene_more(width: int, height: int):

@@ -62,3 +62,17 @@ def test_enter_while_an_item_plays_goes_to_it(page, site_url):
     app.wait_for_function(f"window.tobymap.announcements.length > {said}", timeout=10_000)
     app.wait_for_function("!window.tobymap.scanPlaying()", timeout=10_000)
     assert NOTHING not in texts(app)[said:], "the core knew the item playing, and went there"
+
+
+def test_nearby_follows_the_map_size(page, site_url):
+    """DP230, NAV-13: the panel lists from the map shown, as the page opens and when the map changes size, and look
+    around plays the same places."""
+    app = open_app(page, site_url, state=STATION_WEST)
+    count = nearby_count(app)
+    app.set_viewport_size({"width": 640, "height": 400})
+    app.wait_for_function(f"""() => document.querySelectorAll(
+        '[data-id="group:nearby"] [role=group] > [role=treeitem]').length < {count}""", timeout=30_000)
+    smaller = nearby_count(app)
+    before = look(app)
+    app.wait_for_function("!window.tobymap.scanPlaying()", timeout=90_000)
+    assert app.evaluate("window.tobymap.scanStarted.length") - before == smaller

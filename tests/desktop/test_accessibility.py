@@ -26,6 +26,9 @@ def window(qtbot, test_pack, tmp_path):
     session = MapSession(packs=[test_pack], saved_state={"lat": 51.2, "lon": 1.2, "zoom_m": 25000, "step_m": 25000})
     w = MainWindow(session=session, announcer=RecordingAnnouncer(), sounds=RecordingSounds(), data_folder=tmp_path)
     qtbot.addWidget(w)
+    # The map's size as on Windows, so Nearby, which matches the map window, finds the same
+    # places on a Mac, whose fonts make the status line and buttons under the map a different size.
+    w.map.setFixedSize(906, 727)
     w.show()
     qtbot.waitExposed(w)
     yield w
@@ -64,7 +67,7 @@ def test_tree_items_are_nested_in_their_groups(window):
     tree = window.tree
     tree.topLevelItem(0).setExpanded(True)
     QApplication.processEvents()
-    assert names(tree)[:2] == ["Within, 3 items, smallest first", "Nearby, 1 item, by distance"]   # with the count (P2-T17k)
+    assert names(tree)[:2] == ["Within, 3 items, smallest first", "Nearby, 5 items, by distance"]   # with the count (P2-T17k)
     within = QAccessible.queryAccessibleInterface(tree).child(0)
     kent = within.child(0)
     assert within.role() == QAccessible.Role.TreeItem
@@ -83,7 +86,7 @@ def test_tree_focus_is_the_current_item_at_any_level(window):
     assert focus_name(tree) == "England, centre 170 kilometres west"
     tree.setCurrentItem(tree.topLevelItem(1))
     QApplication.processEvents()
-    assert focus_name(tree) == "Nearby, 1 item, by distance"
+    assert focus_name(tree) == "Nearby, 5 items, by distance"
 
 
 def test_tree_items_are_right_after_a_group_is_closed(window):
@@ -99,7 +102,7 @@ def test_tree_items_are_right_after_a_group_is_closed(window):
     QApplication.processEvents()
     assert group.childCount() == 0
     assert group.state().collapsed
-    assert focus_name(tree) == "Nearby, 1 item, by distance"
+    assert focus_name(tree) == "Nearby, 5 items, by distance"
 
 
 def test_alt_letters_open_the_menus(window):

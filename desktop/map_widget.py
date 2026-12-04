@@ -393,6 +393,7 @@ class MapWidget(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self._window.map_resized(self.width(), self.height())   # Nearby lists from the window shown (DP230)
         self.redraw()
 
     def paintEvent(self, _event):

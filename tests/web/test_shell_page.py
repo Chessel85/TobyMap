@@ -280,7 +280,7 @@ def test_menu_bar_from_the_registry_with_toggles(app):
     assert app.evaluate("document.activeElement.textContent") == "Map"
     assert app.locator(".menu:not([hidden])").count() == 0
     app.keyboard.press("Enter")
-    assert app.locator('.menu:not([hidden]) [role=menuitemcheckbox]').count() == 2   # Hierarchy mode (P3-T6), Isolate
+    assert app.locator('.menu:not([hidden]) [role=menuitemcheckbox]').count() == 3   # Hierarchy mode (P3-T6), Isolate, Draw the map
     assert app.locator('.menu:not([hidden]) [role=separator]').count() == 2   # the lines between the Map menu's sections (no Exit on the web)
     app.keyboard.press("Escape")
     assert app.locator(".menu:not([hidden])").count() == 0 and region(app) == "menu"

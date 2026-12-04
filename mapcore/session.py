@@ -3169,6 +3169,16 @@ class MapSession:
         self._panel_cache = {"key": key, "groups": groups, "heading": heading, "lazy": {}}
         return self._panel_cache
 
+    def map_resized(self, width: int, height: int) -> Response:
+        """The shell's map is this size: said before the first panel and whenever the map changes size, so Nearby
+        and Contained by list from the window shown, not the size of the last drawing (DP230, NAV-13). A new size
+        makes the panel stale; the same size, or a map not yet laid out, changes nothing. Not a command."""
+        size = (int(width), int(height))
+        if size[0] <= 0 or size[1] <= 0 or size == tuple(self.map_size):
+            return Response()
+        self.map_size = size
+        return Response(panel_stale=True)
+
     def _window(self):
         """The map window as the map draws it, at its size, scale and turn (render.window, P4-T17az): what Nearby
         and Contained by list from. Kept until one of those changes."""

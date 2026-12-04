@@ -2648,6 +2648,14 @@ async function boot() {
   mapEl.setAttribute("aria-label", result.start_label);
   handle(result, undefined, false, true);
   sounds.preload(result.preload);
+  // The map was measured while the loading message still took room: its size now is told before the page is
+  // ready, so Nearby lists from the map shown from the start (DP230, NAV-13).
+  const sized = mapSize();
+  if (sized.width !== width || sized.height !== height) {
+    const r = await client.send({ type: "scene", ...sized });
+    if (r && r.panel) refreshRegions(r);
+    if (r && r.drawing) drawMore();
+  }
   mapEl.focus();
   window.tobymap.ready = true;
   voice.start();   // the spatial voice loads in its own worker while you start (P2-T7b)
@@ -2659,7 +2667,10 @@ async function boot() {
     resizeTimer = setTimeout(() => {
       const size = mapSize();
       if (lastScene && size.width === lastScene.width && size.height === lastScene.height) return;
-      client.send({ type: "scene", ...size }).then((r) => { if (r && r.drawing) drawMore(); }).catch(showError);
+      client.send({ type: "scene", ...size }).then((r) => {
+        if (r && r.panel) refreshRegions(r);   // Nearby follows the map's size (DP230)
+        if (r && r.drawing) drawMore();
+      }).catch(showError);
     }, 100);
   }).observe(mapArea);
 }

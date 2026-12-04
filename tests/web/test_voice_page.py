@@ -215,4 +215,4 @@ def test_each_item_says_its_own_distance_when_an_area_is_in_two_groups(page, sit
     app.wait_for_function("document.activeElement.id === 'map'")
     app.keyboard.press("F3")
     app.wait_for_function("document.activeElement.getAttribute('role') === 'treeitem'")
-    assert app.evaluate("document.activeElement.closest('[aria-expanded]').dataset.id") == "group:crossed"
+    assert app.evaluate("document.activeElement.closest('[data-id^=\"group:\"]').dataset.id") == "group:crossed"   # past its layer's heading (P4-T17bf)

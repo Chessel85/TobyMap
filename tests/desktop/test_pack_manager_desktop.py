@@ -83,6 +83,13 @@ def open_manager(window, qtbot) -> PackManagerDialog:
     return box
 
 
+def press_install(box, qtbot) -> None:
+    """Install once the catalogue is read and the chosen line can be installed: the note can change before the
+    lines arrive, and on a slow computer Install was pressed while unavailable, so nothing downloaded."""
+    qtbot.waitUntil(lambda: box.install_button.available, timeout=10000)
+    box.install_button.click()
+
+
 def test_p_opens_the_pack_manager_with_each_packs_name_size_date_and_state(qtbot, tmp_path, monkeypatch, test_pack,
                                                                            pack_name):
     data = test_pack.read_bytes()
@@ -112,7 +119,7 @@ def test_install_puts_the_pack_in_the_folder_and_opens_it(qtbot, tmp_path, monke
                       url: data}
     box = open_manager(w, qtbot)
     assert not w.session.store.packs
-    box.install_button.click()
+    press_install(box, qtbot)
     qtbot.waitUntil(lambda: bool(w.session.store.packs), timeout=10000)
     assert (storage.packs_folder(tmp_path) / f"{pack_name}.pack").read_bytes() == data
     qtbot.waitUntil(lambda: box.items and box.items[0]["state"] == "installed", timeout=10000)
@@ -130,7 +137,7 @@ def test_an_incompatible_pack_is_refused_with_a_clear_message(qtbot, tmp_path, m
     original = w.handle
     w.handle = lambda r, *a, **k: (lines.extend(x["text"] for x in r.announcements), original(r, *a, **k))[1]
     box = open_manager(w, qtbot)
-    box.install_button.click()
+    press_install(box, qtbot)
     assert lines[-1].startswith("Test map needs TobyMap 99.0.0 or later") and "was not downloaded" in lines[-1]
     assert not w.session.store.packs
     assert not list(storage.packs_folder(tmp_path).glob("*.pack*"))
@@ -278,7 +285,7 @@ def test_cancel_download_keeps_the_part_and_install_carries_on(qtbot, tmp_path, 
     w.pack_opener = internet
     box = open_manager(w, qtbot)
     assert box.cancel_button.text() == "Cancel download" and not box.cancel_button.available
-    box.install_button.click()
+    press_install(box, qtbot)
     try:   # the window's thread keeps running while it waits, so the queued signals are delivered
         qtbot.waitUntil(reached.is_set, timeout=30000)
     except Exception:

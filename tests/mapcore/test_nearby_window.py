@@ -157,6 +157,21 @@ def test_nearby_follows_the_window_size_and_its_turn(test_pack):
         s.store.close()
 
 
+def test_the_shell_says_the_map_size_and_the_panel_is_made_again(test_pack):
+    """The shells say the map's size before the first panel and whenever it changes (map_resized), not only when the
+    map is drawn: the panel and look around then list from the same window. The same size again changes nothing."""
+    s = make(test_pack, (800, 600))
+    try:
+        assert LAKE not in nearby_ids(s)
+        r = s.map_resized(800, 800)
+        assert r.panel_stale and s.map_size == (800, 800)
+        assert LAKE in nearby_ids(s)
+        assert not s.map_resized(800, 800).panel_stale
+        assert not s.map_resized(0, 0).panel_stale and s.map_size == (800, 800), "a map not yet laid out"
+    finally:
+        s.store.close()
+
+
 def test_look_around_plays_what_nearby_lists(test_pack):
     s = make(test_pack, (800, 800))
     try:

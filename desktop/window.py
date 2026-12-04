@@ -295,6 +295,7 @@ class MainWindow(QMainWindow):
         # The Information panel and Details, made after the keys stop (P4-T16b): what is waiting, and the timer.
         self._regions_waiting = {"panel": False, "details": False}
         self.panel_settle_s = PANEL_SETTLE_S   # 0 makes them at once; the tests that read them after a move use it
+        self._map_sized = False   # the map has had its first size, as the window opens (DP230)
         self._regions_timer = QTimer(self)
         self._regions_timer.setSingleShot(True)
         self._regions_timer.timeout.connect(self._regions_settled)
@@ -898,6 +899,20 @@ class MainWindow(QMainWindow):
         """Tab or a click into the panel or Details: what waits is made first, so they are read as they are."""
         if any(self._regions_waiting.values()) and self.region_of(new) in ("panel", "details"):
             self.flush_regions()
+
+    def map_resized(self, width: int, height: int) -> None:
+        """The map has a new size: the core is told, and the panel, whose Nearby and Contained by list from the
+        map window, is made again (DP230, NAV-13). As the window first opens it is made at once, so it is right
+        when first read; later, as for a move, once the resizing stops."""
+        response = self.session.map_resized(width, height)
+        first, self._map_sized = not self._map_sized, True
+        if not response.panel_stale:
+            return
+        if first:
+            if not self._regions_waiting["panel"]:   # a quick start makes it soon, at this size (P4-T3)
+                self.flush_regions(panel=True, details=self._regions_waiting["details"])
+        else:
+            self._regions_later(response)
 
     def _regions_settled(self) -> None:
         if self._held_key is not None:   # still moving: wait for the release

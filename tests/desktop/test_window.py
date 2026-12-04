@@ -24,6 +24,9 @@ def make_window(qtbot, test_pack, tmp_path, state=None, **kw):
     session = MapSession(packs=[test_pack], saved_state=dict(state or KENT))
     w = MainWindow(session=session, announcer=RecordingAnnouncer(), sounds=RecordingSounds(), data_folder=tmp_path, **kw)
     qtbot.addWidget(w)
+    # The map's size as on Windows, so Nearby, which matches the map window, finds the same
+    # places on a Mac, whose fonts make the status line and buttons under the map a different size.
+    w.map.setFixedSize(906, 727)
     w.show()
     qtbot.waitExposed(w)
     w.map.setFocus()
@@ -1299,7 +1302,7 @@ def back_to_window(window, qtbot):
 def test_each_group_heading_has_its_count_and_within_its_distances(window):
     within = window.tree.topLevelItem(0)
     assert within.text(0) == "Within, 3 items, smallest first"
-    assert window.tree.topLevelItem(1).text(0) == "Nearby, 1 item, by distance"
+    assert window.tree.topLevelItem(1).text(0) == "Nearby, 5 items, by distance"
     assert within.child(0).text(0) == "Kent, centre 32 kilometres west"
 
 
@@ -1564,3 +1567,12 @@ def test_cancel_in_search_leaves_the_search_group_as_it_was(window):
     box.cancel_button.click()
     QApplication.processEvents()
     assert tuple(window.session.search_found) == before
+
+
+def test_nearby_follows_the_map_size_once_resizing_stops(window, qtbot):
+    """The map tells the core its size as it changes, not only when it is drawn, and the panel is made again once
+    the resizing stops: a smaller map lists fewer places nearby (DP230, NAV-13)."""
+    assert window.tree.topLevelItem(1).text(0) == "Nearby, 5 items, by distance"
+    window.map.setFixedSize(640, 480)
+    qtbot.waitUntil(lambda: window.tree.topLevelItem(1).text(0) == "Nearby, 1 item, by distance")
+    assert window.session.map_size == (640, 480)

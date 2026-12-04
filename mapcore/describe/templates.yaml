@@ -1032,6 +1032,22 @@ overlapping:
   heading_line: "Crossings of {name}"
   none_line: "No crossings of {name}."
   passes_heading: "Passes through {count}"
+  # Then "Crossed by": each point where another line crosses it, nearest first, with the kind OpenStreetMap gives
+  # (P4-T17au, DP240). "over" when the other line is on the bridge, or this one in the tunnel or culvert; "under"
+  # the other way round.
+  crossed_heading: "Crossed by {count}"
+  crossed: "{name}, crosses it, {distance} {direction}"
+  crossed_bridge_over: "{name}, on a bridge over it, {distance} {direction}"
+  crossed_bridge_under: "{name}, under its bridge, {distance} {direction}"
+  crossed_bridge: "{name}, bridge, {distance} {direction}"
+  crossed_tunnel_under: "{name}, in a tunnel under it, {distance} {direction}"
+  crossed_tunnel_over: "{name}, over its tunnel, {distance} {direction}"
+  crossed_tunnel: "{name}, tunnel, {distance} {direction}"
+  crossed_culvert_under: "{name}, in a culvert under it, {distance} {direction}"
+  crossed_culvert_over: "{name}, over its culvert, {distance} {direction}"
+  crossed_culvert: "{name}, culvert, {distance} {direction}"
+  crossed_ford: "{name}, ford, {distance} {direction}"
+  crossed_level_crossing: "{name}, level crossing, {distance} {direction}"
 search:
   none: "No search yet."
   # A search result (P3-T8b, SRB-1): the description that tells it apart, such as "Paris, Île-de-France,
@@ -1385,6 +1401,7 @@ report:
   # Overlapping's last line when a subgroup has nothing in the map window: everything the group holds (P4-T17bd).
   title_overlapping_all: "Overlapping {name}, {count} items"
   title_passes_through: "Areas {name} passes through, {count} items"
+  title_crossed_by: "Lines crossing {name}, {count} items"
   title_crossed: "{layer} passed over on the last move, {count} items"
   # The Search group's: "Search, 500 items", or after a query "Rivers crossing Germany, 3,012 items".
   title_search: "{name}, {count} items"

@@ -514,7 +514,8 @@ def write(path: Path, manifest: dict, records: list[dict], geoms: list, workers:
           layers: list[dict] | None = None, attribution: str | None = None,
           drawing_geoms: dict[int, list] | None = None, executor=None, before_records=None,
           relationships: dict[str, dict] | None = None, search: dict | None = None, in_place: bool = False,
-          ids: list[str] | None = None, index_of: dict[str, int] | None = None, records_first: bool = True) -> dict:
+          ids: list[str] | None = None, index_of: dict[str, int] | None = None, records_first: bool = True,
+          crossings: dict[str, list] | None = None) -> dict:
     """Write the pack. The cutting into pack tiles and the encoding are split
     into batches run by worker processes (DP103); the main process joins the
     results, splits full pack tiles, and writes the file. The tile entries
@@ -538,6 +539,7 @@ def write(path: Path, manifest: dict, records: list[dict], geoms: list, workers:
     ids and index_of, if given, are the records' identifiers in order and each one's place, made once by the
     caller. records_first: the feature records are made before the cutting, so records are let go before it;
     otherwise after, so slow areas measured in the background have the cutting's time to finish.
+    crossings, if given, are the lines crossing each line, by its id (P4-T17au, Pack.add_crossing_groups).
 
     Kinder to memory (P4-T1m): the feature records, the relationships and the compressed pack tiles are set aside
     on disk, in a folder beside the pack that is deleted at the end, and written a group at a time. In memory are
@@ -588,7 +590,7 @@ def write(path: Path, manifest: dict, records: list[dict], geoms: list, workers:
                 if not records_first:
                     records_step()
             return _finish(path, manifest, made, numbering, tiles_made, drawn, relationships, search, layers,
-                           attribution, workers, say, step, start)
+                           attribution, workers, say, step, start, crossings)
         finally:
             made.close()
 
@@ -811,7 +813,7 @@ class _Slim:
 
 
 def _finish(path, manifest, made: _Made, numbering: Numbering, tiles_made: dict, drawn: dict, relationships, search,
-            layers, attribution, workers, say, step, start) -> dict:
+            layers, attribution, workers, say, step, start, crossings=None) -> dict:
     """The relationships, contents and search index, then the pack written a group at a time."""
     from mapcore.store import contents
 
@@ -874,6 +876,15 @@ def _finish(path, manifest, made: _Made, numbering: Numbering, tiles_made: dict,
         writer.add_contents({k: sorted(v) for k, v in sorted(tree.items())}, contents.tree_names(rows, tree), holds)
         step(f"Stored the world tree, {sum(len(v) for v in tree.values()):,} items, and what {len(holds):,} areas "
              f"hold, {sum(len(n) for h in holds.values() for n, _p in h.values()):,} features in all")
+    if crossings:   # P4-T17au, DP240: the lines crossing each line, a group at a time
+        unknown = sorted(f for f in crossings if f not in index_of)
+        if unknown:
+            raise PackWriteError(f"crossings of features not in the pack: {', '.join(unknown[:5])}")
+        writer.add_crossing_groups(
+            (g, {ids[i]: crossings[ids[i]] for i in numbering.members(g) if ids[i] in crossings})
+            for g in range(numbering.groups))
+        step(f"Stored where lines cross: {sum(len(v) for v in crossings.values()):,} crossings of "
+             f"{len(crossings):,} lines")
     if index is not None:
         writer.add_search(*index)
         del index

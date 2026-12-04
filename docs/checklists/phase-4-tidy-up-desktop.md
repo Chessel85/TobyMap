@@ -4,8 +4,8 @@ Written on 4 December 2026 (P4-T17au). This is the short desktop checklist for t
 
 It uses two packs together, the ones rebuilt with every change on 4 December:
 
-* the Hampshire and Isle of Wight pack, 52.40 MB, with streets, paths, buildings and parishes;
-* the Western Europe trial pack, 57.63 MB, with countries, counties, towns, seas, rivers and main roads, from 11 degrees west to 17 degrees east and from 35 to 61 degrees north.
+* the Hampshire and Isle of Wight pack, 52.97 MB, with streets, paths, buildings, parishes and where lines cross;
+* the Western Europe trial pack, 57.89 MB, with countries, counties, towns, seas, rivers and main roads, from 11 degrees west to 17 degrees east and from 35 to 61 degrees north.
 
 England and the world are not rebuilt yet. They wait for this checklist and your answer to DP240. So outside Hampshire and the Isle of Wight there are no streets, and outside Western Europe there is nothing at all.
 
@@ -34,13 +34,10 @@ Steps marked "Possible fault" are things I noticed while writing this checklist.
 
 You don't need to report these.
 
-* Lines crossing and joining lines (P4-T17be) are worked out by the build, but not yet written into the pack. So "Crossings of River Itchen" has "Passes through" only, not "Crossed by". That waits for your answer to DP240.
-* The Western Europe trial pack has no "shown from" scale for its towns, as that build step was only added to the regional packs and the world pack. Towns are shown as before.
+* Only the Hampshire pack has "Crossed by", the lines crossing a line, as you asked in your answer to DP240. The joinings, such as junctions of streets, are kept by the build for Phase 5's driving, not put in the pack. England gets the same at its rebuild, once you have tried it here.
 * Within's distance to England is measured to England's new centre, from the trial pack. When the world and England packs are rebuilt, the same is true with them (DP239).
 * The Run report dialog has not been tried in the browsers yet (P4-T17ba3 is parked until you have tried it here).
 * The web version keeps bookmarks in the browser's own storage, which holds about 14,000 bookmarks. This checklist is for the desktop only.
-* The Gulf of Saint-Malo is still in the Channel Islands' Contained by (step 9.10), though P4-T17f's fix should have taken it out. I found this while writing the checklist, and will find out why before the world is rebuilt.
-* P4-T17s, the two clicks on one tap in South America, is not a fault: the second click is "Something added", when a step passes over a new area. The choices are in docs/plan/p4-t17s-two-clicks-report.md, for when you want to decide.
 
 ## 1. Starting, and the problems log (P4-T17r, P4-T17b)
 
@@ -116,7 +113,8 @@ At scale 25 kilometres.
 * 8.2 Press Shift+5. The heading is "Overlapping England, 4 items, by name": "Mountain ranges 2", "Islands 1", "Lines crossing its border 26" and "Lines along its border 11". The heading names the current feature.
 * 8.3 Go to 51.06,-1.31 at scale 25 kilometres. Press Shift+1 and Enter on Hampshire. Press Shift+3: twelve neighbours, from "Borough of Wokingham, 39 kilometres north-east, shared border 13 kilometres, 2 percent" round to "West Berkshire", then "Coast, 230 kilometres, 38 percent". The Isle of Wight is "33 kilometres south, nearly touches, 1.3 kilometres across".
 * 8.4 Press Shift+5: "Overlapping Hampshire, 97 items, by name", with "National parks and National Landscapes 5", "Lines crossing its border 19", "Lines along its border 4" and "Run report, 97 items". Only what has some part in the map window is listed; Run report holds everything.
-* 8.5 For a line the group is different. Press Ctrl+F, type river itchen, and press Enter on "River Itchen, England, United Kingdom, river". Press Shift+5. The heading is "Crossings of River Itchen, 1 item, from its start", with "Passes through 6": the areas it flows through, in order from its start. "Crossed by" comes when the line crossings are in the pack (see "Things I already know about").
+* 8.5 For a line the group is different. Press Ctrl+F, type river itchen, and press Enter on "River Itchen, England, United Kingdom, river". Press Shift+5. The heading is "Crossings of River Itchen, 2 items, from its start", with "Passes through 6": the areas it flows through, in order from its start. Then "Crossed by 18": each place where a road or railway crosses it in the map window, nearest first, such as "A34, on a bridge over it, 2.4 kilometres north", "M3, on a bridge over it, 2.6 kilometres south" and "A272, over its tunnel, 11 kilometres east", then "Run report, 85 items", every line crossing it, wherever it is.
+* 8.6 Crossed by close up. Set the scale to 2.5 kilometres and go to 51.0632,-1.3080, by the River Itchen in Winchester. Press Shift+2 for Nearby and Enter on "River Itchen, 25 metres east", so the river is the current feature. Press Shift+5. "Crossed by 11" starts "Durngate Place, on a bridge over it, 130 metres north", "B3330, on a bridge over it, 250 metres south" and "College Walk, on a bridge over it, 730 metres south". Press Enter on the B3330: you go to City Bridge. Is the wording clear? Other kinds are said as "in a tunnel under it", "over its culvert", "ford" and "level crossing", and "crosses it" where OpenStreetMap gives no kind.
 
 ## 9. Contained by and Run report (P4-T17ba, P4-T17bb, P4-T17g)
 
@@ -131,7 +129,7 @@ The group Contains is now called Contained by. Any list of more than 25 shows it
 * 9.7 Speed, as in DP228. Press Ctrl+F, type new forest national park, and press Enter on the national park. At scale 25 kilometres, press Shift+4: "Contained by New Forest National Park, 10 items, by name", with "Villages, suburbs and hamlets 154" and "Fourth-level divisions 13". On your first run Contains on the New Forest took about 8 seconds the first time. How long now, the first time and the second?
 * 9.8 The same for the South Downs: type south downs national park, Enter on the national park, Shift+4: "Contained by South Downs National Park, 9 items", with "Villages, suburbs and hamlets 135". It took 13 to 16 seconds before. How long now?
 * 9.9 Exmoor is not in these packs. The South Downs and the New Forest show the same fault fixed (P4-T17g): the national park comes from one pack and the villages from the other, and the villages are now listed.
-* 9.10 Search for channel islands and press Enter on "Channel Islands, group of islands". Press Shift+4: "Contained by Channel Islands, 7 items", with "Seas, bays and straits 101" and "Second-level divisions 24". I checked each one in P4-T17f: 100 of the seas are bays on the islands' coasts, such as Dixcart Bay and Port Gorey on Sark, and the 24 are the parishes of Guernsey and Jersey, with Sark and Alderney. Is that what you expect, now that you know what they are? The 101st, the Gulf of Saint-Malo, should not be there: see "Things I already know about".
+* 9.10 Search for channel islands and press Enter on "Channel Islands, group of islands". Press Shift+4: "Contained by Channel Islands, 7 items", with "Seas, bays and straits 100" and "Second-level divisions 24". I checked each one in P4-T17f: the 100 seas are bays on the islands' coasts, such as Dixcart Bay and Port Gorey on Sark, and the 24 are the parishes of Guernsey and Jersey, with Sark and Alderney. Is that what you expect, now that you know what they are? The Gulf of Saint-Malo is no longer in the Run report: the report judged the features beyond the first 25 by a quick test of their boxes, and the gulf, stored as one point among the islands, passed it. The report now asks the pack, as the list does (fixed 4 December, after your first notes).
 
 ## 10. Passed over by layer (P4-T17bf)
 

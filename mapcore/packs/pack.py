@@ -375,6 +375,17 @@ class PackWriter:
             if by_id:
                 self._put(f"relations/{g}", _json(by_id))
 
+    def add_crossing_groups(self, per_group) -> None:
+        """Where each line is crossed by another (P4-T17au, DP240), in the feature records' groups: per_group gives
+        (group, {identifier: crossings}) for each group whose lines have any, in order. Each crossing is [the other
+        line's identifier, longitude, latitude, kind or None, by], by being 1 when this line is the one on the
+        bridge or in the tunnel or culvert, 2 when the other is, else 0. A pack with none has no such records."""
+        if self.numbers is None:
+            raise PackWriteError("add_features comes before the crossings")
+        for g, by_id in per_group:
+            if by_id:
+                self._put(f"crossings/{g}", _json(by_id))
+
     def add_relationships(self, by_id: dict[str, dict]) -> None:
         """Write each feature's relationships (P3-T3e, architecture 6.5), in the feature records' groups: record
         relations/G holds, as a JSON object by identifier, those of group G's features that have any."""
@@ -970,6 +981,12 @@ class Pack:
         if g not in self._relations:
             self._relations[g] = self.get_json(f"relations/{g}") or {}
         return self._relations[g].get(identifier, {})
+
+    def crossings(self, identifier: str) -> list[list]:
+        """The lines crossing a line, as add_crossing_groups wrote them (P4-T17au); empty for a feature with none,
+        or a pack written before."""
+        g = feature_group(identifier, len(self.group_starts))
+        return (self.get_json(f"crossings/{g}") or {}).get(identifier, [])
 
     def relationships_passing(self, identifiers) -> dict[str, dict]:
         """Many features' relationships, as relationships() gives them, reading each record once and keeping only

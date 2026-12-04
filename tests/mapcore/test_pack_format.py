@@ -366,3 +366,21 @@ def test_a_manifest_missing_a_field_is_refused_not_crashed_on(data):
     with pytest.raises(pack.DamagedPack) as caught:
         open_bytes(broken)
     assert caught.value.message.endswith("The damage is in its manifest.")
+
+
+def test_crossings_are_written_by_group_and_read_back(tmp_path):
+    """Where lines cross (P4-T17au, DP240): crossings/G records, one per feature group; none in a pack without."""
+    path = tmp_path / "crossings.pack"
+    writer = pack.PackWriter(path)
+    numbers = writer.add_features(selfcheck.sample_features())
+    shape = coords.encode(selfcheck.sample_shape())
+    writer.add_tile(3, 3, 5, [(numbers["test:regions:7"], tiles.COMPACT, shape)])
+    crossing = [["test:regions:7", -1.31, 51.06, "bridge", 2]]
+    g = pack.feature_group("test:countries:7", len(writer.group_starts))
+    writer.add_crossing_groups([(g, {"test:countries:7": crossing})])
+    writer.finish(selfcheck.MANIFEST, selfcheck.ATTRIBUTION, selfcheck.LAYERS)
+    with pack.Pack(path, app_version="0.1.0") as p:
+        assert p.crossings("test:countries:7") == crossing
+        assert p.crossings("test:countries:1") == []
+        assert p.check() == []
+    assert open_bytes(selfcheck.build()).crossings("test:countries:7") == []

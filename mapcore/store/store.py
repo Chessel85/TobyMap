@@ -1885,9 +1885,39 @@ class Store:
             elif inside:
                 inside_ids.add(identifier)
         if by_shape:
+            by_shape = self._stored_in_holder(holder, by_shape, inside_ids)
+        if by_shape:
             found = self._boxes_in_holder(holder, self._table_boxes(by_shape))[0]
             inside_ids.update(by_shape[k] for k in np.flatnonzero(found).tolist())
         return [i for i in every_id if i in inside_ids]
+
+    def _stored_in_holder(self, holder: Area, identifiers: list[str], inside_ids: set[str]) -> list[str]:
+        """For wholly_in_ids: the features a pack holds together with the holder are decided by what that pack
+        stores, the build's "in" from the real shapes, as Contained by's own list decides them (_wholly_in_current);
+        those inside are added to inside_ids. The rest, which no pack holds with the holder, are returned, for their
+        boxes to decide. A box alone misjudged a sea place made from a large area: the Gulf of Saint-Malo's point
+        lies among the Channel Islands, though the gulf is far larger than they are (P4-T17f, P4-T17au)."""
+        left = list(identifiers)
+        for p in sorted(self.packs_of(holder.id)):
+            pack = self._indexes[p].pack
+            mine, others = [], []
+            for identifier in left:
+                try:
+                    (mine if pack.feature_number(identifier) is not None else others).append(identifier)
+                except DamagedRecord:
+                    others.append(identifier)
+            if not mine:
+                continue
+            try:
+                rels = pack.relationships_passing(mine)
+            except DamagedRecord as exc:
+                self._note(exc)
+                continue
+            for identifier in mine:
+                if contents.wholly_in(rels.get(identifier, {}), holder.id, self.layer_of(identifier)):
+                    inside_ids.add(identifier)
+            left = others
+        return left
 
     def held_numbers(self, holder: Area) -> dict[int, tuple[np.ndarray, np.ndarray]]:
         """What the packs holding an area of the tree's layers store as inside it (holds/G), by pack: (the feature
@@ -1931,6 +1961,20 @@ class Store:
         p, number = holding[0]
         every, partly = held[p]
         return _sorted_has(every, number) and not _sorted_has(partly, number)
+
+    def crossings(self, identifier: str) -> list[list]:
+        """The lines crossing a line (P4-T17au, DP240), from the most detailed pack holding it that stores any: each
+        [the other line's identifier, longitude, latitude, kind or None, by] (Pack.crossings). Empty for a line
+        with none, or packs written before."""
+        for p, _n in self._holding(identifier):
+            try:
+                got = self._indexes[p].pack.crossings(identifier)
+            except DamagedRecord as exc:
+                self._note(exc)
+                continue
+            if got:
+                return got
+        return []
 
     def packs_of(self, identifier: str) -> frozenset:
         """The packs holding a feature (P4-T17g). Two features no pack holds both of, such as Exmoor of the world

@@ -1977,8 +1977,12 @@ class MapSession:
             left = [identifier for identifier in ids[i:] + not_shown.get(kind, [])
                     if contents.water_may_hold(current.layer, self.store.layer_of(identifier))]
             if left:
-                rest[kind] = self.store.wholly_in_ids(current, left, held)
+                rest[kind] = left
             listed_nears.extend(nears)
+        if rest:
+            # Every kind's together, so each pack record of relationships is read once (P4-T17au).
+            inside = set(self.store.wholly_in_ids(current, [i for ids in rest.values() for i in ids], held))
+            rest = {kind: [i for i in ids if i in inside] for kind, ids in rest.items()}
         # Each under its kind by its record's layer, which the feature table's gave in the order above.
         for near in listed_nears:
             found.setdefault(CONTAINS_KIND.get(near.area.layer, near.area.layer), []).append(near)
@@ -2179,8 +2183,8 @@ class MapSession:
         the areas it passes through, in the order it meets them from its start (the stored "crosses"), then any
         other area it is partly inside, each with its share of the line. An area that holds all of it is left out:
         Up in hierarchy mode reaches it. Only those shown here are listed (_overlap_shown), and the Run report holds
-        them all, of layers that are on. "Crossed by", the lines crossing or joining it, waits for the build to
-        store them (P4-T17be)."""
+        them all, of layers that are on. Then "Crossed by", the lines crossing it, where the pack stores them
+        (_crossed_by, P4-T17au)."""
         rel = self.store.relationships(line.id)
         holds_all = set(rel.get("in", ()))
         share = {i: s for i, s in rel.get("partly", ())}
@@ -2198,16 +2202,70 @@ class MapSession:
             else:   # it passes through, but less than 0.5 percent of the line is inside
                 out.append(self._measured_item(area, nears[area.id], "overlapping.partly_little", heading,
                                                current=line.name))
+        crossed = self._crossed_by(line, heading)
         if not areas:
-            return []
+            return crossed
         if not out:
             return [self._reports.line("overlapping", "all", [a.id for a in areas], "report.title_passes_through",
-                                       1, name=line.name)]
+                                       1, name=line.name)] + crossed
         count = len(out)
         out = self._reports.capped("overlapping", "passes", out, [a.id for a in areas],
                                    "report.title_passes_through", beyond=True, name=line.name)
         return [panel_table.heading("overlapping:passes", say("overlapping.passes_heading", count=f"{count:,}"),
-                                    out)]
+                                    out)] + crossed
+
+    CROSSED_KEYS = {("bridge", 2): "crossed_bridge_over", ("bridge", 1): "crossed_bridge_under",
+                    ("bridge", 0): "crossed_bridge", ("tunnel", 2): "crossed_tunnel_under",
+                    ("tunnel", 1): "crossed_tunnel_over", ("tunnel", 0): "crossed_tunnel",
+                    ("culvert", 2): "crossed_culvert_under", ("culvert", 1): "crossed_culvert_over",
+                    ("culvert", 0): "crossed_culvert"}
+
+    def _crossed_by(self, line, heading) -> list[dict]:
+        """"Crossed by" under "Crossings of River Itchen" (P4-T17au, DP231, DP240): each point where another line
+        crosses it, as the build stored them (Store.crossings), said with its kind, such as "B3330, on a bridge
+        over it, 40 metres north", nearest first. Only crossings in the map window, of lines whose layer is on and
+        in its scale range and which pass the size rule and their shown from scale, are listed; Enter goes to the
+        crossing. The Run report holds every line crossing it, of layers that are on, with no window or scale
+        limit. Empty for a line with none stored."""
+        stored = self.store.crossings(line.id)
+        if not stored:
+            return []
+        window = self._window()
+        every: list[str] = []
+        shown: dict[str, bool] = {}
+        features: dict = {}
+        out = []
+        of_lines_on = 0   # the crossings of lines whose layer is on, listed or not
+        for k, (other_id, lon, lat, kind, by) in enumerate(stored):
+            if other_id not in shown:
+                other = self.store.feature(other_id) if self._on(other_id) else None
+                features[other_id] = other
+                shown[other_id] = other is not None and self._shown_at_scale(other)
+                if other is not None:
+                    every.append(other_id)
+            of_lines_on += features[other_id] is not None
+            if not shown[other_id] or not window.contains(lat, lon):
+                continue
+            if kind == "ford":
+                key = "crossed_ford"
+            elif kind == "level crossing":
+                key = "crossed_level_crossing"
+            else:
+                key = self.CROSSED_KEYS.get((kind, int(by or 0)), "crossed")
+            out.append(self._point_item("overlapping", features[other_id], f"crossedby:{line.id}:{k}",
+                                        "overlapping." + key, lat, lon, heading))
+        if not every:
+            return []
+        if not out:
+            return [self._reports.line("overlapping", "crossedby", every, "report.title_crossed_by", 1,
+                                       name=line.name)]
+        count = len(out)
+        # The items are crossing points and the report holds lines, so the report's line comes when a crossing is
+        # not listed, or there are more than the panel lists.
+        out = self._reports.capped("overlapping", "crossedby", self._sorted("overlapping", out, "distance"),
+                                   every, "report.title_crossed_by", beyond=count < of_lines_on, name=line.name)
+        return [panel_table.heading("overlapping:crossedby",
+                                    say("overlapping.crossed_heading", count=f"{count:,}"), out)]
 
     def _shown_at_scale(self, feature) -> bool:
         """Whether a feature's layer is on and in its scale range, and it passes the size rule (DP80, DP231)."""

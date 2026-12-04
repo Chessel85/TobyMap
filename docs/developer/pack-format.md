@@ -201,6 +201,14 @@ From 17 November 2026, in format 4 (P3-T20c, DP194): what is inside each area, s
 
 `Pack.has_contents` says whether a pack has them, `Pack.tree()` gives the tree record, and `Pack.holds(identifier)` gives an area's feature numbers by layer, with the set of those only partly inside.
 
+### crossings/G
+
+From 4 December 2026 (P4-T17au, DP240): where each line is crossed by another, for Crossed by. Optional, so the format number did not change; a pack without it lists no Crossed by. Written by the writing stage from the line-crossings stage's points, the crossings only, not the joinings.
+
+* Record crossings/G: in the feature records' groups, a JSON object by the identifier of a line, of a list of crossings, each `[the other line's identifier, longitude, latitude, kind, by]`. kind is "bridge", "tunnel", "culvert", "ford", "level crossing" or null where OpenStreetMap gives none. by is 1 when this line is the one on the bridge or in the tunnel or culvert, 2 when the other line is, else 0. Each crossing is stored under both its lines. A group with no such lines has no record.
+
+`Pack.crossings(identifier)` gives a line's list, empty for one with none.
+
 ### table and table/...
 
 From format 5 (P4-T3f, DP225): the compact feature table. The store needs every feature's identifier, layer, width and bounding box, for the drawing's visible rule, the places under a point and the merging of records across packs. Before format 5 it read every feature record to make them, which for the England pack took 10.4 GB and 37 seconds. Six records, a seventh from P4-T17ad and an eighth from P4-T17bh, all in feature number order:

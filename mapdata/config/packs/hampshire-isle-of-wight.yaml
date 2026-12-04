@@ -153,8 +153,8 @@ stages:
   - stage: match
     source: world-pack
   # Where lines cross or join each other, with the kind OpenStreetMap gives each: bridge, tunnel, culvert, ford,
-  # level crossing, junction, flows into. A trial on this pack only, after the match so each feature has its final
-  # id; the writing stage does not read it yet, and England and Great Britain wait for the PO's yes (P4-T17be, DP232).
+  # level crossing, junction, flows into. After the match so each feature has its final id. The writing stage stores
+  # the crossings for Crossed by (P4-T17au); England and Great Britain follow once the PO has tried it here (DP240).
   - {stage: line-crossings, source: planet}   # region: the trial of P4-T17be
   # Facts from Wikidata, read from the data folder where the world build already fetched them (same refresh label).
   - stage: wikidata

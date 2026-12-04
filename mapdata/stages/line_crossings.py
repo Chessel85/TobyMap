@@ -36,7 +36,7 @@ stretch shared. Joinings are kept so Phase 5's driving can build on them.
 The stage writes crossings.json (each point: the two features' identifiers, the point, kind, relation and by) and
 line_crossings.json (the counts: by pair of layers, by kind and relation, how often OpenStreetMap gives the kind, and
 the bytes the points would add to the pack). The features of the stage before are kept unchanged. The writing stage
-does not read crossings.json yet: the PO decides on the trial's report (P4-T17be).
+reads crossings.json and stores the crossings, not the joinings, for Crossed by (P4-T17au, DP240).
 """
 from __future__ import annotations
 
@@ -476,8 +476,8 @@ def run(ctx) -> None:
         features.keep_file(Path(ctx.previous) / name, ctx.claim(Path(ctx.folder) / name))
     ctx.claim(Path(ctx.folder) / CROSSINGS).write_text(
         json.dumps({"about": "Where two lines cross or join (P4-T17be): each a, b (feature identifiers), at "
-                             "(longitude, latitude), kind, relation and by. The writing stage does not read this "
-                             "file yet.", "crossings": found}, ensure_ascii=False, separators=(",", ":")),
+                             "(longitude, latitude), kind, relation and by. The writing stage stores the "
+                             "crossings in the pack (P4-T17au).", "crossings": found}, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8", newline="\n")
     c = counts(found, layer_of, tags_read)
     ctx.claim(Path(ctx.folder) / REPORT).write_text(

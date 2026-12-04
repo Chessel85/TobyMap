@@ -213,6 +213,6 @@ def test_the_importance_record_names_only_known_measures_and_layers_of_the_layer
 def test_the_stage_comes_just_before_the_writing_stage_in_each_real_pack():
     from mapdata.pipeline.settings import load_pack
 
-    for name in ("world", "england", "great-britain", "hampshire-isle-of-wight"):
+    for name in ("world", "england", "great-britain", "hampshire-isle-of-wight", "trial-western-europe"):
         kinds = [st["stage"] for st in load_pack(name).stages]
         assert kinds[kinds.index("write") - 1] == "shown-from", name

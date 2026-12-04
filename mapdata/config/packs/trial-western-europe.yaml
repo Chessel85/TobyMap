@@ -205,6 +205,10 @@ stages:
   # The correction rules, in mapdata/config/corrections.yaml, just before the writing, so a changed rule runs only
   # the writing and the checks again (P4-T4a, DMT-4). Settings: see configuration.md.
   - stage: corrections
+  # Each point and line given the widest scale at which it is shown, so a view holds about per_view features of one
+  # layer (the layer files); ranked by the importance record, mapdata/config/importance.yaml (P4-T17bh, DP237). As
+  # the world pack has it, so the trial tries it before the world is rebuilt (P4-T17au).
+  - stage: shown-from
   - stage: write
     drawing_levels:
       # As the world pack's, so the sizes compare.

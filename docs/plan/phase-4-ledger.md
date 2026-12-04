@@ -118,4 +118,4 @@ P4-T17ba3 PARKED by the PO, 3 December 2026, until the PO has tried the report d
 
 P4-T17be done, 4 December 2026, in a session the PO started directly (see its task line): the line-crossings stage, a trial in the Hampshire pack only; England and the world wait for the PO's yes, asked in DP240.
 
-P4-T17as done, 4 December 2026 (see its task line): Hampshire and the Western Europe trial rehearsed with every build change made; all check places pass. Open for the PO: DP241 (a scale for buildings) and DP242 (Malta searched for). Next: P4-T17at, the England and world rebuild, after the PO's checklist (DP240).
+P4-T17as done, 4 December 2026 (see its task line): Hampshire and the Western Europe trial rehearsed with every build change made; all check places pass. DP241, the PO, 4 December 2026: buildings shown at 500 metres and closer (mapdata/config/layers/regional.yaml); Hampshire written again (shown-from, write, checks: 9 minutes 20 seconds, check places 20 of 20), and its pack holds the new range. Open for the PO: DP242 (Malta searched for). Next: P4-T17at, the England and world rebuild, after the PO's checklist (DP240).

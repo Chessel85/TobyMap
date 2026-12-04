@@ -135,6 +135,7 @@ details:
     shops-food: shop, cafe or pub
     services: service
     street-furniture: street furniture
+    buildings: building
     villages: village, suburb or hamlet
   # An area's tier (P3-T17, DP165), said in place of its layer's word, with the area above it:
   # "constituent country of the United Kingdom", "region of France", "county of England".
@@ -1300,6 +1301,70 @@ poi_categories:
     recycling: recycling
     drinking_water: drinking water
     telephone: telephone
+    building: building
+  # The kind of a named building in the Buildings layer, by OpenStreetMap's building value (P4-T17aw, R7): "Guildhall,
+  # town hall". A value not listed here, such as yes, is said by the category's words, "building". The build writes
+  # them into the pack, so changing a word here makes the osm-pois stage run again.
+  building_kinds:
+    cathedral: cathedral
+    church: church
+    chapel: chapel
+    mosque: mosque
+    synagogue: synagogue
+    temple: temple
+    monastery: monastery
+    religious: religious building
+    school: school
+    college: college
+    university: university building
+    kindergarten: nursery school
+    hospital: hospital
+    fire_station: fire station
+    townhall: town hall
+    civic: civic building
+    public: public building
+    government: government building
+    train_station: railway station
+    transportation: transport building
+    hotel: hotel
+    pub: pub
+    retail: shop
+    supermarket: supermarket
+    commercial: commercial building
+    office: office building
+    industrial: industrial building
+    warehouse: warehouse
+    house: house
+    detached: house
+    semidetached_house: house
+    terrace: terrace of houses
+    bungalow: bungalow
+    cottage: cottage
+    apartments: flats
+    residential: residential building
+    farm: farmhouse
+    farm_auxiliary: farm building
+    barn: barn
+    stable: stables
+    castle: castle
+    tower: tower
+    windmill: windmill
+    watermill: watermill
+    boathouse: boathouse
+    sports_hall: sports hall
+    sports_centre: sports centre
+    stadium: stadium
+    grandstand: grandstand
+    pavilion: pavilion
+    museum: museum
+    library: library
+    hut: hut
+    cabin: cabin
+    bunker: bunker
+    ruins: ruin
+    gatehouse: gatehouse
+    lighthouse: lighthouse
+    bridge: bridge building
 # The report of a long list (P4-T17ba1, DP227, INF-10). An Information panel list of more than 25 items shows its
 # first 25, then the line Run report; Enter on it opens the report dialog with every item of the list.
 report:

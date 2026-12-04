@@ -1,6 +1,6 @@
 # The regional layers (P4-T1, design docs/plan/p4-t1-design.md section 4): what a regional pack, such as Great
 # Britain, adds to the base layers: districts, parishes, national parks, streams, main roads, streets, paths, land
-# use, parks, school grounds, four layers of points of interest, and villages. The reference for each setting is
+# use, parks, school grounds, four layers of points of interest, named buildings, and villages. The reference for each setting is
 # docs/data-manager/configuration.md.
 #
 # P4-T1a gives each layer its build fields only (id, name, rank, kind, made_by, geometry, group), so every stage can
@@ -32,4 +32,6 @@ layers:
   - {id: shops-food, name: "Shops, cafes and pubs", rank: 8, kind: land, made_by: osm-pois, group: Places, geometry: point, switched_on: true, max_zoom_m: 1000, say_type: true, sound: layer_poi}
   - {id: services, name: Services and amenities, rank: 8, kind: land, made_by: osm-pois, group: Places, geometry: point, switched_on: true, max_zoom_m: 2500, say_type: true, sound: layer_poi}
   - {id: street-furniture, name: "Post boxes, benches and bins", rank: 8, kind: land, made_by: osm-pois, group: Places, geometry: point, switched_on: true, max_zoom_m: 250, say_type: true, sound: layer_poi}
+  # Named buildings, each a place inside it, said with its kind: "Guildhall, town hall" (P4-T17aw, R7).
+  - {id: buildings, name: Buildings, rank: 8, kind: land, made_by: osm-pois, group: Places, geometry: point, switched_on: true, max_zoom_m: 2500, say_type: true, sound: layer_poi}
   - {id: villages, name: "Villages, suburbs and hamlets", rank: 8, kind: land, made_by: osm-places, group: Places, geometry: point, switched_on: true, max_zoom_m: 25000, sound: layer_town}

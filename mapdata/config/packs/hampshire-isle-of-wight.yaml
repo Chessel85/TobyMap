@@ -127,7 +127,8 @@ stages:
     source: planet
     tolerance_m: 5
     meet_m: 1
-  # The points of interest within the coverage, in four layers (stops, shops-food, services, street-furniture), by
+  # The points of interest within the coverage, in four layers (stops, shops-food, services, street-furniture), and
+  # the named buildings (buildings, P4-T17aw), by
   # the categories of mapdata/config/poi_categories.yaml: the first category that matches wins; an area becomes a
   # place at a point inside it; an unnamed place is named by its category's words ("Bench") (P4-T1f).
   - stage: osm-pois
@@ -166,7 +167,7 @@ stages:
   # it passes through, so districts and parishes are crossing areas too.
   - stage: relationships
     light_layers: [main-roads, streets, paths, streams, land-use, parks, school-grounds, stops, shops-food, services,
-                   street-furniture, villages]
+                   street-furniture, buildings, villages]
     crossing_areas: [countries, regions, counties, districts, parishes]
   - stage: coast-stretches
   - stage: corrections

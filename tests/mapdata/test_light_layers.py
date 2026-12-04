@@ -147,7 +147,7 @@ def test_the_regional_test_packs_streets_have_their_parishes_and_no_neighbours(t
     out = {int(k): v for k, v in json.loads(path.read_text(encoding="utf-8")).items()}
     layer = [r["layer"] for r in records]
     light = {"main-roads", "streets", "paths", "streams", "land-use", "parks", "school-grounds", "stops",
-             "shops-food", "services", "street-furniture", "villages"}
+             "shops-food", "services", "street-furniture", "buildings", "villages"}
     streets = [i for i, l in enumerate(layer) if l == "streets"]
     assert streets
     km = dict(zip(streets, rel.lengths_km([geoms[i] for i in streets])))
@@ -190,7 +190,7 @@ def test_the_regional_packs_fetch_facts_only_for_areas_lakes_rivers_parks_and_na
                     "land-use", "villages"} & set(layers)
         light = next(s for s in stages if s["stage"] == "relationships")["light_layers"]
         assert set(light) == {"main-roads", "streets", "paths", "streams", "land-use", "parks", "school-grounds",
-                              "stops", "shops-food", "services", "street-furniture", "villages"}
+                              "stops", "shops-food", "services", "street-furniture", "buildings", "villages"}
 
 
 def test_a_wikidata_run_with_layers_gives_facts_only_to_those_layers(tmp_path, monkeypatch):

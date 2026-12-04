@@ -11,6 +11,9 @@
 #   "*" means any value (but "no").
 # * kinds: optional, node, area or both; both if not given. A school mapped as an area is a school ground (the
 #   osm-land stage), so only a school mapped as a point is a point of interest.
+# * type_by: optional, a tag key. The place's type is then the words for that tag's value in
+#   mapcore/describe/templates.yaml, under poi_categories, building_kinds ("church", "fire station"), or, for a value
+#   not listed there, the category's own words ("building"). Only the buildings use it.
 #
 # The categories are tried in this order and the first that matches wins, so one OpenStreetMap object is never in two
 # categories, and a particular kind of shop comes before shops of any kind. A node is a place where it is; an area,
@@ -80,3 +83,8 @@ categories:
   - {key: recycling, layer: street-furniture, tags: [{amenity: recycling}]}
   - {key: drinking_water, layer: street-furniture, tags: [{amenity: drinking_water}]}
   - {key: telephone, layer: street-furniture, tags: [{amenity: telephone}]}
+
+  # Buildings (P4-T17aw, R7): a named building, as a place inside it, said with its kind where OpenStreetMap gives
+  # one. It is last, so a building that is already a point of interest above, such as a church, a pub or a shop, is
+  # listed there once and not again here. An unnamed building is left out: the query asks for a name.
+  - {key: building, layer: buildings, tags: [{building: "*", name: "*"}], type_by: building}

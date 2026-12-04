@@ -51,3 +51,4 @@ bin,bin,street-furniture,amenity=waste_basket,4187,73579
 recycling,recycling,street-furniture,amenity=recycling,937,12092
 drinking_water,drinking water,street-furniture,amenity=drinking_water,184,2153
 telephone,telephone,street-furniture,amenity=telephone,830,15093
+building,building,buildings,building=any value and name=any value,,

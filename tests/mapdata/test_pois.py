@@ -1,5 +1,5 @@
-"""The osm-pois stage: points of interest in four layers, and the villages (P4-T1f, design
-docs/plan/p4-t1-design.md 3.10; DAT-2, DAT-3).
+"""The osm-pois stage: points of interest in four layers, named buildings in a fifth, and the villages (P4-T1f, design
+docs/plan/p4-t1-design.md 3.10; P4-T17aw, R7; DAT-2, DAT-3).
 
 Made-up tags test the category table; the regional test pack (the raw samples) tests the stage: a bus stop on the
 Broadway is in stops, an unnamed bench is "Bench", a shop mapped as an area is a place inside it, and the villages are
@@ -46,6 +46,12 @@ def _key(found):
     ({"amenity": "bench"}, "node", "bench", "street-furniture"),
     ({"amenity": "waste_basket"}, "node", "bin", "street-furniture"),
     ({"amenity": "post_box"}, "node", "post_box", "street-furniture"),
+    ({"building": "fire_station", "name": "Winchester Fire Station"}, "area", "building", "buildings"),
+    ({"building": "yes", "name": "Bishop's Palace"}, "area", "building", "buildings"),
+    # A named building that is already a point of interest is listed there once (P4-T17aw).
+    ({"building": "yes", "name": "The Crown", "amenity": "pub"}, "area", "pub", "shops-food"),
+    ({"building": "church", "name": "All Saints", "amenity": "place_of_worship", "religion": "christian"}, "area",
+     "church", "services"),
 ])
 def test_each_tag_has_its_category_and_layer(record, tags, kind, key, layer):
     found = osm_pois.classify(tags, kind, record["categories"])
@@ -57,6 +63,8 @@ def test_each_tag_has_its_category_and_layer(record, tags, kind, key, layer):
     ({"shop": "no"}, "node"),
     ({"public_transport": "platform"}, "node"),   # a platform with no bus=yes
     ({"highway": "residential"}, "node"),
+    ({"building": "house"}, "area"),      # a building with no name (P4-T17aw)
+    ({"building": "no", "name": "Old Gaol"}, "area"),
 ])
 def test_what_is_not_a_point_of_interest_is_left_out(record, tags, kind):
     assert osm_pois.classify(tags, kind, record["categories"]) is None
@@ -79,6 +87,28 @@ def test_every_category_has_its_words_and_a_known_layer(record):
     assert len(keys) == len(set(keys))
     assert all(k in words and words[k] for k in keys)
     assert {c["layer"] for c in record["categories"]} == set(osm_pois.LAYERS)
+
+
+@pytest.mark.parametrize("value, words", [("fire_station", "fire station"), ("townhall", "town hall"),
+                                           ("church", "church"), ("school", "school"), ("yes", "building"),
+                                           ("made_up_kind", "building")])
+def test_a_building_is_said_by_its_kind_or_as_a_building(record, value, words):
+    c = osm_pois.classify({"building": value, "name": "X"}, "area", record["categories"])
+    assert osm_pois.type_of(c, {"building": value, "name": "X"}, osm_pois.kind_words()) == words
+
+
+def test_the_query_asks_only_for_named_buildings(record):
+    assert "na[building][name]" in osm_pois.query_for(record["categories"]).split(", ")
+
+
+def test_a_category_typed_by_a_tag_needs_it_in_every_alternative(tmp_path):
+    from mapdata.pipeline.errors import BuildStopped
+
+    path = tmp_path / "poi_categories.yaml"
+    path.write_text("categories:\n  - {key: building, layer: buildings, tags: [{name: '*'}], type_by: building}\n",
+                    encoding="utf-8")
+    with pytest.raises(BuildStopped, match="type by the tag building"):
+        osm_pois.load_record(path)
 
 
 def test_the_query_is_one_the_samples_understand(record):
@@ -172,6 +202,22 @@ def test_a_shop_mapped_as_an_area_becomes_a_place_inside_it(stage):
         assert shapely.contains(area, g) or shapely.distance(area, g) < 1e-7
 
 
+def test_a_named_building_is_a_place_in_buildings_with_its_kind(stage):
+    mine, _folder = stage
+    r, g = mine["osm:w102003562"]
+    assert (r["layer"], r["name"], r["type"]) == ("buildings", "Bishop's Palace", "building")
+    assert g.geom_type == "Point"
+    r, _g = mine["osm:n2906186109"]
+    assert (r["layer"], r["name"], r["type"]) == ("buildings", "Goadsby", "office building")
+
+
+def test_a_named_building_that_is_a_point_of_interest_is_not_also_a_building(stage):
+    mine, _folder = stage
+    assert mine["osm:w90754460"][0]["layer"] == "shops-food"   # Pitcher & Piano, a pub in a building
+    assert mine["osm:w92169729"][0]["layer"] == "services"     # Saint Swithun upon Kingsgate, a church
+    assert not any(r["layer"] == "buildings" and r["name"] == r["type"].capitalize() for r, _g in mine.values())
+
+
 def test_the_stage_writes_its_counts(stage):
     _mine, folder = stage
     report = json.loads((folder / osm_pois.REPORT).read_text(encoding="utf-8"))
@@ -179,6 +225,8 @@ def test_the_stage_writes_its_counts(stage):
     assert set(layers) == set(osm_pois.LAYERS)
     assert all(layers[k]["places"] > 0 for k in osm_pois.LAYERS)
     assert report["counts"]["by_category"]["bus_stop"] > 0
+    kinds = report["counts"]["buildings_by_kind"]
+    assert sum(kinds.values()) == layers["buildings"]["places"] and kinds["building"] > 0
 
 
 def test_the_villages_are_in_villages_with_the_areas_they_are_in(test_region_pack):
@@ -201,3 +249,4 @@ def test_the_points_of_interest_and_villages_are_in_the_pack(test_region_pack):
     assert records["osm:n13680919369"]["layer"] == "stops"
     assert records["osm:n13680919369"]["type"] == "bus stop"
     assert records["osm:n271485"]["layer"] == "villages"
+    assert (records["osm:w102003562"]["layer"], records["osm:w102003562"]["type"]) == ("buildings", "building")

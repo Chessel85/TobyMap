@@ -1,7 +1,7 @@
-"""Stage "osm-pois": points of interest in four layers, and places for a pack read from the raw samples (P4-T1f,
+"""Stage "osm-pois": points of interest in four layers, named buildings in a fifth, and places for a pack read from the raw samples (P4-T1f,
 design docs/plan/p4-t1-design.md 3.10; DAT-2, DAT-3).
 
-In a regional pack only, this stage reads OpenStreetMap's points of interest within the coverage into four layers of
+In a regional pack only, this stage reads OpenStreetMap's points of interest within the coverage into five layers of
 places, by the point of interest categories of mapdata/config/poi_categories.yaml:
 
 * stops: bus stops, tram stops, railway stations, crossings and taxi ranks.
@@ -9,12 +9,17 @@ places, by the point of interest categories of mapdata/config/poi_categories.yam
 * services: post offices, pharmacies, doctors, banks, libraries, toilets, places of worship, hotels, schools mapped as
   a point, car parks and the like.
 * street-furniture: post boxes, benches, bins, recycling, drinking water and telephones.
+* buildings: every other named building, said with its kind where OpenStreetMap gives one, such as church, fire
+  station, school or town hall (P4-T17aw, R7). A building with no name is left out. It is a place inside the
+  building; no outline is kept.
 
 The categories are tried in the table's order and the first that matches wins, so no object is in two categories. A
 node is a place where it is; an area, such as a shop in a building or a car park, is a place at a point inside it, as
 the osm-places stage makes one. A place's type is its category's words from mapcore/describe/templates.yaml, under
 poi_categories, words ("bus stop"); its name is OpenStreetMap's (name:en first), or, with none, those words with a
-capital first letter ("Bench"). An id already in the stage before is skipped. Each place is cut to the coverage.
+capital first letter ("Bench"). A category with type_by (the buildings) takes its type instead from the words for
+that tag's value under poi_categories, building_kinds ("fire station"), or its own words ("building") for a value not
+listed there. An id already in the stage before is skipped. Each place is cut to the coverage.
 
 With the setting places, the stage instead reads named places, as the osm-places stage does, through osm_source, so
 a pack built from the raw samples (the test region) can have its villages: osm-places reads only the planet file.
@@ -39,7 +44,7 @@ from mapdata.stages import osm_places, osm_source
 
 REPORT = "osm_pois.json"
 RECORD = "poi_categories.yaml"
-LAYERS = ("stops", "shops-food", "services", "street-furniture")
+LAYERS = ("stops", "shops-food", "services", "street-furniture", "buildings")
 KINDS = ("node", "area")
 ANY = "*"
 
@@ -59,8 +64,23 @@ def category_words() -> dict[str, str]:
     return {str(k): str(v) for k, v in (templates().get("poi_categories") or {}).get("words", {}).items()}
 
 
+def kind_words() -> dict[str, str]:
+    """The words of each kind of building, by OpenStreetMap's building value, from the templates (P4-T17aw)."""
+    from mapcore.describe import templates
+
+    return {str(k): str(v) for k, v in (templates().get("poi_categories") or {}).get("building_kinds", {}).items()}
+
+
+def type_of(c: dict, tags: dict, kinds: dict[str, str]) -> str:
+    """A place's type: its category's words, or, for a category with type_by, the words for that tag's value, or the
+    category's words for a value not listed."""
+    if c.get("type_by"):
+        return kinds.get(str(tags.get(c["type_by"]) or ""), c["words"])
+    return c["words"]
+
+
 def load_record(path: Path | None = None) -> dict:
-    """The point of interest categories, checked: each has a key with words, one of the four layers, and tags."""
+    """The point of interest categories, checked: each has a key with words, one of the layers, and tags."""
     import yaml
 
     p = path or record_path()
@@ -88,6 +108,9 @@ def load_record(path: Path | None = None) -> dict:
         if any(k not in KINDS for k in c["kinds"]):
             raise BuildStopped(f"The category {c['key']} of {p.name} has kinds {c['kinds']}; use node, area or both.")
         c["words"] = words[c["key"]]
+        if c.get("type_by") and not all(c["type_by"] in alt for alt in c["tags"]):
+            raise BuildStopped(f"The category {c['key']} of {p.name} takes its type by the tag {c['type_by']}, so "
+                               "every one of its alternatives needs that tag.")
     data.setdefault("categories", [])
     return data
 
@@ -95,7 +118,8 @@ def load_record(path: Path | None = None) -> dict:
 def fingerprint_extra(stage: dict) -> dict:
     """The table and the words are part of what the stage reads and writes, so changing either reads the points of
     interest again."""
-    return {"poi_categories": record_path().read_text(encoding="utf-8"), "words": category_words()}
+    return {"poi_categories": record_path().read_text(encoding="utf-8"), "words": category_words(),
+            "building_kinds": kind_words()}
 
 
 def tag_text(alternative: dict) -> str:
@@ -199,6 +223,7 @@ def read_job(source, request: dict, out: Path) -> None:
         _read_places(source, request, out)
         return
     categories = request["record"]["categories"]
+    kinds = request.get("kinds") or {}
     seen: set[str] = set()
     boxes = request["reading_boxes"]
     for n, box in enumerate(boxes):
@@ -211,7 +236,7 @@ def read_job(source, request: dict, out: Path) -> None:
             if p is None:
                 continue
             t = o.tags
-            r = {"id": o.id, "layer": c["layer"], "type": c["words"], "category": c["key"],
+            r = {"id": o.id, "layer": c["layer"], "type": type_of(c, t, kinds), "category": c["key"],
                  "name": t.get("name:en") or t.get("name") or "", "local_name": t.get("name") or ""}
             if t.get("wikidata"):
                 r["wikidata"] = t["wikidata"]
@@ -298,7 +323,7 @@ def run(ctx) -> None:
         _run_places(ctx, s["places"])
         return
     record = load_record()
-    request = {"record": record, "query": query_for(record["categories"])}
+    request = {"record": record, "query": query_for(record["categories"]), "kinds": kind_words()}
     ctx.progress.line(f"Reading the points of interest within the coverage, {len(record['categories'])} categories: "
                       f"{request['query']}.")
     out = osm_source.run_reading(ctx, "osm_pois", request)
@@ -315,7 +340,12 @@ def run(ctx) -> None:
         mine = [r for r in new_r if r["layer"] == layer]
         layers[layer] = {"places": len(mine), "named_by_type": sum(1 for r in mine if not r.get("local_name")
                                                                    and r["name"].casefold() == r["type"].casefold())}
+    by_kind: dict[str, int] = defaultdict(int)   # the buildings by their kind (P4-T17aw)
+    for r in new_r:
+        if r["layer"] == "buildings":
+            by_kind[r["type"]] += 1
     counts = {"layers": layers, "by_category": {c["key"]: by_category.get(c["key"], 0) for c in record["categories"]},
+              "buildings_by_kind": dict(sorted(by_kind.items())),
               "outside_coverage": cut_counts["dropped"], "already_in_pack": skipped}
     ctx.claim(Path(ctx.folder) / REPORT).write_text(json.dumps({"counts": counts}, indent=1, ensure_ascii=False,
                                                                sort_keys=True), encoding="utf-8", newline="\n")

@@ -296,7 +296,7 @@ Each task still to do, with its model:
 * P4-T17ac, held: from Opus to Sonnet. Within sorted by area size alone is a clear rule in the core.
 * P4-T17ad, Opus: done on 4 December 2026, in a session the PO started directly; needs the next build to reach the packs.
 * P4-T17ae, Sonnet, held: unchanged.
-* P4-T17aw, Opus, held: unchanged, a new layer in the pack.
+* P4-T17aw, Opus: done in code on 4 December 2026, in a session the PO started directly; England to be rebuilt with it (see the ledger).
 * P4-T17ax: from Opus to Sonnet. A setting, a command and a menu item in both shells, with the drawing skipped when off, and the timing done with tools/time_drawing.py. If skipping the drawing touches the scene builder's design, it is flagged for Opus.
 * P4-T17ay: from Opus to Sonnet. Reading and a short note, like the answers in writing (P4-T17ao to aq), which Sonnet did well.
 * P4-T17az, Opus: unchanged, a window test on the map's projection and speed work. It now also takes Contained by's window limit (DP230).

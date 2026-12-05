@@ -202,3 +202,29 @@ def test_a_stream_leaving_a_culvert_where_it_ends_still_flows_into_the_river():
     culvert = ({"id": "osm:w20", "tag": "culvert", "net": "waterway"}, _line((-30, 0), (0, 0)))
     found = _find([river, stream], ways={"osm:w2": [2, 20]}, tags=[culvert])
     assert [(c["kind"], c["by"]) for c in found] == [("flows into", "osm:w2")]
+
+
+# Searching lines piece by piece (P4-T17at) -----------------------------------------------------------------
+
+def test_a_long_line_is_cut_into_pieces_that_share_their_ends():
+    flat = lc.metres([_line(*[(i * 10, (i % 3) * 5) for i in range(100)]), _line((0, 0), (5, 5))])
+    pieces, owner = lc._pieces(flat)
+    assert owner.tolist() == [0, 0, 0, 0, 1]   # 99 steps in pieces of 31, and the short line whole
+    assert all(shapely.get_num_coordinates(p) <= lc.PIECE_POINTS for p in pieces)
+    assert shapely.equals_exact(shapely.line_merge(shapely.union_all(pieces[:4])), flat[0], 1e-6) or \
+        abs(sum(shapely.length(pieces[:4])) - shapely.length(flat[0])) < 1e-6
+
+
+def test_pieces_find_what_the_whole_lines_find(monkeypatch):
+    # A long winding road, crossed by side roads, with streets ending near it, running along a path for a stretch.
+    road = (_rec("osm:w1", "main-roads"), _line(*[(i * 20, 10 * (i % 2)) for i in range(200)]))
+    lines = [road]
+    for k in range(1, 40):
+        x = k * 97.0
+        lines.append((_rec(f"osm:w{100 + k}", "streets"), _line((x, -50), (x, 60))))       # crosses it
+        lines.append((_rec(f"osm:w{200 + k}", "paths"), _line((x + 30, -80), (x + 30, -2))))  # ends short of it
+    lines.append((_rec("osm:w300", "paths"), _line((400, 0), (420, 10), (440, 0), (460, 10))))   # along it
+    found = _find(lines)
+    monkeypatch.setattr(lc, "PIECE_POINTS", 10 ** 6)   # each line one piece: the whole line, as before
+    assert _find(lines) == found
+    assert len(found) > 40

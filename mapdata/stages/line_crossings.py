@@ -59,6 +59,9 @@ MEET_M = 3.0
 NEAR_M = 4.0
 MERGE_M = 5.0
 TWIN_M = 60.0
+# Lines are searched as pieces of at most this many points, so a road joined into one feature hundreds of
+# kilometres long, such as the A1, is not measured whole against every line inside its box (P4-T17at).
+PIECE_POINTS = 32
 # The sections and nodes that give a kind. As in GeoDesk, [bridge] is a bridge tag with a value other than "no".
 QUERY = "w[bridge], w[tunnel], w[ford], n[ford], n[railway=level_crossing,crossing]"
 NETS = ("highway", "railway", "waterway")
@@ -149,11 +152,47 @@ def _ends(flat: np.ndarray):
         np.concatenate([np.ones(len(parts), np.int8), np.full(len(parts), 2, np.int8)])
 
 
+def _pieces(flat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Every line part cut into pieces of at most PIECE_POINTS points, each sharing its first point with the end of
+    the one before, and the feature each belongs to. A part that is not a line is one piece as it is."""
+    parts, owner = shapely.get_parts(flat, return_index=True)
+    is_line = shapely.get_type_id(parts) == 1
+    lines, line_owner = parts[is_line], owner[is_line]
+    coords = shapely.get_coordinates(lines)
+    counts = shapely.get_num_coordinates(lines).astype(np.intp)
+    starts = np.concatenate([[0], np.cumsum(counts)[:-1]]).astype(np.intp)
+    step = PIECE_POINTS - 1
+    per_line = np.maximum(1, -(-(counts - 1) // step))   # pieces in each line
+    line_of = np.repeat(np.arange(len(lines), dtype=np.intp), per_line)
+    nth = np.arange(len(line_of), dtype=np.intp) - np.repeat(np.cumsum(per_line) - per_line, per_line)
+    first = starts[line_of] + nth * step
+    last = np.minimum(first + step, starts[line_of] + counts[line_of] - 1)
+    size = last - first + 1
+    piece_of = np.repeat(np.arange(len(first), dtype=np.intp), size)
+    at = np.repeat(first - (np.cumsum(size) - size), size) + np.arange(int(size.sum()), dtype=np.intp)
+    pieces = shapely.linestrings(coords[at], indices=piece_of)
+    return (np.concatenate([pieces, parts[~is_line]]),
+            np.concatenate([line_owner[line_of], owner[~is_line]]).astype(np.intp))
+
+
+def _near(pieces: np.ndarray, piece_owner: np.ndarray, geoms: np.ndarray, distance: float,
+          geom_owner: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """Each (geometry, feature) pair within distance of each other, searched piece by piece, once each, in order;
+    with geom_owner, the geometries are themselves pieces, and pairs are of their features."""
+    left, right = shapely.STRtree(pieces).query(geoms, predicate="dwithin", distance=distance)
+    left = left if geom_owner is None else geom_owner[left]
+    right = piece_owner[right]
+    if not len(left):
+        return left.astype(np.intp), right.astype(np.intp)
+    pairs = np.unique(np.stack([left.astype(np.int64), right.astype(np.int64)], axis=1), axis=0)
+    return pairs[:, 0].astype(np.intp), pairs[:, 1].astype(np.intp)
+
+
 def _candidates(flat, layers, part_of, meet_m):
     """The points where two features meet, before merging: (a, b, x, y, along, shapes) arrays, a < b; shapes holds
     each stretch along, and each other candidate's point."""
-    tree = shapely.STRtree(flat)
-    left, right = tree.query(flat, predicate="dwithin", distance=meet_m)
+    pieces, piece_owner = _pieces(flat)
+    left, right = _near(pieces, piece_owner, pieces, meet_m, geom_owner=piece_owner)
     keep = left < right
     left, right = left[keep], right[keep]
     if len(left):
@@ -180,7 +219,7 @@ def _candidates(flat, layers, part_of, meet_m):
         along.append(np.full(len(p), is_along))
     # Where one line's end comes within meet_m of another.
     pts, owner, _which = _ends(flat)
-    e, f = tree.query(pts, predicate="dwithin", distance=meet_m)
+    e, f = _near(pieces, piece_owner, pts, meet_m)
     o = owner[e]
     ok = (f != o)
     e, f, o = e[ok], f[ok], o[ok]

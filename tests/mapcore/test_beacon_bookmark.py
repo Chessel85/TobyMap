@@ -137,3 +137,48 @@ def test_on_the_bookmark_the_beacon_is_straight_ahead_at_its_usual_pitch(s):
     p = s.beacon()["placed"]
     assert p["relative_deg"] == pytest.approx(0.0, abs=1e-6) and p["pan"] == 0.0
     assert p["pitch"] == 1.0 and not p["behind"]
+
+
+# Changes in the bookmark dialogs take effect only on OK (P4-T17bk, DP257) ------------------------------------
+
+def test_the_managers_cancel_keeps_the_beacon_on_its_bookmark(s):
+    s.run("settings.set", field="beacon_target", value=ROME)
+    s.run("beacon.toggle")
+    s.run("bookmark.manager_open")
+    r = s.run("bookmark.manager_on", index=0, on=False)
+    assert "no longer" not in said(r)
+    s.run("bookmark.manager_listing", index=0)
+    r = s.run("bookmark.manager_cancel")
+    assert s.settings["beacon_target"] == ROME and "no longer" not in said(r)
+    assert not r.settings_changed
+
+
+def test_a_deletion_cancelled_in_the_list_dialog_keeps_the_beacon(s):
+    s.run("settings.set", field="beacon_target", value=ROME)
+    s.run("bookmark.manager_open")
+    s.run("bookmark.list_open", index=0)
+    s.run("bookmark.list_delete", list=0, index=0)
+    s.run("bookmark.list_delete_confirm")
+    s.run("bookmark.list_cancel")
+    s.run("bookmark.manager_ok")
+    assert s.settings["beacon_target"] == ROME
+
+
+def test_the_managers_ok_lets_the_beacon_fall_back(s):
+    s.run("settings.set", field="beacon_target", value=ROME)
+    s.run("bookmark.manager_open")
+    s.run("bookmark.manager_on", index=0, on=False)
+    assert s.settings["beacon_target"] == ROME   # held until OK
+    r = s.run("bookmark.manager_ok")
+    assert s.settings["beacon_target"] == "north_pole"
+    assert r.settings_changed and "Rome" in said(r)
+
+
+def test_while_the_manager_is_open_the_beacon_still_comes_from_the_bookmark(s):
+    s.run("settings.set", field="beacon_target", value=ROME)
+    s.run("beacon.toggle")
+    before = s._beacon_target()
+    s.run("bookmark.manager_open")
+    s.run("bookmark.manager_on", index=0, on=False)
+    assert s._beacon_target() == before and s._beacon_target_name() == "Rome"
+    s.run("bookmark.manager_cancel")

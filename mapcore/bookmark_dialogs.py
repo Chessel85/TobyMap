@@ -65,6 +65,11 @@ class BookmarkDialogs:
         }
 
     @property
+    def holding(self) -> bool:
+        """A dialog is open with its changes held until OK: nothing outside the dialogs may act on them yet."""
+        return bool(self._held)
+
+    @property
     def lists(self) -> list:
         return self.s.bookmarks.lists
 

@@ -3643,6 +3643,8 @@ class MapSession:
         if pair is None or not self._bookmarks_layer_on():
             return None
         mark = self._beacon_mark[1] if self._beacon_mark and self._beacon_mark[0] == value else None
+        if mark is not None and self._bookmark_dialogs.holding:
+            return mark, None   # a bookmark dialog's changes are not in effect until its OK (P4-T17bk, DP257)
         place = self._bookmark_place(mark) if mark is not None else None
         if place is None:
             li = self.bookmarks.index_of(pair[0])
@@ -3694,9 +3696,10 @@ class MapSession:
 
     def _beacon_lost(self, response: Response) -> None:
         """A bookmark source that is gone, or switched off with its list or the Bookmarks layer: the beacon
-        falls back to the North Pole and says so once (P4-T8g). A rename or a move to another list is followed."""
+        falls back to the North Pole and says so once (P4-T8g). A rename or a move to another list is followed.
+        Not while a bookmark dialog holds its changes: they take effect only on its OK (P4-T17bk, DP257)."""
         pair = settings_mod.beacon_bookmark(self.settings["beacon_target"])
-        if pair is None:
+        if pair is None or self._bookmark_dialogs.holding:
             return
         found = self._beacon_bookmark()
         if found is not None:

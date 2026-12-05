@@ -25,8 +25,10 @@ places:
   - {name: Mallorca, lat: 39.6200, lon: 2.9800, includes: [Spain, Balearic Islands]}
   # The Canary Islands are an area of their own in the Countries layer, not inside Spain (DP191).
   - {name: Tenerife, lat: 28.2700, lon: -16.6000, includes: [Canary Islands, Santa Cruz de Tenerife]}
-  - {name: Ceuta, lat: 35.8890, lon: -5.3200, includes: [Spain, Ceuta]}
-  - {name: Melilla, lat: 35.2930, lon: -2.9430, includes: [Spain, Melilla]}
+  # Ceuta and Melilla, in Africa, are areas of their own in the Countries layer, with Spain as sovereign, not as
+  # parent (DP191, P3-T19h); Spain is said after them, but is not an area found there.
+  - {name: Ceuta, lat: 35.8890, lon: -5.3200, includes: [Ceuta]}
+  - {name: Melilla, lat: 35.2930, lon: -2.9430, includes: [Melilla]}
   - {name: Llívia, a part of Spain inside France, lat: 42.4655, lon: 1.9800, includes: [Spain, Catalonia, Girona]}
   - {name: Gibraltar, lat: 36.1400, lon: -5.3500, includes: [Gibraltar]}
   - {name: Andorra la Vella, lat: 42.5063, lon: 1.5218, includes: [Andorra]}

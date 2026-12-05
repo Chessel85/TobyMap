@@ -154,6 +154,10 @@ stages:
   # coverage with no match (P4-T1h).
   - stage: match
     source: world-pack
+  # Where lines cross or join each other, with the kind OpenStreetMap gives each: bridge, tunnel, culvert, ford,
+  # level crossing, junction, flows into. After the match so each feature has its final id. The writing stage stores
+  # the crossings for Crossed by (P4-T17au, DP240).
+  - {stage: line-crossings, source: planet}
   # Facts from Wikidata, read from the data folder where the world build already fetched them (same refresh label).
   - stage: wikidata
     source: wikidata

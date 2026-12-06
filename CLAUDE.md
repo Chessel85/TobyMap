@@ -66,7 +66,7 @@ Windows, Python 3.14 (the version the current Pyodide runs), in `.venv`:
 .venv\Scripts\python.exe tools\time_overlapping.py <pack>...          # Overlapping open on a walk about England, Europe, Somerset and the M5 at 2.5, 25 and 250 km (P4-T17bd, --size); time_overlapping_web.py: both browsers
 .venv\Scripts\python.exe tools\time_bookmarks.py <pack>                # 50,000 made-up bookmarks in three layouts while stepping: group, drawing, report (P4-T17ba5); time_bookmarks_web.py: both browsers
 .venv\Scripts\python.exe tools\check_search_places.py <pack>...        # search for Europe's capitals and largest towns, alone and with their country: found or missing (P4-T17l, --top)
-.venv\Scripts\python.exe tools\time_pack_start.py desktop <pack>...     # start-up, first place said, memory; also: web <pack>... (--together: open them together, P4-T3d), pad <pack> --mb N --out F
+.venv\Scripts\python.exe tools\time_pack_start.py desktop <pack>...     # start-up, first place said, memory; also: web <pack>... (--together: open them together, P4-T3d; --long N: the set walk N times, P4-T7b), pad <pack> --mb N --out F
 .venv\Scripts\python.exe tools\make_voice_samples.py                  # spatial voice samples at each speed and behind, into voices/samples
 .venv\Scripts\python.exe tools\make_beacon_samples.py                 # three lower beacon sounds to choose from, into sounds/samples
 .venv\Scripts\python.exe -m desktop                                    # run the desktop application

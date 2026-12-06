@@ -41,6 +41,14 @@ of the browser's processes. Then a walk of 30 steps east, each drawn, and the
 memory again. With --together, the packs are served and opened together, as
 the world pack and a regional pack are (P4-T3d), in place of one at a time.
 
+With --long ROUNDS (desktop and web, P4-T7b): in place of the walk of 30 steps, the set walk (SET_WALK), ROUNDS
+times over: from Winchester with the step linked to the scale, 240 steps about the city at 500 metres, 320 about
+Hampshire at 5 kilometres, 200 over southern England at 25 kilometres, 180 over Europe and Asia at 250 kilometres,
+88 round the world at 2,500 kilometres, and 200 at 5 kilometres. Each step is drawn and, on the desktop, the
+Information panel made, as with the panel open. The memory is said after each part, so a rise that keeps going
+from round to round shows. With two packs, give the folder holding both as the one pack (desktop) or use --together
+(web).
+
 The download time at 10 and 50 megabits a second is worked out from the
 pack's size, not measured.
 
@@ -63,6 +71,31 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 START_AT = "51.06,-1.31"   # Winchester, in Hampshire: inside the trial pack and the world pack
+
+# The set walk (P4-T7b): parts of (name, [(command, key, presses), ...]). It starts at 5 kilometres, the step linked
+# to the scale, so each scale steps a fifth to a tenth of the map's width. The keys are the Windows keys, the same in
+# the desktop and the browser.
+SET_WALK = [
+    ("Winchester at 500 metres", [("step.link", "s", 1), ("zoom.in", "PageDown", 3), ("move.east", "ArrowRight", 60),
+                                  ("move.west", "ArrowLeft", 60), ("move.north", "ArrowUp", 60),
+                                  ("move.south", "ArrowDown", 60)]),
+    ("Hampshire at 5 kilometres", [("zoom.out", "PageUp", 3), ("move.east", "ArrowRight", 80),
+                                   ("move.west", "ArrowLeft", 80), ("move.north", "ArrowUp", 80),
+                                   ("move.south", "ArrowDown", 80)]),
+    ("Southern England at 25 kilometres", [("zoom.out", "PageUp", 2), ("move.north", "ArrowUp", 60),
+                                           ("move.south", "ArrowDown", 60), ("move.east", "ArrowRight", 40),
+                                           ("move.west", "ArrowLeft", 40)]),
+    ("Europe and Asia at 250 kilometres", [("zoom.out", "PageUp", 3), ("move.east", "ArrowRight", 60),
+                                           ("move.west", "ArrowLeft", 60), ("move.south", "ArrowDown", 30),
+                                           ("move.north", "ArrowUp", 30)]),
+    ("Round the world at 2,500 kilometres", [("zoom.out", "PageUp", 3), ("move.east", "ArrowRight", 40),
+                                             ("move.west", "ArrowLeft", 40), ("move.north", "ArrowUp", 4),
+                                             ("move.south", "ArrowDown", 4)]),
+    ("Back at 5 kilometres", [("zoom.in", "PageDown", 8), ("move.east", "ArrowRight", 100),
+                                ("move.west", "ArrowLeft", 100)]),
+]
+UNLINK = ("step.link", "s", 1)   # the step unlinked again at the end of a round; each part goes and comes back, so
+# each round starts at Winchester at 5 kilometres
 
 
 # Padding ------------------------------------------------------------------------
@@ -151,7 +184,29 @@ def browser_memory_mb() -> float:
 
 # The desktop ---------------------------------------------------------------------
 
-def desktop_child(pack: str, started: float) -> None:
+def desktop_set_walk(session, rounds: int) -> list[dict]:
+    """The set walk on the desktop, rounds times: each step drawn and the Information panel made; the memory, the
+    median and slowest step after each part."""
+    out = []
+    for n in range(rounds):
+        for name, presses in SET_WALK:
+            took = []
+            for command, _key, count in presses:
+                for _ in range(count):
+                    t = time.perf_counter()
+                    session.run(command, held=True) if command.startswith("move.") else session.run(command)
+                    session.scene(900, 760)
+                    session.panel()
+                    took.append((time.perf_counter() - t) * 1000)
+            took.sort()
+            out.append({"round": n + 1, "part": name, "steps": len(took), "median_ms": took[len(took) // 2],
+                        "max_ms": took[-1], "memory": own_memory_mb()})
+            print(json.dumps({"progress": out[-1]}), flush=True)
+        session.run(UNLINK[0])
+    return out
+
+
+def desktop_child(pack: str, started: float, rounds: int = 0) -> None:
     """One start of the desktop application, in its own process. Prints one line of JSON."""
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     os.environ["TOBYMAP_PACKS"] = pack
@@ -182,7 +237,8 @@ def desktop_child(pack: str, started: float) -> None:
         at_first = own_memory_mb()
         session = window.session
         walk_ms = []
-        for _ in range(30):
+        long_walk = desktop_set_walk(session, rounds) if rounds else None
+        for _ in range(0 if rounds else 30):
             t = time.perf_counter()
             session.run("move.east", held=True)
             session.scene(900, 760)
@@ -191,7 +247,8 @@ def desktop_child(pack: str, started: float) -> None:
         window.close()
     print(json.dumps({"window_s": made - started, "first_place_s": (first[0] - started) if first[0] else None,
                       "first_said": first[1], "memory_at_first": at_first, "memory_after_walk": after_walk,
-                      "walk_ms_median": sorted(walk_ms)[len(walk_ms) // 2]}))
+                      "walk_ms_median": sorted(walk_ms)[len(walk_ms) // 2] if walk_ms else None,
+                      "long_walk": long_walk}))
 
 
 def parts_child(packs: str, started: float) -> None:
@@ -302,13 +359,22 @@ def run_parts(packs: Path, runs: int) -> list[dict]:
     return out
 
 
-def run_desktop(packs: list[Path], runs: int) -> list[dict]:
+def run_desktop(packs: list[Path], runs: int, rounds: int = 0) -> list[dict]:
     out = []
     for pack in packs:
         for n in range(runs):
             started = time.time()
-            done = subprocess.run([sys.executable, __file__, "desktop-child", str(pack), repr(started)],
-                                  capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ROOT)
+            child = subprocess.Popen([sys.executable, __file__, "desktop-child", str(pack), repr(started), str(rounds)],
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
+                                     errors="replace", cwd=ROOT)
+            lines = []
+            for got in child.stdout:   # each part of the set walk said as it ends
+                lines.append(got)
+                if got.startswith('{"progress"'):
+                    say_part(json.loads(got)["progress"], f"Desktop, {pack.name}")
+            err = child.stderr.read()
+            child.wait()
+            done = subprocess.CompletedProcess(child.args, child.returncode, "".join(lines), err)
             line = (done.stdout or "").strip().splitlines()[-1:] or [""]
             try:
                 r = json.loads(line[0])
@@ -318,13 +384,23 @@ def run_desktop(packs: list[Path], runs: int) -> list[dict]:
             out.append(r)
             print(f"Desktop, {pack.name}, run {n + 1}: window in {r['window_s']:.2f} s, first place said in "
                   f"{r['first_place_s']:.2f} s, memory {r['memory_at_first'].get('private_mb', 0):,.0f} MB private, "
-                  f"{r['memory_after_walk'].get('private_mb', 0):,.0f} MB after the walk.", flush=True)
+                  f"{r['memory_after_walk'].get('private_mb', 0):,.0f} MB after the walk, its peak working set "
+                  f"{r['memory_after_walk'].get('peak_working_mb', 0):,.0f} MB.", flush=True)
     return out
+
+
+def say_part(part: dict, who: str) -> None:
+    """One part of the set walk, said as it ends."""
+    memory = part["memory"]
+    mb = memory.get("private_mb", memory) if isinstance(memory, dict) else memory
+    kind = "private" if isinstance(memory, dict) else "in the browser's processes"
+    print(f"{who}, round {part['round']}, {part['part']}: {part['steps']} steps, a median of "
+          f"{part['median_ms']:.0f} ms, the slowest {part['max_ms']:.0f} ms; memory {mb:,.0f} MB {kind}.", flush=True)
 
 
 # The web version ------------------------------------------------------------------
 
-def run_web(packs: list[Path], browsers: list[str], together: bool = False) -> list[dict]:
+def run_web(packs: list[Path], browsers: list[str], together: bool = False, rounds: int = 0) -> list[dict]:
     import functools
     import http.server
     import threading
@@ -375,6 +451,8 @@ def run_web(packs: list[Path], browsers: list[str], together: bool = False) -> l
                                             "navigator.storage.estimate().then(e => e.usage)") / 1e6}
                             if visit == "second":
                                 r["walk"] = web_walk(page)
+                                if rounds:
+                                    r["long_walk"] = web_set_walk(page, rounds, f"{name.capitalize()}, {names}")
                             page.close()
                     finally:
                         if context is not None:
@@ -428,10 +506,37 @@ def download_lines(size_bytes: int) -> list[str]:
             for rate in (10, 50)]
 
 
+def web_set_walk(page, rounds: int, who: str) -> list[dict]:
+    """The set walk in a browser, rounds times, each key waited for until the map is drawn again; the browser's
+    memory after each part."""
+    out = []
+
+    def press(key: str, drawn: bool) -> float:
+        before = page.evaluate("window.tobymap.paints")
+        t = time.perf_counter()
+        page.keyboard.press(key)
+        if drawn:
+            page.wait_for_function(f"window.tobymap.paints > {before}", timeout=120_000, polling=20)
+        else:
+            page.wait_for_timeout(300)
+        return (time.perf_counter() - t) * 1000
+
+    page.focus("#map")
+    for n in range(rounds):
+        for name, presses in SET_WALK:
+            took = [press(key, command != "step.link") for command, key, count in presses for _ in range(count)]
+            took.sort()
+            out.append({"round": n + 1, "part": name, "steps": len(took), "median_ms": took[len(took) // 2],
+                        "max_ms": took[-1], "memory": browser_memory_mb()})
+            say_part(out[-1], who)
+        press(UNLINK[1], False)
+    return out
+
+
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] == "desktop-child":
-        desktop_child(argv[1], float(argv[2]))
+        desktop_child(argv[1], float(argv[2]), int(argv[3]) if len(argv) > 3 else 0)
         return 0
     if argv and argv[0] == "parts-child":
         parts_child(argv[1], float(argv[2]))
@@ -446,6 +551,7 @@ def main(argv=None) -> int:
     de.add_argument("packs", type=Path, nargs="+")
     de.add_argument("--runs", type=int, default=3)
     de.add_argument("--json", type=Path)
+    de.add_argument("--long", type=int, default=0, metavar="ROUNDS", help="the set walk, ROUNDS times (P4-T7b)")
     pt = sub.add_parser("parts")
     pt.add_argument("packs", type=Path, help="a pack, or a folder of packs opened together")
     pt.add_argument("--runs", type=int, default=1)
@@ -455,6 +561,7 @@ def main(argv=None) -> int:
     we.add_argument("--browser", action="append", choices=["chromium", "firefox"])
     we.add_argument("--json", type=Path)
     we.add_argument("--together", action="store_true", help="open the packs together, not one at a time (P4-T3d)")
+    we.add_argument("--long", type=int, default=0, metavar="ROUNDS", help="the set walk, ROUNDS times (P4-T7b)")
     args = parser.parse_args(argv)
     if args.what == "pad":
         r = pad(args.pack, args.mb, args.out)
@@ -466,8 +573,8 @@ def main(argv=None) -> int:
         if args.json:
             args.json.write_text(json.dumps(results, indent=1, ensure_ascii=False), encoding="utf-8")
         return 0
-    results = run_desktop(args.packs, args.runs) if args.what == "desktop" else \
-        run_web(args.packs, args.browser or ["chromium", "firefox"], args.together)
+    results = run_desktop(args.packs, args.runs, args.long) if args.what == "desktop" else \
+        run_web(args.packs, args.browser or ["chromium", "firefox"], args.together, args.long)
     for pack in args.packs:
         print(f"Download of {pack.name}, {pack.stat().st_size / 1e6:,.0f} MB, worked out from its size:")
         for line in download_lines(pack.stat().st_size):

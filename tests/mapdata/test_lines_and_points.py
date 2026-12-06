@@ -189,3 +189,17 @@ def test_the_map_draws_lines_and_points(pack_path):
     far.zoom_index = far.zoom_list.index(2500000)   # a drawing level
     assert "grat:lon10e" in SceneBuilder(store).build(far, 800, 600)["line_area"]
     store.close()
+
+
+def test_layer_counts_from_the_table_match_the_feature_records(test_pack):
+    """The summary counts layers from the feature table, in the order the records give them (P4-T17bl)."""
+    from mapdata.pipeline.build import layer_counts
+
+    with Pack(test_pack, check_app=False) as p:
+        assert p.table() is not None
+        slow: dict[str, int] = {}
+        for n in range(p.manifest["features"]["count"]):
+            layer = p.feature(n)["layer"]
+            slow[layer] = slow.get(layer, 0) + 1
+        fast = layer_counts(p)
+    assert list(fast.items()) == list(slow.items())

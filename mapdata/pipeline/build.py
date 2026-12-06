@@ -358,15 +358,29 @@ def quality_report(pack: PackSettings, target: Path, plan: list[tuple], log_path
         return None
 
 
+def layer_counts(p) -> dict[str, int]:
+    """How many features each layer of an open pack has: from its feature table, or from every feature record in a pack
+    without one. The table makes England's count take a second, not most of an hour (P4-T17bl)."""
+    import numpy as np
+
+    t = p.table()
+    if t is not None:
+        codes, first, found = np.unique(t.layer_codes, return_index=True, return_counts=True)
+        order = np.argsort(first, kind="stable")   # in the order the layers first appear, as the records give them
+        return {t.layer_names[int(codes[i])]: int(found[i]) for i in order}
+    counts: dict[str, int] = {}
+    for n in range(p.manifest["features"]["count"]):
+        layer = p.feature(n)["layer"]
+        counts[layer] = counts.get(layer, 0) + 1
+    return counts
+
+
 def summary(pack: PackSettings, target: Path, ran: list, skipped: list, progress: Progress, log_path: Path,
             corrections: Path | None = None, report_path: Path | None = None) -> None:
     from mapcore.packs.pack import Pack
 
     with Pack(target, check_app=False) as p:
-        counts: dict[str, int] = {}
-        for n in range(p.manifest["features"]["count"]):
-            layer = p.feature(n)["layer"]
-            counts[layer] = counts.get(layer, 0) + 1
+        counts = layer_counts(p)
         layer_names = {layer["id"]: layer["name"] for layer in p.layers}
         geometry = {layer["id"]: layer.get("geometry", "area") for layer in p.layers}
         built = p.manifest["built"]

@@ -203,12 +203,13 @@ def test_ctrl_c_in_the_search_box_and_in_details_is_left_to_the_browser(page, si
     assert app.evaluate("window.lastKeyTaken") is False
     assert app.input_value("#search-field") == ""
     assert not app.evaluate("document.getElementById('messagebox').open")
+    # The dialog's close event hands the focus back a moment after it closes, and could take it from Details after
+    # the test had put it there, so Ctrl+C went elsewhere (P4-T17bm: CI on 6 December 2026). This listener is added
+    # after the page's own, so once it has run the focus has been handed back.
+    app.evaluate("window.searchClosed = false; document.getElementById('searchdialog')"
+                 ".addEventListener('close', () => { window.searchClosed = true; }, { once: true })")
     app.click("#search-cancel")
-    app.wait_for_function("!document.getElementById('searchdialog').open")
-    # The dialog's close event hands the focus back to the bookmark's heading a moment after it closes: wait for
-    # that, or it can take the focus from Details after the test has put it there, and Ctrl+C reaches the heading
-    # (P4-T17bm: CI on 6 December 2026).
-    app.wait_for_function("document.activeElement.dataset.id === 'heading:bookmarks:0'")
+    app.wait_for_function("window.searchClosed")
     app.focus("#details")
     app.wait_for_function("document.activeElement.id === 'details'")
     app.keyboard.press("Control+c")

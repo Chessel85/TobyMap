@@ -84,13 +84,15 @@ def _decode_in_chunks(data, indices, box):
     """Decode a tile's entries a chunk at a time, yielding between chunks. The shapes are kept with the
     tile (TileData.shapes_of), where drawing_shapes then finds them. A small tile is left to be decoded at once."""
     entries = data.entries
-    todo = [i for i in indices if entries[i].kind != tiles.COVERED]
-    if sum(len(entries[i].data) for i in todo) <= DECODE_CHUNK_BYTES:
+    kinds = entries.kinds
+    todo = [i for i in indices if kinds[i] != tiles.COVERED]
+    if entries.sizes(todo) <= DECODE_CHUNK_BYTES:
         return
     chunk, size = [], 0
+    lengths = entries.offsets.lengths
     for i in todo:
         chunk.append(i)
-        size += len(entries[i].data)
+        size += int(lengths[i])
         if size >= DECODE_CHUNK_BYTES:
             data.shapes_of(chunk, box)
             chunk, size = [], 0
@@ -441,11 +443,11 @@ class SceneBuilder:
                             continue
                         box = tiles.tile_box(level, x, y)
                         wanted_here = None if limit is None or isolate is not None else limit.get(p)   # a pack not limited draws all
-                        drawn_here = None if wanted_here is None else wanted_here.intersection(data.by_feature)
+                        drawn_here = None if wanted_here is None else data.by_feature.present(wanted_here)
                         subset = None   # the entries to decode, when not all of them
                         if drawn_here is not None and data.drawing is None and len(drawn_here) < len(data.by_feature):
                             # The drawing's limit: decode only the entries of the features drawn.
-                            subset = sorted(i for n in drawn_here for i in data.by_feature[n])
+                            subset = sorted(data.by_feature.entries_for(drawn_here)[0].tolist())
                         shown_here = layers if allowed is None else (allowed if layers is None else allowed & set(layers))
                         if data.drawing is None and shown_here is not None and isolate is None \
                                 and hasattr(self.store, "entries_of_layers"):
@@ -468,7 +470,7 @@ class SceneBuilder:
                             got = data.shapes_of(entries, box)
                             shapes = np.empty(len(entries), object)
                             shapes[:] = [got[i] for i in entries]
-                            numbers = np.fromiter((data.entries[i].feature for i in entries), np.int64, len(entries))
+                            numbers = data.entries.features[np.asarray(entries, dtype=np.intp)].astype(np.int64)
                         else:
                             shapes, numbers = data.drawing_shapes(box)
                             if wanted_here is not None:

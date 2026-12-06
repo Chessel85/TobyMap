@@ -540,23 +540,21 @@ class VisibleRule:
                 continue
             data = self.store._tile(p, kind, ident, x, y)
             # Whichever is fewer is gone through: a tile may hold thousands of roads.
-            if len(undecided) < len(data.by_feature):
-                here = [n for n in undecided if n in data.by_feature and n not in found]
-            else:
-                here = [n for n in data.by_feature if n in undecided and n not in found]
+            here = [n for n in data.by_feature.present(undecided) if n not in found]
             if not here:
                 continue
             if t_far <= rho:
                 found.update(here)        # the whole tile is in view
                 continue
-            wanted = [i for n in here for i in data.by_feature[n]]
+            wanted, of = data.by_feature.entries_for(here)
+            wanted = wanted.tolist()
             geoms = data.shapes_of(wanted, tuple(box))
-            for n in here:
-                for i in data.by_feature[n]:
-                    shapes.append(geoms[i])
-                    owners.append(n)
-                    is_area.append(data.entries[i].kind in tiles.AREA_KINDS)
-                    cut_of.append(c)
+            kinds = data.entries.kinds
+            for i, n in zip(wanted, of.tolist()):
+                shapes.append(geoms[i])
+                owners.append(n)
+                is_area.append(kinds[i] in tiles.AREA_KINDS)
+                cut_of.append(c)
         if not shapes:
             return found
         shapes = np.array(shapes, dtype=object)

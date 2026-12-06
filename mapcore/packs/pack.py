@@ -1043,6 +1043,18 @@ class Pack:
         except (ValueError, struct.error):
             raise DamagedRecord(self.name, key) from None
 
+    def compact_tile(self, kind: str, level: int, x: int, y: int) -> tiles.Entries:
+        """A pack tile's ("tile") or drawing tile's ("draw") entries, held compactly for the tile cache (P4-T7b);
+        empty if none is stored."""
+        key = tiles.tile_key(level, x, y) if kind == "tile" else tiles.drawing_key(level, x, y)
+        data = self.get(key)
+        if data is None:
+            return tiles.Entries.from_list([])
+        try:
+            return tiles.Entries.decode(data)
+        except (ValueError, struct.error):
+            raise DamagedRecord(self.name, key) from None
+
     def tile(self, level: int, x: int, y: int) -> list[tiles.TileEntry]:
         """The tile entries of a pack tile of exact shapes; empty if none is stored."""
         return self._entries(tiles.tile_key(level, x, y))

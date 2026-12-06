@@ -848,8 +848,7 @@ class Store:
 
         def load() -> TileData:
             try:
-                read = index.pack.tile if kind == "tile" else index.pack.drawing_tile
-                data = TileData(read(level, x, y))
+                data = TileData(index.pack.compact_tile(kind, level, x, y))
                 memory.settle()   # its entries stay while it is cached, out of full garbage collections (P3-T24a)
                 return data
             except DamagedRecord as exc:
@@ -1146,7 +1145,7 @@ class Store:
                 if (x, y) not in self._indexes[p].stored("tile", level):
                     continue
                 data = self._tile(p, "tile", level, x, y)
-                for i, entry in enumerate(data.entries):
+                for i, entry in enumerate(data.entries.heads()):
                     if (p, entry.feature) in found or entry.kind not in tiles.AREA_KINDS:
                         continue   # lines and points have no inside, so are never "here"
                     if taken and index.layer_of_number(entry.feature) in taken:
@@ -1213,7 +1212,7 @@ class Store:
                             continue
                         yield
                         data = self._tile(p, "tile", level, x, y)
-                        for i, entry in enumerate(data.entries):
+                        for i, entry in enumerate(data.entries.heads()):
                             if i and not i % STEP_ENTRIES:
                                 yield
                             # The layer first, from the feature table, so no street's shape is decoded only to
@@ -1301,7 +1300,7 @@ class Store:
                             continue
                         yield
                         data = self._tile(p, "tile", level, x, y)
-                        for i, entry in enumerate(data.entries):
+                        for i, entry in enumerate(data.entries.heads()):
                             if i and not i % STEP_ENTRIES:
                                 yield
                             # The layer first, from the feature table, so no shape of a layer not asked for is
@@ -1328,8 +1327,6 @@ class Store:
         table = index._table
         if table is None or not data.entries:
             return None
-        if data.numbers is None:
-            data.numbers = np.fromiter((e.feature for e in data.entries), np.intp, len(data.entries))
         numbers = data.numbers
         if int(numbers.max()) >= table.count:
             return None
@@ -1371,7 +1368,7 @@ class Store:
         import shapely
 
         with self._shapes:
-            shape = box if data.entries[i].kind == tiles.COVERED else data.shape(i)
+            shape = box if data.entries.kinds[i] == tiles.COVERED else data.shape(i)
             met = shapely.intersection(shape, piece)
         if met.is_empty:
             return
@@ -2417,7 +2414,7 @@ class Store:
                         seen.add((level, x, y))
                         data = self._tile(area.pack, "tile", level, x, y)
                         for i in data.by_feature.get(area.number, ()):
-                            if data.entries[i].kind == tiles.COVERED:
+                            if data.entries.kinds[i] == tiles.COVERED:
                                 out.append(shapely.box(*tiles.tile_box(level, x, y)))
                             else:
                                 with self._shapes:
@@ -2457,7 +2454,7 @@ class Store:
                 for x, y in index.tiles_in("draw", draw["id"], x0, x1, y0, y1):
                     data = self._tile(area.pack, "draw", draw["id"], x, y)
                     for i in data.by_feature.get(area.number, ()):
-                        if data.entries[i].kind == tiles.COVERED:
+                        if data.entries.kinds[i] == tiles.COVERED:
                             out.append(shapely.box(*tiles.tile_box(level, x, y)))
                         else:
                             with self._shapes:
@@ -2482,7 +2479,7 @@ class Store:
                         data = self._tile(area.pack, "tile", level, x, y)
                         tbox = tiles.tile_box(level, x, y)
                         for i in data.by_feature.get(area.number, ()):
-                            if data.entries[i].kind == tiles.COVERED:
+                            if data.entries.kinds[i] == tiles.COVERED:
                                 out.append((shapely.box(*tbox), tbox))
                             else:
                                 with self._shapes:
@@ -2818,18 +2815,14 @@ class Store:
                     continue   # none of the features is there: the tile is not read
                 data = self._tile(p, "draw", draw["id"], x, y)
                 # Whichever is fewer is gone through: a tile may hold thousands of roads.
-                if len(wanted) < len(data.by_feature):
-                    here = [n for n in wanted if n in data.by_feature]
-                else:
-                    here = [n for n in data.by_feature if n in wanted]
+                here = data.by_feature.present(wanted)
                 if not here:
                     continue
-                entries = [i for n in here for i in data.by_feature[n]]
+                entries, of = data.by_feature.entries_for(here)
+                entries = entries.tolist()
                 geoms = data.shapes_of(entries, tiles.tile_box(level, x, y))
-                for n in here:
-                    for i in data.by_feature[n]:
-                        shapes.append(geoms[i])
-                        owners.append(n)
+                shapes.extend(geoms[i] for i in entries)
+                owners.extend(of.tolist())
         if not shapes:
             return {}
         view = Flat(lat, lon, azimuthal=True)
@@ -2929,7 +2922,7 @@ class Store:
         """A part's box (west, south, east, north): the pack tile's for a covered note, else its shape's."""
         import shapely
 
-        if data.entries[i].kind == tiles.COVERED:
+        if data.entries.kinds[i] == tiles.COVERED:
             x, y, level = where
             return tiles.tile_box(level, x, y)
         with self._shapes:

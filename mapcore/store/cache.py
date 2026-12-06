@@ -5,8 +5,9 @@ and the Shapely shapes already decoded from them, up to a size limit. The
 least recently used pack tile goes first. Decoded shapes are never changed
 once made, so background threads may read them while the main thread works.
 
-The size is an estimate: the stored bytes of each tile entry, times a factor
-for the decoded shape (about 16 bytes a point, and about 2 points a byte).
+The size is an estimate: the tile's entries as held (tiles.Entries, P4-T7b),
+and for each shape decoded, its stored bytes times a factor (about 16 bytes a
+point, and about 2 points a byte).
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ from mapcore.packs import coords, tiles
 
 DECODED_FACTOR = 24  # estimated bytes in memory per stored byte, once decoded
 TILE_OVERHEAD = 256  # estimated bytes for the tile's own bookkeeping
+INDEX_BYTES = 24     # bytes an entry for the index by feature number, made when first asked for
 DEFAULT_LIMIT = 96 * 1024 * 1024
 
 
@@ -24,20 +26,30 @@ class TileData:
     """The tile entries of one pack tile or drawing tile, with their shapes
     decoded when first asked for."""
 
-    __slots__ = ("entries", "by_feature", "shapes", "cost", "owner", "drawing", "some", "cuts", "numbers")
+    __slots__ = ("entries", "_by_feature", "shapes", "cost", "owner", "drawing", "some", "cuts", "numbers")
 
-    def __init__(self, entries: list[tiles.TileEntry]):
+    def __init__(self, entries):
+        if not isinstance(entries, tiles.Entries):
+            entries = tiles.Entries.from_list(entries)
+        # Held compactly: a TileEntry and a list per entry cost about 345 bytes each, and at 25 km over
+        # southern England the cache held 1.7 million of them, 676 MB (P4-T7b, NFR-3).
         self.entries = entries
-        self.by_feature: dict[int, list[int]] = {}
-        for i, e in enumerate(entries):
-            self.by_feature.setdefault(e.feature, []).append(i)
-        self.numbers = None  # each entry's feature number, as an array, made when first asked for (P4-T3h)
+        self._by_feature = None
+        self.numbers = entries.features  # each entry's feature number, as an array (P4-T3h)
         self.shapes: dict[int, object] = {}
-        self.cost = TILE_OVERHEAD + sum(len(e.data) + 16 for e in entries)
+        self.cost = TILE_OVERHEAD + entries.memory + INDEX_BYTES * len(entries)
         self.owner = None  # the cache that holds this tile, told when shapes are decoded
         self.drawing = None  # every shape of the tile, decoded at once, for the map scene (P2-T14c)
         self.some = None  # shapes of single entries decoded by shapes_of, unprepared
         self.cuts = None  # shapes with a regional pack's coverage cut out, for the map scene (P4-T3a)
+
+    @property
+    def by_feature(self) -> tiles.FeatureIndex:
+        """The entry indexes of each feature number, made when first asked for."""
+        got = self._by_feature
+        if got is None:
+            got = self._by_feature = tiles.FeatureIndex(self.entries.features)
+        return got
 
     def shapes_of(self, indices, box) -> dict:
         """The shapes of some entries, by entry index, unprepared, as drawing_shapes
@@ -52,16 +64,17 @@ class TileData:
         if some is None:
             some = self.some = {}
         missing = [i for i in indices if i not in some and i not in self.shapes]
+        kinds = self.entries.kinds
         for kind, decode in ((tiles.COMPACT, coords.to_shapes), (tiles.LINES, coords.to_line_shapes),
                              (tiles.POINTS, coords.to_point_shapes)):
-            these = [i for i in missing if self.entries[i].kind == kind]
+            these = [i for i in missing if kinds[i] == kind]
             if these:
-                for i, shape in zip(these, decode([self.entries[i].data for i in these])):
+                for i, shape in zip(these, decode(self.entries.datas(these))):
                     some[i] = shape
         for i in missing:
-            if self.entries[i].kind == tiles.COVERED:
+            if kinds[i] == tiles.COVERED:
                 some[i] = shapely.box(*box)
-        grown = sum(len(self.entries[i].data) for i in missing) * DECODED_FACTOR
+        grown = self.entries.sizes(missing) * DECODED_FACTOR
         if grown:
             self.cost += grown
             if self.owner is not None:
@@ -84,18 +97,19 @@ class TileData:
             done.update(self.shapes)
             for i, shape in done.items():
                 geoms[i] = shape
-            compact = [i for i, e in enumerate(self.entries) if e.kind != tiles.COVERED and i not in done]
+            kinds = self.entries.kinds
+            compact = [i for i, k in enumerate(kinds) if k != tiles.COVERED and i not in done]
             for kind, decode in ((tiles.COMPACT, coords.to_shapes), (tiles.LINES, coords.to_line_shapes),
                                  (tiles.POINTS, coords.to_point_shapes)):
-                these = [i for i in compact if self.entries[i].kind == kind]
+                these = [i for i in compact if kinds[i] == kind]
                 if these:
-                    geoms[these] = decode([self.entries[i].data for i in these])
-            for i, e in enumerate(self.entries):
-                if e.kind == tiles.COVERED:
+                    geoms[these] = decode(self.entries.datas(these))
+            for i, k in enumerate(kinds):
+                if k == tiles.COVERED:
                     geoms[i] = shapely.box(*box)
-            numbers = np.fromiter((e.feature for e in self.entries), np.int64, len(self.entries))
+            numbers = self.entries.features.astype(np.int64)
             got = self.drawing = (geoms, numbers)
-            grown = sum(len(self.entries[i].data) for i in compact) * DECODED_FACTOR
+            grown = self.entries.sizes(compact) * DECODED_FACTOR
             self.cost += grown
             if self.owner is not None:
                 self.owner.grew(grown)
@@ -103,22 +117,23 @@ class TileData:
 
     def shape(self, i: int):
         """The decoded, prepared Shapely shape of entry i; None for a covered note."""
-        entry = self.entries[i]
-        if entry.kind == tiles.COVERED:
+        kind = self.entries.kinds[i]
+        if kind == tiles.COVERED:
             return None
         shape = self.shapes.get(i)
         if shape is None:
             import shapely
 
-            if entry.kind == tiles.LINES:
-                shape = coords.to_line_shapes([entry.data])[0]
-            elif entry.kind == tiles.POINTS:
-                shape = coords.to_point_shapes([entry.data])[0]
+            data = self.entries.data(i)
+            if kind == tiles.LINES:
+                shape = coords.to_line_shapes([data])[0]
+            elif kind == tiles.POINTS:
+                shape = coords.to_point_shapes([data])[0]
             else:
-                shape = coords.to_shape(entry.data)
+                shape = coords.to_shape(data)
             shapely.prepare(shape)
             self.shapes[i] = shape
-            grown = len(entry.data) * DECODED_FACTOR
+            grown = len(data) * DECODED_FACTOR
             self.cost += grown
             if self.owner is not None:
                 self.owner.grew(grown)

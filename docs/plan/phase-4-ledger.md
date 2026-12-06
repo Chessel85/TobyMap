@@ -149,4 +149,6 @@ P4-T17bm done, 6 December 2026: the three intermittent tests.
 * The held key's clicks on macOS (tests/desktop/test_window.py): the failing value was cut off in the log, so it is not known. Where sleep is not exact, one click in the 15 or so may now be over 25 ms after its clock woke; on exact clocks every click stays within 10 ms. A drawing holding the clicks up would make several late, so that fault still fails. The whole list is now in each message.
 * On the laptop: the report test 10 times in Chromium and Firefox, the Ctrl+C test 10 times in both (and 10 times again after the change above), the held key test 10 times: all passed; the whole report file passed once in both.
 
-Next session: a green continuous integration run for P4-T17bm. The PO works through docs/checklists/phase-4-web.md (P4-T17av); the sighted checklist is still to write. Then P4-T17ba3 (parked by the PO) and ba6, then close Phase 4.
+Continuous integration green on P4-T17bm's second commit (09bea95, run 47689605620): Python on Windows and macOS, Chromium, Firefox and the installer.
+
+Next session: the PO works through docs/checklists/phase-4-web.md (P4-T17av); the sighted checklist is still to write. Then P4-T17ba3 (parked by the PO) and ba6, then close Phase 4.

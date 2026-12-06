@@ -1820,7 +1820,10 @@ function openReport(d) {
     if (key !== rev) {
       rev = key;
       cache.clear();
-      placeOf.clear();
+      // A row's place, such as "1 of 48", depends only on the row and how many are shown: kept while that count
+      // stays, so the line is not emptied while the rows are asked for again, as when the names have been read
+      // (P4-T17bm: the place was found empty just after the dialog opened).
+      if (state.shown !== total) placeOf.clear();
       total = state.shown;
       show();
     }

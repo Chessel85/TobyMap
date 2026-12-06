@@ -155,8 +155,14 @@ def make_current(app):
 
 
 def watch_keys(app):
-    """A listener after the page's own: whether the page took the last key from the browser."""
-    app.evaluate("document.addEventListener('keydown', (e) => { window.lastKeyTaken = e.defaultPrevented; })")
+    """A listener after the page's own: whether the page took the last key from the browser, and where it went."""
+    app.evaluate("document.addEventListener('keydown', (e) => { window.lastKeyTaken = e.defaultPrevented;"
+                 " window.lastKeyAt = e.target.id || e.target.dataset.id || e.target.tagName; })")
+
+
+def key_taken(app):
+    """Whether the page took the last key, and the element it reached, so a failure says where it went (P4-T17bm)."""
+    return app.evaluate("[window.lastKeyTaken, window.lastKeyAt]")
 
 
 def test_delete_asks_and_cancel_keeps_it(page, site_url):
@@ -199,11 +205,14 @@ def test_ctrl_c_in_the_search_box_and_in_details_is_left_to_the_browser(page, si
     assert not app.evaluate("document.getElementById('messagebox').open")
     app.click("#search-cancel")
     app.wait_for_function("!document.getElementById('searchdialog').open")
-    # Focus Details, and wait until it holds focus (a closing dialog may still be handing focus back), so the key goes there.
+    # The dialog's close event hands the focus back to the bookmark's heading a moment after it closes: wait for
+    # that, or it can take the focus from Details after the test has put it there, and Ctrl+C reaches the heading
+    # (P4-T17bm: CI on 6 December 2026).
+    app.wait_for_function("document.activeElement.dataset.id === 'heading:bookmarks:0'")
     app.focus("#details")
     app.wait_for_function("document.activeElement.id === 'details'")
     app.keyboard.press("Control+c")
-    assert app.evaluate("window.lastKeyTaken") is False
+    assert key_taken(app) == [False, "details"]
     app.focus("#map")
     app.wait_for_function("document.getElementById('map').contains(document.activeElement)")
     app.keyboard.press("Control+c")

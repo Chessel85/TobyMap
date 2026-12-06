@@ -401,13 +401,18 @@ def test_a_slow_drawing_never_delays_the_clicks_of_a_held_key(window, qtbot, mon
     assert len(ticks) >= 15 - (0 if exact else 3) and abs(len(ticks) - due_before_release) <= slack
     after_wake = [round((t - max(w for w in woke if w <= t)) * 1000, 1) for t in ticks]
     # The drawing never holds up a click. Where sleep is not exact, the window's own thread is
-    # also woken late, by up to 11 ms on GitHub's Macs, so it has 25 ms there.
-    assert all(d <= (10 if exact else 25) for d in after_wake), after_wake
+    # also woken late, by up to 11 ms on GitHub's Macs, so it has 25 ms there; and one click of the
+    # 15 or so may be later still, as a shared Mac now and then runs another job first (P4-T17bm:
+    # CI on 6 December 2026 had one over 25 ms, the rest 0.8 to 8 ms). A drawing that held clicks up
+    # would make several late, as it runs 4 times a second against 6 clicks, so one is still a fault
+    # shown. The whole list is in the message, as pytest cuts a list short.
+    over = [d for d in after_wake if d > (10 if exact else 25)]
+    assert len(over) <= (0 if exact else 1), f"after_wake {after_wake}"
     late = [round((t - (first_due + k / 6)) * 1000, 1) for k, t in enumerate(ticks)]
     if exact:
-        assert all(-2 <= d <= 10 for d in late), late
+        assert all(-2 <= d <= 10 for d in late), f"late {late}"
     else:
-        assert all(d >= -2 for d in late), late             # never early, even where the clock wakes late
+        assert all(d >= -2 for d in late), f"late {late}"             # never early, even where the clock wakes late
     during = [t for t in started if pressed <= t < released]
     assert len(during) <= 3 * 4 + 1, during                          # at most 4 a second, and the press's own
     assert len([t for t in started if t >= released]) == 1           # one drawing of the final place

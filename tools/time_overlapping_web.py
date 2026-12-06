@@ -68,6 +68,7 @@ def main(argv=None) -> int:
     import serve_web
     import stage_web
     from playwright.sync_api import sync_playwright
+    import quiet_browser
 
     stage_web.stage()
     bridge = serve_web.WEB / "py" / "tobymap_bridge.py"
@@ -82,7 +83,7 @@ def main(argv=None) -> int:
         with sync_playwright() as p:
             for name in args.browser or ["chromium", "firefox"]:
                 print(name.capitalize(), flush=True)
-                browser = getattr(p, name).launch()
+                browser = getattr(p, name).launch(**quiet_browser.launch_options(name))
                 for line in run(browser.new_context(), url):
                     print(line, flush=True)
                 browser.close()

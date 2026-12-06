@@ -121,6 +121,7 @@ def run_desktop(pack: Path) -> str:
 
 def run_web(pack: Path, browsers: list[str]) -> str:
     from playwright.sync_api import sync_playwright
+    import quiet_browser
 
     import time_drawing_web
     from mapcore.packs.pack import Pack
@@ -131,7 +132,7 @@ def run_web(pack: Path, browsers: list[str]) -> str:
     try:
         with sync_playwright() as p:
             for name in browsers:
-                browser = getattr(p, name).launch()
+                browser = getattr(p, name).launch(**quiet_browser.launch_options(name))
                 context = browser.new_context()
                 lines += ["", f"In {name.capitalize()}, every layer at every zoom, a 1200 by 800 page.", ""]
                 worst = 0.0

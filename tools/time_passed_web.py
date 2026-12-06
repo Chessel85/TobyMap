@@ -166,6 +166,7 @@ def main(argv=None) -> int:
     import serve_web
     import stage_web
     from playwright.sync_api import sync_playwright
+    import quiet_browser
 
     stage_web.stage()
     serve_web.Handler.packs = [p.resolve() for p in args.packs]
@@ -176,7 +177,7 @@ def main(argv=None) -> int:
     try:
         with sync_playwright() as p:
             for name in args.browser or ["chromium", "firefox"]:
-                browser = getattr(p, name).launch()
+                browser = getattr(p, name).launch(**quiet_browser.launch_options(name))
                 context = browser.new_context()
                 print(f"In {name.capitalize()}, packs {', '.join(x.name for x in args.packs)}:", flush=True)
                 for line in run(context, url, args.tries):

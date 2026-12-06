@@ -409,6 +409,7 @@ def run_web(packs: list[Path], browsers: list[str], together: bool = False, roun
     import serve_web
     import stage_web
     from playwright.sync_api import sync_playwright
+    import quiet_browser
 
     stage_web.stage()
     out = []
@@ -431,7 +432,8 @@ def run_web(packs: list[Path], browsers: list[str], together: bool = False, roun
                          "bytes": sum(pack.stat().st_size for pack in group), "browser": name}
                     context = None
                     try:
-                        context = getattr(p, name).launch_persistent_context(profile, viewport={"width": 1200, "height": 800})
+                        context = getattr(p, name).launch_persistent_context(profile, viewport={"width": 1200, "height": 800},
+                                                                              **quiet_browser.launch_options(name))
                         for visit in ("first", "second"):
                             page = context.new_page()
                             t = time.perf_counter()

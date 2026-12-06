@@ -140,6 +140,7 @@ def main(argv=None) -> int:
             return 1
         pack = found[0]
     from playwright.sync_api import sync_playwright
+    import quiet_browser
 
     folder = Path(tempfile.mkdtemp(prefix="tobymap-bookmarks-"))
     layouts = args.layout or list(time_bookmarks.LAYOUTS)
@@ -150,7 +151,7 @@ def main(argv=None) -> int:
     try:
         with sync_playwright() as p:
             for name in args.browser or ["chromium", "firefox"]:
-                browser = getattr(p, name).launch()
+                browser = getattr(p, name).launch(**quiet_browser.launch_options(name))
                 context = browser.new_context()
                 for layout in [None] + layouts:
                     title = f"{name.capitalize()}, {'no bookmarks' if layout is None else layout}"

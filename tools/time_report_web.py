@@ -127,13 +127,14 @@ def main(argv=None) -> int:
             return 1
         pack = found[0]
     from playwright.sync_api import sync_playwright
+    import quiet_browser
 
     server, url = time_drawing_web.serve(pack)
     try:
         with sync_playwright() as p:
             for name in args.browser or ["chromium", "firefox"]:
                 print(name.capitalize(), flush=True)
-                browser = getattr(p, name).launch()
+                browser = getattr(p, name).launch(**quiet_browser.launch_options(name))
                 for label, ms in run(browser.new_context(), url, args.feature):
                     print(f"  {label}: {ms:,.0f} milliseconds", flush=True)
                 browser.close()

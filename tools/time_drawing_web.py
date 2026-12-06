@@ -105,13 +105,14 @@ def main(argv=None) -> int:
             return 1
         pack = found[0]
     from playwright.sync_api import sync_playwright
+    import quiet_browser
 
     server, url = serve(pack, args.one_by_one)
     texts = []
     try:
         with sync_playwright() as p:
             for name in args.browser or ["chromium", "firefox"]:
-                browser = getattr(p, name).launch()
+                browser = getattr(p, name).launch(**quiet_browser.launch_options(name))
                 context = browser.new_context()
                 results = []
                 for place, lat, lon in time_drawing.PLACES:

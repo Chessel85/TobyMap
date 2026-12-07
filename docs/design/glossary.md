@@ -270,6 +270,10 @@ Older documents written before this glossary, such as architecture section 6 and
 * Waypoint: a named point in a GPX file, as GPS programs keep them. Each bookmark is saved as one waypoint, and a GPX file's waypoints open as bookmarks. Its routes and tracks, which are lines, are left out (USR-5, DP219).
 * Measure start: what Shift+M measures from. It is where you are, unless the user has made an item or a bookmark the measure start with Ctrl+Shift+M. Ctrl+Shift+M on the map puts it back to where you are (INF-3, USR-4, from Phase 4).
 * Focus point: in the web version, the small invisible element at the map centre that has the keyboard focus when the map does, so a magnifier that follows the focus looks there (ACC-8).
+* Junction: in network mode, a point where there is a choice: three or more roads or lines meet, or one ends. A bend, or a place where only the name changes, is not a junction (NAV-5). On borders, a junction is a tripoint.
+* Link: in network mode, the stretch of one road or line between two junctions. Not the same as an unnamed link, which is a road with no name or number, such as a slip road.
+* Dead end: a junction where a road ends, so the only way on is back.
+* Road roaming: network mode on the roads, or on the roads and paths: junction to junction, hearing the roads leading away at each (docs/design/roadRoaming.md, Phase 5).
 
 ## Planning
 

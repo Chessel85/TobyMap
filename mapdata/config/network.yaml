@@ -42,3 +42,20 @@ feature_m: 5
 # Dead ends within this many metres of another link are counted and listed in network.json, as they may be roads
 # drawn to stop short of another road without sharing its point (design 3.1).
 near_dead_end_m: 3
+
+# Awkward places (P5-T1d, design 5.1 to 5.3). Junctions joined by a link shorter than merge_m are merged into one,
+# at the middle of their positions; a merged junction is never more than group_m across.
+merge_m: 20
+group_m: 50
+# Two one-way links of one name or number, in opposite directions, are the two carriageways of a dual carriageway
+# when at least pair_share of the shorter lies within pair_m of the other, side by side. A link up to pair_m long
+# that runs only between the two carriageways of a pair also merges its ends.
+pair_m: 40
+pair_share: 0.8
+# A roundabout's ring of no more than roundabout_m across is made one junction; a larger ring is kept and listed.
+roundabout_m: 120
+# A mini roundabout's links are clockwise where traffic keeps left, anticlockwise where it keeps right. The countries
+# that keep left, by their ISO 3166-1 code; a mini roundabout in no country of the pack keeps right.
+keep_left: [AG, AI, AU, BB, BD, BM, BN, BS, BT, BW, CC, CK, CX, CY, DM, FJ, FK, GB, GD, GG, GY, HK, ID, IE, IM, IN, JE,
+            JM, JP, KE, KI, KN, KY, LC, LK, LS, MO, MS, MT, MU, MV, MW, MY, MZ, NA, NF, NP, NR, NU, NZ, PG, PK, PN, SB,
+            SC, SG, SH, SR, SZ, TC, TH, TK, TL, TO, TT, TV, TZ, UG, VC, VG, VI, WS, ZA, ZM, ZW]

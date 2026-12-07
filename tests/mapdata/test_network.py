@@ -419,3 +419,235 @@ def test_the_stage_writes_the_network_with_each_links_feature(test_region_pack):
     mine = next(r for r in records if r["id"] == fid)
     assert mine["name"] == "High Street"
     assert set(HIGH_STREET) <= set(ways.get(fid) or ways[next(a for a in mine.get("aliases", []) if a in ways)])
+
+
+# Awkward places (P5-T1d) ----------------------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def tidied(town):
+    return nw.tidy(town, CFG)
+
+
+@pytest.fixture(scope="module")
+def real_tidied(real):
+    return nw.tidy(real[0], CFG)
+
+
+def _tidy(*ways, minis=()):
+    return nw.tidy(_net(*ways), CFG, minis)
+
+
+def junctions_of(net: nw.Network, kind_name: str) -> list[int]:
+    return [j for j in range(1, net.junctions + 1) if kind(net, j) == kind_name]
+
+
+def near(net: nw.Network, tool, x: float, y: float, within_m: float = 1) -> int:
+    """The junction within within_m of a place in the made-up town."""
+    lon, lat = tool.at(x, y)
+    d = [distance_m(lat, lon, net.junction_y[j] / nw.SCALE, net.junction_x[j] / nw.SCALE)
+         for j in range(net.junctions)]
+    j = int(np.argmin(d))
+    assert d[j] <= within_m, f"no junction near {x}, {y}"
+    return j + 1
+
+
+def test_a_staggered_crossroads_is_one_junction_at_the_middle(tidied, tool):
+    net, report = tidied
+    j = near(net, tool, 2607.5, 1000, 0.1)
+    assert kind(net, j) == "merged"
+    assert sorted(words(net, s) for s in net.links_at(j)) == ["Market Street", "Market Street", "North Lane",
+                                                               "South Lane"]
+    assert [round(leaving(net, s)) for s in net.links_at(j)] == [0, 90, 180, 270]   # the real roads' bearings
+    (entry,) = [m for m in report["merged_junctions"] if "North Lane" in m["roads"]]
+    assert entry["junctions"] == 2 and entry["links_dropped"] == [{"road": "Market Street", "metres": 15.0}]
+
+
+def test_a_link_to_a_merged_junction_is_carried_on_to_it(tidied, town):
+    net, _r = tidied
+    (before,) = links_named(town, "North Lane")
+    (after,) = links_named(net, "North Lane")
+    assert net.link_length_dm[after - 1] - town.link_length_dm[before - 1] == pytest.approx(75, abs=1)   # 7.5 m
+    off = net.offsets(net.shape_count)
+    assert np.all(net.shape_x[off[:-1]] == net.junction_x[net.link_start - 1])
+    assert np.all(net.shape_y[off[1:] - 1] == net.junction_y[net.link_end - 1])
+
+
+def test_a_roundabout_is_one_junction_with_its_exits_in_the_order_the_traffic_goes(tidied, tool):
+    net, report = tidied
+    (j,) = junctions_of(net, "roundabout")
+    assert j == near(net, tool, 1350, 350, 0.5)
+    assert [words(net, s) for s in net.links_at(j)] == ["North Avenue", "East Avenue", "South Avenue", "West Avenue"]
+    assert not np.any(net.link_flags & nw.ROUNDABOUT)
+    (north,) = links_named(net, "North Avenue")
+    assert net.link_length_dm[north - 1] / 10 == pytest.approx(230 + 20, abs=0.5)   # from the ring's middle
+    (entry,) = report["roundabouts"]
+    assert entry["traffic_goes"] == "clockwise" and entry["ring_links"] == 4
+    assert entry["metres_across"] == pytest.approx(40, abs=1)
+
+
+def test_the_two_carriageways_of_a_dual_carriageway_are_partners(tidied):
+    net, report = tidied
+    sides = [k for k in links_named(net, "Bypass") if net.link_flags[k - 1] & nw.ONE_WAY_FORWARDS]
+    assert len(sides) == 4
+    for k in sides:
+        p = int(net.link_partner[k - 1])
+        assert p in sides and net.link_partner[p - 1] == k
+        east = 45 < net.link_leave[k - 1] / 10 < 135
+        assert east != (45 < net.link_leave[p - 1] / 10 < 135)
+    assert all(net.link_partner[k - 1] == 0 for k in range(1, net.links + 1) if k not in sides)
+    assert [p["road"] for p in report["pairs"]] == ["Bypass", "Bypass"]
+
+
+def test_a_road_across_a_dual_carriageway_meets_both_at_one_junction(tidied, tool):
+    net, _r = tidied
+    j = near(net, tool, 500, 350, 0.5)
+    assert kind(net, j) == "merged"
+    assert sorted(words(net, s) for s in net.links_at(j)) == ["Bypass"] * 4 + ["Cross Road"] * 2
+    for x in (250, 850):   # where the single road splits into the pair: a junction of three, passed through later
+        assert sorted(words(net, s) for s in net.links_at(near(net, tool, x, 350, 0.1))) == ["Bypass"] * 3
+
+
+def test_other_places_are_as_they_were(tidied, town, tool):
+    net, _r = tidied
+    j = junction_at(net, tool, 350, 1000)
+    assert kind(net, j) == "junction"
+    assert [words(net, s) for s in net.links_at(j)] == ["Beech Road", "Cedar Road", "Ash Road"]
+    (k,) = links_named(net, "Loop Road")
+    assert net.link_start[k - 1] == net.link_end[k - 1]
+    assert net.links == town.links - 4 - 2   # the ring, and the two short links
+
+
+def test_a_dead_end_is_never_merged():
+    net, report = _tidy(_way(1, [(-100, 0), (0, 0), (100, 0)], name="Main Road"),
+                        _way(2, [(0, 0), (0, 10)], name="Short Close"))
+    assert net.links == 3 and not report["merged_junctions"]
+    assert len(junctions_of(net, "dead end")) == 3
+
+
+def test_junctions_near_each_other_but_not_joined_are_not_merged():
+    net, report = _tidy(_way(1, [(-100, 0), (0, 0), (100, 0)], name="A"), _way(2, [(0, 0), (0, -100)], name="B"),
+                        _way(3, [(-100, 10), (5, 10), (100, 10)], name="C"), _way(4, [(5, 10), (5, 100)], name="D"))
+    assert not report["merged_junctions"] and len(junctions_of(net, "junction")) == 2
+
+
+def test_a_chain_of_short_links_stops_at_50_metres_across_and_is_listed():
+    """Side roads every 15 metres along a main road: the merging stops before a junction would be over 50 m."""
+    main = _way(1, [(-100, 0)] + [(x, 0) for x in range(0, 91, 15)] + [(190, 0)], name="Main Road")
+    sides = [_way(10 + i, [(x, 0), (x, 100 if i % 2 else -100)], name=f"Side {i}")
+             for i, x in enumerate(range(0, 91, 15))]
+    net, report = _tidy(main, *sides)
+    assert report["merges_stopped"]
+    assert sum(m["junctions"] for m in report["merged_junctions"]) == 7
+    assert all(m["junctions"] <= 4 for m in report["merged_junctions"])   # 3 links of 15 m: 45 m across
+    assert all(s["metres_across"] > 50 for s in report["merges_stopped"])
+    assert len(junctions_of(net, "merged")) == len(report["merged_junctions"]) == 2
+
+
+def test_a_link_between_carriageways_up_to_40_metres_apart_merges_its_ends():
+    net, report = _tidy(
+        _way(1, [(0, 0), (200, 0), (400, 0)], name="Wide Way", oneway="yes"),
+        _way(2, [(400, 30), (200, 30), (0, 30)], name="Wide Way", oneway="yes"),
+        _way(3, [(200, -100), (200, 0), (200, 30), (200, 130)], name="Gap Road"))
+    assert len(report["pairs"]) == 2
+    (m,) = report["merged_junctions"]
+    assert m["links_dropped"] == [{"road": "Gap Road", "metres": 30.0}]
+    (j,) = junctions_of(net, "merged")
+    assert len(net.links_at(j)) == 6
+
+
+def test_two_one_way_streets_of_one_name_in_the_same_direction_are_not_partners():
+    net, report = _tidy(_way(1, [(0, 0), (300, 0)], name="One Way", oneway="yes"),
+                        _way(2, [(0, 20), (300, 20)], name="One Way", oneway="yes"))
+    assert not report["pairs"] and not np.any(net.link_partner)
+
+
+def test_a_one_way_street_beyond_the_end_of_another_is_not_its_partner():
+    net, report = _tidy(_way(1, [(0, 0), (300, 0)], name="Long Way", oneway="yes"),
+                        _way(2, [(330, 10), (310, 10)], name="Long Way", oneway="yes"))
+    assert not report["pairs"]
+
+
+def test_a_ring_over_120_metres_across_is_kept_and_listed():
+    ring = [(100 * np.sin(np.radians(a)), 100 * np.cos(np.radians(a))) for a in range(0, 360, 30)]
+    ring = ring + [ring[0]]
+    net, report = _tidy(_way(1, ring, highway="primary", junction="roundabout"),
+                        _way(2, [ring[0], (0, 300)], name="North Road"), _way(3, [ring[3], (300, 0)], name="East Road"),
+                        _way(4, [ring[6], (0, -300)], name="South Road"))
+    assert not report["roundabouts"] and len(report["large_rings_kept"]) == 1
+    assert report["large_rings_kept"][0]["metres_across"] == pytest.approx(200, abs=2)
+    assert np.count_nonzero(net.link_flags & nw.ROUNDABOUT) == 3
+
+
+def test_a_roundabout_that_does_not_close_is_kept_and_listed():
+    net, report = _tidy(_way(1, [(0, 20), (20, 0), (0, -20)], highway="primary", junction="roundabout"),
+                        _way(2, [(0, 20), (0, 100)], name="North Road"), _way(3, [(20, 0), (100, 0)], name="East Road"),
+                        _way(4, [(0, -20), (0, -100)], name="South Road"))
+    assert not report["roundabouts"] and len(report["roundabouts_not_closed"]) == 1
+
+
+def test_an_anticlockwise_roundabout_lists_its_exits_anticlockwise():
+    ring = [(20 * np.sin(np.radians(-a)), 20 * np.cos(np.radians(-a))) for a in range(0, 360, 30)]
+    ring = ring + [ring[0]]
+    net, report = _tidy(_way(1, ring, highway="primary", junction="roundabout"),
+                        _way(2, [ring[0], (0, 300)], name="North Road"), _way(3, [ring[3], (-300, 0)], name="West Road"),
+                        _way(4, [ring[6], (0, -300)], name="South Road"), _way(5, [ring[9], (300, 0)], name="East Road"))
+    (j,) = junctions_of(net, "roundabout")
+    assert [words(net, s) for s in net.links_at(j)] == ["North Road", "West Road", "South Road", "East Road"]
+    assert report["roundabouts"][0]["traffic_goes"] == "anticlockwise"
+
+
+@pytest.mark.parametrize("keeps_left, order", [(True, ["N", "E", "S", "W"]), (False, ["N", "W", "S", "E"])])
+def test_a_mini_roundabout_goes_round_the_way_the_traffic_keeps(keeps_left, order):
+    ways = [_way(1, [(0, 0), (0, 100)], name="N"), _way(2, [(0, 0), (100, 0)], name="E"),
+            _way(3, [(0, 0), (0, -100)], name="S"), _way(4, [(0, 0), (-100, 0)], name="W")]
+    centre = (round(-1.3 * nw.SCALE), round(51.0 * nw.SCALE), keeps_left)
+    net, report = _tidy(*ways, minis=[centre])
+    (j,) = junctions_of(net, "mini roundabout")
+    assert [words(net, s) for s in net.links_at(j)] == order
+    assert report["mini_roundabouts"][0]["traffic_goes"] == ("clockwise" if keeps_left else "anticlockwise")
+
+
+def test_after_tidying_every_junction_is_of_its_kind_by_the_links_at_it(real_tidied):
+    net, report = real_tidied
+    count, kinds = net.junction_count, net.junction_kind
+    assert np.all(count[kinds == nw.DEAD_END] == 1)
+    assert np.all(count[kinds == nw.NAME_CHANGE] == 2)
+    assert np.all(count[kinds == nw.JUNCTION] >= 3)
+    assert np.all(count[kinds == nw.MERGED] >= 2)
+    assert np.all(count[kinds == nw.ROUNDABOUT_J] >= 1)
+    assert count.sum() == 2 * net.links
+    assert np.count_nonzero(kinds == nw.ROUNDABOUT_J) == len(report["roundabouts"]) >= 3
+    assert np.count_nonzero(kinds == nw.MERGED) == len(report["merged_junctions"]) > 100
+
+
+def test_after_tidying_every_links_shape_ends_at_its_junctions_and_partners_are_one_way(real_tidied):
+    net, _r = real_tidied
+    off = net.offsets(net.shape_count)
+    assert np.all(net.shape_x[off[:-1]] == net.junction_x[net.link_start - 1])
+    assert np.all(net.shape_y[off[:-1]] == net.junction_y[net.link_start - 1])
+    assert np.all(net.shape_x[off[1:] - 1] == net.junction_x[net.link_end - 1])
+    assert np.all(net.shape_y[off[1:] - 1] == net.junction_y[net.link_end - 1])
+    paired = np.flatnonzero(net.link_partner)
+    assert len(paired)
+    assert np.all(net.link_flags[paired] & (nw.ONE_WAY_FORWARDS | nw.ONE_WAY_BACKWARDS))
+    assert np.all(net.link_partner[paired] <= net.links)
+
+
+def test_tidied_twice_the_files_are_the_same(real, real_tidied, tmp_path):
+    nw.save_network(tmp_path, "roads", real_tidied[0])
+    again, _r = nw.tidy(real[0], CFG)
+    (tmp_path / "again").mkdir()
+    nw.save_network(tmp_path / "again", "roads", again)
+    for name in ("network-roads.json", "network-roads.bin"):
+        assert (tmp_path / name).read_bytes() == (tmp_path / "again" / name).read_bytes()
+
+
+def test_the_stage_lists_every_merge_pair_and_roundabout(test_region_pack):
+    folder = _stage_folder(test_region_pack, "network")
+    report = json.loads((folder / nw.REPORT).read_text(encoding="utf-8"))["roads"]
+    for key in ("roundabouts", "roundabouts_not_closed", "large_rings_kept", "pairs", "merged_junctions",
+                "merges_stopped", "mini_roundabouts"):
+        assert report["counts"][key] == len(report[key])
+    assert report["roundabouts"] and report["merged_junctions"] and report["pairs"]
+    net = nw.load_network(folder, "roads")
+    assert np.count_nonzero(net.junction_kind == nw.MERGED) == len(report["merged_junctions"])

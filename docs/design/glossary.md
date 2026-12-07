@@ -281,6 +281,9 @@ Older documents written before this glossary, such as architecture section 6 and
 * Tripoint: a point where three areas of the same layer meet, such as three counties or three countries. On a border network, tripoints are the junctions.
 * Name change point: in network mode, a point on a line where its name, number or kind changes and nothing else meets. The network stores it like a junction with two links, so each link has one name, but travel passes through it, saying the new name (P5-T1a).
 * Edge point: in network mode, the end of a link where it leaves a regional pack's coverage. Travel carries on from there along the same road in the pack that covers the next stretch (P5-T1a, P5-T1j).
+* Merged junction: in network mode, two or more junctions so close together, joined by a link under 20 metres, that they are one junction, such as a staggered crossroads or a side road crossing both carriageways of a dual carriageway. The short link between them is dropped (P5-T1d).
+* Carriageway: one of the two one-way sides of a dual carriageway. The network stores each carriageway as its own links and pairs each with the other side, its partner, so the road is offered once at a junction (P5-T1d).
+* Roundabout (in network mode): a roundabout up to 120 metres across is one junction at its middle, with its roads in the order the traffic meets them. A larger ring, such as a gyratory system, is ordinary links and junctions. A mini roundabout, a painted circle, is a junction whose roads go round the way the traffic does (P5-T1d).
 
 ## Planning
 

@@ -23,14 +23,34 @@ unsimplified points, one-way flags, its shape simplified to 2 metres with both e
 its leaving and arriving bearings over the last 15 metres of the real road, its OpenStreetMap ways, and the feature
 it belongs to (design 3.3). Each junction lists its links in clockwise order of their bearings leaving it (design 4.4).
 
+The awkward places are then tidied by general rules, never road by road (P5-T1d, design 5.1 to 5.3, tidy):
+
+* A roundabout whose ring closes and is no more than roundabout_m across is one junction, of kind roundabout, at the
+  ring's middle; its ring links are dropped, and its links are listed in the order the traffic meets them, the way
+  OpenStreetMap draws the ring, starting from the one nearest north of the middle.
+* The two carriageways of a dual carriageway are paired: one way in opposite directions, of one name or number, the
+  shorter lying side by side with the other within pair_m for pair_share of its length. Each records its partner;
+  neither is changed.
+* Junctions joined by a link under merge_m, or by a link up to pair_m that runs only between two paired
+  carriageways, are one junction, of kind merged, at the middle of their positions, and the short links are dropped.
+  A dead end, a name change point or a roundabout is never merged, and a merged junction is never more than group_m
+  across.
+* A highway=mini_roundabout point at a junction makes it a mini roundabout, its links clockwise where traffic keeps
+  left and anticlockwise where it keeps right.
+
+A link whose junction has moved is carried on to it in a straight line, its length with it; its bearings stay those
+of the real road.
+
 The stage writes, beside the features of the stage before (kept unchanged):
 
 * network-roads.json and network-roads.bin: the network, as a head (counts, word lists, names and features used,
   and the columns' names, types and lengths) and the columns one after another, little-endian (save_columns). The
   writing stage stores it in the pack from P5-T1i.
 * network-points.json: the tagged points read for stop points and junctions of their own (P5-T1d, P5-T1e).
-* network.json: the counts for the quality report, and the dead ends within 3 metres of another link, which may be
-  roads drawn to stop short without sharing a point (design 3.1, 5.7).
+* network.json: the counts for the quality report, the dead ends within 3 metres of another link, which may be
+  roads drawn to stop short without sharing a point (design 3.1), and every roundabout, mini roundabout, pair of
+  carriageways and merged junction, with the rings, roundabouts and merges kept as they were, so wrong ones can be
+  found (design 5.7).
 """
 from __future__ import annotations
 
@@ -52,11 +72,11 @@ REPORT = "network.json"
 POINTS = "network-points.json"
 SCALE = 10_000_000             # whole ten-millionths of a degree, as compact coordinates
 METRES_PER_DEGREE = 111_320.0
-# The junction kinds, in the order their numbers are stored (design 6.2). This stage makes the first three; the
-# others come with P5-T1d to P5-T1j.
+# The junction kinds, in the order their numbers are stored (design 6.2). This stage makes junction, dead end, name
+# change point, roundabout, mini roundabout and merged; the others come with P5-T1f to P5-T1j.
 JUNCTION_KINDS = ("junction", "dead end", "name change point", "edge point", "roundabout", "mini roundabout",
                   "merged", "confluence", "mouth", "tripoint")
-JUNCTION, DEAD_END, NAME_CHANGE = 0, 1, 2
+JUNCTION, DEAD_END, NAME_CHANGE, EDGE, ROUNDABOUT_J, MINI, MERGED = 0, 1, 2, 3, 4, 5, 6
 CLASSES = ("road", "service", "path")
 # Each link's flags (design 6.2).
 ONE_WAY_FORWARDS, ONE_WAY_BACKWARDS, ROUNDABOUT, FLOWS, OFF_COVERAGE = 1, 2, 4, 8, 16
@@ -235,6 +255,7 @@ class Network:
     link_length_dm: np.ndarray   # uint32, decimetres
     link_leave: np.ndarray       # uint16, tenths of a degree, from the start towards bearing_m along
     link_arrive: np.ndarray      # uint16, tenths of a degree, from bearing_m before the end to the end
+    link_partner: np.ndarray     # int32, the other carriageway of a dual carriageway (a link number), 0 for none
     shape_count: np.ndarray      # int32, points of each link's simplified shape
     shape_x: np.ndarray          # int32
     shape_y: np.ndarray          # int32
@@ -279,7 +300,7 @@ class Network:
 
 COLUMNS = ("junction_x", "junction_y", "junction_kind", "junction_count", "junction_links", "link_start", "link_end",
            "link_name", "link_ref", "link_kind", "link_class", "link_flags", "link_feature", "link_length_dm",
-           "link_leave", "link_arrive", "shape_count", "shape_x", "shape_y", "way_count", "way_ids")
+           "link_leave", "link_arrive", "link_partner", "shape_count", "shape_x", "shape_y", "way_count", "way_ids")
 
 
 def _chains(n_seg: int, joined: dict) -> list[tuple[list[tuple[int, bool]], bool]]:
@@ -493,7 +514,7 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature: dict[int
         link_name=l_name, link_ref=l_ref, link_kind=l_kind, link_class=l_class, link_flags=l_flags,
         link_feature=l_feature, link_length_dm=np.round(length * 10).astype(np.uint32),
         link_leave=(np.round(leave * 10) % 3600).astype(np.uint16),
-        link_arrive=(np.round(arrive * 10) % 3600).astype(np.uint16),
+        link_arrive=(np.round(arrive * 10) % 3600).astype(np.uint16), link_partner=np.zeros(n_link, dtype=np.int32),
         shape_count=shape_count, shape_x=shape_x, shape_y=shape_y,
         way_count=np.array([len(w) for w in way_lists], dtype=np.int32),
         way_ids=np.array([w for ws in way_lists for w in ws], dtype=np.int64),
@@ -593,6 +614,480 @@ def _metres_between(point, geom) -> float:
     return math.hypot((x2 - x1) * c, y2 - y1) * METRES_PER_DEGREE
 
 
+# Awkward places (P5-T1d) ----------------------------------------------------------------------------------------
+
+def _metres_xy(x, y) -> tuple[np.ndarray, np.ndarray]:
+    """Positions in ten-millionths of a degree as metres east and north, each longitude scaled at its own latitude,
+    as the shapes are simplified: true to a few centimetres over the 120 metres of a roundabout."""
+    x = np.asarray(x, dtype=np.float64)
+    y = np.asarray(y, dtype=np.float64)
+    return x * np.cos(np.radians(y / SCALE)) / SCALE * METRES_PER_DEGREE, y / SCALE * METRES_PER_DEGREE
+
+
+def _from_metres(fx: float, fy: float) -> tuple[int, int]:
+    y = fy / METRES_PER_DEGREE * SCALE
+    return int(round(fx / METRES_PER_DEGREE * SCALE / math.cos(math.radians(y / SCALE)))), int(round(y))
+
+
+def _metres_between_xy(x1, y1, x2, y2) -> np.ndarray:
+    """Metres between positions in ten-millionths of a degree, on the ellipsoid's local radii, as _bearing_between."""
+    lat = np.radians((np.asarray(y1) + np.asarray(y2)) / 2 / SCALE)
+    w = np.sqrt(1 - _E2 * np.sin(lat) ** 2)
+    dx = np.radians((np.asarray(x2) - np.asarray(x1)) / SCALE) * _A / w * np.cos(lat)
+    dy = np.radians((np.asarray(y2) - np.asarray(y1)) / SCALE) * _A * (1 - _E2) / w ** 3
+    return np.hypot(dx, dy)
+
+
+def _link_lines_m(net: Network) -> np.ndarray:
+    """Every link's simplified shape as a line in metres (_metres_xy)."""
+    fx, fy = _metres_xy(net.shape_x, net.shape_y)
+    which = np.repeat(np.arange(net.links, dtype=np.intp), net.shape_count)
+    return shapely.linestrings(np.stack([fx, fy], axis=1), indices=which)
+
+
+def _looker(net: Network):
+    """A junction's signed links, from offsets worked out once, not on every call as Network.links_at does."""
+    off = net.offsets(net.junction_count)
+    links = net.junction_links
+
+    def at(j: int) -> list[int]:
+        return links[off[j - 1]:off[j]].tolist()
+    return at
+
+
+def _at(net: Network, j: int) -> list[float]:
+    """A junction's position (numbered from 1) in degrees, for the report."""
+    return [int(net.junction_x[j - 1]) / SCALE, int(net.junction_y[j - 1]) / SCALE]
+
+
+class _Groups:
+    """Junctions joined into groups (union-find), each group's members kept so its size can be checked."""
+
+    def __init__(self):
+        self.parent: dict[int, int] = {}
+        self.members: dict[int, list[int]] = {}
+
+    def find(self, a: int) -> int:
+        self.parent.setdefault(a, a)
+        self.members.setdefault(a, [a])
+        while self.parent[a] != a:
+            self.parent[a] = self.parent[self.parent[a]]
+            a = self.parent[a]
+        return a
+
+    def join(self, a: int, b: int) -> int:
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return ra
+        if rb < ra:
+            ra, rb = rb, ra
+        self.parent[rb] = ra
+        self.members[ra] += self.members.pop(rb)
+        return ra
+
+    def groups(self) -> list[list[int]]:
+        return sorted(sorted(m) for r, m in self.members.items() if self.find(r) == r)
+
+
+@dataclass
+class _Place:
+    """Where a junction ends up after tidying: a new position and kind for a merged junction or a roundabout, and for
+    a roundabout its links in the order the traffic goes, as (link index, True where the link starts there)."""
+    x: int
+    y: int
+    kind: int
+    order: list[tuple[int, bool]] | None = None
+    anticlockwise: bool = False
+
+
+def _travel(net: Network, k: int) -> tuple[int, int]:
+    """The junctions a one-way link is travelled from and to."""
+    s, e = int(net.link_start[k]), int(net.link_end[k])
+    return (e, s) if net.link_flags[k] & ONE_WAY_BACKWARDS else (s, e)
+
+
+def _roundabouts(net: Network, settings: dict, lines_m, look, report: dict) -> tuple[dict[int, _Place], set[int]]:
+    """Each roundabout made one junction at its ring's middle (design 5.3): the ways with junction=roundabout or
+    circular that join into one ring, travelled one way, no more than roundabout_m across. Returns the place of each
+    ring junction and the ring links to drop. A larger ring, or one that does not close, is kept and listed."""
+    limit = float(settings.get("roundabout_m", 120))
+    ring = np.flatnonzero(net.link_flags & ROUNDABOUT)
+    groups = _Groups()
+    for k in ring.tolist():
+        groups.join(int(net.link_start[k]), int(net.link_end[k]))
+    by_group: dict[int, list[int]] = defaultdict(list)
+    for k in ring.tolist():
+        by_group[groups.find(int(net.link_start[k]))].append(k)
+    places: dict[int, _Place] = {}
+    dropped: set[int] = set()
+    for root in sorted(by_group):
+        links = by_group[root]
+        in_ring = set(links)
+        nxt: dict[int, int] = {}
+        arrivals: dict[int, int] = defaultdict(int)
+        for k in links:
+            a, b = _travel(net, k)
+            if a in nxt:
+                nxt[a] = -1
+            else:
+                nxt[a] = k
+            arrivals[b] += 1
+        joins = set(groups.members[root])
+        names = sorted({_link_words(net, abs(s)) for j in joins for s in look(j) if abs(s) - 1 not in in_ring})
+        where = _at(net, min(joins))
+        if any(nxt.get(j, -1) < 0 or arrivals[j] != 1 for j in joins):
+            report["roundabouts_not_closed"].append({"at": where, "roads": names, "links": len(links)})
+            continue
+        # Round the ring in the direction of the traffic, from its lowest junction.
+        first = min(joins)
+        seq, j = [], first
+        while True:
+            k = nxt[j]
+            seq.append((j, k))
+            j = _travel(net, k)[1]
+            if j == first:
+                break
+        if len(seq) != len(links):   # two rings that share a junction: not one simple ring
+            report["roundabouts_not_closed"].append({"at": where, "roads": names, "links": len(links)})
+            continue
+        pts = []
+        for _j, k in seq:
+            c = np.asarray(shapely.get_coordinates(lines_m[k]))
+            if _travel(net, k)[0] != net.link_start[k]:
+                c = c[::-1]
+            pts.append(c[:-1])
+        pts = np.concatenate(pts)
+        across = 2 * float(shapely.minimum_bounding_radius(shapely.multipoints(pts)))
+        if len(pts) < 3 or across > limit:
+            report["large_rings_kept"].append({"at": where, "roads": names, "metres_across": round(across, 1)})
+            continue
+        poly = shapely.Polygon(pts)
+        middle = poly.centroid if poly.is_valid and poly.area > 0 else shapely.multipoints(pts).centroid
+        cx, cy = _from_metres(middle.x, middle.y)
+        clockwise = not shapely.is_ccw(shapely.LinearRing(pts))
+        # Its links in the order the traffic meets them: round the ring, and at each ring junction from the one
+        # nearest behind the traffic, turning the way the ring turns.
+        order: list[tuple[int, bool]] = []
+        for j, _k in seq:
+            k_in = next(k for k in links if _travel(net, k)[1] == j)
+            arrive = (net.link_arrive[k_in] / 10 if not net.link_flags[k_in] & ONE_WAY_BACKWARDS
+                      else (net.link_leave[k_in] / 10 + 180) % 360)
+            back = (arrive + 180) % 360
+            here = []
+            for s in look(j):
+                k = abs(s) - 1
+                if k in in_ring:
+                    continue
+                out = net.link_leave[k] / 10 if s > 0 else (net.link_arrive[k] / 10 + 180) % 360
+                turn = (out - back) % 360 if clockwise else (back - out) % 360
+                here.append((turn, k, s > 0))
+            order += [(k, starts) for _t, k, starts in sorted(here)]
+        if order:   # the list starts with the link nearest north of the middle, on either side, so the start does not
+            # hang on the middle being a few millimetres east or west of a link due north
+            jx = np.array([net.junction_x[(net.link_start if s else net.link_end)[k] - 1] for k, s in order])
+            jy = np.array([net.junction_y[(net.link_start if s else net.link_end)[k] - 1] for k, s in order])
+            ex, ey = _metres_xy(jx, jy)
+            mx, my = _metres_xy(cx, cy)
+            north = _bearing(ex - mx, ey - my)
+            top = int(np.argmin(np.round(np.minimum(north, 360 - north), 3)))
+            order = order[top:] + order[:top]
+        place = _Place(cx, cy, ROUNDABOUT_J, order)
+        for j in joins:
+            places[j] = place
+        dropped.update(links)
+        report["roundabouts"].append({
+            "at": [cx / SCALE, cy / SCALE], "metres_across": round(across, 1),
+            "exits": [_link_words(net, k + 1) for k, _s in order], "ring_links": len(links),
+            "traffic_goes": "clockwise" if clockwise else "anticlockwise"})
+    return places, dropped
+
+
+def _pairs(net: Network, settings: dict, lines_m, report: dict) -> np.ndarray:
+    """The two carriageways of a dual carriageway paired (design 5.2): both one way, in opposite directions, with the
+    same name or number, and at least pair_share of the shorter's length within pair_m of the other. Each link records
+    its best partner (the largest share, then the nearest): an array of link indexes, -1 for none."""
+    pair_m = float(settings.get("pair_m", 40))
+    share_min = float(settings.get("pair_share", 0.8))
+    partner = np.full(net.links, -1, dtype=np.int64)
+    one = np.flatnonzero((net.link_flags & (ONE_WAY_FORWARDS | ONE_WAY_BACKWARDS)).astype(bool)
+                         & ~(net.link_flags & ROUNDABOUT).astype(bool)
+                         & ((net.link_name >= 0) | (net.link_ref >= 0)) & (net.link_start != net.link_end))
+    if len(one) < 2:
+        return partner
+    left, right = shapely.STRtree(lines_m[one]).query(lines_m[one], predicate="dwithin", distance=pair_m)
+    keep = left < right
+    a, b = one[left[keep]], one[right[keep]]
+    named = ((net.link_name[a] >= 0) & (net.link_name[a] == net.link_name[b])) | \
+            ((net.link_ref[a] >= 0) & (net.link_ref[a] == net.link_ref[b]))
+    a, b = a[named], b[named]
+    if not len(a):
+        return partner
+
+    def heading(k):
+        c0 = shapely.get_coordinates(shapely.get_point(lines_m[k], 0))
+        c1 = shapely.get_coordinates(shapely.get_point(lines_m[k], -1))
+        d = c1 - c0
+        back = (net.link_flags[k] & ONE_WAY_BACKWARDS).astype(bool)
+        d[back] = -d[back]
+        return d
+
+    ha, hb = heading(a), heading(b)
+    opposite = (ha * hb).sum(axis=1) < 0
+    a, b = a[opposite], b[opposite]
+    if not len(a):
+        return partner
+    la, lb = shapely.length(lines_m[a]), shapely.length(lines_m[b])
+    short = np.where(la <= lb, a, b)
+    long_ = np.where(la <= lb, b, a)
+    inside = shapely.length(shapely.intersection(lines_m[short], shapely.buffer(lines_m[long_], pair_m)))
+    short_len = np.maximum(shapely.length(lines_m[short]), 1e-9)
+    share = inside / short_len
+    # Side by side, not end to end: the shorter's two ends, put onto the longer, are as far apart along it as the
+    # share asks, so a short piece beyond the longer's end, or across it, is not its partner.
+    along = np.abs(shapely.line_locate_point(lines_m[long_], shapely.get_point(lines_m[short], 0))
+                   - shapely.line_locate_point(lines_m[long_], shapely.get_point(lines_m[short], -1)))
+    apart = shapely.hausdorff_distance(lines_m[short], lines_m[long_])
+    good = (share >= share_min) & (along >= share_min * short_len)
+    best: dict[int, tuple] = {}
+    for x, y, s, d in zip(a[good].tolist(), b[good].tolist(), share[good].tolist(), apart[good].tolist()):
+        for me, other in ((x, y), (y, x)):
+            cand = (-round(s, 6), round(d, 3), other)
+            if me not in best or cand < best[me]:
+                best[me] = cand
+    for me, (_s, _d, other) in best.items():
+        partner[me] = other
+    for me in sorted(best):
+        other = int(partner[me])
+        if me < other or partner[other] != me:
+            mid = shapely.line_interpolate_point(lines_m[me], 0.5, normalized=True)
+            mx, my = _from_metres(mid.x, mid.y)
+            report["pairs"].append({"at": [mx / SCALE, my / SCALE], "road": _link_words(net, me + 1),
+                                    "metres": [round(float(net.link_length_dm[me]) / 10, 1),
+                                               round(float(net.link_length_dm[other]) / 10, 1)],
+                                    "share": round(-best[me][0], 3), "metres_apart": best[me][1]})
+    return partner
+
+
+def _merges(net: Network, settings: dict, partner: np.ndarray, taken: dict[int, _Place], look,
+            report: dict) -> tuple[dict[int, _Place], set[int]]:
+    """Junctions joined by a link shorter than merge_m made one, at the middle of their positions (design 5.1); and
+    the two ends of a link up to pair_m long that runs only between the two carriageways of one pair (design 5.2). A
+    dead end, a name change point and a roundabout are never merged, and a merged junction is no more than group_m
+    across: where a link would make it larger, it is not merged, and the place is listed."""
+    merge_m = float(settings.get("merge_m", 20))
+    pair_m = float(settings.get("pair_m", 40))
+    group_m = float(settings.get("group_m", 50))
+    length = net.link_length_dm / 10
+    plain = (net.junction_kind == JUNCTION)
+    start, end = net.link_start.astype(np.intp), net.link_end.astype(np.intp)
+    usable = plain[start - 1] & plain[end - 1] & (start != end)
+    gone = np.zeros(net.junctions + 1, dtype=bool)
+    gone[sorted(taken)] = True
+    usable &= ~gone[start] & ~gone[end]
+    short = usable & (length < merge_m)
+    # Links between the two carriageways of a pair: one end at a link, the other at its partner.
+    across = np.zeros(net.links, dtype=bool)
+    maybe = np.flatnonzero(usable & ~short & (length <= pair_m) & (partner < 0))
+    for k in maybe.tolist():
+        at_start = {abs(s) - 1 for s in look(int(start[k]))} - {k}
+        at_end = {abs(s) - 1 for s in look(int(end[k]))} - {k}
+        if any(partner[p] >= 0 and int(partner[p]) in at_end for p in at_start):
+            across[k] = True
+    cands = np.flatnonzero(short | across)
+    cands = cands[np.lexsort((cands, length[cands]))]
+    groups = _Groups()
+    fx, fy = _metres_xy(net.junction_x, net.junction_y)
+    for k in cands.tolist():
+        a, b = int(start[k]), int(end[k])
+        ra, rb = groups.find(a), groups.find(b)
+        if ra == rb:
+            continue
+        ma, mb = np.array(groups.members[ra]) - 1, np.array(groups.members[rb]) - 1
+        widest = float(np.hypot(fx[ma][:, None] - fx[mb][None, :], fy[ma][:, None] - fy[mb][None, :]).max())
+        if widest > group_m:
+            report["merges_stopped"].append({"at": _at(net, a), "link": _link_words(net, k + 1),
+                                             "metres": round(float(length[k]), 1),
+                                             "metres_across": round(widest, 1)})
+            continue
+        groups.join(a, b)
+    places: dict[int, _Place] = {}
+    dropped: set[int] = set()
+    for members in groups.groups():
+        if len(members) < 2:
+            continue
+        m = np.array(members) - 1
+        x = int(np.round(net.junction_x[m].astype(np.float64).mean()))
+        y = int(np.round(net.junction_y[m].astype(np.float64).mean()))
+        mine = set(members)
+        inner = sorted({abs(s) - 1 for j in members for s in look(j)
+                        if net.link_start[abs(s) - 1] in mine and net.link_end[abs(s) - 1] in mine
+                        and length[abs(s) - 1] <= group_m})
+        dropped.update(inner)
+        place = _Place(x, y, MERGED)
+        for j in members:
+            places[j] = place
+        roads = sorted({_link_words(net, abs(s)) for j in members for s in look(j)
+                        if abs(s) - 1 not in inner})
+        report["merged_junctions"].append({
+            "at": [x / SCALE, y / SCALE], "junctions": len(members), "roads": roads,
+            "links_dropped": [{"road": _link_words(net, k + 1), "metres": round(float(length[k]), 1)}
+                              for k in inner]})
+    return places, dropped
+
+
+def _minis(net: Network, minis: list[tuple[int, int, bool]], taken: dict[int, _Place], look,
+           report: dict) -> dict[int, _Place]:
+    """A highway=mini_roundabout point at a junction makes it a mini roundabout (design 5.3), its links clockwise
+    where traffic keeps left and anticlockwise where it keeps right. minis: (x, y, keeps left)."""
+    if not minis or not net.junctions:
+        return {}
+    keys = point_key(net.junction_x, net.junction_y)
+    order = np.argsort(keys)
+    places = {}
+    for x, y, left in sorted(minis):
+        k = int(point_key(np.array([x]), np.array([y]))[0])
+        i = int(np.searchsorted(keys[order], k))
+        if i >= len(order) or keys[order[i]] != k:
+            continue
+        j = int(order[i]) + 1
+        if j in taken or net.junction_kind[j - 1] != JUNCTION:
+            continue
+        places[j] = _Place(x, y, MINI, None, anticlockwise=not left)
+        roads = sorted(_link_words(net, abs(s)) for s in look(j))
+        report["mini_roundabouts"].append({"at": _at(net, j), "roads": roads,
+                                           "traffic_goes": "clockwise" if left else "anticlockwise"})
+    return places
+
+
+def tidy(net: Network, settings: dict, minis: list[tuple[int, int, bool]] = ()) -> tuple[Network, dict]:
+    """The awkward places tidied by general rules (design 5.1 to 5.3): roundabouts made one junction, the two sides of
+    a dual carriageway paired, junctions within merge_m merged, and mini roundabouts marked. Returns the new network,
+    renumbered as build_network numbers it, and the lists for network.json (design 5.7)."""
+    report: dict = {k: [] for k in ("roundabouts", "roundabouts_not_closed", "large_rings_kept", "pairs",
+                                    "merged_junctions", "merges_stopped", "mini_roundabouts")}
+    if not net.links:
+        return net, report
+    lines_m = _link_lines_m(net)
+    look = _looker(net)
+    places, dropped = _roundabouts(net, settings, lines_m, look, report)
+    partner = _pairs(net, settings, lines_m, report)
+    merged, more = _merges(net, settings, partner, places, look, report)
+    places.update(merged)
+    dropped |= more
+    places.update(_minis(net, list(minis), places, look, report))
+    return _rebuild(net, places, dropped, partner), report
+
+
+def _rebuild(net: Network, places: dict[int, _Place], dropped: set[int], partner: np.ndarray) -> Network:
+    """The network again with the ring and short links dropped, each junction moved to its place, the links' shapes
+    and lengths carried on to their junction's new position in a straight line, and everything numbered afresh."""
+    n = net.links
+    keep = np.ones(n, dtype=bool)
+    keep[sorted(dropped)] = False
+    kept = np.flatnonzero(keep)
+    new_link = np.zeros(n + 1, dtype=np.int64)     # old link number -> new, 0 for dropped
+    new_link[kept + 1] = np.arange(1, len(kept) + 1)
+
+    # Each old junction's place: its own, or the place it was given. Places that share one _Place object are one.
+    px = net.junction_x.astype(np.int64).copy()
+    py = net.junction_y.astype(np.int64).copy()
+    pkind = net.junction_kind.copy()
+    place_of = np.arange(1, net.junctions + 1, dtype=np.int64)
+    first_of: dict[int, int] = {}
+    for j in sorted(places):
+        p = places[j]
+        rep = first_of.setdefault(id(p), j)
+        place_of[j - 1] = rep
+        px[j - 1], py[j - 1], pkind[j - 1] = p.x, p.y, p.kind
+    s_place = place_of[net.link_start[kept].astype(np.intp) - 1]
+    e_place = place_of[net.link_end[kept].astype(np.intp) - 1]
+    used = np.unique(np.concatenate([s_place, e_place]))
+    order = np.lexsort((used, point_key(px[used - 1], py[used - 1])))
+    used = used[order]
+    number = np.zeros(net.junctions + 1, dtype=np.int64)
+    number[used] = np.arange(1, len(used) + 1)
+    new_start, new_end = number[s_place], number[e_place]
+
+    # Shapes carried on to the new positions.
+    off = net.offsets(net.shape_count)
+    old_s, old_e = net.link_start[kept].astype(np.intp) - 1, net.link_end[kept].astype(np.intp) - 1
+    sx, sy = px[s_place - 1], py[s_place - 1]
+    ex, ey = px[e_place - 1], py[e_place - 1]
+    pre = (sx != net.junction_x[old_s]) | (sy != net.junction_y[old_s])
+    post = (ex != net.junction_x[old_e]) | (ey != net.junction_y[old_e])
+    cnt = net.shape_count[kept].astype(np.intp)
+    new_cnt = cnt + pre + post
+    base = _offsets(new_cnt)[:-1]
+    total = int(new_cnt.sum())
+    shape_x = np.zeros(total, dtype=np.int32)
+    shape_y = np.zeros(total, dtype=np.int32)
+    src = np.repeat(off[kept], cnt) + (np.arange(int(cnt.sum()), dtype=np.intp) - np.repeat(_offsets(cnt)[:-1], cnt))
+    dst = np.repeat(base + pre, cnt) + (np.arange(int(cnt.sum()), dtype=np.intp) - np.repeat(_offsets(cnt)[:-1], cnt))
+    shape_x[dst], shape_y[dst] = net.shape_x[src], net.shape_y[src]
+    shape_x[base[pre]], shape_y[base[pre]] = sx[pre], sy[pre]
+    last = base + new_cnt - 1
+    shape_x[last[post]], shape_y[last[post]] = ex[post], ey[post]
+    extra = np.where(pre, _metres_between_xy(sx, sy, net.junction_x[old_s], net.junction_y[old_s]), 0.0) + \
+        np.where(post, _metres_between_xy(ex, ey, net.junction_x[old_e], net.junction_y[old_e]), 0.0)
+    length_dm = (net.link_length_dm[kept] + np.round(extra * 10)).astype(np.uint32)
+
+    # Each junction's links: a roundabout's in the order the traffic goes, the others clockwise (a mini roundabout
+    # where traffic keeps right anticlockwise) of their bearing leaving it.
+    nums = np.arange(1, len(kept) + 1, dtype=np.int64)
+    at = np.concatenate([new_start, new_end])
+    signed = np.concatenate([nums, -nums])
+    leave, arrive = net.link_leave[kept].astype(np.int64), net.link_arrive[kept].astype(np.int64)
+    sort_key = np.concatenate([leave, (arrive + 1800) % 3600]).astype(np.int64)
+    rank: dict[tuple[int, int], int] = {}
+    for j, p in places.items():
+        if p.order is not None and first_of[id(p)] == j:
+            for r, (k, starts) in enumerate(p.order):
+                if new_link[k + 1]:
+                    rank[(int(new_link[k + 1]), 1 if starts else -1)] = r
+        elif p.anticlockwise:
+            jj = int(number[j])
+            hit = np.flatnonzero(at == jj)
+            sort_key[hit] = (3600 - sort_key[hit]) % 3600
+    for (lk, sign), r in rank.items():
+        sort_key[lk - 1 if sign > 0 else len(kept) + lk - 1] = r
+    order = np.lexsort((np.abs(signed), signed < 0, sort_key, at))
+    j_links = signed[order].astype(np.int32)
+    j_count = np.bincount(at - 1, minlength=len(used)).astype(np.int32)
+
+    p_old = partner[kept]
+    p_new = np.where(p_old >= 0, new_link[np.maximum(p_old, 0) + 1], 0).astype(np.int32)
+    w_off = net.offsets(net.way_count)
+    way_ids = np.concatenate([net.way_ids[w_off[k]:w_off[k + 1]] for k in kept.tolist()]) if len(kept) else \
+        np.zeros(0, dtype=np.int64)
+    return Network(
+        junction_x=px[used - 1].astype(np.int32), junction_y=py[used - 1].astype(np.int32),
+        junction_kind=pkind[used - 1].astype(np.uint8), junction_count=j_count, junction_links=j_links,
+        link_start=new_start.astype(np.int32), link_end=new_end.astype(np.int32),
+        link_name=net.link_name[kept], link_ref=net.link_ref[kept], link_kind=net.link_kind[kept],
+        link_class=net.link_class[kept], link_flags=net.link_flags[kept], link_feature=net.link_feature[kept],
+        link_length_dm=length_dm, link_leave=net.link_leave[kept], link_arrive=net.link_arrive[kept],
+        link_partner=p_new, shape_count=new_cnt.astype(np.int32), shape_x=shape_x, shape_y=shape_y,
+        way_count=net.way_count[kept], way_ids=way_ids.astype(np.int64),
+        names=list(net.names), kinds=list(net.kinds), feature_ids=list(net.feature_ids), rings=net.rings)
+
+
+def mini_roundabouts(point_r: list, previous: Path, cfg: dict) -> list[tuple[int, int, bool]]:
+    """Each highway=mini_roundabout point read, as (x, y, keeps left): keeping left where it is in a country of the
+    pack's countries layer whose code is in keep_left."""
+    found = [g for r, g in point_r if r.get("highway") == "mini_roundabout" and g.geom_type == "Point"]
+    if not found:
+        return []
+    left = set(cfg.get("keep_left") or [])
+    rec, geo = features.load_layers(Path(previous), {"countries"})
+    mine = [g for r, g in zip(rec, geo) if (r.get("iso") or "") in left]
+    tree = shapely.STRtree(np.array(mine, dtype=object)) if mine else None
+    out = []
+    for g in found:
+        keeps = bool(tree is not None and len(tree.query(g, predicate="intersects")))
+        out.append((int(round(g.x * SCALE)), int(round(g.y * SCALE)), keeps))
+    return out
+
+
 # Checks for the report ------------------------------------------------------------------------------------------
 
 def dead_ends_near_a_link(net: Network, within_m: float) -> list[dict]:
@@ -675,10 +1170,11 @@ def load_columns(folder: Path, name: str) -> tuple[dict, dict[str, np.ndarray]]:
 
 
 def save_network(folder: Path, kind: str, net: Network, claim=lambda p: p) -> None:
-    head = {"about": f"The {kind} network (P5-T1c, docs/plan/p5-t1-design.md 4 and 6.2). Junctions and links are "
-                     "numbered from 1; a junction's links are in clockwise order, + where the link starts there and "
-                     "- where it ends; positions in ten-millionths of a degree; lengths in decimetres; bearings in "
-                     "tenths of a degree.",
+    head = {"about": f"The {kind} network (P5-T1c and P5-T1d, docs/plan/p5-t1-design.md 4, 5 and 6.2). Junctions "
+                     "and links are numbered from 1; a junction's links are in clockwise order (a roundabout's in the "
+                     "order the traffic goes), + where the link starts there and - where it ends; a link's partner "
+                     "is the other carriageway of its dual carriageway, 0 for none; positions in ten-millionths of a "
+                     "degree; lengths in decimetres; bearings in tenths of a degree.",
             "type": kind, "junctions": net.junctions, "links": net.links, "names": net.names, "kinds": net.kinds,
             "classes": list(CLASSES), "junction_kinds": list(JUNCTION_KINDS), "flags": FLAG_WORDS,
             "feature_ids": net.feature_ids, "rings_with_no_junction": net.rings}
@@ -731,6 +1227,10 @@ def run(ctx) -> None:
     rec, geo = features.load_layers(Path(ctx.previous), set(roads.get("feature_layers") or []))
     by_near = features_by_nearness(net, rec, geo, float(cfg.get("feature_m", 5)))
     del rec, geo
+    ctx.progress.line(f"Found {net.links:,} links and {net.junctions:,} junctions. Tidying the awkward places: "
+                      "roundabouts, dual carriageways, and junctions joined by a link under "
+                      f"{cfg.get('merge_m', 20)} metres.")
+    net, places = tidy(net, cfg, mini_roundabouts(point_r, Path(ctx.previous), cfg))
     near = dead_ends_near_a_link(net, float(cfg.get("near_dead_end_m", 3)))
 
     for name in ("features.json", "shapes.wkb"):
@@ -746,8 +1246,9 @@ def run(ctx) -> None:
     c["links_given_a_feature_by_nearness"] = by_near
     c["dead_ends_near_a_link"] = len(near)
     c["tagged_points"] = len(points)
+    c.update({k: len(v) for k, v in places.items()})
     ctx.claim(Path(ctx.folder) / REPORT).write_text(
-        json.dumps({"roads": {"counts": c, "dead_ends_near_a_link": near}}, indent=1, ensure_ascii=False,
+        json.dumps({"roads": {"counts": c, "dead_ends_near_a_link": near, **places}}, indent=1, ensure_ascii=False,
                    sort_keys=True), encoding="utf-8", newline="\n")
     k = c["junctions_by_kind"]
     ctx.progress.line(f"The roads and paths network: {c['links']:,} links and {c['junctions']:,} junctions: "
@@ -755,6 +1256,12 @@ def run(ctx) -> None:
                       f"{k.get('name change point', 0):,} name change points.")
     ctx.progress.line("Links by class: " + ", ".join(f"{c['links_by_class'].get(n, 0):,} {n}, "
                                                      f"{c['km_by_class'].get(n, 0):,.0f} km" for n in CLASSES) + ".")
+    ctx.progress.line(f"Awkward places: {c['roundabouts']:,} roundabouts made one junction each, "
+                      f"{c['mini_roundabouts']:,} mini roundabouts, {c['pairs']:,} pairs of carriageways, "
+                      f"{c['merged_junctions']:,} merged junctions. Kept as they are: {c['large_rings_kept']:,} rings "
+                      f"over {cfg.get('roundabout_m', 120)} metres across, {c['roundabouts_not_closed']:,} roundabouts "
+                      f"that do not close, and {c['merges_stopped']:,} merges that would make a junction over "
+                      f"{cfg.get('group_m', 50)} metres across. Each is listed in {REPORT}.")
     ctx.progress.line(f"{c['links_with_a_feature']:,} links belong to a feature of the pack. {len(near):,} dead ends "
                       f"are within {cfg.get('near_dead_end_m', 3)} metres of another link; they are listed in "
                       f"{REPORT}.")

@@ -1,6 +1,11 @@
 # Architecture and High Level Design
 
-Version 0.12, 21 November 2026. Updated for DP219: bookmarks are points kept in one GeoJSON file.
+Version 0.13, 7 December 2026. Updated for network mode as the PO described it in the notes on roadRoaming.md and DP260 to DP282.
+
+## Changes in version 0.13
+
+* Section 6.6: the network graph is built from OpenStreetMap's shared points before simplifying, with arrival bearings from the real line, merged junctions, dual carriageways, roundabouts, stop points, and borders for each level. No graticule network (DP278). The network is a part of its own in each pack.
+* Section 7.7: nothing snaps on entering; network mode's own state; the location history keeps the facing; turning over a turn time; scratch journeys with Shift; driving's timing.
 
 ## Changes in version 0.12
 
@@ -524,12 +529,17 @@ Each feature record holds:
 * Counts by type of the features inside each area. These are not used for the visible lists, which depend on the zoom, but they make the world tree (SRB-3) and the pack quality reports quick.
 
 ### 6.6 The network graph
-* Junctions and links for every network type: roads, paths, railways, waterways, coastlines, borders, and the graticule (NAV-5, DAT-13).
-* Junctions are where a choice exists: three or more links meet, or a line ends. Points where only the name changes, or where a line just bends, are marked so that travel passes through them.
-* Each link stores its name, layer, length, shape, the junctions at each end, and for rivers, which way is downstream.
-* Stop points, such as bus stops and bridges, are attached to links with their distance along the link (NAV-6).
-* Borders are built from the shared edges of neighbouring areas at each administrative level, so their junctions are tripoints.
-* Links that cross from one pack's coverage into another's join at the same OpenStreetMap node identifiers, so travel continues seamlessly between packs.
+* Junctions and links for every network type: roads, paths, railways, waterways, coastlines and borders (NAV-5). Lines of latitude and longitude are not a network (DP278); named long-distance routes are added in Phase 6.
+* The graph is built from OpenStreetMap's own shared points, from the ways before any simplifying, by a network stage after line-crossings. The streets and paths layers, joined by name and simplified to 2 metres, are kept for the map and the lists, but cannot say where roads really meet.
+* Junctions are where a choice exists: three or more links meet, or a line ends. Points where only the name changes, or where a line just bends, are not junctions, so travel passes through them.
+* Each link stores its name, kind, layer, network type, length, shape, the junctions at each end, whether it is one way, whether it is part of a roundabout or a dual carriageway, and for waterways, which way is downstream. It also stores its bearing as it leaves each end and as it arrives at each end, from the last 15 metres of the real line, so the facing on arrival is right after a bend (the PO's note on roadRoaming.md section 3).
+* Junctions within 20 metres of each other are merged into one; the two sides of a dual carriageway are paired as one road where they run side by side; each roundabout is one junction, with its exits in the order the traffic goes (DP267, DP268). Each merge is listed in the quality report.
+* Stop points, such as bus stops, pedestrian crossings, level crossings, stations, bridges and tunnels, are attached to links with their distance along the link and their category (NAV-6). A bridge or tunnel is never a junction: the line-crossings stage already tells a crossing from a joining.
+* Waterways: each confluence knows which river joins which, and each mouth knows the sea it reaches.
+* Coastline: its junctions are where a land border reaches the coast and where a river reaches the sea.
+* Borders are built from the shared edges of neighbouring areas at each administrative level (AD-16), one network for each level, so their junctions are tripoints. Each border link knows the area on each side.
+* The network is a part of its own in each pack: junctions, links and stop points, with their offsets as np.intp so they read the same in Pyodide. A pack without it still opens. The world pack's network holds its main roads, railways, rivers, coastline, and the borders of countries and first-level divisions (DP287, open).
+* Links that cross from one pack's coverage into another's keep the OpenStreetMap identifier of the point where they leave, and join at it, so travel continues seamlessly between packs.
 
 ### 6.7 Canonical identifiers
 * Features keep their source identifier as their canonical identifier: "osm:r62149" for an OpenStreetMap relation, "ne:admin0:FRA" for Natural Earth, "vliz:…" for seas.
@@ -757,9 +767,13 @@ The first four tests use only the layer definition and the feature record or tab
 * Neighbours: stored, with directions worked out from the location to each neighbour's nearest point, ordered clockwise from ahead.
 
 ### 7.7 Network travel
-* Entering network mode snaps to the nearest point on the nearest link of the chosen type, or to a junction if one is close (NAV-5).
-* Travel follows the link until the next junction where a choice exists, the next stop point if stopping is on, or the step distance, whichever comes first (DP68).
-* The heading on arrival follows the orientation rules in NAV-5.
+* Entering network mode needs the current feature to be a network line with the location on it; nothing snaps (NAV-5, DP274). The network is the kind of line the user starts on (DP275).
+* Network mode keeps its own state in the world model: the network, the junction or the link and how far along it, the facing, the facing on arrival, the chosen link, and the orientation to put back on leaving. Entering sets free facing; leaving puts the orientation back.
+* Each place in the location history keeps its facing as well as its position and scale, so Alt+Comma puts the facing back, in every movement mode.
+* Travel follows the link until the next junction where a choice exists, the next stop point if stopping is on, or the step distance, whichever comes first (DP68, DP284). The search for what was crossed and passed runs along the link's real shape, off the main thread, as for a step.
+* Turning to a link takes the turn time, a setting: the core gives the shells the start and end bearing and the time, and the sound scene moves the beacon and the sounds smoothly between them. A key pressed during a turn finishes it at once. No speech waits for a turn.
+* A scratch journey (DP280): the first move with Shift held keeps a copy of the network state; moves while Shift is held do not touch Passed over, the location history or the current feature; the shells send the Shift release as a command from the command list (AD-3), and the core puts the copy back and answers as Space does.
+* Driving (NAV-14) is a series of moves timed by a sleeping thread on the desktop, as a held key is, and made when the worker is free in the web version, so moves never pile up.
 
 ### 7.8 Sound scene
 * The direction of a sound is the bearing to the feature minus the bearing that counts as "ahead" in the current orientation (SON-2).

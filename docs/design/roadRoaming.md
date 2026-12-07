@@ -1,5 +1,7 @@
 # Road roaming: the user experience
 
+Folded in, 7 December 2026: this draft and your notes on it are now part of the user experience description, sections 5.5 and 5.6 (version 0.45), with the decisions listed in docs/plan/phase-5.md under "What your notes changed". This file is kept as the record of your notes; the user experience description is the authority, and this file is no longer updated (P5-T0d).
+
 Version 0.1, 6 December 2026. A first draft for Phase 5, for the product owner (PO) to read and answer. The questions it raises are discussion points DP260 to DP273, and each section names the ones that touch it. Where a point is still open, this document describes the suggested answer, so it reads as a whole; the answer you give wins.
 
 Examples of what you hear are written as quoted speech. Street names, distances and directions in the examples are made up for illustration, apart from your own example from DP11: Spring Road, Chessel Avenue and West End Road.

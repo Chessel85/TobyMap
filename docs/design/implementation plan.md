@@ -1,6 +1,16 @@
 # Implementation Plan
 
-Version 0.9, 20 November 2026.
+Version 1.0, 7 December 2026.
+
+## Changes in version 1.0
+
+These changes come from the start of Phase 5: your notes on docs/design/roadRoaming.md, your answers to DP260 to DP282, and your closing of Phase 4. The detail is in docs/plan/phase-5.md, version 0.1 (P5-T0d).
+
+* Section 8, Phase 5, rewritten from the Phase 5 plan: you enter network mode only from a line you are on, with N, which no longer cycles network types; there is no snapping to the nearest road; the network is the kind of line you start on; scratch journeys with Shift; borders said by the area on the other side; and the work carried from Phase 4 (P5-T7 to P5-T12).
+* Lines of latitude and longitude are no longer a network (DP278).
+* Named long-distance routes, such as the Pennine Way, are added to Phase 6 as P6-T8 (DP278).
+* The general speed of the browsers stays in P7-T4a; Phase 5 only measures network mode in the browsers (P5-T2t).
+* Phase 5's exit check "round Germany by tripoints" becomes "round the test pack's three counties by their tripoints", and "arrival headings in each orientation" becomes "facing the last stretch of the road on arrival", as network mode is always in free facing.
 
 ## Changes in version 0.9
 
@@ -378,24 +388,37 @@ The detail, with each task's work items, is in docs/plan/phase-4-plan.md.
 ## 8. Phase 5: Network mode and driving
 
 ### Goal
-Travel along any line or network, stop at points of interest, and drive.
+Travel along any line or network, stop at points of interest, measure along a line, and drive. Your agreed fixes from the Phase 4 checklists are done first.
 
 ### Requirements delivered
 NAV-5, NAV-6, NAV-14, INF-12.
 
 ### Tasks
-* P5-T1 Network graph in the pipeline: roads, paths, railways, waterways with their direction, coastlines, borders with tripoints, and the graticule. Stop points attached to links. Links joined across packs.
-* P5-T2 Network mode: entering and snapping, cycling the network type, choosing links with Left and Right, travelling, stopping rules, and the heading on arrival in each orientation (NAV-5).
+The detail, with each task's work items, is in docs/plan/phase-5.md.
+
+* P5-T0 Start of the phase: P5-T0a versions, P5-T0b the questions (DP283 to DP287), P5-T0c the design documents brought into line with your notes, P5-T0d this plan at version 1.0 and the glossary, P5-T0e the key list, P5-T0f what NVDA does when Shift is let go.
+* P5-T1 The network in the pipeline: roads, paths, railways, waterways with their direction, the coastline, and borders with tripoints, built from OpenStreetMap's shared points before simplifying. Junctions close together merged, dual carriageways paired, roundabouts as one junction, stop points attached to links, links joined across packs, and the network written into each pack as a part of its own. Tried on Hampshire first, then England and the world rebuilt (DP285, DP287). No lines of latitude and longitude (DP278).
+* P5-T2 Network mode (NAV-5): N in and out, only from a line you are on, otherwise "Not on a line." (DP274); always in free facing, with your orientation put back on leaving; Left and Right turn you to each link, over a short turn time; Up follows the road of the same name, else the link within 30 degrees of ahead; arrival facing the last stretch of the real road; directions absolute or relative, with Words (DP276, DP277); each link heard from its direction (DP270); scratch journeys with Shift (DP280); borders said by the area on the other side (DP279); roundabouts, dual carriageways and the edge of the street detail; both shells.
 * P5-T3 Stopping at points of interest, with chosen categories (NAV-6).
 * P5-T4 Rivers described as upstream and downstream, and following the Thames to the sea.
-* P5-T5 Distance along a line between two points or bookmarks (INF-12).
+* P5-T5 Distance along a line between the measure start and where you are (INF-12).
 * P5-T6 Driving in network and stepping modes: speed in steps per second, the ding for points passed, the beacon swinging on bends, and speech that never falls behind (NAV-14).
+* P5-T7 Faults from the Phase 4 web checklist.
+* P5-T8 Your agreed fixes from the Phase 4 checklists (DP243 to DP256).
+* P5-T9 Documents carried from Phase 4, including explanation.md rewritten (DP258).
+* P5-T10 The data manager's drawing tool, suggesting a scale range for each layer (DP246).
+* P5-T11 The test release and publishing, Phase 4's P4-T6h and P4-T11b, after asking you.
+* P5-T12 Checklists, continuous integration and the report.
 
 ### Automatic exit checks
-* The Phase 5 acceptance scripts pass: the three-road junction, round Germany by tripoints, the Thames to the North Sea, the bus stop stop, and arrival headings in each orientation.
+* The Phase 5 acceptance scripts pass on Windows, macOS and the web: the three-road junction, round the test pack's three counties by their tripoints, the Thames to the North Sea, the bus stop stop, facing the last stretch of the road on arrival and the orientation put back on leaving, a road that turns sharply keeping its name, a roundabout's exits, a staggered crossroads and a dual carriageway, a scratch journey, Alt+Comma's facing, a road from a regional pack into the world pack, and distance along a road between two bookmarks.
+* A move junction to junction is ready within 150 milliseconds for 95% of moves on the desktop on the England pack (NFR-1); the browser figures are recorded.
+* England's pack is identical when written twice (DMT-1).
+* The base pack is installed from the test release by the pack manager, if you agree to the test release.
 
 ### PO acceptance gate
-* Follow the Phase 5 checklist: walk familiar streets junction to junction, follow a river and a coastline, go round a country's border, and drive along a road with the beacon on.
+* Follow the Phase 5 desktop checklist: walk familiar streets junction to junction, try a scratch journey, follow a river to the sea and a coast to a border, go round a county, and drive along a road with the beacon on.
+* The Phase 5 web checklist in Firefox.
 
 ---
 
@@ -415,6 +438,7 @@ TCH-1 to TCH-4, INF-11, SON-5, DAT-6, LOC-5, PCK-1 (grid packs).
 * P6-T5 Relief as pitch under the finger, the second touch mode, proving TCH-3.
 * P6-T6 Plain-language position, Shift+C (LOC-5).
 * P6-T7 Guided tour and practice mode (UX section 15).
+* P6-T8 Named long-distance routes as a network type in network mode, such as the Pennine Way, the South Downs Way, the King Charles III England Coast Path and the National Cycle Network, from OpenStreetMap's route relations (NAV-5, DP278).
 
 ### Automatic exit checks
 * The Phase 6 acceptance scripts pass, including Ben Nevis's elevation within 50 m (INF-11).
@@ -442,6 +466,7 @@ DAT-10, DAT-11, PCK-3, PLT-4 (on demand), NFR-1 to NFR-4 (verified), DEL-4, and 
   * Profile the slow commands on the world pack, on the desktop and in Chromium and Firefox: stepping and drawing, the Information panel's groups, search, look around, start-up, and memory. A report for the PO, listing where the time goes in each, slowest first.
   * Where the time is in Python's own loops, not in GEOS or NumPy, first try doing the work in NumPy or GEOS. Where that is not enough, rewrite only that part in Rust, as a small library the core calls, built for the desktop and for Pyodide, so one core still serves both versions (AD-1). Each change is checked against the existing tests and timed before and after, on a country not used to tune it.
   * The web version's start-up on its own: what Pyodide loads, and whether less can be loaded at start.
+  * Network mode and driving in the browsers, from the figures Phase 5 records (P5-T2t). Phase 5 measures them but leaves the general speed of the browsers to this review.
   * Any Rust library needs a licence check (SCP-4), and its build is added to continuous integration and the installer.
 * P7-T5 Checking default keys against the published JAWS and VoiceOver key lists, and preparing test scripts for future JAWS and Mac testers (ACC-4, PLT-1, PLT-2).
 * P7-T6 Release notes stating what was tested with which screen readers and platforms (DEL-4), and the differences between desktop and web (PLT-3).
@@ -471,6 +496,9 @@ These are recorded so they are not lost. They are not planned yet.
 * Named island groups, such as the Isles of Scilly (architecture 6.12).
 * A Sovereign States layer, if DP86 does not include it earlier.
 * Touch tracing in the web version.
+* Keeping to one-way rules when driving, and driving straight on through junctions where the road carries on (Phase 5).
+* A quick way to the direction and distance of places you know, perhaps look around on one bookmark list (DP247, parked).
+* Shortest routes between places are never planned (DP17).
 
 ---
 

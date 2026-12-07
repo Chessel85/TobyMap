@@ -1,6 +1,6 @@
 # User Experience Description
 
-Version 0.44, 4 December 2026. Two areas of one name that are not the same land, such as Malta the island and Malta the country, are told apart by their kinds where both are in one list: Within says "Malta, island" and "Malta, country", and Space says "Malta the country, Malta the island". Countries keep the names people use; the official name, such as Republic of Malta, is in Details (section 7.4; DP242). Version 0.43, 4 December 2026. An island and a political area of one name that are the same land, such as the Isle of Wight the island and the county, are one place, as you agreed in R3: said once, in its political place in the Political view and its physical place in the Physical view; said with both kinds wherever kinds are said, "Isle of Wight, island and county of England"; and found by search under either kind (section 7.3; P4-T17ab). Version 0.42, 3 December 2026. Passed over has a heading for each layer, each with its first 25 and Run report; a key pressed while its list is made is answered at once, on the web too; and while it is closed with its earcon off, its list waits until you open it (section 6; P4-T17bf, DP233, DP234). Version 0.41, 3 December 2026. Nearby and Contained by list what is in the map window, as you see it, not a circle of the scale distance: a feature counts when any part of it is in the window, a larger window lists more, and look around follows (sections 4.4 and 6; P4-T17az). Version 0.40, 2 December 2026. A step says the town you are near when it changes, as it says any other part of the place that changes, as you answered in R2: "Near Southampton" after a step from near Eastleigh; nothing more while you stay near it, and nothing when you leave its reach (section 3.3; P4-T17am). Version 0.39, 1 December 2026. Measuring as you agreed in R1: Ctrl+Shift+M sets the start, on the map where you are, or on the item or bookmark the focus is on; Shift+M on the map says where you are from the start; both keys work in the map and in the Information panel; Ctrl+Shift+M again in the same place ends measuring (sections 6.3 and 9; P4-T17x). Version 0.38, 30 November 2026. The menus as you set them out: Map, Navigation, Jump, Orientation aids, Tools, Speech and Help, with lines between sections; the Navigation menu names the arrow keys for the way you are moving; the Information panel's Shift and number keys are in F1 help, not in a menu; and Reset all settings is a button in Settings, after Cancel (sections 2, 8.4, 9 and 13). Version 0.37, 21 November 2026. Saving and opening bookmark files as built in the core: Save to a file offers the chosen list or all lists, each as GeoJSON or as GPX, in a list to choose from; Open a file takes either kind, told by its content; a GeoJSON file of points from another program opens too; and what each says (section 9; P4-T9b, P4-T9c). Version 0.36, 21 November 2026. The measure start as built: what Ctrl+Shift+M says, "from Winchester" added to what Shift+M says, not saved between sessions, a deleted bookmark says so once, and the Mac keys (section 9; P4-T9a). Version 0.35, 21 November 2026. The beacon from a bookmark as built: any bookmark is in the Sound tab's list of sources as "List: Name", Shift+B makes the current bookmark the source, and a source that is deleted or switched off falls back to the North Pole, said once (section 8.4; P4-T8g). Version 0.34, 21 November 2026. Bookmarks on the map as built: the Bookmarks layer in a group of its own in Layers, the mark a diamond with its name to its right, its colour in each theme, and what the Bookmarks group says when the layer is off or no list is in its scale range (sections 9 and 11.2; P4-T8f). Version 0.33, 21 November 2026. The bookmark manager and the bookmark list dialog as built: Ctrl+Shift+B and the Map menu, no OK, each change kept at once, deleting asks first (section 9; P4-T8e). Version 0.32, 21 November 2026. A bookmark as the current feature, as built: the question before Delete, the rename dialog, what Ctrl+X, Ctrl+C and Ctrl+V say, Cmd+Backspace on a Mac, and what Space, Details, Shift+M and the groups about a feature do with a current bookmark (section 9; P4-T8d). Version 0.31, 21 November 2026. The bookmark dialog as built: the confirmation is "Bookmarked Rome in Bookmarks.", the feature box is labelled Feature, and New list asks for a name and makes the list only when you press OK (section 9; P4-T8b). Version 0.30, 21 November 2026. Bookmarks as you described them in DP209 to DP217 and agreed in DP219: a bookmark is always a point, made with Ctrl+Enter in a bookmark dialog; a Bookmarks group on Shift+8; a measure start on Ctrl+Shift+M; two dialogs for the lists; files as GeoJSON and GPX (sections 5.7, 6.1 to 6.3, 7.1, 8.4, 9 and 12; P4-T0d). Version 0.29, 21 November 2026. Passed over has no order "along the path": it opens by distance, nearest first, and Ctrl+S offers by distance, by name and by bearing (section 6; P4-T14h). Version 0.28, 21 November 2026. The map views dialog: Save changes, Rename and Delete stay in the Tab order but are unavailable where they cannot be used, and Save changes puts the layers as they are now into a view of your own (section 7.2; P4-T14g). Version 0.27, 21 November 2026. After Enter on an item in the Information panel, the focus goes to the heading of the group the item was in (section 6; P4-T14e). Version 0.26, 21 November 2026. The current feature: Space starts with a line or place you are at, Enter on a line or a crossing point makes the line current, Shift+Enter on the smallest area goes back to the usual rule, and a scale that changes the place moves the current feature with it (sections 3.3, 4.1 and 6; P4-T14d). Version 0.25, 21 November 2026. Space and Go to name a town you are near; a step never does (section 3.3; P4-T14b). Version 0.24, 21 November 2026. A scale says only what changed in the place (section 4.1; P4-T14a). Version 0.23, 13 November 2026. Hierarchy mode as built in the core (section 5.4; P3-T6a): M switches it on and off, a move says the feature and its scale, and Left and Right go round the neighbours of the feature you started from. Version 0.22, 10 November 2026. The special lines are drawn thicker and in a colour of their own, and a setting in the Display tab chooses when the current area is outlined (section 11.2; P2-T17v). Version 0.21, 10 November 2026. A switch in the Speech tab says the place after every step, even when it has not changed, instead of the tick (section 3.1; P2-T17q, DP162). Version 0.20, 10 November 2026. Your notes on the Phase 2 sweep (P2-T18): Space and Enter on a group heading in the Information panel say and do nothing (section 6.3); the layers list is a tree whose groups close and open, and the maximum scale is the closest (section 7.1); an item under a metre away is "here", and a line you are on is not nearby (section 6); the beacon can come from either pole or the equator (section 8.4); and Reset all settings is in the Map menu (section 13). Version 0.19, 10 November 2026. The announcement history is now the location history: the places you stopped at, which Alt+Comma and Alt+Full stop go through, as a list (sections 2, 8.5 and 12; P2-T17t, DP158). Version 0.18: section 5.1 now says that directions are compass directions in every orientation unless you ask for them from the way you face, said with "at your" (P2-T17s, DP159). Section 5.7 has forward and back in Go to (P2-T17r, DP161). Version 0.17: section 8.6 now describes the simpler Earcons tab: one list with a check box for each earcon, and below it the chosen earcon's own volume and file. There is no volume for all the earcons together, and the beacon's own file is in the Sound tab (P2-T17p, DP163). Version 0.16: section 2 now says that a wrong entry in Type a bearing or Go to opens a message box, and that the bearing box has only its label (P2-T17o). Version 0.15: section 12 has the rule that Shift goes the other way round a list, with Shift+O and Shift+A (P2-T17l). Version 0.14: section 6 says what the Information panel does in Phase 2: counts on the group headings, Within's distances, Enter to go to an item, and Go to and Type a bearing from the panel and Details (P2-T17k).
+Version 0.45, 7 December 2026. Network mode as you described it in your notes on docs/design/roadRoaming.md and your answers to DP260 to DP282 (task P5-T0c): you enter it with N only when you are already on a line; it is always in free facing and puts your orientation back when you leave; Left and Right turn you to each link; Up follows the road of the same name; directions are absolute or relative, with Words; roundabouts, junctions close together, dual carriageways, one-way streets, the edge of the street detail, scratch journeys with Shift, and borders said by the area on the other side; no lines of latitude and longitude. The Bordering group gives the nearest point of each border (sections 5, 5.5, 5.6, 6, 8.6, 12 and 13). Version 0.44, 4 December 2026. Two areas of one name that are not the same land, such as Malta the island and Malta the country, are told apart by their kinds where both are in one list: Within says "Malta, island" and "Malta, country", and Space says "Malta the country, Malta the island". Countries keep the names people use; the official name, such as Republic of Malta, is in Details (section 7.4; DP242). Version 0.43, 4 December 2026. An island and a political area of one name that are the same land, such as the Isle of Wight the island and the county, are one place, as you agreed in R3: said once, in its political place in the Political view and its physical place in the Physical view; said with both kinds wherever kinds are said, "Isle of Wight, island and county of England"; and found by search under either kind (section 7.3; P4-T17ab). Version 0.42, 3 December 2026. Passed over has a heading for each layer, each with its first 25 and Run report; a key pressed while its list is made is answered at once, on the web too; and while it is closed with its earcon off, its list waits until you open it (section 6; P4-T17bf, DP233, DP234). Version 0.41, 3 December 2026. Nearby and Contained by list what is in the map window, as you see it, not a circle of the scale distance: a feature counts when any part of it is in the window, a larger window lists more, and look around follows (sections 4.4 and 6; P4-T17az). Version 0.40, 2 December 2026. A step says the town you are near when it changes, as it says any other part of the place that changes, as you answered in R2: "Near Southampton" after a step from near Eastleigh; nothing more while you stay near it, and nothing when you leave its reach (section 3.3; P4-T17am). Version 0.39, 1 December 2026. Measuring as you agreed in R1: Ctrl+Shift+M sets the start, on the map where you are, or on the item or bookmark the focus is on; Shift+M on the map says where you are from the start; both keys work in the map and in the Information panel; Ctrl+Shift+M again in the same place ends measuring (sections 6.3 and 9; P4-T17x). Version 0.38, 30 November 2026. The menus as you set them out: Map, Navigation, Jump, Orientation aids, Tools, Speech and Help, with lines between sections; the Navigation menu names the arrow keys for the way you are moving; the Information panel's Shift and number keys are in F1 help, not in a menu; and Reset all settings is a button in Settings, after Cancel (sections 2, 8.4, 9 and 13). Version 0.37, 21 November 2026. Saving and opening bookmark files as built in the core: Save to a file offers the chosen list or all lists, each as GeoJSON or as GPX, in a list to choose from; Open a file takes either kind, told by its content; a GeoJSON file of points from another program opens too; and what each says (section 9; P4-T9b, P4-T9c). Version 0.36, 21 November 2026. The measure start as built: what Ctrl+Shift+M says, "from Winchester" added to what Shift+M says, not saved between sessions, a deleted bookmark says so once, and the Mac keys (section 9; P4-T9a). Version 0.35, 21 November 2026. The beacon from a bookmark as built: any bookmark is in the Sound tab's list of sources as "List: Name", Shift+B makes the current bookmark the source, and a source that is deleted or switched off falls back to the North Pole, said once (section 8.4; P4-T8g). Version 0.34, 21 November 2026. Bookmarks on the map as built: the Bookmarks layer in a group of its own in Layers, the mark a diamond with its name to its right, its colour in each theme, and what the Bookmarks group says when the layer is off or no list is in its scale range (sections 9 and 11.2; P4-T8f). Version 0.33, 21 November 2026. The bookmark manager and the bookmark list dialog as built: Ctrl+Shift+B and the Map menu, no OK, each change kept at once, deleting asks first (section 9; P4-T8e). Version 0.32, 21 November 2026. A bookmark as the current feature, as built: the question before Delete, the rename dialog, what Ctrl+X, Ctrl+C and Ctrl+V say, Cmd+Backspace on a Mac, and what Space, Details, Shift+M and the groups about a feature do with a current bookmark (section 9; P4-T8d). Version 0.31, 21 November 2026. The bookmark dialog as built: the confirmation is "Bookmarked Rome in Bookmarks.", the feature box is labelled Feature, and New list asks for a name and makes the list only when you press OK (section 9; P4-T8b). Version 0.30, 21 November 2026. Bookmarks as you described them in DP209 to DP217 and agreed in DP219: a bookmark is always a point, made with Ctrl+Enter in a bookmark dialog; a Bookmarks group on Shift+8; a measure start on Ctrl+Shift+M; two dialogs for the lists; files as GeoJSON and GPX (sections 5.7, 6.1 to 6.3, 7.1, 8.4, 9 and 12; P4-T0d). Version 0.29, 21 November 2026. Passed over has no order "along the path": it opens by distance, nearest first, and Ctrl+S offers by distance, by name and by bearing (section 6; P4-T14h). Version 0.28, 21 November 2026. The map views dialog: Save changes, Rename and Delete stay in the Tab order but are unavailable where they cannot be used, and Save changes puts the layers as they are now into a view of your own (section 7.2; P4-T14g). Version 0.27, 21 November 2026. After Enter on an item in the Information panel, the focus goes to the heading of the group the item was in (section 6; P4-T14e). Version 0.26, 21 November 2026. The current feature: Space starts with a line or place you are at, Enter on a line or a crossing point makes the line current, Shift+Enter on the smallest area goes back to the usual rule, and a scale that changes the place moves the current feature with it (sections 3.3, 4.1 and 6; P4-T14d). Version 0.25, 21 November 2026. Space and Go to name a town you are near; a step never does (section 3.3; P4-T14b). Version 0.24, 21 November 2026. A scale says only what changed in the place (section 4.1; P4-T14a). Version 0.23, 13 November 2026. Hierarchy mode as built in the core (section 5.4; P3-T6a): M switches it on and off, a move says the feature and its scale, and Left and Right go round the neighbours of the feature you started from. Version 0.22, 10 November 2026. The special lines are drawn thicker and in a colour of their own, and a setting in the Display tab chooses when the current area is outlined (section 11.2; P2-T17v). Version 0.21, 10 November 2026. A switch in the Speech tab says the place after every step, even when it has not changed, instead of the tick (section 3.1; P2-T17q, DP162). Version 0.20, 10 November 2026. Your notes on the Phase 2 sweep (P2-T18): Space and Enter on a group heading in the Information panel say and do nothing (section 6.3); the layers list is a tree whose groups close and open, and the maximum scale is the closest (section 7.1); an item under a metre away is "here", and a line you are on is not nearby (section 6); the beacon can come from either pole or the equator (section 8.4); and Reset all settings is in the Map menu (section 13). Version 0.19, 10 November 2026. The announcement history is now the location history: the places you stopped at, which Alt+Comma and Alt+Full stop go through, as a list (sections 2, 8.5 and 12; P2-T17t, DP158). Version 0.18: section 5.1 now says that directions are compass directions in every orientation unless you ask for them from the way you face, said with "at your" (P2-T17s, DP159). Section 5.7 has forward and back in Go to (P2-T17r, DP161). Version 0.17: section 8.6 now describes the simpler Earcons tab: one list with a check box for each earcon, and below it the chosen earcon's own volume and file. There is no volume for all the earcons together, and the beacon's own file is in the Sound tab (P2-T17p, DP163). Version 0.16: section 2 now says that a wrong entry in Type a bearing or Go to opens a message box, and that the bearing box has only its label (P2-T17o). Version 0.15: section 12 has the rule that Shift goes the other way round a list, with Shift+O and Shift+A (P2-T17l). Version 0.14: section 6 says what the Information panel does in Phase 2: counts on the group headings, Within's distances, Enter to go to an item, and Go to and Type a bearing from the panel and Details (P2-T17k).
 
 This document describes what using the application is like: what the user does, what they hear, what they see, and why. It does not cover how the application is built. Requirement IDs, such as NAV-3, refer to "requirements catalogue.md". Points that need a decision from you are marked "Decision needed" and cross-referenced to the discussion points file.
 
@@ -395,10 +395,10 @@ The step never limits what is said, and nor does the size rule (DP66). In versio
 
 ## 5. Moving around
 
-Two independent choices decide how the user moves. They share the same location, so changing either never moves the user, except when entering network mode (NAV-11).
+Two independent choices decide how the user moves. They share the same location, so changing either never moves the user (NAV-11). Entering network mode does not move you either: you must already be on a line.
 
 * Orientation: which way the user faces. F cycles through the three orientations, and the new one is announced.
-* Movement mode: what the arrow keys move between. M switches between stepping (free roaming) and hierarchy mode, and the new mode is announced, such as "Hierarchy mode. Hampshire." H says the mode too. Network mode's key comes with Phase 4.
+* Movement mode: what the arrow keys move between. M switches between stepping (free roaming) and hierarchy mode, and the new mode is announced, such as "Hierarchy mode. Hampshire." H says the mode too. N goes in and out of network mode, from a line you are on (section 5.5).
 
 ### 5.1 The three orientations (O, and Shift+O the other way)
 
@@ -412,7 +412,7 @@ In the Units tab of Settings, "In cardinal and free facing, give directions from
 
 ### 5.2 Turning
 
-The user can turn in every movement mode, because in network mode the Left and Right arrows are busy choosing links (NAV-12, DP69).
+The user can turn in stepping and hierarchy mode (NAV-12, DP69). In network mode there are no turning keys: the network sets which way you face, and choosing a link turns you to face it (section 5.5).
 
 * Shift+Left and Shift+Right turn by the large amount (default 90 degrees, a setting), in free facing.
 * Ctrl+Left and Ctrl+Right turn by the fine amount (default 1 degree), in free facing.
@@ -473,35 +473,111 @@ The location moves to a representative point inside each feature, so the visual 
 
 Because "down" only lists what is visible, the scale matters in hierarchy mode. So moving to a feature in hierarchy mode scales to fit it (DP77): "United Kingdom. Scale 1000 kilometres". Moving down to a field scales back in. The step does not change, unless it is linked to the scale. The same would apply to jumping to an area (section 5.7).
 
-### 5.5 Network mode (3): junction to junction, along any line
+### 5.5 Network mode: junction to junction, along any line
 
-A line is just a simple network, so roads, paths, railways, rivers, coastlines and borders all work the same way.
+A line is just a simple network, so roads, paths, railways, rivers, coastlines and borders all work the same way (NAV-5). Network mode on roads is road roaming. The first draft of this section, with your notes, is docs/design/roadRoaming.md, now folded in here and no longer updated.
 
-* Pressing 3 enters network mode. Pressing 3 again cycles through the network types: roads, roads and paths, railways, waterways, coastline, borders, and lines of latitude and longitude. Only line layers that are switched on are offered. The type is announced.
-* On entering, the location snaps to the nearest point on the nearest line of that type. If a junction is close by, it snaps to the junction. "Moved 35 metres to junction of Spring Road, Chessel Avenue and West End Road".
-* Left and Right cycle through the links leading away. How each link is described depends on the orientation:
-  * North-fixed: "Spring Road, north-east, 140 metres, to Catherines Close."
-  * Free facing, relative to the way the user faces: "Ahead slightly left, Spring Road, 140 metres, to Catherines Close."
-  * Cardinal facing, relative to the cardinal direction faced: "Ahead, Spring Road, 140 metres, to Catherines Close."
-* Up travels along the selected link. Down travels back the way the user came.
+#### Getting on a line, and entering
 
-On borders, a junction is a point where three or more borders meet. Going round the border of Germany stops at each tripoint: "Tripoint, Germany, France, Switzerland. 3 links".
+You must be on a line before you can enter network mode (DP274). Choose a road, river, railway, coastline or border in the Information panel and press Enter: you go to its nearest point, and it becomes the current feature. For a border, expand the area in the Bordering group and press Enter on the nearest point of its border (section 6).
 
-Travel along a link stops at whichever comes first (DP68):
+* N enters network mode. If the current feature is not a line in a network, or you are not on it, you hear the blocked earcon and "Not on a line.", and nothing changes.
+* Entering puts you in free facing, facing along the line towards the nearest junction. If you would rather go the other way, Left or Right turns you round.
+* You hear the line you are on, then where the next junction is: "Network mode. West End Road, 120 metres ahead to Spring Road and Chessel Avenue." At a junction, you hear the junction instead, as on arrival (below).
+* The network is the kind of line you start on (DP275):
+  * Roads: every road a car can use, from motorways to residential streets, without service roads, so a car park entrance is not a junction. The setting "In network mode, include paths with roads", off at first, adds the paths, tracks and service roads.
+  * Paths: starting on a footpath, cycle path, bridleway, track or steps gives the paths and the roads together, as paths join roads.
+  * Waterways: rivers, canals and streams.
+  * Railways: every railway line.
+  * Borders: the borders of the same level as the area you chose, so going round West Sussex only county borders make junctions.
+  * Coastline: the coast on its own.
+* Lines of latitude and longitude are not a network (DP278). Named long-distance routes, such as the Pennine Way, are planned for Phase 6.
 
-* the next junction
-* the next stop point, if stopping at points of interest is switched on (NAV-6), such as a bus stop or a bridge
-* the step distance
+#### Leaving
 
-With a large step, this is junction to junction. With a small step, it is a walk along the line, so an island's coastline can be explored a piece at a time. Junctions that are only a bend in the same road, or where only the name changes, are skipped.
+* N again leaves network mode, and puts back the orientation you had before. If that was free facing, which way you face is not changed.
+* M leaves it too, and a jump (a search result, a bookmark, Go to, Backspace, or Enter on an item that is not a line of the same network) leaves it and says "Left network mode." Enter on another line of the same network keeps you in network mode, on that line. (DP283, open.)
 
-After travelling a link, the user faces (NAV-5):
+#### At a junction
 
-* north, in north-fixed
-* the same cardinal direction as before the move, in cardinal facing. The user can arrive at a junction facing back the way they came, which is fine. Shift+Left and Shift+Right turn.
-* the direction of the last stretch of the line as it reaches the junction, in free facing. If a road leaves heading north and bends round to arrive heading east, the user faces east.
+A junction is where you have a choice: three or more links meet, or a line ends. On arrival you hear, each part only when there is something to say:
 
-Rivers have a direction. Links are described as upstream or downstream as well, for example: "River Kennet, downstream, west, 4 kilometres, to where Foudry Brook joins".
+1. What the junction is: "Junction of Spring Road and Catherines Close", "Staggered crossroads of High Street, Mill Lane and Church Road", "Roundabout, 4 exits", or "Dead end".
+2. The roads leading away, from the way you came: "Spring Road continues ahead. Catherines Close on the right." The road you came along "continues" only when it carries on ahead, within 15 degrees. When it turns, it is said like any other road: "Spring Road on the right." A dead end says "Catherines Close ends here."
+3. Anything that changed on the way, as after a step: a new area, a river or railway crossed, and points of interest passed, which go into Passed over.
+
+Up's choice on arrival is, in order (DP282):
+
+1. the link with the same name as the one you came along, wherever it goes, even round a sharp turn, so pressing Up again and again follows one road to its end
+2. otherwise, the link nearest to straight ahead, if one is within 30 degrees of it
+3. otherwise none, and Up plays the blocked earcon until you choose one
+
+Left and Right go round the links:
+
+* Right goes to the next link clockwise, Left to the next anticlockwise, and round again after the last. The way you came is in the round, said as "Back, Spring Road, the way you came".
+* Each press turns you to face the link, over a short turn time, the same whatever the angle, so the beacon and the sounds round you move smoothly. The turn time is a setting, 0.25 seconds at first. A key pressed during a turn finishes it at once.
+* Each link is said as its direction, its name, its length to the next junction, and where it leads: "Right, Chessel Avenue, 220 metres, to Westfield Road and Hill Lane." A short tone plays from the link's direction first, and the words come from the same direction in the spatial voice (DP270).
+* Where it leads: the roads at the next junction ("to Moorgreen Road and Peter Crescent"); "dead end"; "to the other end of Spring Road" for a loop; and for a long link, the place it reaches if that is different: "to Moorgreen Road, in West End". Whether to say "intersection" there is DP286, open.
+* Unnamed roads and paths are said by their kind: service road, track, footpath, cycle path, bridleway, steps (DP273): "Left, footpath, 60 metres, to Spring Road."
+* One-way streets can be travelled both ways, and the direction is said: "Right, Market Street, one way, against the traffic, 120 metres." (DP269.)
+* A dual carriageway is one road, said once as "dual carriageway", where its two sides run side by side.
+
+#### Directions
+
+A setting in the Units tab, "Network mode directions", chooses absolute or relative (DP277):
+
+* Absolute: the bearing, in the format chosen in Units: "Spring Road, north-east, 140 metres, to Catherines Close."
+* Relative: from the way you face, in a relative format from Units, such as "at your 2 o'clock", or in Words, which is only for network mode and is chosen at first.
+* Words: ahead, within 15 degrees either side; slightly left or right, 15 to 60 degrees; left or right, 60 to 120; sharply left or right, 120 to 165; back, beyond 165.
+
+At a junction, relative directions are measured from the way you faced when you arrived, which is the direction of the last stretch of the road you came along, and they stay measured from there while you turn through the choices (DP276). The sounds, the beacon and look around follow the way you actually face.
+
+#### Travelling
+
+* Up travels along the chosen link. Down goes back the way you came, and turns you to face the way you are travelling.
+* Travel stops at the first of (DP68):
+  * the next junction
+  * the next stop point, if stopping at points of interest is on (NAV-6), such as a bus stop or a bridge
+  * the step distance. On roads and paths, the setting "On roads and paths, go to the next junction", on at first, leaves the step distance out, so a walk down a street is one press (DP284, open). On railways, waterways, coastline and borders, a small step lets you explore a long line a stretch at a time.
+* Bends, and places where only the name changes, are not junctions: travel passes through them.
+* When you arrive, you face the direction of the last stretch of the real road as it reaches the junction. A road that sets off east and bends round to reach a T-junction heading north leaves you facing north, with the choices left and right.
+* Stopped part way along a link, you hear where you are: "Spring Road, 100 metres along, 40 metres to Catherines Close." Left and Right then turn you round to face the other way.
+* A road over a river or railway by a bridge is not a junction. Bridges, tunnels and crossings are stop points: you stop at them only when stopping is on for them.
+* Alt+Comma and Alt+Full stop, back and forward through the location history, put back the way you faced at each place, as well as the place.
+
+#### Scratch journeys
+
+Holding Shift lets you try a route and come back (DP280):
+
+* With Shift held, the arrow keys work as usual: Left and Right choose, Up and Down travel.
+* When you let go of Shift after at least one move, you go back to where you were when you pressed it, facing the same way, with no sound, and you hear where you are, as Space says it.
+* Moves made with Shift held do not go into Passed over or the location history, and do not change the current feature.
+* Pressing Shift on its own says nothing. Shift+Space still repeats the last thing said.
+
+#### Awkward places on roads
+
+* Roundabouts (DP267): a roundabout is one junction, "Roundabout, 4 exits". Its exits are numbered from the one after the road you came in on, going round the way the traffic goes: "First exit, left, Station Road, 300 metres, to High Street." Going along an exit takes you round the roundabout and out along that road in one move.
+* Junctions close together (DP268): two junctions within 20 metres of each other, such as a staggered crossroads, or a road crossing a dual carriageway through a gap, are one junction.
+* The edge of the street detail (DP271): where a regional pack ends, only the world pack's main roads go on. Arriving there, you hear "End of the street detail. Only main roads beyond here." A main road carries on into the next pack.
+
+#### Borders
+
+You go round the area you chose, keeping it on the same side (DP279).
+
+* A border is said by the area on the other side. The area you go round is said once, on entering: "Network mode, border of West Sussex. Surrey on the other side, 40 kilometres to where Kent begins."
+* At a junction, a tripoint, you hear what changes: "Now Kent on the other side." Up carries on round West Sussex.
+* Left and Right offer the third border, said by the two areas it separates: "Right, between Surrey and Kent." Going along it takes you off round a different area.
+
+#### Rivers
+
+Rivers have a direction. Links are described as upstream or downstream as well: "River Kennet, downstream, ahead, 4 kilometres, to where Foudry Brook joins." At the sea: "Mouth of the River Thames, North Sea."
+
+#### Where you are
+
+* The current feature is the junction you are at, or the link you are part way along (NAV-11).
+* Space says it as on arrival. Where am I also gives the area: "Junction of Spring Road and Catherines Close, Townhill Park, Southampton."
+* Details is about the junction: the roads that meet, and for each its kind and length.
+* On the map, the current junction is marked and the chosen link is drawn in the highlight colour, so a sighted helper can see what you are about to do.
 
 ### 5.6 Driving
 
@@ -509,9 +585,9 @@ Driving moves the user continuously instead of in steps (NAV-14).
 
 * Ctrl+Up starts driving forward, and any movement key stops it. Ctrl+Page Up and Ctrl+Page Down change the speed.
 * Speed is measured in steps per second, so it follows the step size, not the scale (DP72). With a 10 m step it is a walk along a street. With a 100 km step it is a flight across a country.
-* In network mode, driving follows the current link and stops at the next junction where a choice is needed. Bends and name-only junctions do not stop it.
+* In network mode, driving follows the chosen link and stops at the next junction where a choice is needed, saying it as on arrival. Bends and places where only the name changes do not stop it. One-way rules are not kept.
 * In stepping mode, driving goes straight ahead along the heading, as a great circle. In north-fixed, it goes in the direction of the last arrow key pressed.
-* Changes of area are announced as usual. Passing within the passed nearby distance of a point of interest plays that layer's ding, and the point goes into the crossed and passed list.
+* Changes of area are announced as usual, only the latest when they come too fast to say. Passing within the passed nearby distance of a point of interest plays that layer's ding, and the point goes into the crossed and passed list.
 * With the orientation beacon on (section 8.4), the beacon swings around as the road bends. This gives a feel for the shape of a curving line.
 
 ### 5.7 Jumping
@@ -535,7 +611,7 @@ The panel is a tree. Its top level holds these groups:
 
 * Within: every area containing the location, from smallest to largest (LOC-3). Each item says the distance and direction to the area's centre (DP155): the middle of its largest part, kept inside the area, which the build stores (P4-T17ad). Enter, search and hierarchy mode go to the same centre: "England, centre 140 kilometres west".
 * Nearby: the visible features of each active layer, with distance and bearing (INF-7).
-* Bordering: the neighbours of the current feature, each with the shared border length, or the distance and bearing for areas that only nearly touch (INF-2).
+* Bordering: the neighbours of the current feature, each with the shared border length, or the distance and bearing for areas that only nearly touch (INF-2). Each neighbour expands to one item, the nearest point of its border, such as "Its border, 23 miles east". Enter on it goes there and makes the border the current feature, ready for network mode (DP274, section 5.5).
 * Contained by: the types of visible feature inside the current feature, each with a count, then the features of each type (INF-4). It was called Contains; the new name is not heard as what holds the feature (the PO, 2 December 2026).
 * Overlapping: its heading follows the current feature (DP231). For an area, "Overlapping Somerset": the areas of other layers that cover part of it, with how much each covers of the other (INF-5), then the lines crossing its border and the lines along it (INF-6). For a line, "Crossings of River Itchen": under "Passes through", the areas it passes through, in order from its start; "Crossed by", each point where another line crosses it, nearest first, with its kind where OpenStreetMap gives it: "B3330, on a bridge over it, 40 metres north", "River Itchen, under its bridge", "in a tunnel under it", "over its culvert", "ford", "level crossing", or "crosses it" with no kind given; Enter goes to the crossing (P4-T17au, DP240). Only packs whose build stores the crossings have it, the Hampshire pack first. Joinings, such as junctions, are kept for Phase 5's driving. For a place, nothing. It lists only what is shown in the map window: layers on and in their scale range, areas passing the size rule, and some part in the window; a line crossing an area's border when one of its crossings is in the window, and opened, only those crossings. Each subgroup's Run report holds all of it, with no window or scale limit, and a subgroup with nothing in the window is left out, a last Run report line holding everything the group would hold (P4-T17bd). There is no Crossing group.
 * Passed over: what the last move crossed or passed close to (section 3.2), under a heading for each layer, in the layer order, such as "Rivers 3", each nearest first (DP233). It was called Crossed and passed. A key pressed while its list is being made is answered at once. While the group is closed and its earcon, Something added, is switched off, the list is not made after each move: the last move is kept, a held key's whole run as one, and its list is made when you open the group or press Shift+6, which can take up to a second after a long hold; until then its heading has no count (DP234).
@@ -614,7 +690,7 @@ Every distance is measured along the Earth's surface. Every bearing uses the use
 
 ### 7.1 Layers
 
-Shift+L opens the layers list (SCP-6). Each layer, such as roads, railway stations, national parks or postcode areas, can be switched on or off. A layer that is off is gone both visually and sonically: it disappears from the visual map, and from announcements, hierarchy "up", Nearby, look around, network types, crossing earcons and the crossed and passed list. Sighted and blind users therefore always work with the same set of features.
+Shift+L opens the layers list (SCP-6). Each layer, such as roads, railway stations, national parks or postcode areas, can be switched on or off. A layer that is off is gone both visually and sonically: it disappears from the visual map, and from announcements, hierarchy "up", Nearby, look around, network mode, crossing earcons and the crossed and passed list. Sighted and blind users therefore always work with the same set of features.
 
 From Phase 4, your bookmarks are a layer too, "Bookmarks". Each bookmark list can also be switched on and off on its own, and has its own scale range, in the bookmark manager (section 9).
 
@@ -729,7 +805,8 @@ Short sounds mark these events (SON-6):
 * something added to the crossed and passed list (on by default)
 * passing a point of interest while driving (the ding, which can differ by layer)
 * being blocked, for example at a pole or when turning in north-fixed
-* no data available (for example, the network mode has no lines of that type nearby)
+* no data available (for example, network mode in a pack with no network)
+* choosing a link at a junction in network mode (a short tone from the link's direction, before its words)
 * the hierarchy "up" menu appearing (the beep)
 * crossing a line of a layer that has a crossing earcon
 
@@ -890,8 +967,10 @@ Keys changed since version 0.3 (agreed, DP79):
 ### Movement
 * Arrow keys: move, with the meaning depending on the movement mode and orientation (section 5).
 * O: cycle the orientation: north-fixed, cardinal facing, free facing. Shift+O goes the other way.
-* M: stepping or hierarchy mode (P3-T6a). Network mode's key comes with Phase 4.
-* Shift+Left and Shift+Right: turn 90 degrees.
+* M: stepping or hierarchy mode (P3-T6a).
+* N: in and out of network mode, from a line you are on (section 5.5).
+* Shift held in network mode: a scratch journey; letting go goes back.
+* Shift+Left and Shift+Right: turn 90 degrees, in stepping and hierarchy mode.
 * Ctrl+Left and Ctrl+Right: fine turn in free facing.
 * A: type a bearing.
 * Page Up and Page Down: scale out and in.
@@ -954,8 +1033,8 @@ Keys changed since version 0.3 (agreed, DP79):
 Settings are a standard accessible dialog with these tabs:
 
 * Speech: the verbosity preset and its four switches (built in Phase 2). The concise Braille format is parked until a Braille user can try it (DP145), and the preferred name language comes later.
-* Units: metric or imperial, nautical miles at sea, bearing format, and coordinate format.
-* Movement: default orientation, step list, link step to scale, fine turn amount, driving speed, points of interest to stop at, and the passed nearby distance (percentage of the step, or fixed).
+* Units: metric or imperial, nautical miles at sea, bearing format, coordinate format, and network mode directions (absolute or relative, with Words).
+* Movement: default orientation, step list, link step to scale, fine turn amount, driving speed, the passed nearby distance (percentage of the step, or fixed), and for network mode: stopping at points of interest and the categories that stop you, including paths with roads, going to the next junction on roads and paths, and the turn time.
 * Sound: headphones or speakers, volumes for each sound type, the distance cue, the beacon target, the built-in voice's speed and volume, whether spatial labels are also spoken by the screen reader, per-earcon toggles, and custom earcon files.
 * Display: the centre cross, announcing places under the mouse, the theme, the map display setting, names on the map, the label size, and heading-up (built in Phase 2). The scale list comes later.
 * Layers: the same list as Shift+L, with each layer's sounds, scale range, and the graticule interval.

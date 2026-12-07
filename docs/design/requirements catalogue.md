@@ -1,6 +1,17 @@
 # Requirements Catalogue
 
-Version 0.20, 21 November 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.21, 7 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.21
+
+These changes come from your notes on docs/design/roadRoaming.md and your answers to DP260 to DP282, 6 and 7 December 2026, for Phase 5 (task P5-T0c). Where DP283 or DP284 is still open, the suggestion is written in, marked open.
+
+* NAV-5 is rewritten. You enter network mode with N only when you are already on a line, which Enter in the Information panel gives you; nothing snaps. N goes in and out and no longer cycles network types: the network is the kind of line you start on. Network mode is always in free facing, facing along the line, and leaving puts back your orientation. Left and Right turn you to each link over a short turn time; there is no turning with Shift or Ctrl. Up follows the road of the same name. Directions are absolute or relative by a new setting, with Words for network mode. Roundabouts, junctions close together, dual carriageways, one-way streets, unnamed roads, the edge of the street detail, scratch journeys with Shift, and borders said by the area on the other side, are added. Lines of latitude and longitude are not a network.
+* NAV-6: the categories that stop you, and bridges and tunnels as stop points, never junctions.
+* NAV-11 and NAV-12: entering network mode no longer moves you, and network mode has no turning keys.
+* NAV-14: driving in network mode follows the chosen link, and does not keep to one-way rules.
+* INF-12: measured along the network from the measure start.
+* SCP-6, SON-6 and DAT-13 brought into line: a layer switched off takes no part in network mode, a new earcon for choosing a link, and the graticule is not followed.
 
 ## Changes in version 0.20
 
@@ -275,7 +286,7 @@ The high level requirements document stays the product owner's own statement of 
 * Priority: Must. Status: Agreed.
 * Acceptance criteria:
   * Switching off "Postcode areas" removes them from the map, from the Within group and from the choices offered by hierarchy "up".
-  * Switching off a line layer also silences its crossing earcon and removes it from the network types offered in network mode.
+  * Switching off a line layer also silences its crossing earcon and takes its lines out of network mode (NAV-5).
   * The layers list is an accessible list of check boxes, reachable from the keyboard and from the menu.
   * Layer choices are saved between sessions (PLT-5).
 
@@ -553,29 +564,63 @@ The high level requirements document stays the product owner's own statement of 
   * "Neighbours" of France includes Spain, Belgium, Germany and the others it borders, and the user can move straight to any of them. Neighbours are ordered clockwise starting from ahead, and their directions are described in the current orientation (NAV-12).
 
 ### NAV-5 Network mode: junction to junction, along any line
-* Outcome: A user can travel along any network or line: roads, paths, railways, waterways, coastlines, borders, and lines of latitude and longitude. A single line, such as an island's coast, is a simple network. Standing at a junction, the user can hear every link leading away: its name, direction, length, and where it leads. They can then travel along any of them.
-* Source: DP11 method 4, DP41, DP57, DP68, UXReview
+* Outcome: A user can travel along any network or line: roads, paths, railways, waterways, coastlines and borders. A single line, such as an island's coast, is a simple network. Standing at a junction, the user can hear every link leading away: its name, direction, length, and where it leads. They can then travel along any of them. Network mode on roads is called road roaming in the documents (docs/design/roadRoaming.md).
+* Source: DP11 method 4, DP41, DP57, DP68, UXReview, DP260 to DP282 and the PO's notes on roadRoaming.md (6 December 2026)
 * Priority: Must. Status: Agreed.
+* Built: Phase 5 (P5-T1, P5-T2, P5-T4).
 * Acceptance criteria:
-  * Pressing the network mode key again cycles the network type, and the type is announced. The network types offered are the active line layers marked as network types (SCP-7).
-  * On entering network mode, the location snaps to the nearest point on the nearest line of the chosen type, or to a junction if one is close, and the distance moved is announced.
-  * At a test junction where three roads meet, three links are listed.
-  * On borders, junctions are points where three or more borders meet. Going round Germany stops at each tripoint.
-  * In north-fixed, each link's direction is given relative to north in the user's chosen format, for example: "Spring Road, north-east, 140 metres, to junction with Catherines Close". After travelling a link, the user faces north.
-  * In cardinal facing, directions are given relative to the cardinal direction the user faces. After travelling a link, the user still faces the same cardinal direction as before.
-  * In free facing, directions are given relative to the way the user faces. After travelling a link, the user faces the bearing of the last stretch of the line before the junction. A road leaving north and arriving heading east leaves the user facing east.
-  * Rivers are described as upstream or downstream as well as by direction.
-  * Travel along a link stops at whichever comes first: the next junction, the next stop point (NAV-6), or the step distance (NAV-2) (DP68).
-  * Junctions that are just a bend in the same line, with only two links of the same name, are skipped.
-  * Following the River Thames downstream from its source announces the counties it enters, in order, and ends with "Mouth of the River Thames, North Sea".
+  * Entering:
+    * N enters network mode only when the current feature is a line in a network (a road, path, railway, river, canal, stream, coastline or border) and the location is on it, as Enter on the line in the Information panel leaves it. Otherwise N plays the blocked earcon and says "Not on a line." and nothing moves (DP274).
+    * Entering never moves the location. It changes the orientation to free facing, facing along the line towards the nearest junction. The user hears the name of the line, then either the distance and direction to the next junction or, at a junction, what the junction is.
+    * The network is the kind of line the user starts on (DP275). Roads: every road a car can use, without service roads; a setting, "In network mode, include paths with roads", off at first, adds paths, tracks and service roads. Starting on a path always includes the roads. Waterways: rivers, canals and streams. Railways: every railway line. Borders: borders of the same administrative level as the area chosen. Coastline: its own network. A layer that is switched off takes no part (SCP-6).
+  * Leaving: N again leaves network mode, and the orientation the user had before is put back; if it was free facing, the facing is not changed. M, and a jump that is not onto a line of the same network, also leave network mode, and say so (DP283, open).
+  * At a junction:
+    * At a test junction where three roads meet, three links are offered.
+    * Right goes to the next link clockwise, Left to the next anticlockwise, round and round. The way the user came is among them, said as "Back".
+    * Choosing a link turns the user to face it, over the turn time, the same for any angle, a setting, 0.25 seconds at first. The beacon and the other sounds move smoothly round as they turn.
+    * There is no turning with Shift or Ctrl and Left or Right in network mode: the network sets the facing.
+    * On arrival, the link chosen for Up is the one with the same name as the link just travelled, wherever it goes, even round a sharp turn (DP282); otherwise the link nearest to straight ahead, if one is within 30 degrees of it; otherwise none, and Up plays the blocked earcon.
+  * Directions (DP276, DP277):
+    * A setting, "Network mode directions", is absolute or relative. Absolute gives each link's bearing in the format chosen in Units: "Spring Road, north-east, 140 metres, to Catherines Close". Relative gives it in a relative format from Units, such as "at your 2 o'clock", or in Words, a format offered only for network mode and chosen at first.
+    * Words: ahead, within 15 degrees either side; slightly left or right, 15 to 60 degrees; left or right, 60 to 120; sharply left or right, 120 to 165; back, beyond 165. "Ahead slightly left, Spring Road, 140 metres, to Catherines Close."
+    * At a junction, relative directions are measured from the way the user faced on arrival, and stay measured from there while they turn through the choices. Sound, the beacon and look around follow the way the user actually faces.
+    * On arrival, the road just travelled is said to continue only when it carries on ahead, within 15 degrees: "Spring Road continues ahead. Catherines Close on the right." When it turns, it is said as any other road: "Spring Road on the right."
+    * Each link's words come from its direction in the spatial voice, after a short tone from the same direction (DP270).
+  * Travelling:
+    * Up travels along the chosen link. Down travels back the way the user came, and turns them to face the way they travel.
+    * After travelling a link, the user faces the bearing of the last stretch of the real line as it reaches the junction, not of a simplified line. A road leaving east and bending round to arrive at a T-junction heading north leaves the user facing north.
+    * Travel along a link stops at whichever comes first: the next junction, the next stop point if stopping is on (NAV-6), or the step distance (NAV-2) (DP68). On roads and paths, a setting, "On roads and paths, go to the next junction", on at first, leaves the step distance out (DP284, open).
+    * Part way along a link, Left and Right turn the user round to face the other way.
+    * Bends, and places where only the name changes, are not junctions: travel passes through them.
+    * Alt+Comma and Alt+Full stop put back the facing the user had at each place in the location history.
+  * Awkward places on roads:
+    * Junctions within 20 metres of each other are one junction: "Staggered crossroads of High Street, Mill Lane and Church Road".
+    * The two sides of a dual carriageway are one road where they run side by side, said once as "dual carriageway".
+    * A roundabout is one junction: "Roundabout, 4 exits". Its exits are numbered from the one after the way the user came in, in the direction the traffic goes, and going along an exit goes round and out in one move (DP267).
+    * One-way streets can be travelled both ways, and the direction is said: "Right, Market Street, one way, against the traffic, 120 metres" (DP269).
+    * Unnamed roads and paths are said by their kind: service road, track, footpath, cycle path, bridleway, steps (DP273).
+    * At the edge of a regional pack: "End of the street detail. Only main roads beyond here." A main road carries on into the world pack or the next regional pack (DP271).
+  * Scratch journeys (DP280):
+    * With Shift held, the arrow keys work as usual. Letting go of Shift after at least one move goes back to where the user was and the way they faced, with no sound, and says where they are, as Space does.
+    * Moves made with Shift held do not go into Passed over or the location history, and do not change the current feature. Shift alone says nothing. Shift+Space still repeats the last thing said.
+  * Borders (DP279):
+    * The user goes round the area they chose, keeping it on the same side. A border is said by the area on the other side: "Network mode, border of West Sussex. Surrey on the other side, 40 kilometres to where Kent begins." At a junction: "Now Kent on the other side."
+    * Left and Right offer the third border, said by the two areas it separates: "Right, between Surrey and Kent".
+    * Going round a county stops at each tripoint.
+  * Rivers:
+    * Rivers are described as upstream or downstream as well as by direction.
+    * Following the River Thames downstream from its source announces the counties it enters, in order, and ends with "Mouth of the River Thames, North Sea".
+  * Not network types: lines of latitude and longitude (DP278). Named long-distance routes, such as the Pennine Way, are a network type in Phase 6.
 
 ### NAV-6 Network mode: stop at points of interest
 * Outcome: When travelling along a link, a user can choose to stop at points of interest along the way, such as bus stops, crossings, bridges and stations.
-* Source: DP11 method 5
+* Source: DP11 method 5, the PO's note on roadRoaming.md section 7.5
 * Priority: Must. Status: Agreed.
+* Built: Phase 5 (P5-T3).
 * Acceptance criteria:
   * With stopping switched on, travelling a link that has a bus stop stops at the bus stop and announces "Bus stop, <name>, 60 metres along Spring Road".
-  * The categories that cause a stop can be chosen.
+  * The categories that cause a stop can be chosen: bus stops, pedestrian crossings, level crossings, stations, bridges and tunnels.
+  * A bridge or tunnel is never a junction. It is a stop point, so travel stops there only when stopping is on and its category is chosen: "Bridge over the River Itchen, 120 metres along Bridge Street."
 
 ### NAV-7 Follow a line (merged into NAV-5)
 * This requirement is merged into NAV-5. A line is a simple network, so following a river, coast or border works the same way as travelling a road network (UXReview).
@@ -619,10 +664,10 @@ The high level requirements document stays the product owner's own statement of 
 * Acceptance criteria:
   * Switching movement mode or orientation announces the new name and leaves the location where it is.
   * Switching to north-fixed sets the heading to north. Switching from free facing to cardinal facing turns the user to the nearest of north, east, south or west, and announces it.
-  * Exception: entering network mode snaps the location to the nearest line or junction and announces the distance moved.
+  * Entering network mode never moves the location: the user must already be on a line (NAV-5). It changes the orientation to free facing, and leaving network mode puts back the orientation they had before.
 
 ### NAV-12 Three orientation modes
-* Outcome: A user chooses how they are oriented, and this decides how the arrow keys move, how directions are described and where sounds appear. One key cycles through the three orientations. They apply to every movement mode. The user can turn in every movement mode.
+* Outcome: A user chooses how they are oriented, and this decides how the arrow keys move, how directions are described and where sounds appear. One key cycles through the three orientations. They apply to stepping and hierarchy mode; network mode is always in free facing (NAV-5). The user can turn in stepping and hierarchy mode.
 * Source: DP11, DP41, DP56, DP69, UXReview
 * Priority: Must. Status: Agreed.
 * The three orientations are:
@@ -631,15 +676,15 @@ The high level requirements document stays the product owner's own statement of 
   * Free facing (free roaming): the user can face any bearing. Directions are given as in cardinal facing.
 * The movement modes that combine with them are stepping, hierarchy and network.
 * Turning (DP69):
-  * Shift+Left and Shift+Right turn by the large amount in free facing (default 90°, a setting), in every movement mode.
-  * Ctrl+Left and Ctrl+Right turn by the fine amount in free facing, in every movement mode.
-  * In stepping mode, in cardinal facing, Shift and Ctrl with Left and Right do nothing and make no sound, because Left and Right already turn 90° (PO notes on the Phase 2 checklist, 2.2 and 2.3). In network mode, where Left and Right choose links, Shift with Left and Right will turn 90° in cardinal facing.
+  * Shift+Left and Shift+Right turn by the large amount in free facing (default 90°, a setting), in stepping and hierarchy mode.
+  * Ctrl+Left and Ctrl+Right turn by the fine amount in free facing, in stepping and hierarchy mode.
+  * In stepping mode, in cardinal facing, Shift and Ctrl with Left and Right do nothing and make no sound, because Left and Right already turn 90° (PO notes on the Phase 2 checklist, 2.2 and 2.3). In network mode there is no turning with Shift or Ctrl: the network sets the facing, choosing a link turns the user to face it, and Shift held makes a scratch journey (NAV-5).
   * A command lets the user type an exact bearing, which switches to free facing if needed.
   * In north-fixed, Shift and Ctrl with Left and Right do nothing and make no sound.
 * Acceptance criteria:
   * A single key cycles north-fixed, cardinal facing, free facing, then back to north-fixed. Each change is announced, for example "Free facing, 47 degrees".
   * A feature at a bearing of 90° from the location is described as "east" in north-fixed. With the user facing 90° in either facing orientation, it is described as "ahead" (or "12 o'clock" in clock face format).
-  * In network mode in cardinal facing, Shift+Right turns from north to east without moving or changing the selected link.
+  * In network mode, Right at a junction turns the user to face the next link clockwise, over the turn time, without moving.
 
 ### NAV-13 Zoom
 * Outcome: One control sets how much of the world the user is looking at and listening to, from a street to a whole hemisphere. The zoom is shared by sight and sound. It is separate from the step size (NAV-2), unless the user links them.
@@ -674,7 +719,7 @@ The high level requirements document stays the product owner's own statement of 
 * Acceptance criteria:
   * One key starts driving, and any movement key stops it.
   * Speed is set in steps per second, so it follows the step size (NAV-2), not the zoom.
-  * In network mode, driving follows the current link through bends and name-only junctions, and stops at the next junction where a choice is needed.
+  * In network mode, driving follows the chosen link through bends and places where only the name changes, and stops at the next junction where a choice is needed, saying it as on arrival (NAV-5). One-way rules are not kept.
   * In stepping mode, driving goes ahead along the heading as a great circle, or in north-fixed in the direction of the last arrow key.
   * Area changes are announced as usual. Passing a point of interest within the passed nearby distance plays a ding and adds it to the crossed and passed list.
   * Speech never falls behind: if area changes come faster than they can be spoken, only the latest is spoken (ANN-3).
@@ -905,7 +950,7 @@ The high level requirements document stays the product owner's own statement of 
 * Outcome: A user can measure the distance along a single, unambiguous line between two points, such as two bookmarks on the same road or river. This uses no shortest-path routing.
 * Source: DP16, DP17, DP203
 * Priority: Must. Status: Agreed.
-* Built: Phase 5 (P5-T5).
+* Built: Phase 5 (P5-T5), using the network (NAV-5). The distance is from the measure start (INF-3) to where the user is.
 * Acceptance criteria:
   * Two bookmarks on the same road, and asking "distance along road", give the length along that road.
   * If the two points are not on one continuous line, the user is told so.
@@ -1002,7 +1047,8 @@ The high level requirements document stays the product owner's own statement of 
   * something added to the crossed and passed list (on by default)
   * passing a point of interest while driving (the ding, NAV-14)
   * blocked, for example at a pole, or turning in north-fixed
-  * no data, for example no lines of the chosen network type nearby
+  * no data, for example a pack with no network where network mode is entered
+  * choosing a link at a junction in network mode (a short tone from the link's direction, before its words, NAV-5)
   * ambiguous "up" in hierarchy mode (the beep in NAV-4)
   * crossing a line of a line layer, where the layer has a crossing earcon (SCP-7). For example, the graticule layer (DAT-13) has crossing earcons for lines of latitude and longitude at a set interval, and one each for the equator, the prime meridian, the antimeridian, the tropics and the polar circles. They are off by default.
 * Crossing earcons belong to the layer definition (SCP-7), so any line layer can have one, such as "play a sound when I cross a railway".
@@ -1318,7 +1364,7 @@ Bookmarks replace the pins, markers and collections of earlier versions (DP203).
   * The dividing lines used are set in configuration and explained in Help.
 
 ### DAT-13 Graticule and special lines
-* Outcome: Lines of latitude and longitude, and the special lines (the equator, the tropics, the polar circles, the prime meridian and the antimeridian), are available as a layer. They can be shown on the map, listed when crossed, followed in network mode, and given crossing earcons (SON-6). Like every layer, it is defined by configuration, including its sounds (SCP-7).
+* Outcome: Lines of latitude and longitude, and the special lines (the equator, the tropics, the polar circles, the prime meridian and the antimeridian), are available as a layer. They can be shown on the map, listed when crossed, and given crossing earcons (SON-6). They are not followed in network mode (DP278). Like every layer, it is defined by configuration, including its sounds (SCP-7).
 * Source: UXReview, DP74
 * Priority: Should. Status: Agreed.
 * Acceptance criteria:

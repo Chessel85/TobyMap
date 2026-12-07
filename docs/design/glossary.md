@@ -273,7 +273,12 @@ Older documents written before this glossary, such as architecture section 6 and
 * Junction: in network mode, a point where there is a choice: three or more roads or lines meet, or one ends. A bend, or a place where only the name changes, is not a junction (NAV-5). On borders, a junction is a tripoint.
 * Link: in network mode, the stretch of one road or line between two junctions. Not the same as an unnamed link, which is a road with no name or number, such as a slip road.
 * Dead end: a junction where a road ends, so the only way on is back.
-* Road roaming: network mode on the roads, or on the roads and paths: junction to junction, hearing the roads leading away at each (docs/design/roadRoaming.md, Phase 5).
+* Road roaming: network mode on the roads, or on the roads and paths: junction to junction, hearing the roads leading away at each (Phase 5). Used only in the documents; the application says "network mode". Its first draft, docs/design/roadRoaming.md, is folded into section 5.5 of the user experience description.
+* Network: the junctions and links of one network type, which network mode travels along (NAV-5). The network is the kind of line you enter network mode on: a road puts you on the roads, a river on the waterways (DP275).
+* Network type: which lines make one network. In Phase 5: roads (every road a car can use, without service roads, with paths, tracks and service roads added by a setting), paths (which always include the roads), railways, waterways (rivers, canals and streams together), the coastline, and borders (one network for each administrative level). Lines of latitude and longitude are not a network (DP278); named long-distance routes are a network type from Phase 6.
+* Stop point: a point on a link where travel in network mode can stop, if stopping is on for its category: a bus stop, a pedestrian crossing, a level crossing, a station, a bridge or a tunnel (NAV-6). It is not a junction: there is no choice there.
+* Scratch journey: moves made while Shift is held, to try a route. Letting go of Shift goes back, with no sound, to where you were and the way you faced before the first of them, and says where you are, as Space does. The moves are not put in Passed over or the location history, and do not change the current feature (DP280).
+* Tripoint: a point where three areas of the same layer meet, such as three counties or three countries. On a border network, tripoints are the junctions.
 
 ## Planning
 

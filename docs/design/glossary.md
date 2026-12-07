@@ -279,6 +279,8 @@ Older documents written before this glossary, such as architecture section 6 and
 * Stop point: a point on a link where travel in network mode can stop, if stopping is on for its category: a bus stop, a pedestrian crossing, a level crossing, a station, a bridge or a tunnel (NAV-6). It is not a junction: there is no choice there.
 * Scratch journey: moves made while Shift is held, to try a route. Letting go of Shift goes back, with no sound, to where you were and the way you faced before the first of them, and says where you are, as Space does. The moves are not put in Passed over or the location history, and do not change the current feature (DP280).
 * Tripoint: a point where three areas of the same layer meet, such as three counties or three countries. On a border network, tripoints are the junctions.
+* Name change point: in network mode, a point on a line where its name, number or kind changes and nothing else meets. The network stores it like a junction with two links, so each link has one name, but travel passes through it, saying the new name (P5-T1a).
+* Edge point: in network mode, the end of a link where it leaves a regional pack's coverage. Travel carries on from there along the same road in the pack that covers the next stretch (P5-T1a, P5-T1j).
 
 ## Planning
 

@@ -19,6 +19,7 @@ Written on 7 December 2026, when you closed Phase 4 after the web checklist in F
 * Measuring from any feature, item or bookmark (P4-T9a, P4-T17x).
 * Territorial waters, and groups of islands (P4-T12, P4-T13).
 * The tidy-up (P4-T17): faster start-up, Nearby and Passed over limited to the map window, the "shown from" scale for each kind of feature, Run report with its report dialog, Crossed by on the Hampshire pack, Draw the map, and the fixes from your desktop checklists.
+* England built twice, identical, with the rebuild of 5 and 6 December 2026 (P4-T2e, done in P4-T17at).
 * Memory: the desktop with the world and England packs together levels off at about 1.8 GB, under the 2 GB limit (P4-T7b).
 
 ## The automatic checks
@@ -55,6 +56,5 @@ These were mistakes in the checklist, not faults. Correct them in the next web c
 * Speed in the browsers: a step at 25 kilometres over southern England with the world and England packs is 1.25 seconds in Chromium and 1.5 seconds in Firefox, and 0.55 seconds on the desktop, all over the 150 millisecond limit (NFR-1).
 * The slow moment in the problems log (DP259).
 * Your notes for Phase 5 in docs/checklists/phase-4-tidy-up-desktop results.txt: leaving out "Unparished area", the "Unnamed lake" entries, the labels of the scale buttons for sighted users, and a way to quickly find the direction and distance to places you know, which you want to discuss before the Phase 5 plan is written.
-* P4-T2e (England built twice, identical): at the next pack build.
 * P4-T6h and P4-T11b, the test release and the publish command: after network mode.
 * P4-T10, the NVDA language harness: on hold.

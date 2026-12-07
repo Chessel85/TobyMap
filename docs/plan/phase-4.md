@@ -40,7 +40,7 @@ Planned on 20 November 2026, when you closed Phase 3. You answered DP218 to DP22
   * [x] P4-T2b The build, 26 to 27 November 2026: 968.3 MB, 6,328,884 features, about 4 hours with --away; a slow step in writing fixed (docs/plan/p4-t2-england-report.md).
   * [x] P4-T2c Size by layer: under 1 GB, so no proposal; land use 184 MB, streets 145 MB, paths 97 MB, the pack's own records 317 MB.
   * [x] P4-T2d Checks: 45 of 45 check places (tests/acceptance/street_places_england.yaml added), streets, islands, the sea off Cornwall; steps 99.3 percent within 150 ms (NFR-1).
-  * [ ] P4-T2e Built twice, identical: waits for your yes.
+  * [x] P4-T2e Built twice, identical: done with the rebuild of 5 and 6 December 2026 (P4-T17at).
 * [ ] P4-T3 Combining packs.
   * [x] P4-T3a Several packs open together, 27 November 2026: the regional pack answers for its layers in its covered pack tiles, the world pack everywhere else and for its other layers; drawn together below 250 kilometres.
   * [x] P4-T3b Features and relationships merged, 27 November 2026: a feature both packs hold is one feature, with the whole feature's record; Within, Contains and Bordering give one Hampshire; a parish sits under the world pack's county, and above the country the world pack's holders follow; an alias finds its feature.

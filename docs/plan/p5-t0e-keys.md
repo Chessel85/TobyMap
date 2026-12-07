@@ -43,7 +43,7 @@ The Mac key maps turn Ctrl into Cmd in every key they take from Windows, so most
 
 * NVDA's own keys use the NVDA key (Insert or Caps Lock), apart from a few. None of the keys above uses the NVDA key.
 * Ctrl on its own stops NVDA's speech. So pressing Ctrl+Up, Ctrl+Down, Ctrl+Page Up or Ctrl+Page Down cuts off whatever is being said. That is the right effect when you start driving or change speed: the new words follow straight away.
-* Shift on its own pauses NVDA's speech, and pressing it again carries on. This touches scratch journeys and Shift+N. P5-T0f finds out what happens, with NVDA running, before P5-T2k is built.
+* Shift on its own pauses NVDA's speech, and pressing it again carries on. This touches scratch journeys and Shift+N. P5-T0f found that this does no harm: an arrow with Shift held clears the pause, and any new words clear it too (docs/plan/p5-t0f-shift-note.md).
 * N and Shift+N are NVDA's browse mode keys for the next and previous text that is not a link. The web version's map is in focus mode, as it is for its other single letters, such as H and L, so the page gets them.
 * Alt+Page Up and Alt+Page Down are not NVDA keys in the desktop or laptop layout.
 

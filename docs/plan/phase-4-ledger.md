@@ -152,3 +152,5 @@ P4-T17bm done, 6 December 2026: the three intermittent tests.
 Continuous integration green on P4-T17bm's second commit (09bea95, run 47689605620): Python on Windows and macOS, Chromium, Firefox and the installer.
 
 Next session: the PO works through docs/checklists/phase-4-web.md (P4-T17av); the sighted checklist is still to write. Then P4-T17ba3 (parked by the PO) and ba6, then close Phase 4.
+
+Phase 4 closed by the PO, 7 December 2026, after the web checklist in Firefox (docs/checklists/phase-4-web results.txt): "make a note so that the faults are addressed in phase 5. but otherwise I'm done with testing and sign off phase 4." Three web faults (steps 11.2, 12.1, 12.4), three checklist corrections and the other open work are under "Carried to Phase 5" in docs/plan/phase-4-report.md. Chrome or Edge and the sighted checklist not done. P4-T17ba3 passed in the web checklist; P4-T17ba6 carried.

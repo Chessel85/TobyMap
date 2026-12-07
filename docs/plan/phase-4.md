@@ -72,7 +72,7 @@ Planned on 20 November 2026, when you closed Phase 3. You answered DP218 to DP22
 
 ## Closing the phase
 
-* [ ] The checklists for the desktop, the web and a sighted helper.
-* [ ] The phase report, docs/plan/phase-4-report.md.
-* [ ] Your acceptance.
+* [x] The checklists for the desktop and the web. The desktop tidy-up checklist, and the web checklist in Firefox, 7 December 2026. Not done: the web checklist in Chrome or Edge, and the sighted checklist.
+* [x] The phase report, docs/plan/phase-4-report.md, 7 December 2026.
+* [x] Your acceptance. You closed the phase on 7 December 2026. The faults the web checklist found go to Phase 5, listed in the phase report.
 * [ ] The question about publishing (DP110, DP218).

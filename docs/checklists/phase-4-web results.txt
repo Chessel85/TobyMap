@@ -4,7 +4,7 @@ Written on 6 December 2026 (P4-T17av). This is the Phase 4 checklist for the web
 
 ## How to start the web version
 
-  `.venv\Scripts\python.exe tools\serve_web.py --pack E:\osmdata\tobymap\output\hampshire-and-western-europe\hampshire-isle-of-wight.pack --pack E:\osmdata\tobymap\output\hampshire-and-western-europe\trial-western-europe.pack`
+.venv\Scripts\python.exe tools\serve_web.py --pack E:\osmdata\tobymap\output\hampshire-and-western-europe\hampshire-isle-of-wight.pack --pack E:\osmdata\tobymap\output\hampshire-and-western-europe\trial-western-europe.pack
 
 ## 1. The first visit with two packs (P4-T3, P4-T6)
 
@@ -59,7 +59,7 @@ Go to 51.06,-1.31 at scale 25 kilometres first.
 * 3.9 Press Ctrl+F, type hampshire, wait for the results, and press Cancel. Press Shift+7: the Search group still has the Winchester results.
 > pass 
 * 3.10 Press Ctrl+F, type hampshire, wait, and press Escape. Press Shift+7: the Search group still has the Winchester results.
-> repeat of 3.9 isn't this? but escape key does not close dialogue. have to use the cancel button.
+> repeat of 3.9 isn't this? Escape firstly takes me out of focus (form?) mode. and then escape does close the dialogue.
 * 3.11 Press Ctrl+F and type kent. Press Ctrl+A, then Ctrl+C. Press Escape. In Notepad, press Ctrl+V: you get "kent". Ctrl+C in the search box copies its text; it does not copy a bookmark.
 > pass 
 
@@ -68,115 +68,190 @@ Go to 51.06,-1.31 at scale 25 kilometres first.
 At scale 25 kilometres.
 
 * 4.1 Go to 49.45,-2.55, St Peter Port in Guernsey. You hear "Near Saint Peter Port. St Peter Port, Guernsey, Channel Islands, British Isles, Europe".
+> pass 
 * 4.2 Press Shift+1. The heading is "Within, 6 items, smallest first".
+> pass 
 * 4.3 The second item is "Guernsey, island and region of Guernsey, centre 2.2 kilometres west".
+> pass 
 * 4.4 The third item is "Guernsey, country, centre 2.2 kilometres west".
+> fail. says Guernsey, crown dependency of the British Crown.  though is that really a fail or a bad test?
 * 4.5 Press Enter on "Guernsey, country", then F4 for Details. Details has "Official name: Bailiwick of Guernsey, OpenStreetMap".
+> pass 
 * 4.6 In Details, press W. The Wikipedia article "Bailiwick of Guernsey" opens in a new tab.
+> pass 
 * 4.7 Press Ctrl+W on that tab. It closes, and you are back in TobyMap's tab.
+> pass 
 * 4.8 Go to 35.899,14.514, Valletta in Malta. You hear "Near Valletta. Port Region, Malta the country, Malta the island, Maltese Islands, Europe".
+> pass 
 
 ## 5. Bordering and Overlapping (P4-T17h, P4-T17bd, P4-T17be)
 
 * 5.1 At scale 100 kilometres, go to 50.75,-1.9. Press Shift+1, then Enter on England. Press Shift+3. The heading is "Bordering England, 3 items, clockwise from north".
+> pass 
 * 5.2 The items are "Wales, 96 kilometres north-west, shared border 440 kilometres, 6 percent", "Scotland, 290 kilometres north, shared border 170 kilometres, 3 percent" and "Coast, 6,270 kilometres, 91 percent".
+> pass 
 * 5.3 Press Shift+5. The heading is "Overlapping England, 4 items, by name".
+> pass 
 * 5.4 Go to 51.06,-1.31 at scale 25 kilometres. Press Ctrl+F, type river itchen, and press Enter on "River Itchen, England, United Kingdom, river". Press Shift+5. The heading is "Crossings of River Itchen, 2 items, from its start".
+> pass 
 * 5.5 Open "Crossed by 18". Its items are each road or railway crossing the river in the map window, nearest first, such as "M3, on a bridge over it, 960 metres north".
+> pass 
 * 5.6 Press Enter on that first item. You go to the crossing.
+> pass 
 
 ## 6. Contained by and Run report (P4-T17ba, P4-T17ba3)
 
 The report dialog has not been tried in a browser before. Go to 51.06,-1.31 at scale 25 kilometres first.
 
 * 6.1 Press Shift+1 and Enter on Hampshire. Press Shift+4. The heading is "Contained by Hampshire", with its count, such as "14 items, by name".
+> pass 
 * 6.2 How long did Shift+4 take to answer, the first time?
+> about 2 seconds 
 * 6.3 Open "Villages, suburbs and hamlets", with its count, such as 1,128. It lists 25 villages in the map window, such as "Abbotts Ann, 22 kilometres north-west".
+> pass 
 * 6.4 The last line is "Run report", with the same count.
+> pass 
 * 6.5 Press Enter on Run report. A report dialog opens, "Villages, suburbs and hamlets in Hampshire", with its count.
+> pass 
 * 6.6 You hear the position, "1 of" and the count.
+> pass 
 * 6.7 Press Down a few times. Each answers at once, with its position.
+> pass 
 * 6.8 Wait a few seconds, then press Page Down a few times. Each answers at once. (In the first few seconds it can be slow; see "Things I already know about".)
+> pass 
 * 6.9 Tab to Order and choose "By name". The list answers in under a second.
+> pass 
 * 6.10 Choose "Nearest first" again.
+> pass 
 * 6.11 Tab to Filter by name and type worthy. The count shown falls to "4 of" the total: "Kings Worthy", "Headbourne Worthy", "Abbots Worthy" and "Martyr Worthy".
+> pass 
 * 6.12 Tab to the list, choose Kings Worthy, and press Enter. The dialog closes and you go to Kings Worthy.
+> pass 
 * 6.13 Open the report again from the same Run report line, and press Escape. The dialog closes, and the focus is back on the Run report line.
+> pass 
 * 6.14 Open it once more, Tab to Close, and press it. The same happens.
+> pass 
 * 6.15 Is the dialog as clear to use in the browser as on the desktop?
+> yes 
 
 ## 7. Passed over by layer (P4-T17bf, DP233)
 
 The web version searches along a move in short parts, between your key presses, so a key is never held up by the search.
 
 * 7.1 Go to 51.063,-1.316, in Winchester. Set the scale to 2.5 kilometres and the step to 250 metres. Press Shift+6, then F2 to go back to the map.
+> pass
 * 7.2 Hold Left for about 12 seconds, then let go. Did the steps keep a steady beat while you held the key?
+> pass. yes they did.
 * 7.3 Press Shift+6. The heading is "Passed over", with its count, such as "170 items, by distance".
+> pass 
 * 7.4 Under it is a heading for each layer, such as "Rivers 1" and "Land use".
+> pass 
 * 7.5 Did the list have its count within about a second of letting go?
+> yes 
 * 7.6 Press F2. Hold Left again for 12 seconds, and as soon as you let go, press Right twice. Each Right is said at once, without waiting for the search.
+> pass 
 
 ## 8. The keys the browser might take
 
 Each of these is a browser's key too. TobyMap's key must win on the map and in the Information panel.
 
 * 8.1 On the map, press Ctrl+Enter. TobyMap's Bookmark dialog opens. Press Cancel.
+> pass 
 * 8.2 Press Ctrl+Shift+B. TobyMap's Bookmark manager opens, not Firefox's Library or bookmarks toolbar. Press Cancel.
+> pass 
 * 8.3 Press Ctrl+Shift+M on the map. You hear "Measuring from", then the place, and Firefox's Responsive Design Mode does not open. Press Ctrl+Shift+M again: "Measuring ended."
+> pass 
 * 8.4 Press Shift+8. The focus goes to the Bookmarks group in the Information panel.
+> pass 
 * 8.5 In the Information panel, press Ctrl+Down. You hear the next group's heading, with its count, and the page does not scroll.
+> pass 
 * 8.6 Press Ctrl+Up. You hear the previous group's heading.
+> pass 
 
 ## 9. Bookmarks (P4-T8, P4-T17t to P4-T17w, P4-T17bg, P4-T17bk)
 
 At scale 250 metres and step 50 metres.
 
 * 9.1 Go to 51.0614,-1.3133. Press Ctrl+Enter. The Bookmark dialog opens, with the Name box holding "Park".
+> pass 
 * 9.2 Change the name to Buttercross. Press New list, type Walks, and press OK. The Bookmark dialog's list box now shows Walks.
+> pass 
 * 9.3 Press OK. You hear "Bookmarked Buttercross in Walks."
+> pass 
 * 9.4 Go to 51.0235,-1.3150, Twyford. Press Ctrl+Enter and OK, keeping the name Twyford. You hear "Bookmarked Twyford in Walks."
+> pass 
 * 9.5 Press Ctrl+Enter and OK again at the same place. You hear "Bookmarked Twyford_1 in Walks."
+> pass 
 * 9.6 Press Shift+8. The heading Walks has its count, "Walks, 3 items".
+> pass 
 * 9.7 Press Enter on Buttercross. You go there, and the focus goes to the heading "Walks".
+> pass 
 * 9.8 Move the focus to Twyford_1, without pressing Enter, and press Delete. A dialog asks to delete Twyford_1 from Walks. Press Delete in it. Twyford_1 is gone.
+> pass 
 * 9.9 On Twyford, press Ctrl+X. You hear only "Cut."
 * 9.10 On the heading Walks, press Ctrl+V. Twyford is back in Walks.
+> pass 
 * 9.11 Press Enter on Buttercross, press F2, and press Shift+B. You hear "Beacon now comes from the bookmark Buttercross."
+> pass 
 * 9.12 Press Ctrl+Shift+B. On Walks, press Space to switch it off, then press Cancel. The beacon still comes from the Buttercross, not from the North Pole. (This was your desktop finding of 5 December, now fixed.) Press B to switch the beacon off.
+> pass 
 * 9.13 Press Ctrl+Shift+B. On Walks, press Space to switch it off, and press OK. Press Shift+8: Walks is no longer listed.
+> pass 
 * 9.14 Press Ctrl+Shift+B, switch Walks on again, and press OK.
+> pass 
 * 9.15 Press Ctrl+Shift+B, then Alt+N for New list. A New list box opens, and Firefox's own menus do not open. Type Spare and press OK.
+> pass 
 * 9.16 On Spare, press Alt+O. The bookmark list dialog for Spare opens. Press Cancel, then Cancel in the manager.
+> pass. pressing enter on 'spare' also opens it.  did we decide that enter is the default ok key?
 * 9.17 Press Ctrl+Shift+B, go to Walks, and press Alt+S for Save to a file. Choose "Walks, as GPX waypoints". The browser saves a file into your Downloads folder, or asks you where. Tell me which, and what NVDA says.
+> it just saved it and downloaded it to 'downloads'. 
 * 9.18 In the manager, press Alt+L for Load a file. The browser's file chooser opens. Choose the GPX file from 9.17. It opens as a new list, such as "Walks 2". Tell me what you hear.
+> works as expected.
 * 9.19 Press Alt+L again and choose a text file, such as this checklist's results file. You hear "This is not a bookmark file", with why, and nothing changes.
+> pass 
 * 9.20 Is the focus back in the Bookmark manager after the file chooser closes?
+> pass 
 * 9.21 Press F5 to load the page again. Press Shift+8: your bookmark lists are still there.
+> pass 
 * 9.22 To tidy up, in the Bookmark manager delete Walks 2 and Spare with Delete list (Alt+T), and press OK. Delete Walks too, if you do not want to keep it.
+> pass 
 
 ## 10. Measuring (P4-T9a, P4-T17x)
 
 At scale 250 metres.
 
 * 10.1 Go to 51.0614,-1.3133. Press Shift+2, go to "Market Lane", and press Ctrl+Shift+M. You hear "Measuring from Market Lane."
+> pass 
 * 10.2 Press Down to another item and press Shift+M. You hear its distance and direction, ending "from Market Lane".
+> pass 
 * 10.3 Press F2. Go to 51.0235,-1.3150, Twyford, and press Shift+M. You hear such as "4.3 kilometres south of Market Lane".
+> pass 
 * 10.4 Press Ctrl+Shift+M twice. You hear "Measuring from Twyford.", then "Measuring ended."
+> pass 
 
 ## 11. The pack manager in the browser (P4-T6)
 
 * 11.1 Press P. The Pack manager opens.
+> pass 
 * 11.2 It says the space left, in the words "Space left in this browser:", then an amount.
+> fail. cannot hear this text 
 * 11.3 There is no Move packs folder button, as a browser has no packs folder.
+> pass 
 * 11.4 You also hear that the list of packs could not be read, or that there is none for this version yet, as nothing is published. Press Close.
+> pass 
 
 ## 12. Smaller changes (P4-T17ax, P4-T17p, P4-T17af)
 
 * 12.1 Press Ctrl+Alt+M for the menu bar, open the Map menu, and choose Draw the map, to switch it off. You hear "Map not drawn."
+> I do not hear the message "Map not drawn" but I do hear "Map drawn" when I put it back on.
 * 12.2 Step around at scale 2.5 kilometres. Does it feel quicker without the drawing?
+> a little 
 * 12.3 Switch Draw the map on again from the Map menu.
+> pass 
 * 12.4 Press Ctrl+Comma for Settings, and go to the Earcons tab. Switch an earcon off. Its volume and file controls stay in the Tab order, and are said "unavailable". Switch it on again and press Cancel.
+> fail. the controls are still available to change e.g. volume.
 * 12.5 On an item in the Information panel, press Shift+Enter. You hear only "Current layer:" and the layer.
+> pass, but i forget the significance of this 
 
 ## 13. Chrome or Edge
 
@@ -187,6 +262,7 @@ Open the address the terminal gave in Chrome or Edge. The packs download again, 
 * 13.3 Steps 6.5 to 6.8, the report dialog and its position.
 * 13.4 Steps 8.1 to 8.3. In Chrome and Edge, Ctrl+Shift+B shows or hides the bookmarks bar, and Ctrl+Shift+M can switch the browser's user: TobyMap's key must win.
 * 13.5 Step 9.17, saving a file. Tell me how Chrome or Edge asks.
+> not done.
 
 ## 14. Overall
 

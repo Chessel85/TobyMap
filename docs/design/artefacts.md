@@ -171,6 +171,10 @@ Inside mapdata/:
   * Where: mapdata/config/poi_categories.yaml.
   * For: the friendly names for OpenStreetMap tags, such as "bus stop".
   * Phase: 4. Owner: CC, extendable by the data manager.
+* Network
+  * Where: mapdata/config/network.yaml.
+  * For: which OpenStreetMap tags make each network type and each link's class, and the network stage's measures, such as the 15 metres a link's bearings are measured over (NAV-5, P5-T1c).
+  * Phase: 5. Owner: CC, adjustable by the data manager.
 * Regions
   * Where: mapdata/config/regions.yaml.
   * For: pack boundaries, following Geofabrik (PCK-1).

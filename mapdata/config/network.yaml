@@ -1,0 +1,44 @@
+# The network stage's settings (P5-T1c, design docs/plan/p5-t1-design.md sections 2 to 4): which OpenStreetMap tags
+# make each network type, and the measures the stage uses. Changing anything here makes the network stage run again,
+# and the stages after it, but no stage before it.
+
+# Roads and paths: one network, each link with its class (design 2.1). A highway value is in the first class that
+# lists it. A _link way (such as primary_link) has its road's kind, "primary".
+roads:
+  classes:
+    road: [motorway, motorway_link, trunk, trunk_link, primary, primary_link, secondary, secondary_link, tertiary,
+           tertiary_link, unclassified, residential, living_street, road]
+    service: [service, busway]
+    path: [footway, path, bridleway, cycleway, steps, track, pedestrian]
+  # Ways left out, as the streets and paths layers leave them out: highway=service with service=driveway and so on,
+  # and highway=footway with footway=sidewalk or crossing.
+  left_out:
+    service: [driveway, parking_aisle, drive-through]
+    footway: [sidewalk, crossing]
+  # Kinds that are one way without a oneway tag, as OpenStreetMap takes them to be, unless oneway=no.
+  one_way_kinds: [motorway]
+  # junction values that make a way part of a roundabout, one way in the direction it is drawn.
+  roundabout: [roundabout, circular]
+  # Layers whose features keep no way numbers (the osm-lines stage's motorways and trunk roads, and every road of the
+  # world pack): a link takes the feature of one of them with its name or number whose line is within feature_m of
+  # the link's middle (design 3.3).
+  feature_layers: [roads]
+
+# The tags kept from each way read (design 3.2).
+way_tags: [highway, railway, waterway, name, "name:en", ref, oneway, junction, bridge, tunnel, layer, service, usage,
+           footway]
+
+# The tagged points read for stop points and for junctions of their own (P5-T1d, P5-T1e), and the tags kept from them.
+points_query: "n[highway=bus_stop,crossing,mini_roundabout,turning_circle], n[railway=level_crossing,crossing,station,halt], n[public_transport=station]"
+point_tags: [highway, railway, public_transport, name, "name:en", ref, local_ref, crossing]
+
+# Each link's leaving and arriving bearing is measured over this many metres of the real road, from its unsimplified
+# points (design 4.3).
+bearing_m: 15
+# Each link's shape is simplified to this many metres, its two ends kept exactly.
+tolerance_m: 2
+# A link with no way numbers takes a feature whose line is within this many metres of its middle.
+feature_m: 5
+# Dead ends within this many metres of another link are counted and listed in network.json, as they may be roads
+# drawn to stop short of another road without sharing its point (design 3.1).
+near_dead_end_m: 3

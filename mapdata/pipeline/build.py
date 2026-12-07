@@ -126,6 +126,8 @@ STAGES = {
                           ("mapdata.stages.osm_pois", "mapdata.stages.osm_places", *_READING)),
     "line-crossings": StageKind("finding where lines cross or join each other", "mapdata.stages.line_crossings",
                                 ("mapdata.stages.line_crossings", *_READING)),
+    "network": StageKind("building the network of junctions and links", "mapdata.stages.network",
+                         ("mapdata.stages.network", *_READING)),
     "shown-from": StageKind("working out the scale each point and line is shown from", "mapdata.stages.shown_from",
                             ("mapdata.stages.shown_from",)),
     "match": StageKind("giving features the world pack's identifiers", "mapdata.stages.match",

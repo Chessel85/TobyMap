@@ -58,3 +58,36 @@ Street-level samples for the test region, read from the planet file of 26 Octobe
 * `osm/channel-islands.geojson` (P4-T13b): the 78 islands of the Islands layer inside OpenStreetMap's Channel Islands (osm:r6031891), Sark among them, and the countries Guernsey and Jersey, from the Western Europe trial's working data of 21 November 2026 (the planet file of 26 October 2026), simplified to 0.0001 degrees; with the group of islands the island-groups stage made from them, in the layer island-groups. Made on 26 November 2026 by a script kept in no file; its about member says so. It is for the tests of the island-groups stage only, and not yet listed in the test pack's settings. About 0.1 MB.
 * `osm/lymington-coast.geojson`: the United Kingdom, England and Hampshire (ids osm:r62149, osm:r58447, osm:r172799) cut to the land polygons inside the Lymington box, at 0.00001 degrees, keeping shared borders. There are no named islands in it (none exist there in OpenStreetMap) and the box does not reach the Isle of Wight. It is not yet listed in the test pack's settings.
 * `outlines/test-region.poly`: a .poly file with three sections, each a sample box shrunk by 0.001 degrees, so exactly the sample boxes' pack tiles at level 14 are covered.
+
+## The network samples (P5-T1b)
+
+A made-up network town for the tests of network mode, drawn by `tools/make_network_samples.py` (design docs/plan/p5-t1-design.md section 9). Nothing in it comes from OpenStreetMap: the names are made up, and the files are the repository's own, under GPL-3.0, as their "licence" member says. The tool needs nothing outside the repository, and running it again makes the same files byte for byte; tests/tools/test_network_samples.py checks so, and checks each case below from the shared points alone.
+
+The files are in the raw samples' form (the osm-raw format above): every object of the town that meets the box, one feature to a line, each with osm, kind and tags. Ways that meet share exactly the same coordinates, to 7 decimals, as GeoDesk gives them, and untagged points of ways are not features. The numbers are made up, from 9100000001 for ways and 9200000001 for points. They are in a folder of their own, not osm-raw, so the regional test pack does not change.
+
+* `network/network-west.geojson`: pack tiles x 8122 to 8123, y 12815 to 12816 at tile level 14: west -1.53809, south 50.78979, east -1.49414, north 50.81177. On the land of the New Forest, between Brockenhurst and Beaulieu, away from the other samples. The whole town but Far Lane.
+* `network/network-east.geojson`: the two pack tiles east of it, x 8124 to 8125: east -1.45020. Long Road, which crosses into it, and Far Lane.
+* `outlines/network-west.poly` and `outlines/network-east.poly`: each box shrunk by 0.001 degrees, the outline of a small regional pack each (P5-T1i).
+
+The cases, each far enough from the others that its junctions are exactly as drawn. Places are in metres east and north of the west box's south-west corner.
+
+* A three-road junction, NAV-5's test: Ash Road, Beech Road and Cedar Road meet at 350, 1000, each with a dead end at its other end.
+* A road that bends from east to north before a T-junction: Bend Lane sets off east from 850, 900, bends, and its last 250 metres run due north to Top Road at 1050, 1200.
+* A road that turns sharply at a junction keeping its name: Turn Street comes north to 1750, 1000 and leaves it to the south-east, a turn of about 143 degrees, while Straight Road goes on ahead to the north.
+* A staggered crossroads: North Lane joins Market Street at 2600, 1000, and South Lane 15 metres further east.
+* A dual carriageway with a road crossing it: the Bypass, a single road from 100, 350, splits at 250, 350 into two one-way carriageways 16 metres apart (eastbound to the south, westbound to the north, as traffic keeps left), which join again at 850, 350. Cross Road crosses both at x 500, sharing a point with each.
+* A roundabout with four exits: a ring of radius 20 metres round 1350, 350, drawn clockwise, as traffic goes in Great Britain, with North, East, South and West Avenue leaving it.
+* A one-way street: Narrow Street, one way from Church Road at 2000, 250, round to Church Road at 2000, 450.
+* A dead end: Quiet Close, off Church Road at 2000, 150, with a turning circle at its end.
+* A loop: Loop Road leaves the end of Stem Road at 2700, 300, goes round a circle of radius 100 metres, and comes back to the same point.
+* A bus stop: Heath Corner (stop A), 12 metres beside Long Road at x 600, not on it, as Great Britain draws them.
+* A pedestrian crossing: a zebra, a point of Long Road at x 900.
+* A bridge over a river: Long Road's bridge from x 1290 to 1310, over the Little River, which shares no point with it and flows south into the Wide River at 1300, 1500, a confluence.
+* A footpath joining a road: an unnamed footpath off Long Road at x 1700.
+* A level crossing and a station: the Heath Railway crosses Long Road at x 2200, at a point they share, tagged as a level crossing, with Heathfield station 30 metres beside the line.
+* A road running off the sample's edge into the second sample pack: Long Road, at y 2150, crosses from network-west into network-east and ends at a T-junction with Far Lane at x 3600.
+
+Two of the Phase 5 plan's cases are in the real samples already, so they are not made up:
+
+* A river into the sea: the Lymington River reaching the Solent, in `osm-raw/lymington.geojson`, with the land at about 1 metre in `osm/lymington-coast.geojson`.
+* Three counties meeting at a tripoint: Hampshire, Wiltshire and Dorset meet at one point near Martin in `osm/hampshire-wiltshire.geojson`, which has 20 other tripoints of its counties, with Hampshire whole.

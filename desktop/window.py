@@ -59,13 +59,17 @@ class _Beacon(QObject):
         super().__init__(window)
         self._window = window
 
-    def update(self, beacon: dict | None) -> None:
+    def update(self, beacon: dict | None, turn: dict | None = None) -> None:
+        """turn, a turn in network mode (P5-T2i), moves the beat through its placements; any new beacon finishes
+        the one before at once."""
         if beacon is None:
             return
         if beacon["placed"] is None:
             self.stop()
             return
         self._window._beat(beacon["placed"], beacon["interval_s"])
+        if turn:
+            self._window.spatial.steer(turn)
 
     def stop(self) -> None:
         self._window.spatial.stop_beat()
@@ -789,7 +793,7 @@ class MainWindow(QMainWindow):
             self._play_placed(placed)
         if response.voice:
             self._say(response.voice, self.spatial.last_end if response.voice["after"] and response.sounds else None)
-        self._beacon.update(response.beacon)
+        self._beacon.update(response.beacon, response.turn)
         if response.scan:
             self.scan.start(response.scan)
         if response.announcements or response.earcons:

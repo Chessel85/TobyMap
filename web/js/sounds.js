@@ -178,10 +178,76 @@ export async function playBeacon(p) {
   try {
     const buffer = await bufferFor(p.file);
     if (beaconSource) { try { beaconSource.stop(); } catch (e) { /* already ended */ } }
-    beaconSource = connectPlaced(buffer, p);
+    const now = turnNow();   // during a turn, from where it has reached, and on round with it (P5-T2i)
+    beaconSource = connectPlaced(buffer, now ? now.placed : p);
+    if (now) steer(beaconSource, now.rest);
     beaconSource.start();
   } catch (e) {
     // No sound file or no audio: nothing to do; the beacon is only a help.
+  }
+}
+
+// A turn in network mode (P5-T2i; NAV-5, architecture 7.7): the core's beacon placed every 25 ms from
+// the way you faced to the way you face now, each with its time from the start. The beacon sounding,
+// and one that starts during the turn, move through them on the sound card's own clock, each number
+// ramped to the next. The response after it finishes the turn at once: endTurn().
+let turn = null;   // { start: the sound card's time, frames }
+export const turns = [];   // each turn, for the browser tests
+
+export function startTurn(t) {
+  const ctx = audio();
+  if (!ctx || !t || !t.frames.length) return;
+  turn = { start: ctx.currentTime, frames: t.frames };
+  turns.push({ seconds: t.seconds, frames: t.frames.length });
+  if (beaconSource) steer(beaconSource, t.frames.slice(1));
+}
+
+// The turn's place now and the places still to come, or null when no turn is going.
+function turnNow() {
+  if (!turn) return null;
+  const elapsed = audio().currentTime - turn.start;
+  const i = turn.frames.findIndex((f) => f.at_s > elapsed);
+  if (i < 0) { turn = null; return null; }
+  return { placed: turn.frames[Math.max(0, i - 1)].placed, rest: turn.frames.slice(i) };
+}
+
+// The beacon sounding put at the turn's end at once, for a key pressed during the turn.
+export function endTurn() {
+  if (!turn) return;
+  const last = turn.frames[turn.frames.length - 1];
+  turn = null;
+  if (beaconSource) steer(beaconSource, [], last.placed);
+}
+
+// Each of the source's numbers ramped through the frames still to come; at, if given, set at once.
+function steer(source, frames, at) {
+  const ctx = audio();
+  const nodes = source.nodes;
+  if (!nodes) return;
+  const now = ctx.currentTime;
+  const params = (p) => {
+    const list = [[source.playbackRate, p.pitch], [nodes.filter.frequency, Math.min(p.cutoff_hz, ctx.sampleRate / 2)],
+      [nodes.gain.gain, p.gain]];
+    if (p.mode === "hrtf") {
+      const r = (p.relative_deg * Math.PI) / 180;
+      list.push([nodes.panner.positionX, Math.sin(r)], [nodes.panner.positionZ, -Math.cos(r)]);
+    } else {
+      list.push([nodes.panner.pan, p.pan]);
+    }
+    return list;
+  };
+  try {
+    for (const [param, value] of params(at || (frames[0] && frames[0].placed) || {})) {
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(at ? value : param.value, now);
+    }
+    if (at) return;
+    for (const f of frames) {
+      const when = turn ? turn.start + f.at_s : now;
+      for (const [param, value] of params(f.placed)) param.linearRampToValueAtTime(value, Math.max(now, when));
+    }
+  } catch (e) {
+    // A number out of range, or nodes already gone: the beacon is only a help.
   }
 }
 
@@ -209,6 +275,7 @@ export function connectPlaced(buffer, p) {
     panner = new StereoPannerNode(ctx, { pan: p.pan });  // equal-power, as the desktop's
   }
   source.connect(filter).connect(gain).connect(panner).connect(ctx.destination);
+  source.nodes = { filter, gain, panner };   // a turn moves them (P5-T2i)
   placed.push({ sound: p.sound, mode: p.mode, pitch: source.playbackRate.value, cutoff_hz: filter.frequency.value,
     gain: gain.gain.value, pan: p.mode === "hrtf" ? null : panner.pan.value,
     x: p.mode === "hrtf" ? panner.positionX.value : null, z: p.mode === "hrtf" ? panner.positionZ.value : null });

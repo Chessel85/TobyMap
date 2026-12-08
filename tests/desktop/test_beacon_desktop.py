@@ -59,3 +59,27 @@ def test_it_never_plays_as_a_sound_of_its_own(window):
     window.dispatch("orientation.cycle")
     window.dispatch("move.east")
     assert not [p for p in window.spatial.played if p["sound"] == "beacon"]
+
+
+def test_a_network_turn_is_handed_to_the_sound_player(qtbot, test_network_pack, tmp_path):
+    """Right at a junction in network mode (P5-T2i): the speech at once, the beat at its new place, and the turn's
+    places handed to the player, which moves the beat through them; the next key finishes the turn."""
+    from tests.mapcore.test_network_choices import _at_ash_beech_cedar
+    from tests.mapcore.test_network_mode import TOWN
+
+    session = MapSession(packs=[test_network_pack], saved_state=dict(TOWN))
+    w = MainWindow(session=session, announcer=RecordingAnnouncer(), sounds=RecordingSounds(), data_folder=tmp_path,
+                   spatial=RecordingSpatial())
+    qtbot.addWidget(w)
+    w.show()
+    try:
+        w.dispatch("beacon.toggle")
+        _at_ash_beech_cedar(session)
+        w.dispatch("move.east")
+        assert w.announcer.spoken[-1][0] == "Right, Cedar Road, 280 metres, to a dead end."
+        assert len(w.spatial.turns) == 1
+        assert w.spatial.turns[0]["frames"][-1]["placed"] == beat(w)[0]
+        w.dispatch("where.am_i")
+        assert len(w.spatial.turns) == 1                 # no new turn: the beat set again finishes it
+    finally:
+        w.close()

@@ -134,6 +134,15 @@ tabs:
         label: Respect step distance on networks
         kind: yes_no
         default: false
+      # Choosing a link, or turning round part way along, turns you over this time, the same for any angle; the
+      # beacon follows smoothly. 0 turns at once (P5-T2i, NAV-5).
+      - id: network_turn_s
+        label: "Turn time in seconds"
+        kind: number
+        default: 0.25
+        min: 0
+        max: 2
+        step: 0.05
   # How much is said by itself (P2-T11; ACC-5, DP144). The preset sets the four switches
   # after it; changing a switch makes the preset Custom. The presets are under "presets"
   # at the end of this file. The tick has its switch in the Earcons tab.

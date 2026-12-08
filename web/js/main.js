@@ -33,7 +33,7 @@ let toggles = {};   // the ticks of the menu items, from the core
 
 // window.tobymap is for the browser tests and diagnostics only.
 window.tobymap = { announcements: log, earcons: sounds.played, heard: sounds.heard, clicks: sounds.clicks, ready: false, error: null,
-  paints: 0, timings: [], drawings: [], placed: sounds.placed, labels: voice.labels, voiceInfo: voice.info, voiceHalts: voice.counts, voiceState: voice.getState,
+  paints: 0, timings: [], drawings: [], placed: sounds.placed, turns: sounds.turns, labels: voice.labels, voiceInfo: voice.info, voiceHalts: voice.counts, voiceState: voice.getState,
   scanStarted: scan.started, scanPlaying: scan.playing,
   // A search in the core, with its time in Pyodide (P3-T8b): for the tests and timing until the dialog comes (P3-T8c).
   search: (text, scope) => client.send({ type: "search", text, scope }),
@@ -157,7 +157,9 @@ function handle(result, keyAt, held = false, named = false) {
     const after = r.voice.after && ends.length ? Promise.all(ends).then((t) => Math.max(0, ...t)) : null;
     voiceSaid(voice.say(r.voice, after));
   }
+  if (r.beacon) sounds.endTurn();   // any key finishes a turn at once (P5-T2i)
   beaconUpdate(r.beacon);
+  if (r.turn) sounds.startTurn(r.turn);   // a turn in network mode: the beacon goes round with it
   if (r.scan) scan.start(r.scan);   // look around (P3-T11a)
   if (r.open_url) openUrl(r.open_url);
   if (r.remove_files && r.remove_files.length) client.send({ type: "remove_files", names: r.remove_files }).catch(showError);   // P4-T6d

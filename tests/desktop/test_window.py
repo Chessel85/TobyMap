@@ -473,6 +473,16 @@ def test_ctrl_comma_opens_settings_with_ok_and_cancel(window, qtbot):
     assert window.session.settings["units"] == "imperial"
 
 
+def test_a_number_with_a_step_of_hundredths_shows_them(window):
+    """The turn time, 0.25 seconds in steps of 0.05 (P5-T2i): a box with one decimal showed 0.3."""
+    window.dispatch("settings.open")
+    dialog = click_dialog(window, SettingsDialog)
+    box = dialog.controls["network_turn_s"]
+    assert box.decimals() == 2 and box.value() == 0.25 and box.singleStep() == 0.05
+    assert dialog.controls["beacon_interval_s"].decimals() == 1
+    dialog.reject()
+
+
 def test_tab_from_the_tabs_goes_straight_to_the_first_setting(window, qtbot):
     """P2-T17g, desktop checklist 2.10 (ACC-1): Tab from the tab control landed on the tab's
     scroll area, which NVDA calls "grouping", before the first setting. In every tab."""

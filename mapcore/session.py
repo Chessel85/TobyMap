@@ -87,6 +87,7 @@ HALF_WORLD_M = geodesy.A_M * math.pi   # no point on the Earth is further than t
 # are listed with the seas, bays and straits drawn as areas, under "Seas, bays and straits".
 CONTAINS_KIND = {"sea-places": "seas"}
 SCAN_GAP_S = 0.3   # the pause after one item's label before the next item's sound
+TURN_FRAME_S = 0.025   # a network turn places the beacon this often, 10 times in the 0.25 seconds at first (P5-T2i)
 REGIONS = ("map", "panel", "details", "menu")
 # Holding an arrow key (DP129, DP140). The shells step on a timer of their own, at
 # the times the core gives, so the clicks never wait for the map to be drawn.
@@ -152,6 +153,12 @@ class Response:
     # shell repeats placed every interval_s on its own timer, from where it is now; placed is None
     # when the beacon is off, muted or silent near the North Pole.
     beacon: dict | None = None
+    # A turn in network mode (P5-T2i, NAV-5, architecture 7.7): {"seconds", "frames": [{"at_s", "placed"}]}, the
+    # beacon placed every TURN_FRAME_S from the way you faced to the way you face now, the first at 0 and the last,
+    # at seconds, the same as beacon's. The shell's player moves the beacon through them, the one sounding and any
+    # that starts during the turn. Any later response with a beacon finishes the turn at once. Speech never waits
+    # for it. None when nothing turns, the turn time is 0, or the beacon is silent.
+    turn: dict | None = None
     # An address for the shell to open in the browser: the desktop through Qt, the web version in a new
     # tab (P3-T5b, INF-1). Only ever a Wikipedia article; the pack holds only its title (DAT-9).
     open_url: str | None = None
@@ -441,6 +448,7 @@ class MapSession:
         self.bookmarks_trimmed = False  # the last drawing left out bookmarks, those furthest out (P4-T17ba5)
         self._beacon_mark: tuple | None = None  # (the setting's value, the bookmark it means), to follow a rename (P4-T8g)
         self._beacon_near: bool | None = None   # the beacon is on and silent near the North Pole (P2-T9)
+        self._turning: tuple | None = None      # (the way you faced, clockwise or None) as a network turn began (P5-T2i)
         self.isolated: str | None = None        # the one feature shown, with Isolate (VIS-2)
         # Look around (P3-T11a): the items of the scan playing, (area, lat, lon, label), and the one the
         # shell is playing now, for Enter. Any other command ends it.
@@ -730,6 +738,8 @@ class MapSession:
             merged.stop_voice |= r.stop_voice
             merged.label = r.label or merged.label
             merged.beacon = r.beacon or merged.beacon
+            if r.turn is not None or r.beacon is not None:   # a later beacon finishes an earlier turn (P5-T2i)
+                merged.turn = r.turn
             merged.open_url = r.open_url or merged.open_url
             merged.found = r.found or merged.found
             merged.branch = r.branch or merged.branch
@@ -3618,14 +3628,15 @@ class MapSession:
 
     # The orientation beacon (P2-T9; SON-10, SON-2) -----------------------------------
 
-    def beacon(self) -> dict:
+    def beacon(self, facing: float | None = None) -> dict:
         """The beacon now: whether it is on, how often it repeats, and how to play it, placed by the
         sound scene from the direction of its target, the North Pole unless the setting chooses
         another place (P2-T18g), relative to the way you face, with the lower pitch and muffling
         behind. Its loudness is its own volume, not the distance: it fades near a pole or the equator,
         where the direction is unstable, and is silent within 100 km. From a bookmark it is heard at any
         distance, and from straight ahead when you are on it (P4-T17z).
-        placed is None when it is off, muted or silent. Nothing is played here (AD-10)."""
+        placed is None when it is off, muted or silent. Nothing is played here (AD-10). facing places it as if you
+        faced that way, for each frame of a turn (P5-T2i); None is the way you face."""
         from mapcore.sound.scene import place
 
         on = bool(self.settings["beacon_on"])
@@ -3637,7 +3648,8 @@ class MapSession:
         fade = self._beacon_fade(distance)
         if fade <= 0.0:
             return out
-        facing = describer.facing(w) or 0.0
+        if facing is None:
+            facing = describer.facing(w) or 0.0
         if distance < HERE_M:   # on its source: straight ahead, at its usual pitch (P4-T17z)
             bearing = facing
         placed = place("beacon", bearing, 0.0, facing, w.zoom_m, self.curve(),
@@ -3768,6 +3780,27 @@ class MapSession:
         else:
             self._beacon_near = None
         response.beacon = self.beacon()
+        turning, self._turning = self._turning, None
+        response.turn = None if turning is None else self._network_turn(*turning, response.beacon)
+
+    def _network_turn(self, start: float, clockwise: bool | None, beacon: dict) -> dict | None:
+        """A turn in network mode from the way you faced, start, to the way you face now, over the turn time
+        (P5-T2i, NAV-5): the beacon placed every TURN_FRAME_S along it, the same time for any angle. The shorter
+        way round; turning right round, the way of the key, clockwise for Right. None when nothing is to move."""
+        seconds = float(self.settings["network_turn_s"])
+        end = describer.facing(self.world)
+        if seconds <= 0 or end is None or beacon["placed"] is None:
+            return None
+        delta = (end - start + 180.0) % 360.0 - 180.0
+        if abs(abs(delta) - 180.0) < 1e-6 and clockwise is not None:
+            delta = 180.0 if clockwise else -180.0
+        if abs(delta) < 1e-6:
+            return None
+        n = max(1, round(seconds / TURN_FRAME_S))
+        frames = [{"at_s": round(seconds * i / n, 6),
+                   "placed": self.beacon(facing=(start + delta * i / n) % 360.0)["placed"]} for i in range(n)]
+        frames.append({"at_s": seconds, "placed": beacon["placed"]})
+        return {"seconds": seconds, "frames": frames}
 
     def sound_problem(self, problem: str) -> Response:
         """The shell's sound player could not do something: "no_device" or "no_hrtf" (P2-T6b)."""
@@ -5395,7 +5428,7 @@ class MapSession:
         if direction in ("west", "east"):
             if state.at_junction:
                 return self._network_round(clockwise=direction == "east")
-            return self._network_turn_round()
+            return self._network_turn_round(clockwise=direction == "east")
         return self._network_travel(back=direction == "south")
 
     def _network_travel(self, back: bool) -> Response:
@@ -5482,7 +5515,7 @@ class MapSession:
 
     def _network_round(self, clockwise: bool) -> Response:
         """Right or Left at a junction: the next link round, chosen, faced and said (user experience description
-        5.5). The turn is at once; P5-T2i makes it over the turn time."""
+        5.5). The world faces the link at once; the beacon follows over the turn time (_turn, P5-T2i)."""
         w, state, nets = self.world, self.world.network, self.store.network
         junction = nets.junction(state.junction)
         chosen = network_mode.end_of_way(junction, state.chosen) if junction is not None else None
@@ -5491,6 +5524,7 @@ class MapSession:
         if nxt is None:
             return Response().earcon("blocked")
         state.chosen = Way(nxt.link.id, nxt.at_start)
+        self._turning = (w.heading, clockwise)
         w.face(nxt.bearing)
         self._panel_cache = None
         return Response(redraw=True, panel_stale=True).speak(self._choice_words(nxt), ASSERTIVE)
@@ -5516,9 +5550,10 @@ class MapSession:
             return say("network.choice_absolute", direction=direction, **fields)
         return say("network.choice", direction=words.sentence_start(direction), **fields)
 
-    def _network_turn_round(self) -> Response:
+    def _network_turn_round(self, clockwise: bool | None = None) -> Response:
         """Left or Right part way along a link: turn round to face the other way along it, and hear where it leads
-        now (user experience description 5.5)."""
+        now (user experience description 5.5). The beacon goes round over the turn time, clockwise for Right
+        (P5-T2i)."""
         w, state, nets = self.world, self.world.network, self.store.network
         link = nets.link(state.link)
         if link is None:
@@ -5526,6 +5561,7 @@ class MapSession:
         towards_end = not state.towards_end
         heading = link.bearing_at(state.along_m, towards_end)
         state.on(link.id, state.along_m, towards_end, heading)
+        self._turning = (w.heading, clockwise)
         w.face(heading)
         self._panel_cache = None
         return Response(redraw=True, panel_stale=True).speak(self._part_way_said(link), ASSERTIVE)

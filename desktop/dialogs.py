@@ -1688,7 +1688,7 @@ class SettingsDialog(QDialog):
                 spin.setValue(int(value))
             else:
                 spin = DecimalBox()
-                spin.setDecimals(1)
+                spin.setDecimals(len(str(step).rstrip("0").partition(".")[2]) or 1)   # 0.05 shows 0.25, not 0.3 (P5-T2i)
                 spin.setSingleStep(float(step))
                 spin.setRange(float(f["min"]), float(f["max"]))
                 spin.setValue(float(value))

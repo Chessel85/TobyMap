@@ -14,6 +14,11 @@ once, in the core's words.
 
 How long each block took to mix is kept in `block_ms`, to check the mixing never falls
 behind and crackles (phase 2 plan, risks).
+
+A turn in network mode (P5-T2i) moves the beacon through the core's placements, each at its time
+on the mixer's own clock: the beat sounding now changes its place part way through, faded across
+one block, and a beat that starts during the turn starts from where the turn has reached. The
+placements are made on a thread of their own, so the window never waits for them.
 """
 from __future__ import annotations
 
@@ -54,7 +59,8 @@ class Mixer:
 
     def __init__(self):
         self._lock = threading.Lock()
-        self._playing: list[list] = []   # [samples, position, tag]; a position below 0 is a wait
+        self._playing: list[list] = []   # [samples, position, tag, fade]; a position below 0 is a wait
+        # fade: None, or "in" or "out" across the next block, as a beat changes its place (P5-T2i)
         self.block_ms: list[float] = []
         self.frames = 0                  # frames mixed so far: the mixer's own clock
         self.last_end = 0                # the frame the last sound added ends at
@@ -62,6 +68,12 @@ class Mixer:
         # window is doing can delay it: the beacon (P2-T16h, SON-10). [samples, interval, tag, last]
         self._beat: list | None = None
         self.beats: list[int] = []       # the frame each beat started at, the last few, for tests
+        # A turn (P5-T2i): [frame, samples, last] for the beat, each put in at its frame; _turn counts the turns,
+        # so placements made for one that has finished are not used.
+        self._steer: list[list] = []
+        self._turn = 0
+        self._turning = False
+        self.steered: list[int] = []     # the frame each placement of a turn was put in at, for tests
 
     def set_beat(self, samples: np.ndarray, interval_frames: int, tag: str = "beacon") -> None:
         """Repeat samples every interval_frames, each replacing the last one still playing. A beat
@@ -70,6 +82,57 @@ class Mixer:
         with self._lock:
             last = self._beat[3] if self._beat is not None else None
             self._beat = [samples, max(1, int(interval_frames)), tag, last]
+            if self._turning:   # a new place finishes a turn at once, the beat sounding with it (P5-T2i)
+                self._swap(samples, tag)
+            self._steer, self._turning = [], False
+            self._turn += 1
+
+    def start_turn(self) -> int:
+        """A turn begins (P5-T2i): its placements follow, with steer(). Gives the turn's number."""
+        with self._lock:
+            self._steer, self._turning = [], True
+            self._turn += 1
+            self._turn_from = self.frames
+            return self._turn
+
+    def steer(self, turn: int, at_frames: int, samples: np.ndarray, last: bool = False) -> bool:
+        """The beat's sound from at_frames after the turn began, for the beat sounding and the next. False when
+        the turn has finished, so no more placements are needed."""
+        with self._lock:
+            if turn != self._turn or not self._turning:
+                return False
+            self._steer.append([self._turn_from + int(at_frames), samples, last])
+            return True
+
+    def _steer_due(self) -> None:
+        """The placements of a turn due by now put in. Under the lock."""
+        while self._steer and self._steer[0][0] <= self.frames:
+            _at, samples, last = self._steer.pop(0)
+            if self._beat is not None:
+                self._beat[0] = samples
+                self._swap(samples, self._beat[2])
+            self.steered.append(self.frames)
+            del self.steered[:-BLOCK_TIMES]
+            if last:
+                self._turning = False
+
+    def _swap(self, samples: np.ndarray, tag: str) -> None:
+        """The beat sounding now carries on at the same place in samples, faded across one block. Under the lock."""
+        keep = []
+        for item in self._playing:
+            if item[2] != tag:
+                keep.append(item)
+            elif item[3] == "out":
+                continue   # an older place still fading: gone
+            elif item[1] <= 0:
+                item[0] = samples   # not started yet
+                keep.append(item)
+            else:
+                item[3] = "out"
+                keep.append(item)
+                if item[1] < len(samples):
+                    keep.append([samples, item[1], tag, "in"])
+        self._playing = keep
 
     def stop_beat(self) -> None:
         """No more beats; one still sounding is left to finish."""
@@ -89,7 +152,7 @@ class Mixer:
         start = self.frames if last is None else max(self.frames, last + interval)
         while start < self.frames + frames:
             self._playing = [p for p in self._playing if p[2] != tag]
-            self._playing.append([samples, self.frames - start, tag])
+            self._playing.append([samples, self.frames - start, tag, None])
             self._beat[3] = start
             self.beats.append(start)
             del self.beats[:-BLOCK_TIMES]
@@ -103,7 +166,7 @@ class Mixer:
             if tag is not None:
                 self._playing = [p for p in self._playing if p[2] != tag]
             wait = max(0, (start_frame or 0) - self.frames)
-            self._playing.append([samples, -wait, tag])
+            self._playing.append([samples, -wait, tag, None])
             self.last_end = self.frames + wait + len(samples)
             return self.last_end
 
@@ -124,14 +187,21 @@ class Mixer:
         started = time.perf_counter()
         out = np.zeros((frames, 2), dtype=np.float32)
         with self._lock:
+            self._steer_due()
             self._start_beats(frames)
             keep = []
             for item in self._playing:
-                samples, at, _tag = item
+                samples, at, _tag, fade = item
                 skip = min(frames, max(0, -at))   # still waiting to start
                 part = samples[max(0, at):max(0, at) + frames - skip]
+                if fade is not None and len(part):
+                    ramp = np.linspace(0.0, 1.0, frames, dtype=np.float32)[:len(part)]
+                    part = part * (ramp if fade == "in" else 1.0 - ramp)[:, None]
                 out[skip:skip + len(part)] += part
                 item[1] = at + frames
+                if fade == "out":
+                    continue   # faded out across this block
+                item[3] = None
                 if item[1] < len(samples):
                     keep.append(item)
             self._playing = keep
@@ -293,6 +363,24 @@ class SpatialPlayer:
     def stop_beat(self) -> None:
         self.mixer.stop_beat()
 
+    def steer(self, turn: dict) -> None:
+        """A turn in network mode (P5-T2i): the beat moved through turn's placements, each at its time. They are
+        made on a thread of their own, about 2 ms each, so the window answers the next key at once; a new beat,
+        as the next response gives, finishes the turn."""
+        if self.stream is None:
+            return
+        number = self.mixer.start_turn()
+        frames = turn["frames"]
+
+        def make() -> None:
+            for i, frame in enumerate(frames):
+                samples, _failed = self.render(frame["placed"])
+                if samples is None or not self.mixer.steer(number, round(frame["at_s"] * spatial.RATE), samples,
+                                                           last=i == len(frames) - 1):
+                    return
+
+        threading.Thread(target=make, name="turn", daemon=True).start()
+
     def render(self, placed: dict) -> tuple[np.ndarray | None, bool]:
         """The stereo samples for a placed sound, and whether the user's own file failed."""
         mono, custom_failed = self._mono(placed["file"])
@@ -333,6 +421,7 @@ class RecordingSpatial:
         self.earcons: list[dict] = []
         self.beat_now: tuple[dict, float] | None = None   # the beacon's placed sound and interval
         self.beats_set: list[tuple[dict, float]] = []
+        self.turns: list[dict] = []        # each turn handed over (P5-T2i)
         self.missing = False
         self.hrtf_missing = False
         self.last_end = 0
@@ -364,6 +453,9 @@ class RecordingSpatial:
 
     def stop_beat(self) -> None:
         self.beat_now = None
+
+    def steer(self, turn: dict) -> None:
+        self.turns.append(turn)
 
     def close(self) -> None:
         pass

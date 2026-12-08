@@ -278,6 +278,68 @@ def test_a_beat_replaces_the_last_still_sounding():
     assert out[:, 0].max() == pytest.approx(0.5)       # never two at once
 
 
+def _level(value):
+    return np.ones((20000, 2), np.float32) * value
+
+
+def test_a_turn_moves_the_beat_sounding_through_its_places_on_time():
+    """A turn in network mode (P5-T2i): each place is put in at its frame, the long beat sounding carries on from
+    the same point in the new place, faded across one block, and is never louder than one beat."""
+    m = Mixer()
+    m.set_beat(_level(0.1), 100000)
+    m.mix(256)                                         # the beat is sounding
+    turn = m.start_turn()
+    for i, value in enumerate((0.1, 0.2, 0.3)):
+        assert m.steer(turn, i * 1024, _level(value), last=i == 2)
+    out = run_blocks(m, 16)                            # frames 256 to 4352
+    assert m.steered == [256, 1280, 2304]
+    assert out[1280 - 256 + 256 + 10, 0] == pytest.approx(0.2)   # the block after the change: the new place
+    assert out[2304 - 256 + 256 + 10, 0] == pytest.approx(0.3)
+    fade = out[1280 - 256:1280, 0]                     # the block of the change: from 0.1 to 0.2, smoothly
+    assert fade[0] == pytest.approx(0.1, abs=0.001) and np.all(np.diff(fade) >= -1e-6) and fade.max() <= 0.2001
+    assert m.beats == [0]                              # the turn starts no beat of its own
+
+
+def test_a_beat_during_a_turn_starts_from_where_the_turn_has_reached():
+    m = Mixer()
+    m.set_beat(np.ones((100, 2), np.float32) * 0.1, 2048)
+    turn = m.start_turn()
+    m.steer(turn, 0, np.ones((100, 2), np.float32) * 0.1)
+    m.steer(turn, 1024, np.ones((100, 2), np.float32) * 0.2)
+    m.steer(turn, 4096, np.ones((100, 2), np.float32) * 0.3, last=True)
+    out = run_blocks(m, 12)
+    assert out[2048, 0] == pytest.approx(0.2)          # the second beat, half way through the turn
+
+
+def test_a_new_beat_finishes_a_turn_at_once():
+    """A key pressed during a turn: its beacon replaces the turn's places, the one sounding too, and any places
+    still to come are refused."""
+    m = Mixer()
+    m.set_beat(_level(0.1), 100000)
+    m.mix(256)
+    turn = m.start_turn()
+    m.steer(turn, 0, _level(0.1))
+    m.steer(turn, 2048, _level(0.2))
+    m.mix(256)
+    m.set_beat(_level(0.5), 100000)                    # the next key's beacon
+    out = run_blocks(m, 12)
+    assert out[300, 0] == pytest.approx(0.5) and out[:, 0].max() <= 0.5001   # at once, never the turn's 0.2
+    assert not m.steer(turn, 4096, _level(0.3), last=True)
+
+
+def test_the_player_hands_the_turn_to_the_mixer():
+    """The places are made on a thread of their own, each from the core's placed sound."""
+    player = SpatialPlayer(open_stream=False)
+    player.stream = object()                           # as if the sound device were open
+    frames = [{"at_s": i * 0.025, "placed": dict(place("beacon", 0, 0, i * 9.0, 1000).to_dict(),
+                                                   file={"default": "beacon.wav", "gain": 1.0})} for i in range(11)]
+    player.steer({"seconds": 0.25, "frames": frames})
+    deadline = time.time() + 5
+    while time.time() < deadline and len(player.mixer._steer) < 11:
+        time.sleep(0.01)
+    assert [s[0] for s in player.mixer._steer] == [round(i * 0.025 * spatial.RATE) for i in range(11)]
+
+
 def test_an_earcon_plays_in_both_ears_at_its_volume_through_the_mixer():
     player = SpatialPlayer(folder=SOUNDS, open_stream=False)
     player.stream = object()                           # as if a device were open; none is

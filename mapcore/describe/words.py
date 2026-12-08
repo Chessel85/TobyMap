@@ -52,6 +52,23 @@ def direction_text(bearing: float, style: str = "points8", heading: float | None
     return say(f"relative.{b.kind}", value=value)
 
 
+def network_direction_text(bearing: float, setting: str, style: str = "points8", arrival: float = 0.0) -> str:
+    """A link's direction at a junction in network mode (P5-T2f, DP277), by the setting Network mode directions:
+    "absolute", the bearing in the Directions format, "north-east"; "relative", the same format measured from
+    arrival, "at your 2 o'clock"; "words", "slightly left". Relative directions are measured from the way you faced
+    on arrival, not the way you face now (DP276)."""
+    if setting == "absolute":
+        return bearing_text(bearing, style)
+    if setting == "relative":
+        return direction_text(bearing, style, arrival)
+    return templates()["network_words"][formats.turn_word(formats.relative_bearing(bearing, arrival))]
+
+
+def sentence_start(text: str) -> str:
+    """Words that begin a sentence, with a capital: "at your 2 o'clock" as "At your 2 o'clock"."""
+    return text[:1].upper() + text[1:]
+
+
 def _angle_text(angle: formats.Angle, dms: bool) -> str:
     key = ("dms_angle" if dms else "decimal_angle") + ("" if angle.hemisphere else "_plain")
     return say(f"coordinates.{key}", degrees=angle.degrees, minutes=angle.minutes, seconds=angle.seconds,

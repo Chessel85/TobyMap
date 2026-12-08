@@ -34,6 +34,16 @@ tabs:
         label: "In cardinal and free facing, give directions from the way you face"
         kind: yes_no
         default: false
+      # Each link at a junction in network mode (P5-T2f, DP277). Relative is measured from the way you faced on
+      # arrival (DP276). Words is only for network mode.
+      - id: network_directions
+        label: Network mode directions
+        kind: choice
+        default: words
+        choices:
+          - [absolute, "Absolute, in the Directions format"]
+          - [relative, "Relative, in the Directions format"]
+          - [words, "Relative, in words: ahead, slightly left, left, sharply left, back"]
       - id: coordinates
         label: Coordinates
         kind: choice

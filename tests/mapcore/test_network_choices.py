@@ -130,26 +130,26 @@ def test_up_with_a_choice_is_not_blocked(town):
 def test_right_goes_round_clockwise_and_faces_each_link(town):
     _at_ash_beech_cedar(town)            # Beech Road chosen, at 45 degrees
     r = town.run("move.east")
-    assert spoken(r) == ["Cedar Road, 280 metres, to a dead end."]
+    assert spoken(r) == ["Right, Cedar Road, 280 metres, to a dead end."]
     assert town.world.heading == pytest.approx(135, abs=1)
     assert town.world.network.chosen.link.number == _link(town, "Cedar Road").id.number
-    assert spoken(town.run("move.east")) == ["Ash Road, 250 metres, to a dead end."]
+    assert spoken(town.run("move.east")) == ["Sharply left, Ash Road, 250 metres, to a dead end."]
     assert town.world.heading == pytest.approx(270, abs=1)
-    assert spoken(town.run("move.east")) == ["Beech Road, 280 metres, to a dead end."]   # round again
+    assert spoken(town.run("move.east")) == ["Ahead, Beech Road, 280 metres, to a dead end."]   # round again
     assert town.world.heading == pytest.approx(45, abs=1)
 
 
 def test_left_goes_round_anticlockwise(town):
     _at_ash_beech_cedar(town)
-    assert spoken(town.run("move.west")) == ["Ash Road, 250 metres, to a dead end."]
-    assert spoken(town.run("move.west")) == ["Cedar Road, 280 metres, to a dead end."]
+    assert spoken(town.run("move.west")) == ["Sharply left, Ash Road, 250 metres, to a dead end."]
+    assert spoken(town.run("move.west")) == ["Right, Cedar Road, 280 metres, to a dead end."]
 
 
 def test_with_nothing_chosen_right_and_left_start_from_the_way_you_face(town):
     j = _arrived_along_ash_road(town)    # facing east, nothing chosen
-    assert spoken(town.run("move.east"))[0].startswith("Cedar Road")    # 135, the first clockwise from 90
+    assert spoken(town.run("move.east"))[0].startswith("Slightly right, Cedar Road")    # 135, the first clockwise from 90
     town._network_arrive(j, _end(j, "Ash Road", 270), 90.0)
-    assert spoken(town.run("move.west"))[0].startswith("Beech Road")    # 45, the first anticlockwise
+    assert spoken(town.run("move.west"))[0].startswith("Slightly left, Beech Road")    # 45, the first anticlockwise
 
 
 def test_the_way_you_came_is_in_the_round_as_back(town):

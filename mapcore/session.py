@@ -5417,15 +5417,22 @@ class MapSession:
 
     def _choice_words(self, end) -> str:
         """A link at a junction: "Chessel Avenue, 220 metres, to Westfield Road and Hill Lane.", or the way you
-        came, "Back, Spring Road, the way you came." Directions are P5-T2f's, and the rest of the words P5-T2g's."""
+        came, "Back, Spring Road, the way you came." The direction by the setting Network mode directions (P5-T2f,
+        DP277): relative, first, "Right, Chessel Avenue, ...", measured from the way you faced on arrival (DP276);
+        absolute, after the name, "Chessel Avenue, north-east, ...". The rest of the words are P5-T2g's."""
         state = self.world.network
         name = self._link_name(end.link)
         if state.came is not None and state.came.same(Way(end.link.id, end.at_start)):
             return say("network.choice_back", name=name)
         go = network_mode.ahead(self.store.network, end.link, 0.0 if end.at_start else end.link.length_m,
                                 end.at_start, state.classes)
-        return say("network.choice", name=name, distance=words.distance_text(go.distance_m, self._units()),
-                   where=self._leads_to(go, name, state.classes))
+        setting = self.settings["network_directions"]
+        direction = words.network_direction_text(end.bearing, setting, self.settings["bearing"], state.arrival)
+        fields = dict(name=name, distance=words.distance_text(go.distance_m, self._units()),
+                      where=self._leads_to(go, name, state.classes))
+        if setting == "absolute":
+            return say("network.choice_absolute", direction=direction, **fields)
+        return say("network.choice", direction=words.sentence_start(direction), **fields)
 
     def _network_turn_round(self) -> Response:
         """Left or Right part way along a link: turn round to face the other way along it, and hear where it leads

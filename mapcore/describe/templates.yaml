@@ -437,6 +437,19 @@ bearing:
   clock: "{value} o'clock"
   point: "{value}"
 
+# Network mode's direction words, the setting Network mode directions' Words (P5-T2f, DP277), by the keys of
+# mapcore.geo.formats.turn_word: ahead within 15 degrees either side, slightly to 60, left or right to 120, sharply
+# to 165, back beyond. At the start of a sentence they take a capital.
+network_words:
+  ahead: ahead
+  slightly_right: slightly right
+  slightly_left: slightly left
+  right: right
+  left: left
+  sharply_right: sharply right
+  sharply_left: sharply left
+  back: back
+
 # The 32 points of the compass, as words.
 points:
   N: north
@@ -582,9 +595,11 @@ network:
   # Left or Right part way along a line turns you round: "Beech Road, 203 metres ahead to a dead end." (P5-T2e;
   # P5-T2g finishes the words for part way along).
   turned_round: "{line}, {distance} ahead to {where}."
-  # Right and Left round a junction's links (P5-T2e): "Chessel Avenue, 220 metres, to Westfield Road and Hill Lane."
-  # The direction comes with P5-T2f, and the rest of the words with P5-T2g.
-  choice: "{name}, {distance}, to {where}."
+  # Right and Left round a junction's links (P5-T2e, P5-T2f): with relative directions, the direction first,
+  # "Right, Chessel Avenue, 220 metres, to Westfield Road and Hill Lane."; with absolute directions, after the name,
+  # "Chessel Avenue, north-east, 220 metres, to Westfield Road and Hill Lane." P5-T2g finishes the words.
+  choice: "{direction}, {name}, {distance}, to {where}."
+  choice_absolute: "{name}, {direction}, {distance}, to {where}."
   # The way you came, among the choices.
   choice_back: "Back, {name}, the way you came."
   junction: "Junction of {names}"

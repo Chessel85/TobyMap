@@ -760,13 +760,22 @@ def test_entering_and_leaving_network_mode_wording_is_approved():
 
 def test_the_choices_at_a_junction_wording_is_approved():
     """The approved wording of the choices at a junction and turning round part way along (P5-T2e; user experience
-    description 5.5). Directions are P5-T2f's and the rest of the words P5-T2g's."""
+    description 5.5), with their directions (P5-T2f). The rest of the words are P5-T2g's."""
     from mapcore.describe import say
-    assert say("network.choice", name="Chessel Avenue", distance="220 metres", where="Westfield Road and Hill Lane") \
-        == "Chessel Avenue, 220 metres, to Westfield Road and Hill Lane."
+    assert say("network.choice", direction="Right", name="Chessel Avenue", distance="220 metres",
+               where="Westfield Road and Hill Lane") == "Right, Chessel Avenue, 220 metres, to Westfield Road and Hill Lane."
+    assert say("network.choice_absolute", direction="north-east", name="Spring Road", distance="140 metres",
+               where="Catherines Close") == "Spring Road, north-east, 140 metres, to Catherines Close."
     assert say("network.choice_back", name="Spring Road") == "Back, Spring Road, the way you came."
     assert say("network.turned_round", line="Spring Road", distance="40 metres", where="Catherines Close") \
         == "Spring Road, 40 metres ahead to Catherines Close."
+
+
+def test_the_network_direction_words_are_approved():
+    """Network mode's direction words, the setting Network mode directions' Words (P5-T2f, DP277)."""
+    from mapcore.describe import words
+    assert [words.network_direction_text(b, "words") for b in (0, 30, 90, 150, 180, 210, 270, 330)] == [
+        "ahead", "slightly right", "right", "sharply right", "back", "sharply left", "left", "slightly left"]
 
 
 def test_bordering_says_an_area_that_touches_at_a_point():

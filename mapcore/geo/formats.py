@@ -137,6 +137,24 @@ def relative_bearing(bearing: float, heading: float) -> float:
     return (bearing - heading) % 360.0
 
 
+def turn_word(relative: float) -> str:
+    """A relative bearing as one of network mode's direction words, as a key (P5-T2f, DP277): "ahead" within 15
+    degrees either side; "slightly_right" or "slightly_left" to 60; "right" or "left" to 120; "sharply_right" or
+    "sharply_left" to 165; "back" beyond. A bearing on a boundary takes the smaller turn."""
+    r = relative % 360.0
+    off = min(r, 360.0 - r)
+    side = "right" if r <= 180.0 else "left"
+    if off <= 15.0:
+        return "ahead"
+    if off <= 60.0:
+        return f"slightly_{side}"
+    if off <= 120.0:
+        return side
+    if off <= 165.0:
+        return f"sharply_{side}"
+    return "back"
+
+
 # Coordinates -------------------------------------------------------------------------
 
 @dataclass(frozen=True)

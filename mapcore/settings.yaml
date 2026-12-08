@@ -34,16 +34,6 @@ tabs:
         label: "In cardinal and free facing, give directions from the way you face"
         kind: yes_no
         default: false
-      # Each link at a junction in network mode (P5-T2f, DP277). Relative is measured from the way you faced on
-      # arrival (DP276). Words is only for network mode.
-      - id: network_directions
-        label: Network mode directions
-        kind: choice
-        default: words
-        choices:
-          - [absolute, "Absolute, in the Directions format"]
-          - [relative, "Relative, in the Directions format"]
-          - [words, "Relative, in words: ahead, slightly left, left, sharply left, back"]
       - id: coordinates
         label: Coordinates
         kind: choice
@@ -125,6 +115,25 @@ tabs:
         default: 500
         min: 1
         max: 100000
+  # Network mode's own settings (P5-T2h, the PO's answer to DP284: a tab for network options).
+  - id: network
+    label: Network
+    fields:
+      # Each link at a junction in network mode (P5-T2f, DP277). Relative is measured from the way you faced on
+      # arrival (DP276). Words is only for network mode.
+      - id: network_directions
+        label: Network mode directions
+        kind: choice
+        default: words
+        choices:
+          - [absolute, "Absolute, in the Directions format"]
+          - [relative, "Relative, in the Directions format"]
+          - [words, "Relative, in words: ahead, slightly left, left, sharply left, back"]
+      # Travel stops at the step distance as well as at the next junction, on every network (P5-T2h, DP284).
+      - id: network_step_distance
+        label: Respect step distance on networks
+        kind: yes_no
+        default: false
   # How much is said by itself (P2-T11; ACC-5, DP144). The preset sets the four switches
   # after it; changing a switch makes the preset Custom. The presets are under "presets"
   # at the end of this file. The tick has its switch in the Earcons tab.

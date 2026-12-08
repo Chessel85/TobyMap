@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.22, 8 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.23, 8 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.23
+
+From building travel in network mode (task P5-T2h), 8 December 2026.
+
+* NAV-5: DP284 is answered. The step distance stops travel only when the setting "Respect step distance on networks" is on; it is off at first and applies to every network, not only roads and paths.
 
 ## Changes in version 0.22
 
@@ -595,7 +601,7 @@ The high level requirements document stays the product owner's own statement of 
   * Travelling:
     * Up travels along the chosen link. Down travels back the way the user came, and turns them to face the way they travel.
     * After travelling a link, the user faces the bearing of the last stretch of the real line as it reaches the junction, not of a simplified line. A road leaving east and bending round to arrive at a T-junction heading north leaves the user facing north.
-    * Travel along a link stops at whichever comes first: the next junction, the next stop point if stopping is on (NAV-6), or the step distance (NAV-2) (DP68). On roads and paths, a setting, "On roads and paths, go to the next junction", on at first, leaves the step distance out (DP284, open).
+    * Travel along a link stops at whichever comes first: the next junction, the next stop point if stopping is on (NAV-6), or the step distance (NAV-2) (DP68). The step distance applies only when the setting "Respect step distance on networks" is on: off at first, the same for every network (DP284).
     * Part way along a link, Left and Right turn the user round to face the other way.
     * Bends, and places where only the name changes, are not junctions: travel passes through them.
     * Alt+Comma and Alt+Full stop put back the facing the user had at each place in the location history.

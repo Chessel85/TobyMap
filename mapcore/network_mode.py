@@ -25,6 +25,10 @@ On roads, only the roads a car can use show unless you start on a path or a serv
 P5-T2e, the choices at a junction: its links that show, in their clockwise order, the way you came among them
 (said as "Back"); arrival_choice() is Up's choice on arrival (DP282); next_choice() is Right and Left going round.
 
+P5-T2h, travelling: travel() goes along the network as ahead() follows it, to the next junction with a choice, or
+part way at the step distance when the setting "Respect step distance on networks" is on (DP284), keeping the real
+shape travelled for the search for what you passed; on arrival you face the last stretch of the real line.
+
 Only the standard library and the store, so it runs in Pyodide.
 """
 from __future__ import annotations
@@ -133,34 +137,95 @@ def end_of(junction: Junction, link: Link, at_start: bool) -> LinkEnd | None:
     return None
 
 
-def ahead(nets, link: Link, along_m: float, forwards: bool, classes) -> Ahead:
-    """Follow a link from a point along it, the way given, to the next junction with a choice (see the module)."""
+@dataclass(frozen=True)
+class Travelled:
+    """Where travel along the network stops (P5-T2h): at a junction with a choice (junction set, came its end of the
+    link arrived along), or part way along a link (junction None), such as at the step distance. heading is the way
+    you face there: on arrival the last stretch of the real line, part way along the line the way you travel.
+    path is the real shape travelled, as (latitude, longitude) points, for the search for what you passed."""
+    junction: Junction | None
+    came: LinkEnd | None
+    link: Link
+    along_m: float
+    forwards: bool
+    heading: float
+    distance_m: float
+    path: tuple
+    features: frozenset = frozenset()   # the features of the links travelled along
+
+
+def _arriving(link: Link, forwards: bool) -> float:
+    """The bearing you reach a link's end at, going forwards or back: the stored bearing of its last stretch of the
+    real line (the last 15 metres), so a road that bends before a T-junction leaves you facing its last stretch."""
+    return link.arrive if forwards else (link.leave + 180.0) % 360.0
+
+
+def _add(path: list, piece, keep: bool) -> None:
+    if not keep:
+        return
+    pts = [(float(lat), float(lon)) for lat, lon in piece]
+    if path and pts and pts[0] == path[-1]:
+        pts = pts[1:]
+    path.extend(pts)
+
+
+def travel(nets, link: Link, along_m: float, forwards: bool, classes, limit_m: float | None = None,
+           keep_path: bool = True) -> Travelled:
+    """Travel along a link from a point along it, the way given (P5-T2h): to the next junction with a choice,
+    passing through bends, name change points and junctions where only two links show, and on into another pack
+    where the network goes on there (design 7). With limit_m, such as the step distance (DP284), travel stops part
+    way after that far, unless the junction is within AT_JUNCTION_M beyond it. Where the network stops with nothing
+    beyond, such as at a damaged record, travel stops at the end of the last link read, part way along it."""
     distance = 0.0
     seen: set = set()
+    path: list = []
+    along: set = set()
+
+    def stopped(at_m: float) -> Travelled:
+        return Travelled(None, None, link, at_m, forwards, link.bearing_at(at_m, forwards), distance, tuple(path),
+                         frozenset(along))
+
     for _ in range(WALK_LIMIT):
+        sign = 1.0 if forwards else -1.0
+        if link.feature is not None:
+            along.add(link.feature)
         nxt = nets.next_along(link, along_m, forwards)
+        if limit_m is not None and distance + nxt.distance_m > limit_m + AT_JUNCTION_M:
+            to = along_m + sign * (limit_m - distance)
+            _add(path, link.piece(along_m, to), keep_path)
+            distance = limit_m
+            return stopped(to)
+        _add(path, link.piece(along_m, nxt.along_m), keep_path)
         distance += nxt.distance_m
         junction = nets.junction(nxt.junction)
         if junction is None:
-            return Ahead(None, distance, link, forwards)
+            return stopped(nxt.along_m)
+        arrival = _arriving(link, forwards)
         joined = nets.join(junction, link)
         if joined is not None and joined.on is not None:   # carries on part way along a link in another pack
             link, along_m, forwards = joined.on.link, joined.on.along_m, joined.forwards
             continue
-        if joined is not None and joined.junction is not None:
-            junction = joined.junction
-        key = (junction.id.pack, junction.id.network_type, junction.id.number)
-        if is_choice(junction, classes) or key in seen:
-            return Ahead(junction, distance, link, forwards)
-        seen.add(key)
         came = end_of(junction, link, not forwards)
+        if joined is not None and joined.junction is not None:   # the same junction in another pack
+            junction = joined.junction
+            came = junction.end_towards((arrival + 180.0) % 360.0)
+        key = (junction.id.pack, junction.id.network_type, junction.id.number)
         others = [e for e in ends_shown(junction, classes) if e is not came]
-        if came is None or len(others) != 1:
-            return Ahead(junction, distance, link, forwards)
+        if is_choice(junction, classes) or key in seen or came is None or len(others) != 1:
+            return Travelled(junction, came, link, nxt.along_m, forwards, arrival, distance, tuple(path),
+                             frozenset(along))
+        seen.add(key)
         out = others[0]
         link, forwards = out.link, out.at_start
         along_m = 0.0 if forwards else out.link.length_m
-    return Ahead(None, distance, link, forwards)
+    return stopped(along_m)
+
+
+def ahead(nets, link: Link, along_m: float, forwards: bool, classes) -> Ahead:
+    """Follow a link from a point along it, the way given, to the next junction with a choice (see the module), as
+    travel() goes, without keeping its path."""
+    t = travel(nets, link, along_m, forwards, classes, keep_path=False)
+    return Ahead(t.junction, t.distance_m, t.link, t.forwards)
 
 
 def _off(a: float, b: float) -> float:

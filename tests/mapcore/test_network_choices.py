@@ -120,7 +120,7 @@ def test_up_with_no_choice_plays_the_blocked_sound(town):
 
 
 def test_up_with_a_choice_is_not_blocked(town):
-    """Travelling is P5-T2h's; until then Up with a choice does nothing, and is not refused."""
+    """Up with a choice travels along it (P5-T2h)."""
     _at_ash_beech_cedar(town)
     assert "blocked" not in town.run("move.north").earcons
 

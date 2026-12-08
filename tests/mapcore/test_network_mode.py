@@ -256,11 +256,11 @@ def test_turning_does_nothing_in_network_mode(town):
         assert not r.earcons and not spoken(r) and town.world.heading == heading
 
 
-def test_the_arrows_do_not_step_in_network_mode(town):
-    """Travelling is P5-T2h's: until then Up and Down stay put, and Left and Right only turn (P5-T2e)."""
+def test_left_and_right_do_not_step_in_network_mode(town):
+    """Left and Right only choose or turn (P5-T2e); Up and Down travel (P5-T2h, test_network_travel.py)."""
     _enter(town)
     lat, lon = town.world.lat, town.world.lon
-    for command in ("move.north", "move.south", "move.east", "move.west"):
+    for command in ("move.east", "move.west"):
         town.run(command)
         assert (town.world.lat, town.world.lon) == (lat, lon)
 

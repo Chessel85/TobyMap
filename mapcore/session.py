@@ -57,6 +57,9 @@ DEFAULTS_FILE = Path(__file__).resolve().parent / "defaults.yaml"
 SPEECH, BRAILLE = "speech", "braille"
 ASSERTIVE, POLITE = "assertive", "polite"
 PLACE_LIMIT = 1000   # places kept in the location history (NAV-10, DP142, DP158)
+# Network types whose links are lines of their own, a road or a river: travel makes the link's feature current
+# (P5-T2h). On a border or the coast, the area chosen stays current.
+TRAVELLED_BY_FEATURE = ("roads", "railways", "waterways")
 SEARCH_LIMIT = 25    # results the search dialog lists (P3-T8b; 25, up from 20, P4-T17ba4, DP235)
 # A search by name's best matches kept for the Search group, whose report holds them all (P4-T17ba4, DP235).
 # Browse by category and the query builder keep all they find.
@@ -3896,20 +3899,22 @@ class MapSession:
         intervals = record.get("intervals")
         return intervals is None or self._interval() in intervals
 
-    def _crossing_sounds(self, r: Response, path) -> Response:
+    def _crossing_sounds(self, r: Response, path, leave_out=frozenset()) -> Response:
         """Add the crossing sound of each line a step's path crosses, in the order crossed, for
         the layers that are shown and have one (SCP-7, DAT-13). A layer with no crossing sound,
         or that is off or out of its zoom range, costs nothing. An area layer's sound, such as
         Countries', plays when the step ends in a different area of that layer from the one it
         started in, or in none: it crossed a border (P2-T17i). A step that leaves an area and
-        comes back into it within the step is not counted."""
+        comes back into it within the step is not counted. leave_out names features not counted, such as the
+        road travelled along in network mode (P5-T2h)."""
         shown = self.visible.shown_layers(self.world.zoom_m)
         layers = {l.id: l for l in self.layers.layers() if l.id in shown and l.crossing_earcon}
         if not layers or not path:
             return r
         sounds = [layers[c.area.layer].crossing_sound(c.area.record)   # its type's own, or the layer's
                   for c in self.store.crossed_lines(path, layers=set(layers),
-                                                    accept=lambda a: self._interval_ok(a.record))]
+                                                    accept=lambda a: self._interval_ok(a.record)
+                                                    and a.id not in leave_out)]
         areas = [l for l in layers.values() if l.geometry == "area"]
         if areas:
             (lat0, lon0), (lat1, lon1) = path[0], path[-1]
@@ -3948,11 +3953,12 @@ class MapSession:
             return float(self.settings["passed_fixed_m"])
         return self.world.step_m * self.settings["passed_percent"] / 100.0
 
-    def _crossed_after(self, r: Response, path) -> Response:
+    def _crossed_after(self, r: Response, path, leave_out=frozenset()) -> Response:
         """After a move is described, the search along its path waits to be done in the
         background (architecture 7.5); the list is emptied until it is. While the group is closed
         and its earcon is off, nothing needs the list, so the search is kept, not done, until the
-        group is opened (P4-T17bf, DP234): a run of taps is never slowed by it."""
+        group is opened (P4-T17bf, DP234): a run of taps is never slowed by it. leave_out names features the
+        search leaves out, such as the road travelled along in network mode (P5-T2h)."""
         self._crossed_gen += 1
         self.crossed = []
         self._crossed_job = self._crossed_waiting = None
@@ -3960,7 +3966,8 @@ class MapSession:
         if len(path) < 2:
             return r
         job = {"gen": self._crossed_gen, "path": path, "passed_m": self.passed_distance_m(),
-               "zoom_m": self.world.zoom_m, "layers": self.visible.shown_layers(self.world.zoom_m)}
+               "zoom_m": self.world.zoom_m, "layers": self.visible.shown_layers(self.world.zoom_m),
+               "leave_out": frozenset(leave_out)}
         if not self._crossed_wanted():
             self._crossed_waiting = job
             return r
@@ -3997,9 +4004,11 @@ class MapSession:
         def stale() -> bool:
             return job["gen"] != self._crossed_gen or (cancelled is not None and cancelled())
 
+        leave_out = job.get("leave_out", ())
+
         def accept(area) -> bool:
             return self.visible.big_enough(self.layers.get(area.layer), area.record, zoom) \
-                and self._interval_ok(area.record)
+                and self._interval_ok(area.record) and area.id not in leave_out
 
         try:
             found = self.store.along_path(job["path"], job["passed_m"], layers=job["layers"], accept=accept,
@@ -4012,9 +4021,11 @@ class MapSession:
         """The search along the job's path as steps (Store.along_path_steps), for crossed_more."""
         zoom = job["zoom_m"]
 
+        leave_out = job.get("leave_out", ())
+
         def accept(area) -> bool:
             return self.visible.big_enough(self.layers.get(area.layer), area.record, zoom) \
-                and self._interval_ok(area.record)
+                and self._interval_ok(area.record) and area.id not in leave_out
 
         return self.store.along_path_steps(job["path"], job["passed_m"], layers=job["layers"], accept=accept,
                                            zoom_km=zoom / 1000.0)
@@ -5375,9 +5386,9 @@ class MapSession:
 
     def _network_key(self, direction: str, held: bool) -> Response:
         """The arrow keys in network mode (P5-T2e). At a junction, Right and Left go round its links, clockwise and
-        anticlockwise, the way you came among them; part way along a link, either turns you round. Up with no
-        choice plays the blocked sound. Travelling, Up with a choice and Down, is P5-T2h's: until then they do
-        nothing. A held arrow does not repeat."""
+        anticlockwise, the way you came among them; part way along a link, either turns you round. Up travels
+        along the chosen link, or on the way you face; Down back the way you came (P5-T2h). Up with no choice, and
+        Down at a junction you did not arrive at, play the blocked sound. A held arrow does not repeat."""
         if held:
             return Response()
         state = self.world.network
@@ -5385,14 +5396,82 @@ class MapSession:
             if state.at_junction:
                 return self._network_round(clockwise=direction == "east")
             return self._network_turn_round()
-        if direction == "north" and state.at_junction and state.chosen is None:
+        return self._network_travel(back=direction == "south")
+
+    def _network_travel(self, back: bool) -> Response:
+        """Up or Down in network mode (P5-T2h, user experience description 5.5). From a junction, Up goes along the
+        chosen link and Down back along the way you came; part way along a link, Up goes on the way you face and
+        Down turns round and goes back. Travel stops at the next junction with a choice, passing through bends and
+        name changes, or part way at the step distance when "Respect step distance on networks" is on (DP284).
+
+        As after a step: the place before is kept in the location history, the crossing sounds play, what changed
+        is said after the junction or the place part way along, and the search for what you passed runs in the
+        background along the real shape travelled, for Passed over. The current feature becomes the line travelled
+        along: a road, railway or river by its own feature; on a border or the coast, the area chosen stays."""
+        w, state, nets = self.world, self.world.network, self.store.network
+        if state.at_junction:
+            junction = nets.junction(state.junction)
+            end = network_mode.end_of_way(junction, state.came if back else state.chosen) \
+                if junction is not None else None
+            if end is None:
+                return Response().earcon("blocked")
+            link, along, forwards = end.link, (0.0 if end.at_start else end.link.length_m), end.at_start
+        else:
+            link = nets.link(state.link)
+            if link is None:
+                return Response().earcon("blocked")
+            along, forwards = state.along_m, state.towards_end != back
+        limit = w.step_m if self.settings["network_step_distance"] else None
+        went = network_mode.travel(nets, link, along, forwards, state.classes, limit_m=limit)
+        if went.junction is None and went.distance_m < 0.5:   # nowhere to go, such as a damaged record ahead
             return Response().earcon("blocked")
-        return Response()
+        before = self._place_now()
+        kept = self.current_feature
+        coast = self._coast_is_chosen()
+        self._remember_place(before)
+        self._held_path = []
+        if went.junction is not None:
+            lat, lon = went.junction.lat, went.junction.lon
+        else:
+            lat, lon = went.link.point_at(went.along_m)
+        self._go_to(lat, lon, None, None)
+        if state.network_type in TRAVELLED_BY_FEATURE:
+            feature = went.link.feature
+        else:
+            feature = kept.id if kept is not None else None
+        if feature is not None:
+            self.set_current_feature(feature)
+            if coast:
+                self._coast_chosen = self._current
+        if went.junction is not None:
+            said = self._network_arrive(went.junction, went.came, went.heading)
+        else:
+            state.on(went.link.id, went.along_m, went.forwards, went.heading)
+            w.face(went.heading)
+            self._panel_cache = None
+            said = self._part_way_said(went.link)
+        r = self._moved()
+        changed = self._changes_said()
+        r.speak(f"{said} {changed}" if changed else said, ASSERTIVE)
+        path = list(went.path)
+        along = went.features   # the lines travelled along are not crossed or passed
+        return self._crossed_after(self._crossing_sounds(r, path, along), path, along)
+
+    def _changes_said(self) -> str:
+        """What changed since the last place described, as a step says it (ANN-1), for travel in network mode to
+        say after where it stops; "" when nothing did."""
+        old_near = self.near
+        new = self._here()
+        text = describer.announcement(self._said(self.areas), self._said(new), self.why_none_here,
+                                      self.settings["say_area"], self.settings["say_place_always"],
+                                      old_near=old_near, new_near=self.near)
+        self.areas = new
+        return text or ""
 
     def _network_arrive(self, junction, came, arrival: float) -> str:
         """Arrive at a junction along came (the junction's end of the link you came along), facing arrival, the
         last stretch of the real line: Up's choice is set as DP282 says (network_mode.arrival_choice), and what is
-        said there is given (P5-T2g). Travel calls it (P5-T2h)."""
+        said there is given (P5-T2g). Travel calls it (_network_travel, P5-T2h)."""
         state = self.world.network
         choice = network_mode.arrival_choice(junction, came, arrival, state.classes)
         state.at(junction.id, arrival, came=None if came is None else Way(came.link.id, came.at_start),
@@ -5459,8 +5538,11 @@ class MapSession:
         go = network_mode.ahead(nets, link, state.along_m, state.towards_end, state.classes)
         behind = network_mode.ahead(nets, link, state.along_m, not state.towards_end, state.classes)
         feature = self.current_feature
-        line = (self._network_line_name(state.network_type, feature, link) if feature is not None
-                else self._link_name(link))
+        own = state.network_type in TRAVELLED_BY_FEATURE   # a road is named by its own feature, if it is current
+        if feature is None or (own and feature.id != link.feature):
+            line = self._link_name(link)
+        else:
+            line = self._network_line_name(state.network_type, feature, link)
         units = self._units()
         return say("network.part_way", line=line, along=words.distance_text(behind.distance_m, units),
                    distance=words.distance_text(go.distance_m, units), where=self._leads_to(go, line, state.classes))

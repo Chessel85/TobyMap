@@ -4314,10 +4314,10 @@ class MapSession:
         return isinstance(p, dict) and all(isinstance(p.get(k), (int, float)) for k in ("lat", "lon", "zoom_m", "step_m"))
 
     def _place_now(self) -> dict:
-        """The place, zoom and step; and the current feature when hierarchy mode moved you to it, so going
-        back through the location history comes back to it too (P3-T6a)."""
+        """The place, zoom, step and the way you face (P5-T2b); and the current feature when hierarchy mode moved
+        you to it, so going back through the location history comes back to it too (P3-T6a)."""
         w = self.world
-        place = {"lat": w.lat, "lon": w.lon, "zoom_m": w.zoom_m, "step_m": w.step_m}
+        place = {"lat": w.lat, "lon": w.lon, "zoom_m": w.zoom_m, "step_m": w.step_m, "heading": w.heading}
         if self._current is not None and self._current[1:] == (w.lat, w.lon):
             place["feature"] = self._current[0]
         return place
@@ -4386,8 +4386,9 @@ class MapSession:
     def _travel(self, offset: int) -> Response:
         """Go offset places back (-) or forward (+) through the location history, as that many
         presses of Alt+comma or Alt+full stop would, places left out of the list included. The
-        zoom and step come back with the place (DP77). No place is added, so the whole history
-        can be gone through again (DP142)."""
+        zoom and step come back with the place (DP77), and the way you faced there, within the
+        orientation you have now (P5-T2b). No place is added, so the whole history can be gone
+        through again (DP142)."""
         source, other = (self.back_places, self.forward_places) if offset < 0 else (self.forward_places,
                                                                                     self.back_places)
         place = self._place_now()
@@ -4396,6 +4397,8 @@ class MapSession:
             place = source.pop()
         del other[:-PLACE_LIMIT]
         self._go_to(place["lat"], place["lon"], place["zoom_m"], place["step_m"])
+        if isinstance(place.get("heading"), (int, float)):   # places kept before P5-T2b have none
+            self.world.face_again(place["heading"])
         if place.get("feature") and self.store.feature(place["feature"]) is not None:
             self.set_current_feature(place["feature"])
         self._crossed_clear()

@@ -14,7 +14,9 @@ The three orientations (NAV-3, NAV-11, NAV-12, P2-T1a):
   and moving back keeps facing the same way. Left and Right turn by the turn
   amount the session gives.
 
-Movement mode is kept ready for later phases (NAV-2, NAV-13, PLT-5).
+Movement mode is stepping, hierarchy or network (NAV-2, NAV-5, NAV-13, PLT-5). Network mode keeps its own
+state in network (mapcore/world/network.py): entering puts you in free facing, and leaving puts back the
+orientation and movement mode you had (P5-T2b, architecture 7.7).
 """
 from __future__ import annotations
 
@@ -23,6 +25,7 @@ from dataclasses import dataclass, field
 
 from mapcore.geo import geodesy
 from mapcore.geo.formats import METRES_PER_MILE, METRES_PER_YARD
+from mapcore.world.network import NetworkState
 
 DEFAULT_ZOOMS = (100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000,
                  250000, 500000, 1000000, 2500000, 10000000)
@@ -32,6 +35,7 @@ DIRECTIONS = {"north": ("meridian", 1), "south": ("meridian", -1),
               "east": ("parallel", 1), "west": ("parallel", -1)}
 ORIENTATIONS = ("north-fixed", "cardinal", "free")   # the order the orientation key cycles through
 FACING = ("cardinal", "free")
+MOVEMENT_MODES = ("stepping", "hierarchy", "network")
 # What the arrow keys do in a facing orientation: Up and Down move, Left and Right turn.
 FACING_KEYS = {"north": ("move", 1), "south": ("move", -1), "west": ("turn", -1), "east": ("turn", 1)}
 
@@ -96,6 +100,7 @@ class WorldState:
     link: bool = False
     orientation: str = "north-fixed"
     movement_mode: str = "stepping"
+    network: NetworkState | None = None   # where you are in network mode, else None (P5-T2b)
     # The zoom and step lists for each unit system: {"metric": (zooms, steps), "imperial": ...}
     lists: dict = field(default_factory=dict)
 
@@ -236,15 +241,54 @@ class WorldState:
         self.set_orientation(ORIENTATIONS[(i + direction) % len(ORIENTATIONS)])
         return self.orientation
 
+    def face_again(self, heading: float) -> None:
+        """Put back a heading kept with a place in the location history (P5-T2b, architecture 7.7), within the
+        orientation you have now: free facing (network mode too) faces it exactly, cardinal facing the nearest of
+        north, east, south and west, and north-fixed still faces north."""
+        if self.orientation == "free":
+            self.heading = norm_heading(heading)
+        elif self.orientation == "cardinal":
+            self.heading = nearest_cardinal(heading)
+
+    # Network mode (P5-T2b, NAV-5) ---------------------------------------------------
+    def enter_network(self, state: NetworkState, heading: float) -> NetworkState:
+        """Enter network mode where state says, facing heading: the orientation and movement mode you had are kept
+        in it to put back on leaving, and you are in free facing (user experience description 5.5)."""
+        if self.network is None:
+            state.orientation_before, state.mode_before = self.orientation, self.movement_mode
+        else:   # already in network mode, such as on another line of the same network: keep what was kept
+            state.orientation_before, state.mode_before = self.network.orientation_before, self.network.mode_before
+        self.network = state
+        self.movement_mode = "network"
+        self.face(heading)
+        return state
+
+    def leave_network(self) -> bool:
+        """Leave network mode, putting back the orientation and movement mode you had. Put back to free facing, you
+        go on facing the way you do now. False when not in network mode."""
+        state = self.network
+        if state is None:
+            return False
+        self.network = None
+        self.movement_mode = state.mode_before if state.mode_before in ("stepping", "hierarchy") else "stepping"
+        self.set_orientation(state.orientation_before if state.orientation_before in ORIENTATIONS else "north-fixed")
+        return True
+
     def step_many(self, directions) -> list[StepResult]:
         """Carry out every queued move; the caller describes only the last place (ANN-3)."""
         return [self.step(d) for d in directions]
 
     # Saving (PLT-5) --------------------------------------------------------------
     def to_dict(self) -> dict:
+        """Network mode is not saved: its junctions and links are named by the packs open now, which may differ
+        next time. The orientation and movement mode it would put back are saved in its place, so the next session
+        starts where you were, as if you had left network mode there."""
+        orientation, mode = self.orientation, self.movement_mode
+        if self.network is not None:
+            orientation, mode = self.network.orientation_before, self.network.mode_before
         return {"lat": self.lat, "lon": self.lon, "heading": self.heading,
                 "zoom_m": self.zoom_m, "step_m": self.step_m, "link": self.link,
-                "orientation": self.orientation, "movement_mode": self.movement_mode}
+                "orientation": orientation, "movement_mode": mode}
 
     def restore(self, d: dict) -> None:
         self.lat = max(-90.0, min(90.0, float(d["lat"])))
@@ -258,4 +302,6 @@ class WorldState:
             self.set_orientation(orientation)
             if orientation == "free":
                 self.heading = norm_heading(d.get("heading", 0.0))
-        self.movement_mode = d.get("movement_mode", self.movement_mode)
+        self.network = None
+        mode = d.get("movement_mode", self.movement_mode)
+        self.movement_mode = mode if mode in ("stepping", "hierarchy") else "stepping"

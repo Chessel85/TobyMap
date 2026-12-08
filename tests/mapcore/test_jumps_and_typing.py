@@ -466,3 +466,41 @@ def test_a_wrong_row_does_nothing(session):
     session.run("history.list")
     r = session.run("history.go", index=50)
     assert r.earcons == ["blocked"] and not r.announcements and not r.error
+
+
+# Each place keeps the way you faced (P5-T2b, architecture 7.7) ----------------------------
+
+def test_going_back_puts_back_the_way_you_faced(session):
+    session.run("bearing.set", text="45")
+    session.run("goto.set", text="52.1, -1.3")
+    assert session.back_places[-1]["heading"] == 45.0
+    session.run("bearing.set", text="200")
+    session.press("Up")                      # a step: the heading on arrival is kept with the place before it
+    facing = session.back_places[-1]["heading"]
+    session.press("Alt+,")
+    assert session.world.heading == facing
+    session.press("Alt+,")
+    assert near(session, 51.2, 1.2) and session.world.heading == 45.0
+    session.press("Alt+.")
+    assert session.world.heading == facing   # forward puts it back too
+
+
+@pytest.mark.parametrize("presses, orientation, heading", [(1, "north-fixed", 0.0), (2, "cardinal", 90.0)])
+def test_the_facing_comes_back_within_the_orientation_you_have_now(session, presses, orientation, heading):
+    session.run("bearing.set", text="100")
+    session.run("goto.set", text="52.1, -1.3")
+    for _ in range(presses):                 # from free facing: north-fixed, then cardinal facing
+        session.press("O")
+    session.press("Alt+,")
+    assert near(session, 51.2, 1.2)
+    assert session.world.orientation == orientation and session.world.heading == heading   # 100 is nearest east
+
+
+def test_a_place_kept_before_it_had_a_facing_leaves_the_facing_alone(test_pack):
+    old = dict(KENT, jumps={"back": [{"lat": 10.0, "lon": 10.0, "zoom_m": 25000, "step_m": 25000}], "forward": []})
+    s = MapSession(packs=[test_pack], saved_state=old)
+    s.start()
+    s.run("bearing.set", text="30")
+    s.press("Alt+,")
+    assert near(s, 10.0, 10.0) and s.world.heading == 30.0
+    s.store.close()

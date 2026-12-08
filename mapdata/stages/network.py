@@ -106,6 +106,7 @@ CONFIG = Path(__file__).resolve().parents[1] / "config" / "network.yaml"
 REPORT = "network.json"
 CROSSINGS = "crossings.json"   # the line-crossings stage's points, which name bridges and level crossings
 POINTS = "network-points.json"
+REL_FILE = "relationships.json"   # the relationships stage's file, passed on unchanged for the writing stage
 SCALE = 10_000_000             # whole ten-millionths of a degree, as compact coordinates
 METRES_PER_DEGREE = 111_320.0
 # The junction kinds, in the order their numbers are stored (design 6.2). Edge points come with P5-T1j. A tripoint
@@ -2543,7 +2544,11 @@ def run(ctx) -> None:
         say_network(ctx, cfg, network_type, part)
         del net
 
-    for name in ("features.json", "shapes.wkb"):
+    # The relationships too, when there are any: in a pack the network stage comes after the relationships stage and
+    # just before the writing stage, which reads them from the stage before it.
+    for name in ("features.json", "shapes.wkb", REL_FILE):
+        if name == REL_FILE and not (Path(ctx.previous) / name).is_file():
+            continue
         features.keep_file(Path(ctx.previous) / name, ctx.claim(Path(ctx.folder) / name))
     points = sorted(({**r, "at": [round(g.x, 7), round(g.y, 7)]} for r, g in point_r if g.geom_type == "Point"),
                     key=lambda r: r["id"])

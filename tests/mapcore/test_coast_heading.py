@@ -60,7 +60,7 @@ def test_a_stretch_names_its_neighbours_and_its_sea(test_pack):
     s.store.close()
 
 
-def test_a_stretch_is_said_at_its_nearest_point_heard_from_there_and_enter_goes_half_way(test_pack):
+def test_a_stretch_is_said_at_its_nearest_point_heard_from_there_and_enter_goes_there(test_pack):
     s = _session(test_pack)
     stored = _stored(s)
     item = _coast(s)["children"][0]
@@ -73,9 +73,9 @@ def test_a_stretch_is_said_at_its_nearest_point_heard_from_there_and_enter_goes_
     assert abs(d - item["distance_m"]) < 1.0   # Space hears it from that point
     r = s.run("measure.to", item=item["id"], group="bordering")
     assert r.announcements   # Shift+M measures to that point
-    half_lon, half_lat = st["half"]
+    # Enter goes to that nearest point, on the coast, ready for network mode (P5-T2d), not half way along.
     s.run("panel.go", item=item["id"], group="bordering")
-    assert abs(s.world.lat - half_lat) < 1e-6 and abs(s.world.lon - half_lon) < 1e-6
+    assert abs(s.world.lat - spot[1]) < 1e-6 and abs(s.world.lon - spot[2]) < 1e-6
     s.store.close()
 
 

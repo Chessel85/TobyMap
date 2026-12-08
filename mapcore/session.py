@@ -370,6 +370,9 @@ class MapSession:
         # The current feature, when it is not the smallest area here (LOC-4): (identifier, lat, lon), set by
         # hierarchy mode (P3-T6) as it moves you there. Any move away from that place ends it.
         self._current: tuple[str, float, float] | None = None
+        # Enter on a stretch of coast in Bordering made its land current to enter network mode on the coast (P5-T2d):
+        # the same tuple as _current then, so the choice ends when the current feature changes or you move.
+        self._coast_chosen: tuple[str, float, float] | None = None
         # A bookmark made the current feature by Enter in the Bookmarks group (P4-T8d, DP219 point 6): (the Bookmark
         # itself, lat, lon). It is not a feature, so current_feature keeps the usual rule; current_bookmark says it.
         # Any move away from its place, or another feature made current, ends it.
@@ -1609,10 +1612,14 @@ class MapSession:
             else:
                 field = "length" if key == "bordering.item" else "across"
                 item = self._measured_item(area, near, key, heading, gid="bordering", **{field: text})
-            if key == "bordering.item":   # it opens to the ends of the shared border (P3-T24f, DP201)
-                item["expandable"] = True
-                if area.id in self.panel_open:
-                    item["children"] = [dict(c, level=2) for c in self._border_ends(current, area, heading)]
+            # Each opens to the nearest point of its border (P5-T2d, DP274), then, sharing a border, to the ends of
+            # the shared border (P3-T24f, DP201).
+            item["expandable"] = True
+            if area.id in self.panel_open:
+                children = self._its_border_item(area, heading)
+                if key == "bordering.item":
+                    children += self._border_ends(current, area, heading)
+                item["children"] = [dict(c, level=2) for c in children]
             items.append(item)
         items = self._sorted("bordering", items)
         return items + self._shores_and_coast(shores, kept, coast_km, nears, heading, current, rel, shores_more), \
@@ -1797,7 +1804,7 @@ class MapSession:
         said like a neighbour, at its nearest point from where you are, with its length and its share of the whole
         coast: "Coast from Southampton to Portsmouth, English Channel, 33 kilometres south, 53 kilometres, 28
         percent". It opens to its two ends, as a shared border does. Space and Shift+M use its nearest point; Enter
-        goes to its point half way along, its own point, as Enter on a neighbour goes to the neighbour's own point.
+        goes there too, on the coast, ready for network mode (_go_to_coast, P5-T2d), not to its point half way along.
         Then "Coast of islands", the rest of the coast with no ends, which opens to the islands."""
         units = self._units()
         out = []
@@ -4713,10 +4720,10 @@ class MapSession:
         area, lat, lon, _label = self._scan[self._scan_at]
         return self._go_to_item(area, lat, lon)
 
-    def _panel_spot(self, item: str | None, group: str | None):
+    def _panel_spot(self, item: str | None, group: str | None, nearest: bool = False):
         """The item focused in the Information panel (or the one given), as (group, area, lat, lon, point): where
         Enter goes for it, and whether that is one point the item is about, such as an end of a shared border. None
-        for a group heading."""
+        for a group heading. nearest keeps the point an item is heard from where it is gone to elsewhere."""
         self.panel()   # the items' places are kept as the panel is made
         if not item and self.panel_on_item:
             item, group = self.panel_item, self.panel_group
@@ -4725,7 +4732,7 @@ class MapSession:
         if found is None:
             return None
         group, (area, lat, lon, *point) = found
-        if len(point) == 3:   # heard from one point, gone to another: a stretch of coast's half way (P3-T30b)
+        if len(point) == 3 and not nearest:   # heard from one point, gone to another: a stretch of coast's half way (P3-T30b)
             lat, lon = point[1], point[2]
         return group, area, lat, lon, bool(point)
 
@@ -4737,7 +4744,9 @@ class MapSession:
         group the item was in, as the group's items change with the place (P4-T14e)."""
         if is_report_line(item or (self.panel_item if self.panel_on_item else None)):   # P4-T17ba1, DP227
             return self._reports.open(item=item or self.panel_item)
-        found = self._panel_spot(item, group)
+        item_id = item or (self.panel_item if self.panel_on_item else None) or ""
+        # A stretch of coast is gone to at its nearest point, on the coast, not half way along (P5-T2d).
+        found = self._panel_spot(item, group, nearest=item_id.startswith("stretch:"))
         if found is None:   # a group heading: nothing is said or done (the PO, 10 November 2026)
             return Response()
         group, area, lat, lon, point = found
@@ -4746,15 +4755,78 @@ class MapSession:
             r = self._go_to_bookmark(area)
             r.focus = focus
             return r
+        was = self.world.network.network_type if self.world.network is not None else None
+        if item_id.startswith("border:"):   # the nearest point of a neighbour's border (P5-T2d, DP274)
+            r = self._go_to_border(area, lat, lon)
+        elif item_id.startswith("stretch:"):
+            r = self._go_to_coast(item_id, lat, lon)
         # A point of a line, such as a crossing, makes its line the current feature, as Enter on any other item of
         # a line does (P4-T14d, the PO's notes on checklist steps 6.5 and 7.4). A point about an area, such as an
         # end of a shared border, leaves the current feature as it is there.
-        if point and self._geometry(area) == "area":
+        elif point and self._geometry(area) == "area":
             r = self._jump_to_point(area, lat, lon)
         else:
             r = self._go_to_item(area, lat, lon)
+        if was is not None and self._network_left:   # onto another line of the same network: stay in it (DP283)
+            r = self._network_stay(r, was)
         r.focus = focus   # the item's nearest heading (P4-T14e, P4-T17u)
         return r
+
+    def _onto_network(self, feature, lat: float, lon: float, area: bool, coast: bool = False) -> tuple[float, float]:
+        """The point on the network's own line nearest to (lat, lon), for a line or an area's border or the coast,
+        so N can enter network mode there (P5-T2d, DP274): the item's place is measured on the map's drawing, which
+        can be a little off the real line, or more at a wide scale. Where no network has the line within SNAP_M,
+        the place is kept."""
+        nets = self.store.network
+        if not nets.types_at(lat, lon):
+            return lat, lon
+        found = network_mode.entry(nets, feature, lat, lon, area, within_m=network_mode.SNAP_M, coast=coast)
+        return (found.on.lat, found.on.lon) if found is not None else (lat, lon)
+
+    def _border_point(self, area) -> tuple[float, float, float, float] | None:
+        """The nearest point of an area's border from where you are, on its own border's line in the network where
+        there is one: (lat, lon, distance, bearing), or None where its shape is not found (P5-T2d)."""
+        w = self.world
+        near = self.store.measure(area, w.lat, w.lon, border=True)
+        if near is None:
+            return None
+        lat, lon = self._onto_network(area, near.lat, near.lon, True)
+        distance, bearing, _ = geodesy.inverse(w.lat, w.lon, lat, lon)
+        return lat, lon, distance, bearing
+
+    def _its_border_item(self, area, heading) -> list[dict]:
+        """A neighbour's first item when it is opened in Bordering (P5-T2d, DP274): the nearest point of its border,
+        "Its border, 23 miles east". Enter goes there and makes the neighbour current, so N goes round it."""
+        found = self._border_point(area)
+        if found is None:
+            return []
+        lat, lon, distance, _bearing = found
+        key = "bordering.its_border_here" if distance < HERE_M else "bordering.its_border"
+        return [self._point_item("bordering", area, f"border:{area.id}", key, lat, lon, heading)]
+
+    def _go_to_border(self, area, lat: float, lon: float) -> Response:
+        """Enter on a neighbour's "Its border": a jump to that point, the neighbour made current, so N enters network
+        mode on its border among the borders of its layer (P5-T2d, DP274)."""
+        r = self._jump(lat, lon)
+        self.areas = self._here()
+        self.set_current_feature(area.id)
+        r.panel_stale = r.details_stale = True
+        return r.speak(say("panel.border_gone", name=area.name, place=self._place_text()), ASSERTIVE)
+
+    def _go_to_coast(self, item_id: str, lat: float, lon: float) -> Response:
+        """Enter on a stretch of coast in Bordering: a jump to its nearest point, on the coast's own line where the
+        network has it, with the land Bordering is about made current and the coast chosen, so N enters network mode
+        on the coast (P5-T2d)."""
+        land = self.store.feature(item_id[len("stretch:"):].rsplit(":", 1)[0])
+        if land is not None:
+            lat, lon = self._onto_network(land, lat, lon, True, coast=True)
+        r = self._jump(lat, lon)
+        self.areas = self._here()
+        if land is not None:
+            self.set_current_feature(land.id)
+            self._coast_chosen = self._current
+        r.panel_stale = r.details_stale = True
+        return r.speak(say("panel.coast_gone", place=self._place_text()), ASSERTIVE)
 
     def _heading_focus(self, group: str, item: str | None) -> dict:
         """Where the focus goes after Enter on an item: the heading nearest above it, the subgroup's, such as Walks
@@ -4809,6 +4881,8 @@ class MapSession:
         becomes the current feature, as after search or hierarchy mode, and its name is said before the place
         there, so Enter on Winchester says "Winchester", not only "Hampshire" (P3-T19a, LOC-4)."""
         lat, lon = self._own_point(area, lat, lon)
+        if self._geometry(area) == "line":   # onto the network's own line, ready for N (P5-T2d, DP274)
+            lat, lon = self._onto_network(area, lat, lon, False)
         r = self._jump(lat, lon)
         self.areas = self._here()
         self.set_current_feature(area.id)
@@ -5216,9 +5290,41 @@ class MapSession:
         # the first area Space says, current by default, is not a line you are on.
         if area and self._current is None:
             return self._not_on_a_line()
-        found = network_mode.entry(nets, feature, w.lat, w.lon, area)
+        found = network_mode.entry(nets, feature, w.lat, w.lon, area, coast=self._coast_is_chosen())
         if found is None:
             return self._not_on_a_line()
+        text = self._network_begin(found, feature)
+        return Response(redraw=True, panel_stale=True, settings_changed=True).speak(text, ASSERTIVE)
+
+    def _coast_is_chosen(self) -> bool:
+        """Whether Enter on a stretch of coast chose the coast where you are now (P5-T2d)."""
+        return self._coast_chosen is not None and self._coast_chosen == self._current
+
+    def _network_stay(self, r: Response, network_type: str) -> Response:
+        """Enter in the Information panel on another line of the network you were in keeps you in network mode, on
+        that line (DP283): the jump's words, then what entering says. Any other item leaves it, as a jump does."""
+        w = self.world
+        feature = self.current_feature
+        if feature is None or self._current is None:
+            return r
+        area = self._geometry(feature) == "area"
+        found = network_mode.entry(self.store.network, feature, w.lat, w.lon, area, only=network_type,
+                                   coast=self._coast_is_chosen())
+        if found is None:
+            return r
+        self._network_left = False
+        text = self._network_begin(found, feature)
+        r.redraw = r.panel_stale = r.settings_changed = True
+        for a in r.announcements:
+            if a["channel"] == SPEECH:
+                a["text"] = f"{a['text']} {text}"
+                return r
+        return r.speak(text, ASSERTIVE)
+
+    def _network_begin(self, found, feature) -> str:
+        """Start network mode on the line found, where you are, and give what entering says."""
+        w = self.world
+        nets = self.store.network
         on, classes = found.on, found.classes
         line = self._network_line_name(found.network_type, feature, on.link)
         here = network_mode.junction_here(nets, on, classes)
@@ -5240,7 +5346,7 @@ class MapSession:
                        distance=words.distance_text(go.distance_m, self._units()))
         w.enter_network(state, heading)
         self._panel_cache = None
-        return Response(redraw=True, panel_stale=True, settings_changed=True).speak(text, ASSERTIVE)
+        return text
 
     def _network_leave(self, r: Response) -> Response:
         """Leave network mode with N or M: the orientation you had is put back, and said with the way you face."""

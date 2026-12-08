@@ -138,6 +138,13 @@ def test_a_neighbour_opens_to_the_ends_of_the_shared_border_and_what_is_there(te
     s.store.close()
 
 
+def _ends(s, item_id):
+    """A neighbour's children after its first, "Its border", the nearest point of its border (P5-T2d): the ends."""
+    kids = _opened(s, "bordering", item_id)["children"]
+    assert kids[0]["id"] == f"border:{item_id}" and kids[0]["label"].startswith("Its border, ")
+    return kids[1:]
+
+
 def _end_bearings(s, children):
     from mapcore.geo import geodesy
 
@@ -153,13 +160,13 @@ def test_the_ends_are_in_order_clockwise_from_north_or_from_ahead(test_pack):
     s = _session(test_pack, SWITZERLAND)
     s.set_current_feature("osm:r51701")
     germany = next(i for i in _group(s, "bordering")["items"] if i["name"] == "Germany")
-    kids = _opened(s, "bordering", germany["id"])["children"]
+    kids = _ends(s, germany["id"])
     assert len(kids) >= 3
     b = _end_bearings(s, kids)
     assert b == sorted(b)   # compass: north first, round to north-west
     s.world.orientation, s.world.heading = "free", 200.0
     s.run("settings.set", field="relative_directions", value=True)
-    kids = _opened(s, "bordering", germany["id"])["children"]
+    kids = _ends(s, germany["id"])
     rel = [(x - 200.0) % 360.0 for x in _end_bearings(s, kids)]
     assert rel == sorted(rel)   # clockwise from ahead
     s.store.close()
@@ -302,7 +309,7 @@ def test_an_end_at_the_same_place_as_another_is_said_once(test_pack):
                                           shapely.LineString([fork, (8.5, 47.68)]),
                                           shapely.LineString([fork, (8.6, 47.60)])]
     s._panel_cache = None
-    kids = _opened(s, "bordering", germany["id"])["children"]
+    kids = _ends(s, germany["id"])
     spots = [s._spots[("bordering", c["id"])][1:3] for c in kids]
     assert len(kids) == 4 and sum(1 for p in spots if abs(p[0] - 47.65) < 1e-6 and abs(p[1] - 8.6) < 1e-6) == 1
     s.store.close()
@@ -433,7 +440,7 @@ def test_parts_of_a_border_with_a_break_and_nothing_else_between_are_one(test_pa
         assert len(joined) == 1
     s.set_current_feature(HAMPSHIRE_ID)
     wiltshire = next(i for i in _group(s, "bordering")["items"] if i["id"] == WILTSHIRE_ID)
-    ends = [c["label"] for c in _opened(s, "bordering", wiltshire["id"])["children"]]
+    ends = [c["label"] for c in _ends(s, wiltshire["id"])]
     assert len(ends) == 2
     assert any("where Dorset meets it" in e for e in ends) and any("where West Berkshire meets it" in e for e in ends)
     st.close()

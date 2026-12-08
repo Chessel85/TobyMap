@@ -15,6 +15,10 @@ P5-T2c, entering:
   points and junctions where only two links show, as travel will (P5-T2h), and carrying on into another pack where
   the network goes on there (design 7).
 
+P5-T2d, getting on from the Information panel: Enter on a line, an area's "Its border" in Bordering, or a stretch of
+coast moves you onto the network's own line with entry() and a wider reach, SNAP_M, as the map's drawing can be a little
+off it. In network mode, Enter on another line of the same network keeps you in it (entry's only, DP283).
+
 On roads, only the roads a car can use show unless you start on a path or a service road, when every link shows
 (DP275). The setting "In network mode, include paths with roads" is not built yet, so it is off.
 
@@ -28,6 +32,7 @@ from mapcore.store.network import Junction, Link, LinkEnd, OnLink
 from mapcore.world.network import same_link
 
 ON_LINE_M = 20.0       # how near the line you must be to enter on it: Enter in the Information panel puts you on it
+SNAP_M = 500.0         # Enter in the Information panel moves you onto the network's own line this near (P5-T2d)
 AT_JUNCTION_M = 2.0    # this near a junction with a choice, you are at it
 WALK_LIMIT = 200       # links passed through on the way to the next junction, at most (a ring with no choice ends)
 
@@ -59,12 +64,25 @@ def _accepts(network_type: str, feature) -> callable:
     return lambda k: k.feature == fid
 
 
-def entry(nets, feature, lat: float, lon: float, area: bool) -> Entry | None:
+def entry(nets, feature, lat: float, lon: float, area: bool, within_m: float = ON_LINE_M, only: str | None = None,
+          coast: bool = False) -> Entry | None:
     """The line to enter network mode on, at (lat, lon), for the current feature; None when it is not a line of a
     network there or you are not on it. area says the feature is an area, which can be entered only on its border
-    (or its coast): a border among the borders of its own layer, the coast only where no border is."""
+    (or its coast): a border among the borders of its own layer, the coast only where no border is.
+
+    within_m is how near the line must be: Enter in the Information panel asks with a wider reach to put you on the
+    network's own line (P5-T2d). only keeps one network type, as Enter on a line of the network you are in keeps
+    you in network mode (DP283). coast says the coast was chosen, by Enter on a stretch of coast in Bordering
+    (P5-T2d): only the coast, any land's, as the coast's land is the most detailed area there, not the one chosen."""
     found: list[tuple[int, float, str, OnLink]] = []
     for t in nets.types_at(lat, lon):
+        if (only is not None and t != only) or (coast and t != "coast"):
+            continue
+        if coast:
+            on = nets.nearest(lat, lon, t, within_m=within_m)
+            if on is not None:
+                found.append((0, on.away_m, t, on))
+            continue
         if t.startswith("borders-"):
             if not area or t[len("borders-"):] != feature.layer:
                 continue
@@ -75,7 +93,7 @@ def entry(nets, feature, lat: float, lon: float, area: bool) -> Entry | None:
             continue
         else:
             rank = 0
-        on = nets.nearest(lat, lon, t, within_m=ON_LINE_M, accept=_accepts(t, feature))
+        on = nets.nearest(lat, lon, t, within_m=within_m, accept=_accepts(t, feature))
         if on is not None:
             found.append((rank, on.away_m, t, on))
     if not found:

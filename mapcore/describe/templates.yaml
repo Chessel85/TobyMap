@@ -96,6 +96,9 @@ panel:
   order_natural_nearest: "nearest first"  # Enter on an item, or on the map while look around plays one: its name, then the place there, as it
   # becomes the current feature (P3-T19a). Where the place starts with the item, only the place is said.
   gone: "{name}. {place}"
+  # Enter on "Its border" in Bordering, and on a stretch of coast: you are on the line, ready for network mode (P5-T2d).
+  border_gone: "Border of {name}. {place}"
+  coast_gone: "Coast. {place}"
 
 details:
   nothing: "No area here."
@@ -1000,6 +1003,10 @@ bordering:
   islands: "Coast of islands, {length}, {share}"
   island: "{name}, {where}, {length} round"
   islands_none: "No island here with {length} of coast or more."
+  # The first item when a neighbour is opened: the nearest point of its border; Enter goes there and makes the
+  # neighbour current, ready for network mode on its border (P5-T2d, DP274).
+  its_border: "Its border, {distance} {direction}"
+  its_border_here: "Its border, here"
   # The ends of a shared border, listed when its item is opened (P3-T24f, DP201).
   end_coast: "End of the border with {name}, at the coast, {sea}, {distance} {direction}"
   end_meets: "End of the border with {name}, where {other} meets it, {distance} {direction}"

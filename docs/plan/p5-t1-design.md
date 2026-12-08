@@ -184,6 +184,14 @@ A stop point stores: the link it is on, its distance along the link from the lin
 
 A stop point is never a junction (architecture 6.6).
 
+As built (P5-T1e, 8 December 2026):
+
+* A pedestrian or level crossing within 1 metre of a link's end, or on a short link that tidying dropped into a merged junction or roundabout, is at a junction, and is not a stop point; network.json counts them.
+* A crossing's words are OpenStreetMap's own value, crossing_ref first (zebra, pelican), then crossing (traffic_signals, uncontrolled). The core says them in its own words, from the templates (P5-T3b).
+* A bus stop or station with no line within its distance is listed in network.json with its position and name.
+* Stations, a level crossing on the railway link, and bridges over a waterway are put on by the same function when P5-T1f makes those networks.
+* Distances along are measured on the Mercator projection, which does not skew, and scaled to the link's length on the ellipsoid.
+
 ### 5.5 Railways, waterways and the coastline (P5-T1f, P5-T1g)
 
 Railways: built as in section 4. The two tracks of one line are paired by section 5.2's rule, without the one-way test, so a line drawn as two tracks is one line.
@@ -247,7 +255,7 @@ Links with at least one end in this pack tile. A link whose ends are in two pack
 
 Passing links: the links that cross this pack tile without an end in it, each as its number and the pack tile it is stored in. So a point in the middle of a long river or border finds the link without reading every record.
 
-Stop points on the links stored here: link number, distance along in decimetres, category, words (as an index into the names list) and feature.
+Stop points on the links stored here: link number, distance along in decimetres, category, words (as an index into the names list), feature, and length in decimetres (a bridge's or tunnel's, else 0).
 
 Every offset the reader makes from the counts is an np.intp, so the records read the same in Pyodide's 32-bit NumPy, and tests/web reads one record in both browsers.
 

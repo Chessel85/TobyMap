@@ -30,7 +30,25 @@ way_tags: [highway, railway, waterway, name, "name:en", ref, oneway, junction, b
 
 # The tagged points read for stop points and for junctions of their own (P5-T1d, P5-T1e), and the tags kept from them.
 points_query: "n[highway=bus_stop,crossing,mini_roundabout,turning_circle], n[railway=level_crossing,crossing,station,halt], n[public_transport=station]"
-point_tags: [highway, railway, public_transport, name, "name:en", ref, local_ref, crossing]
+point_tags: [highway, railway, public_transport, name, "name:en", ref, local_ref, crossing, crossing_ref]
+
+# Stop points (P5-T1e, design 5.4). A bus stop is put on the nearest link of bus_stop_classes within bus_stop_m, a
+# station on the nearest railway link within station_m. A pedestrian crossing is a point of a link of
+# crossing_classes; its words are the first of crossing_words it has, as OpenStreetMap writes it (zebra,
+# traffic_signals), for the core to say. A crossing within at_junction_m of a link's end, or on a link tidying dropped,
+# is at a junction and not a stop point. A bridge or tunnel is the stretch of a link whose ways are marked so, unless
+# its value is left out; it, and a level crossing, is named by what crosses it, from the line-crossings stage's
+# crossings of its feature within named_from_m (beyond half a bridge's length).
+stops:
+  bus_stop_m: 25
+  bus_stop_classes: [road, service]
+  station_m: 150
+  crossing_classes: [road, service]
+  crossing_words: [crossing_ref, crossing]
+  at_junction_m: 1
+  bridge_left_out: []
+  tunnel_left_out: [building_passage]
+  named_from_m: 30
 
 # Each link's leaving and arriving bearing is measured over this many metres of the real road, from its unsimplified
 # points (design 4.3).

@@ -651,3 +651,235 @@ def test_the_stage_lists_every_merge_pair_and_roundabout(test_region_pack):
     assert report["roundabouts"] and report["merged_junctions"] and report["pairs"]
     net = nw.load_network(folder, "roads")
     assert np.count_nonzero(net.junction_kind == nw.MERGED) == len(report["merged_junctions"])
+
+
+# Stop points (P5-T1e) -------------------------------------------------------------------------------------------
+
+def _town_parts():
+    got = list(nw.read(RawSamples(SAMPLES / "network"), CFG))
+    ways_r = [(r, g) for r, g in got if r["net"] == "roads"]
+    points = [(r, g) for r, g in got if r["net"] == "points"]
+    return ways_r, points
+
+
+def _stopped(ways_r, points, network_type="roads", way_feature=None, **kw):
+    ways = nw.ways_from([r for r, _g in ways_r], [g for _r, g in ways_r])
+    net, _ = nw.tidy(nw.build_network(ways, ROADS, CFG, way_feature), CFG)
+    return nw.stop_points(net, network_type, ways, points, CFG, **kw)
+
+
+@pytest.fixture(scope="module")
+def town_stops():
+    return _stopped(*_town_parts())
+
+
+def stops_of(net: nw.Network, category: str) -> list[int]:
+    return [i for i in range(net.stops) if nw.STOP_CATEGORIES[net.stop_category[i]] == category]
+
+
+def _along(net: nw.Network, i: int) -> float:
+    return net.stop_along_dm[i] / 10
+
+
+@pytest.mark.parametrize("tags, found", [
+    ({"highway": "bus_stop"}, "bus stop"),
+    ({"highway": "crossing", "crossing": "zebra"}, "pedestrian crossing"),
+    ({"highway": "crossing", "crossing": "no"}, None),
+    ({"railway": "level_crossing"}, "level crossing"),
+    ({"railway": "crossing", "highway": "crossing"}, "level crossing"),
+    ({"railway": "station"}, "station"),
+    ({"railway": "halt"}, "station"),
+    ({"public_transport": "station"}, "station"),
+    ({"highway": "turning_circle"}, None),
+    ({"highway": "mini_roundabout"}, None),
+])
+def test_each_tagged_point_has_its_category(tags, found):
+    c = nw.point_category(tags)
+    assert (None if c is None else nw.STOP_CATEGORIES[c]) == found
+
+
+@pytest.mark.parametrize("tags, found", [
+    ({"bridge": "yes"}, "bridge"), ({"bridge": "viaduct"}, "bridge"), ({"bridge": "no"}, None),
+    ({"tunnel": "yes"}, "tunnel"), ({"tunnel": "building_passage"}, None), ({}, None),
+])
+def test_a_bridge_or_tunnel_from_its_ways_tags(tags, found):
+    c = nw.section_category(tags, CFG["stops"])
+    assert (None if c is None else nw.STOP_CATEGORIES[c]) == found
+
+
+def test_a_bus_stop_beside_the_road_is_on_it_at_its_distance_along(town_stops, tool):
+    net, report = town_stops
+    (i,) = stops_of(net, "bus stop")
+    k = int(net.stop_link[i])
+    assert words(net, k) == "Long Road"
+    # Long Road's first link runs east from its dead end at x 150; the stop is beside it at x 600.
+    assert kind(net, int(net.link_start[k - 1])) == "dead end"
+    assert _along(net, i) == pytest.approx(450, rel=0.005)
+    assert nw.stop_words_of(net, i) == "Heath Corner"
+    assert report["placed"]["bus stop"] == 1
+
+
+def test_a_zebra_crossing_is_on_its_road_with_its_kind(town_stops):
+    net, _report = town_stops
+    (i,) = stops_of(net, "pedestrian crossing")
+    assert words(net, int(net.stop_link[i])) == "Long Road"
+    assert _along(net, i) == pytest.approx(750, rel=0.005)
+    assert nw.stop_words_of(net, i) == "zebra"
+
+
+def test_a_bridge_is_at_its_middle_with_its_length(town_stops):
+    net, _report = town_stops
+    (i,) = stops_of(net, "bridge")
+    assert words(net, int(net.stop_link[i])) == "Long Road"
+    assert _along(net, i) == pytest.approx(1150, rel=0.005)
+    assert net.stop_length_dm[i] / 10 == pytest.approx(20, rel=0.01)
+    assert nw.stop_words_of(net, i) == ""   # nothing says what it goes over without the line-crossings stage
+
+
+def test_a_level_crossing_is_on_the_road_link_beyond_the_footpath(town_stops):
+    net, _report = town_stops
+    (i,) = stops_of(net, "level crossing")
+    k = int(net.stop_link[i])
+    assert words(net, k) == "Long Road"
+    assert _along(net, i) == pytest.approx(500, rel=0.005)
+
+
+def test_stop_points_change_no_junction_and_stations_wait_for_the_railways(town, town_stops):
+    net, report = town_stops
+    plain, _ = nw.tidy(town, CFG)
+    assert net.junctions == plain.junctions and np.array_equal(net.junction_links, plain.junction_links)
+    assert report["for_other_networks"] == 1 and not stops_of(net, "station")
+    assert report["not_placed"] == {}
+
+
+def test_a_bridge_and_a_level_crossing_are_named_by_what_crosses_them(tool):
+    ways_r, points = _town_parts()
+    long_ways = {int(str(r["id"]).rpartition("w")[2]) for r, _g in ways_r if r.get("name") == "Long Road"}
+    crossings = [
+        {"a": "osm:w-long", "b": "osm:w-little", "at": tool.at(1300, 2150), "kind": "bridge", "relation": "crosses",
+         "by": "osm:w-long"},
+        # A bridge of the river would not name the road's bridge: the road is not on it.
+        {"a": "osm:w-long", "b": "osm:w-other", "at": tool.at(1302, 2150), "kind": "bridge", "relation": "crosses",
+         "by": "osm:w-other"},
+        {"a": "osm:w-rail", "b": "osm:w-long", "at": tool.at(2200, 2150), "kind": "level crossing",
+         "relation": "crosses", "by": None},
+    ]
+    names = {"osm:w-little": "Little River", "osm:w-rail": "Heath Railway", "osm:w-other": "Other"}
+    net, report = _stopped(ways_r, points, way_feature={w: "osm:w-long" for w in long_ways}, crossings=crossings,
+                           feature_names=names)
+    (b,) = stops_of(net, "bridge")
+    (lc,) = stops_of(net, "level crossing")
+    assert nw.stop_words_of(net, b) == "Little River"
+    assert nw.stop_words_of(net, lc) == "Heath Railway"
+    assert report["named_by_a_crossing"] == 2
+
+
+def test_a_bus_stop_is_its_point_of_interest_with_its_name(tool):
+    ways_r, points = _town_parts()
+    stop = next(r["id"] for r, _g in points if r.get("highway") == "bus_stop")
+    net, _report = _stopped(ways_r, points, feature_of={"osm:n-alias": "osm:n-stop", stop: "osm:n-stop"},
+                            feature_names={"osm:n-stop": "Heath Corner (Stop A)"})
+    (i,) = stops_of(net, "bus stop")
+    assert net.feature_ids[net.stop_feature[i]] == "osm:n-stop"
+    assert nw.stop_words_of(net, i) == "Heath Corner (Stop A)"
+
+
+def _point(n, x, y, **tags):
+    return {"id": f"osm:n{n}", "net": "points", **tags}, shapely.Point(-1.3 + x * M / 0.63, 51.0 + y * M)
+
+
+def test_a_bus_stop_with_no_road_within_25_metres_is_listed():
+    ways = [_way(1, [(0, 0), (200, 0)], name="Hill Lane")]
+    points = [_point(1, 100, 40, highway="bus_stop", name="Far Stop"), _point(2, 50, 20, highway="bus_stop")]
+    net, report = _stopped(ways, points)
+    assert [nw.STOP_CATEGORIES[c] for c in net.stop_category] == ["bus stop"]
+    assert _along(net, 0) == pytest.approx(50, abs=0.5)
+    assert report["not_placed"] == {"bus stops with no link within 25 metres": 1}
+    assert [p["name"] for p in report["not_placed_near"]] == ["Far Stop"]
+
+
+def test_a_bus_stop_goes_on_a_road_not_a_nearer_footpath():
+    ways = [_way(1, [(0, 0), (200, 0)], name="Hill Lane"),
+            _way(2, [(0, 20), (200, 20)], highway="footway")]
+    net, _report = _stopped(ways, [_point(1, 100, 15, highway="bus_stop")])
+    assert words(net, int(net.stop_link[0])) == "Hill Lane"
+
+
+def test_a_crossing_at_a_junction_or_on_a_footpath_only_is_not_a_stop_point():
+    ways = [_way(1, [(0, 0), (100, 0), (150, 0), (200, 0)], name="Hill Lane"),
+            _way(2, [(100, -100), (100, 0), (100, 100)], name="Cross Street"),
+            _way(3, [(300, 0), (300, 100), (300, 200)], highway="footway")]
+    points = [_point(1, 100, 0, highway="crossing", crossing="traffic_signals"),
+              _point(2, 300, 100, highway="crossing", crossing="uncontrolled"),
+              _point(3, 150, 0, highway="crossing", crossing="uncontrolled", crossing_ref="zebra")]
+    net, report = _stopped(ways, points)
+    assert net.stops == 1 and nw.stop_words_of(net, 0) == "zebra"
+    assert words(net, int(net.stop_link[0])) == "Hill Lane"
+    assert report["not_placed"] == {"pedestrian crossings at a junction": 1,
+                                    "pedestrian crossings on no road or service link": 1}
+
+
+def test_a_bridge_drawn_as_two_ways_is_one_bridge_and_two_bridges_are_two():
+    ways = [_way(1, [(0, 0), (100, 0)], name="Hill Lane"),
+            _way(2, [(100, 0), (115, 0)], name="Hill Lane", bridge="yes"),
+            _way(3, [(115, 0), (130, 0)], name="Hill Lane", bridge="yes"),
+            _way(4, [(130, 0), (300, 0)], name="Hill Lane"),
+            _way(5, [(300, 0), (310, 0)], name="Hill Lane", tunnel="yes"),
+            _way(6, [(310, 0), (400, 0)], name="Hill Lane")]
+    net, _report = _stopped(ways, [])
+    assert net.links == 1
+    got = [(nw.STOP_CATEGORIES[c], round(a / 10), round(n / 10))
+           for c, a, n in zip(net.stop_category, net.stop_along_dm, net.stop_length_dm)]
+    assert got == [("bridge", 115, 30), ("tunnel", 305, 10)]
+
+
+def test_the_distance_along_is_from_the_links_start_whichever_way_its_ways_are_drawn():
+    ways = [_way(2, [(200, 0), (50, 0), (0, 0)], name="Hill Lane"), _way(1, [(200, 0), (260, 0)], name="Hill Lane")]
+    net, _report = _stopped(ways, [_point(1, 50, 0, highway="crossing", crossing="zebra")])
+    start = net.junction_x[net.link_start[0] - 1]
+    from_start = 50 if start < net.junction_x[net.link_end[0] - 1] else 210
+    assert _along(net, 0) == pytest.approx(from_start, abs=0.5)
+
+
+def test_a_station_goes_on_the_nearest_link_of_the_railways_network():
+    ways = [_way(1, [(0, 0), (400, 0)], name="Heath Railway")]
+    points = [_point(1, 200, 100, railway="station", name="Heathfield"), _point(2, 200, 300, railway="halt")]
+    net, report = _stopped(ways, points, network_type="railways")
+    assert [nw.STOP_CATEGORIES[c] for c in net.stop_category] == ["station"]
+    assert nw.stop_words_of(net, 0) == "Heathfield" and _along(net, 0) == pytest.approx(200, abs=0.5)
+    assert report["not_placed"] == {"stations with no link within 150 metres": 1}
+
+
+def test_the_real_samples_stop_points(real):
+    _net0, records, geoms = real
+    ways_r = [(r, g) for r, g in zip(records, geoms) if r["net"] == "roads"]
+    points = [(r, g) for r, g in zip(records, geoms) if r["net"] == "points"]
+    net, report = _stopped(ways_r, points)
+    placed = report["placed"]
+    assert placed["bus stop"] > 40 and placed["pedestrian crossing"] > 50 and placed["bridge"] > 40
+    assert placed["level crossing"] >= 1 and placed["tunnel"] >= 1
+    # Every stop point lies on its link, inside it, and the columns are in order.
+    assert np.all(net.stop_along_dm <= net.link_length_dm[net.stop_link - 1])
+    order = np.lexsort((net.stop_category, net.stop_along_dm, net.stop_link))
+    assert np.array_equal(order, np.arange(net.stops))
+    for i in range(net.stops):
+        if nw.STOP_CATEGORIES[net.stop_category[i]] in ("pedestrian crossing", "level crossing"):
+            k = int(net.stop_link[i])
+            assert 0 < net.stop_along_dm[i] < net.link_length_dm[k - 1]
+    again, _ = _stopped(ways_r, points)
+    for key in ("stop_link", "stop_along_dm", "stop_category", "stop_words", "stop_feature", "stop_length_dm"):
+        assert np.array_equal(getattr(net, key), getattr(again, key)), key
+
+
+def test_the_stage_writes_the_stop_points(test_region_pack):
+    folder = _stage_folder(test_region_pack, "network")
+    net = nw.load_network(folder, "roads")
+    report = json.loads((folder / nw.REPORT).read_text(encoding="utf-8"))["roads"]
+    assert report["counts"]["stop_points"] == net.stops > 100
+    assert report["stop_points"]["placed"]["bus stop"] > 0
+    assert report["counts"]["stop_points_by_category"]["bridge"] == report["stop_points"]["placed"]["bridge"]
+    # A bus stop is its point of interest in the stops layer.
+    records = {r["id"]: r for r in json.loads((folder / "features.json").read_text(encoding="utf-8"))["records"]}
+    buses = [i for i in range(net.stops) if nw.STOP_CATEGORIES[net.stop_category[i]] == "bus stop"
+             and net.stop_feature[i] >= 0]
+    assert buses and all(records[net.feature_ids[net.stop_feature[i]]]["layer"] == "stops" for i in buses)

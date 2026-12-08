@@ -176,6 +176,13 @@ stages:
     crossing_areas: [countries, regions, counties, districts, parishes]
   - stage: coast-stretches
   - stage: corrections
+  # The roads and paths, railways, waterways, coastline and borders as networks of junctions and links for network
+  # mode (P5-T1, design docs/plan/p5-t1-design.md), read again unsimplified within the coverage, with each link's
+  # feature through the match stage's identifiers and its bridges and tunnels named from the line-crossings stage.
+  # Its tags and measures are in mapdata/config/network.yaml. After the corrections and before shown-from, as in the
+  # world pack; the writing stage stores it in the pack (P5-T1i, P5-T1l).
+  - stage: network
+    source: planet
   # Each point and line given the widest scale at which it is shown, so a view holds about per_view features of one
   # layer (the layer files); ranked by the importance record, mapdata/config/importance.yaml (P4-T17bh, DP237).
   - stage: shown-from

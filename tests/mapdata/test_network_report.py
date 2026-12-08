@@ -109,6 +109,32 @@ def test_a_dual_carriageway_is_one_way(test_network_pack):
     assert len(found[0]["links"]) == 6 and found[0]["ways"] == 4
 
 
+def _sample_at(x: float, y: float) -> tuple[float, float]:
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[2] / "tools" / "make_network_samples.py"
+    spec = importlib.util.spec_from_file_location("make_network_samples", path)
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    lon, lat = tool.at(x, y)
+    return lon, lat
+
+
+def test_classes_count_only_the_ways_of_those_classes(test_network_pack):
+    """The Hampshire trial (P5-T1l): a footpath at a road junction is a way of the path class. The unnamed footpath
+    leaving Long Road at x 1700: 3 ways, 2 road and 1 path; with classes [road], 2."""
+    lon, lat = _sample_at(1700, 2150)
+    place = {"name": "Long Road and the footpath", "lat": lat, "lon": lon, "roads": ["Long Road"], "ways": 2}
+    with Pack(test_network_pack, check_app=False) as pack:
+        ok, text = checks.network_place(pack, "roads", place)
+        assert not ok
+        assert "with 3 ways (1 path, 2 road)" in text and "Wrong: expected 2 ways." in text
+        ok, text = checks.network_place(pack, "roads", {**place, "classes": ["road"]})
+        assert ok, text
+        ok, text = checks.network_place(pack, "roads", {**place, "classes": ["road"], "ways": 3})
+        assert not ok and "Wrong: expected 3 ways of the classes road, found 2." in text
+
+
 def test_a_mouth_is_checked_with_its_sea(test_region_pack):
     """A mouth in the regional test pack's waterways is found with its river and its sea, and fails with another."""
     with Pack(test_region_pack, check_app=False) as pack:

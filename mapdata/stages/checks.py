@@ -234,8 +234,14 @@ def _junction(pack, t, j: int, metres: float, kinds: list[str], row_of: dict[int
 
     signed = t.links_at(j)
     rows = [row_of[abs(s)] for s in signed]
-    numbers = {abs(s) for s in signed}
-    ways = len(signed) - sum(1 for s in signed if int(t["link_partner"][row_of[abs(s)]]) in numbers) // 2
+    classes = pack.network()["types"][t.network_type]["classes"]
+    by_class = {}   # the ways of each class, a pair of carriageways counted once (P5-T1l)
+    for cls in {int(t["link_class"][r]) for r in rows}:
+        mine = [s for s, r in zip(signed, rows) if int(t["link_class"][r]) == cls]
+        numbers = {abs(s) for s in mine}
+        by_class[classes[cls]] = len(mine) - sum(1 for s in mine
+                                                 if int(t["link_partner"][row_of[abs(s)]]) in numbers) // 2
+    ways = sum(by_class.values())
     names = set()
     for row in rows:
         for v in (t.name(int(t["link_ref"][row])), t.name(int(t["link_name"][row]))):
@@ -246,7 +252,7 @@ def _junction(pack, t, j: int, metres: float, kinds: list[str], row_of: dict[int
     if fid:
         f = pack.feature_by_id(fid)
         water = (f or {}).get("name") or fid
-    return {"metres": metres, "kind": kinds[int(t["junction_kind"][j])], "ways": ways,
+    return {"metres": metres, "kind": kinds[int(t["junction_kind"][j])], "ways": ways, "ways_by_class": by_class,
             "links": [words(r) for r in rows], "names": names,
             "flowing_in": [words(row_of[-s]) for s in signed if s < 0], "water": water}
 
@@ -269,7 +275,10 @@ def network_place(pack, network_type: str, p: dict) -> tuple[bool, str]:
     def said(j: dict) -> str:
         kind_words = KIND_WORDS.get(j["kind"], j["kind"])
         what = (f"{kind_words} {j['metres']:.0f} metres away with {j['ways']} "
-                f"{'way' if j['ways'] == 1 else 'ways'}, its links {', '.join(j['links'])}")
+                f"{'way' if j['ways'] == 1 else 'ways'}")
+        if len(j["ways_by_class"]) > 1:   # such as "(5 road, 2 path)" where classes meet (P5-T1l)
+            what += f" ({', '.join(f'{n} {c}' for c, n in sorted(j['ways_by_class'].items()))})"
+        what += f", its links {', '.join(j['links'])}"
         return what + (f", reaching {j['water']}" if j["water"] else "")
 
     good = [j for j in found if fits(j)]
@@ -280,8 +289,14 @@ def network_place(pack, network_type: str, p: dict) -> tuple[bool, str]:
         return False, f"no junction within {within:g} metres with {looked_for}.{near}"
     j = good[0]
     problems = []
-    if "ways" in p and j["ways"] != int(p["ways"]):
-        problems.append(f"expected {p['ways']} ways")
+    if "ways" in p:
+        # classes, such as [road], counts only the ways of those classes, as network mode with paths hidden offers
+        # them; a footpath crossing at a road junction is then not a way (P5-T1l).
+        only = p.get("classes")
+        ways = sum(n for c, n in j["ways_by_class"].items() if not only or c in only)
+        if ways != int(p["ways"]):
+            problems.append(f"expected {p['ways']} ways" + (f" of the classes {', '.join(only)}, found {ways}"
+                                                             if only else ""))
     if p.get("water") and j["water"] != p["water"]:
         problems.append(f"expected it to reach {p['water']}")
     return not problems, f"found {said(j)}." + (f" Wrong: {'; '.join(problems)}." if problems else "")

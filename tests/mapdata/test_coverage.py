@@ -234,6 +234,7 @@ def _without_region_lines(name: str) -> dict:
         st.pop("box", None)
         if st["stage"] == "checks":
             st.pop("places", None)   # each pack's own check places (P4-T1j, P4-T2c)
+            st.pop("network_places", None)   # and its own network check places (P5-T1k)
         if st["stage"] == "coverage":
             st.pop("sources", None)
     return data

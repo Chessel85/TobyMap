@@ -374,6 +374,10 @@ These are estimates from three small samples, a city centre, a village and a sma
 
 The stage keeps its results in the working folder like every other stage, so it runs again only when its settings, its code or the stages before it change.
 
+### 8.4 Measured on Hampshire (P5-T1l, 8 December 2026)
+
+The Hampshire trial's report, docs/plan/p5-t1l-hampshire-network-report.md, has the measured figures. In short: the network stage took 2 minutes 44 seconds at a peak of 1,642 MB; the network is 19.6 MB of the 72.65 MB pack; England's network is estimated at about 435 MB, the top of section 8.2's range; but England's network stage would need 25 to 30 GB of memory, not section 8.3's 2 to 3 GB, as the ways read, the feature lists and the tidying all add to the points, so P5-T1la brings it within 12 GB first. The world's network would be 2 to 3 GB with shapes at 2 metres (DP289).
+
 ## 9. The samples (P5-T1b)
 
 ### 9.1 A made-up network town

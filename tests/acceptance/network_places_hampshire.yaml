@@ -3,10 +3,35 @@
 # them. The PO may add places.
 
 places:
-  # The PO's example was "Spring Road, Chessel Avenue and West End Road, 4 ways". In OpenStreetMap the fourth way here
-  # is Little Lances Hill, and the road east is Peartree Avenue: West End Road begins 200 metres east, where
-  # Peartree Avenue meets Bitterne Road (discussion point 288).
+  # The PO's example was "Spring Road, Chessel Avenue and West End Road, 4 ways". In OpenStreetMap the road east is
+  # Peartree Avenue, which carries on south-west through the junction, and Little Lances Hill leaves it 9 metres
+  # north: West End Road begins 200 metres east, where Peartree Avenue meets Bitterne Road (discussion point 288, the
+  # PO: use OpenStreetMap's). So 5 road ways, Peartree Avenue two of them, and a cycle path's two links, which
+  # classes leaves out (the Hampshire trial, P5-T1l).
   - {name: "Spring Road and Chessel Avenue in Bitterne, Southampton", lat: 50.9133, lon: -1.3646, within_m: 40,
-     roads: [Spring Road, Chessel Avenue, Peartree Avenue, Little Lances Hill], ways: 4}
+     roads: [Spring Road, Chessel Avenue, Peartree Avenue, Little Lances Hill], ways: 5, classes: [road]}
   - {name: "Peartree Avenue, Bitterne Road and West End Road in Southampton", lat: 50.91447, lon: -1.36229,
      roads: [Peartree Avenue, Bitterne Road, West End Road]}
+  # The Hampshire trial's places (P5-T1l). Positions from the Hampshire build of 4 December 2026's own layers (the
+  # streets, main roads, rivers, railways and counties), not from the network, so each check is of the network.
+  # OpenStreetMap draws The Avenue here as one road, not two carriageways; four paths meet it at the crossing too.
+  - {name: "The Avenue (A33) crossing Burgess Road (A35) in Bassett, Southampton",
+     lat: 50.93582, lon: -1.40652, within_m: 50, roads: [A33, A35], ways: 4, classes: [road]}
+  - {name: "Portswood Road and St Denys Road in Portswood, Southampton", lat: 50.926672, lon: -1.39146,
+     roads: [Portswood Road, St Denys Road]}
+  - {name: "The River Anton joining the River Test near Fullerton", lat: 51.148125, lon: -1.456, network: waterways,
+     kind: confluence, roads: [River Anton, River Test], ways: 3}
+  - {name: "The River Dever joining the River Test near Wherwell", lat: 51.167242, lon: -1.424049,
+     network: waterways, kind: confluence, roads: [River Dever, River Test], ways: 3}
+  # The Medina's line ends at Cowes, in the English Channel of the seas layer, which holds the Solent.
+  - {name: "The River Medina reaching the sea at Cowes", lat: 50.762008, lon: -1.294228, within_m: 100,
+     network: waterways, kind: mouth, waterway: River Medina, water: English Channel}
+  - {name: "The main line to Fareham leaving the South West Main Line at Eastleigh", lat: 50.967092,
+     lon: -1.350312, within_m: 100, network: railways, roads: [South West Main Line, Eastleigh to Fareham Line]}
+  - {name: "Where Hampshire, Wiltshire and Dorset meet, near Martin", lat: 50.989836, lon: -1.956829, within_m: 50,
+     network: borders-counties, kind: tripoint}
+  - {name: "Where Hampshire, Surrey and West Sussex meet, near Liphook", lat: 51.086461, lon: -0.7535,
+     within_m: 50, network: borders-counties, kind: tripoint}
+  # Hampshire's border with West Sussex reaches Chichester Harbour at Emsworth.
+  - {name: "Where Hampshire's coast meets West Sussex's at Emsworth", lat: 50.844132, lon: -0.931899,
+     within_m: 300, network: coast, kind: tripoint}

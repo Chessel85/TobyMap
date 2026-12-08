@@ -76,7 +76,10 @@ def test_a_network_turn_is_handed_to_the_sound_player(qtbot, test_network_pack, 
         w.dispatch("beacon.toggle")
         _at_ash_beech_cedar(session)
         w.dispatch("move.east")
-        assert w.announcer.spoken[-1][0] == "Right, Cedar Road, 280 metres, to a dead end."
+        # The link's tone from its direction, then its words in the spatial voice after it (P5-T2j).
+        assert w.spatial.played[-1]["sound"] == "network_link"
+        (said, start), = w.voice.said
+        assert said["text"] == "Right, Cedar Road, 280 metres, to a dead end." and start == w.spatial.last_end
         assert len(w.spatial.turns) == 1
         assert w.spatial.turns[0]["frames"][-1]["placed"] == beat(w)[0]
         w.dispatch("where.am_i")

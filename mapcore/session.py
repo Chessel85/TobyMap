@@ -4678,8 +4678,6 @@ class MapSession:
         """A feature heard from (lat, lon): its layer's sound placed there, and its label, the name and
         distance, in the spatial voice from the same place, waiting for the sound (SON-3, SCP-7). Hear
         its direction and look around both use this, so they sound the same."""
-        from mapcore.sound.scene import place
-
         w = self.world
         distance, bearing, _ = geodesy.inverse(w.lat, w.lon, lat, lon)
         label = say("hear.label", name=area.name, distance=words.distance_text(distance, self._units()))
@@ -4690,16 +4688,23 @@ class MapSession:
         layer = self.layers.get(area.layer)
         sound = self.place_sound((layer.sound if layer else None) or "item_direction", lat, lon)
         here = distance < HERE_M   # said "here": no direction, so the plain voice from the centre (P4-T17y)
-        voice = place("voice", 0.0 if here else bearing, 0.0 if here else distance,
-                      0.0 if here else describer.facing(w) or 0.0, w.zoom_m, self.curve(),
+        return sound, self._spatial_voice(label, 0.0 if here else bearing, 0.0 if here else distance,
+                                          0.0 if here else describer.facing(w) or 0.0)
+
+    def _spatial_voice(self, label: str, bearing: float, distance: float, ahead: float) -> dict:
+        """label in the spatial voice, from bearing and distance, facing ahead, waiting for the sounds of its
+        response (SON-3). Hear its direction, look around and network mode's links use it (P5-T2j)."""
+        from mapcore.sound.scene import place
+
+        w = self.world
+        voice = place("voice", bearing, distance, ahead, w.zoom_m, self.curve(),
                       self.settings["sound_mode"]).to_dict()   # the label is never swapped for the fixed tone
         voice["gain"] *= self.settings["voice_volume"] / 100.0
         piper, stretch = split_rate(self.settings["voice_rate"] / 100.0)
         # Behind you the label is lower at the same speed, made so by shape_voice, not played
         # slower as the item's sound is (P2-T16g, the PO's choice of sample 9).
         pitch, voice["pitch"] = voice["pitch"], 1.0
-        return sound, {"text": label, "placed": voice, "rate": piper, "stretch": stretch, "pitch": pitch,
-                       "after": True}
+        return {"text": label, "placed": voice, "rate": piper, "stretch": stretch, "pitch": pitch, "after": True}
 
     def _label_out(self, r: Response, label: str) -> Response:
         """A spatial label also goes to Braille without speech on the desktop, or to the screen reader if
@@ -5527,7 +5532,27 @@ class MapSession:
         self._turning = (w.heading, clockwise)
         w.face(nxt.bearing)
         self._panel_cache = None
-        return Response(redraw=True, panel_stale=True).speak(self._choice_words(nxt), ASSERTIVE)
+        return self._link_heard(Response(redraw=True, panel_stale=True), nxt.bearing, self._choice_words(nxt))
+
+    def _link_heard(self, r: Response, bearing: float, text: str) -> Response:
+        """A link chosen at a junction heard from its direction (P5-T2j, DP270, roadRoaming.md 5.4): a short tone,
+        then its words in the spatial voice from the same place, as Hear its direction does, so each link's words
+        move round you as you press Right. Its direction is measured from the way you faced on arrival, as the
+        words are (DP276): you face the link at once, so from the way you face it would always be ahead. The tone
+        is the earcon network_link, which can be switched off; the words are still said. Muted, the screen reader
+        says them, as before."""
+        from mapcore.sound.scene import place
+
+        if self.settings["mute"]:
+            return r.speak(text, ASSERTIVE)
+        arrival = self.world.network.arrival
+        sound = place("network_link", bearing, 0.0, arrival, self.world.zoom_m, self.curve(),
+                      self.settings["sound_mode"]).to_dict()
+        sound["file"] = self.earcon_file("network_link")
+        sound["gain"] *= sound["file"]["gain"]   # the earcon's own volume (P2-T17p)
+        r.sounds.append(sound)
+        r.voice = self._spatial_voice(text, bearing, 0.0, arrival)
+        return self._label_out(r, text)
 
     def _choice_words(self, end) -> str:
         """A link at a junction: "Chessel Avenue, 220 metres, to Westfield Road and Hill Lane.", or the way you

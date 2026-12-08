@@ -16,7 +16,11 @@ TOWN = {"lat": 50.795, "lon": -1.52, "zoom_m": 1000, "step_m": 100}
 
 
 def spoken(r):
-    return [a["text"] for a in r.announcements if a["channel"] == "speech"]
+    """What is said, by the screen reader or in the spatial voice, as a link chosen at a junction is (P5-T2j)."""
+    said = [a["text"] for a in r.announcements if a["channel"] == "speech"]
+    if r.voice is not None and r.voice["text"] not in said:
+        said.append(r.voice["text"])
+    return said
 
 
 @pytest.fixture

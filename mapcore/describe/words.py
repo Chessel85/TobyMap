@@ -64,6 +64,14 @@ def network_direction_text(bearing: float, setting: str, style: str = "points8",
     return templates()["network_words"][formats.turn_word(formats.relative_bearing(bearing, arrival))]
 
 
+def network_side_text(bearing: float, setting: str, style: str = "points8", arrival: float = 0.0) -> str:
+    """Where a road leading away from a junction is, as said on arrival (P5-T2g): with Words, "on the right",
+    "slightly to the left"; with the other settings as network_direction_text says them."""
+    if setting != "words":
+        return network_direction_text(bearing, setting, style, arrival)
+    return templates()["network_sides"][formats.turn_word(formats.relative_bearing(bearing, arrival))]
+
+
 def sentence_start(text: str) -> str:
     """Words that begin a sentence, with a capital: "at your 2 o'clock" as "At your 2 o'clock"."""
     return text[:1].upper() + text[1:]

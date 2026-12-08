@@ -748,9 +748,11 @@ def test_entering_and_leaving_network_mode_wording_is_approved():
     assert say("network.entered_on", line="West End Road", distance="120 metres",
                where="Spring Road and Chessel Avenue") \
         == "Network mode. West End Road, 120 metres ahead to Spring Road and Chessel Avenue."
-    assert say("network.entered_at", junction=say("network.junction", names="Spring Road and Catherines Close")) \
+    junction = say("network.junction", names="Spring Road and Catherines Close")
+    assert say("network.entered_at", said=say("network.at_junction", junction=junction)) \
         == "Network mode. Junction of Spring Road and Catherines Close."
-    assert say("network.entered_at", junction=say("network.dead_end")) == "Network mode. Dead end."
+    assert say("network.entered_at", said=say("network.at_junction", junction=say("network.dead_end"))) \
+        == "Network mode. Dead end."
     assert say("network.to_dead_end") == "a dead end"
     assert say("network.left") == "Left network mode."
     assert say("network.left_to", orientation="North-fixed.") == "Left network mode. North-fixed."
@@ -759,16 +761,45 @@ def test_entering_and_leaving_network_mode_wording_is_approved():
 
 
 def test_the_choices_at_a_junction_wording_is_approved():
-    """The approved wording of the choices at a junction and turning round part way along (P5-T2e; user experience
-    description 5.5), with their directions (P5-T2f). The rest of the words are P5-T2g's."""
+    """The approved wording of the choices at a junction (P5-T2e; user experience description 5.5), with their
+    directions (P5-T2f). Turning round part way along says network.part_way (P5-T2g)."""
     from mapcore.describe import say
     assert say("network.choice", direction="Right", name="Chessel Avenue", distance="220 metres",
                where="Westfield Road and Hill Lane") == "Right, Chessel Avenue, 220 metres, to Westfield Road and Hill Lane."
     assert say("network.choice_absolute", direction="north-east", name="Spring Road", distance="140 metres",
                where="Catherines Close") == "Spring Road, north-east, 140 metres, to Catherines Close."
     assert say("network.choice_back", name="Spring Road") == "Back, Spring Road, the way you came."
-    assert say("network.turned_round", line="Spring Road", distance="40 metres", where="Catherines Close") \
-        == "Spring Road, 40 metres ahead to Catherines Close."
+
+
+def test_the_network_mode_words_are_approved():
+    """The approved wording of a junction on arrival, each link, and part way along (P5-T2g; user experience
+    description 5.5, DP269, DP273)."""
+    from mapcore.describe import say, words
+    junction = say("network.junction", names="Spring Road and Catherines Close")
+    roads = " ".join([say("network.continues", name="Spring Road"),
+                      say("network.leads_away", name="Catherines Close", direction=words.network_side_text(90, "words"))])
+    assert say("network.at_junction_roads", junction=junction, roads=roads) == (
+        "Junction of Spring Road and Catherines Close. Spring Road continues ahead. Catherines Close on the right.")
+    assert say("network.at_junction_roads", junction=say("network.dead_end"),
+               roads=say("network.ends_here", name="Catherines Close")) == "Dead end. Catherines Close ends here."
+    assert say("network.leads_away_absolute", name="Catherines Close", direction="north-east") \
+        == "Catherines Close, north-east."
+    assert [words.network_side_text(b, "words") for b in (0, 30, 90, 150, 180, 210, 270, 330)] == [
+        "ahead", "slightly to the right", "on the right", "sharply to the right", "behind", "sharply to the left",
+        "on the left", "slightly to the left"]
+    assert say("network.choice", direction="Right", name=say("network.one_way_against", name="Market Street"),
+               distance="120 metres", where="High Street") \
+        == "Right, Market Street, one way, against the traffic, 120 metres, to High Street."
+    assert say("network.one_way_with", name="Market Street") == "Market Street, one way, with the traffic"
+    assert say("network.dual_carriageway", name="Bypass") == "Bypass, dual carriageway"
+    assert say("network.to_other_end", name="Spring Road") == "the other end of Spring Road"
+    assert say("network.choice", direction="Right", name="Chessel Avenue", distance="2 kilometres",
+               where=say("network.in_place", where="Moorgreen Road", place="West End")) \
+        == "Right, Chessel Avenue, 2 kilometres, to Moorgreen Road, in West End."
+    assert say("network.choice", direction="Left", name="footpath", distance="60 metres", where="Spring Road") \
+        == "Left, footpath, 60 metres, to Spring Road."
+    assert say("network.part_way", line="Spring Road", along="100 metres", distance="40 metres",
+               where="Catherines Close") == "Spring Road, 100 metres along, 40 metres to Catherines Close."
 
 
 def test_the_network_direction_words_are_approved():

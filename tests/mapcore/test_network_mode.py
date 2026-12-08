@@ -102,7 +102,8 @@ def test_at_a_junction_n_says_the_junction_and_faces_along_the_line(town):
     beech = _link(town, "Beech Road")
     _on(town, beech, 0)   # the junction of Ash, Beech and Cedar Road
     r = town.run("network.toggle")
-    assert spoken(r) == ["Network mode. Junction of Beech Road, Cedar Road and Ash Road."]
+    assert spoken(r) == ["Network mode. Junction of Beech Road, Cedar Road and Ash Road. Ash Road sharply to the left. "
+                         "Beech Road ahead. Cedar Road on the right."]
     state = town.world.network
     assert state.at_junction and state.chosen.link.number == beech.id.number and state.chosen.at_start
     assert _bearing_off(town.world.heading, beech.bearing_at(0, True)) < 1
@@ -111,7 +112,7 @@ def test_at_a_junction_n_says_the_junction_and_faces_along_the_line(town):
 def test_a_dead_end_is_a_junction(town):
     beech = _link(town, "Beech Road")
     _on(town, beech, beech.length_m)
-    assert spoken(town.run("network.toggle")) == ["Network mode. Dead end."]
+    assert spoken(town.run("network.toggle")) == ["Network mode. Dead end. Beech Road ends here."]
 
 
 def test_on_a_footpath_every_link_shows(town):

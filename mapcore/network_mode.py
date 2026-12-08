@@ -39,6 +39,7 @@ SNAP_M = 500.0         # Enter in the Information panel moves you onto the netwo
 AT_JUNCTION_M = 2.0    # this near a junction with a choice, you are at it
 WALK_LIMIT = 200       # links passed through on the way to the next junction, at most (a ring with no choice ends)
 CHOICE_AHEAD_DEG = 30.0   # on arrival, a link this near straight ahead is Up's choice when none has the name (DP282)
+LONG_LINK_M = 1000.0      # a link this long says the place it reaches, if not the place you are in (P5-T2g)
 
 
 @dataclass(frozen=True)

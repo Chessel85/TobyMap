@@ -450,6 +450,18 @@ network_words:
   sharply_left: sharply left
   back: back
 
+# Where a road leading away is, on arrival at a junction (P5-T2g), by the same keys: "Catherines Close on the
+# right."
+network_sides:
+  ahead: ahead
+  slightly_right: slightly to the right
+  slightly_left: slightly to the left
+  right: on the right
+  left: on the left
+  sharply_right: sharply to the right
+  sharply_left: sharply to the left
+  back: behind
+
 # The 32 points of the compass, as words.
 points:
   N: north
@@ -581,7 +593,7 @@ movement:
     network: "Network mode."
   heading: "{facing} {orientation} {mode} Scale {zoom}, step {step}."
 
-# Network mode (P5-T2, NAV-5, UX 5.5). The rest of its words come with P5-T2g.
+# Network mode (P5-T2, NAV-5, UX 5.5).
 network:
   # N where no open pack holds a network, such as a pack built before the network was stored (P5-T1i).
   none: "No network here."
@@ -590,18 +602,40 @@ network:
   # Entering part way along a line, facing the nearer junction: "Network mode. West End Road, 120 metres ahead to
   # Spring Road and Chessel Avenue." (P5-T2c). {where} is the other roads at that junction, or to_dead_end.
   entered_on: "Network mode. {line}, {distance} ahead to {where}."
-  # Entering at a junction: "Network mode. Junction of Spring Road and Catherines Close."
-  entered_at: "Network mode. {junction}."
-  # Left or Right part way along a line turns you round: "Beech Road, 203 metres ahead to a dead end." (P5-T2e;
-  # P5-T2g finishes the words for part way along).
-  turned_round: "{line}, {distance} ahead to {where}."
+  # Entering at a junction: what is said there, as on arrival, the roads measured from the way you face (P5-T2g):
+  # "Network mode. Junction of Spring Road and Catherines Close. Spring Road ahead. Catherines Close on the right."
+  entered_at: "Network mode. {said}"
+  # Arriving at a junction (P5-T2g, UX 5.5): what it is, then each road leading away, from left to right, the way
+  # you came left out: "Junction of Spring Road and Catherines Close. Spring Road continues ahead. Catherines Close
+  # on the right." A dead end: "Dead end. Catherines Close ends here."
+  at_junction: "{junction}."
+  at_junction_roads: "{junction}. {roads}"
+  # The road you came along, carrying on within 15 degrees of ahead.
+  continues: "{name} continues ahead."
+  # Any other road leading away, with relative directions: "Catherines Close on the right.", "Footpath at your 2
+  # o'clock."; with absolute directions: "Catherines Close, north-east."
+  leads_away: "{name} {direction}."
+  leads_away_absolute: "{name}, {direction}."
+  ends_here: "{name} ends here."
+  # Stopped part way along a link, and turning round there: "Spring Road, 100 metres along, 40 metres to Catherines
+  # Close." {along} is how far behind the last junction is.
+  part_way: "{line}, {along} along, {distance} to {where}."
   # Right and Left round a junction's links (P5-T2e, P5-T2f): with relative directions, the direction first,
   # "Right, Chessel Avenue, 220 metres, to Westfield Road and Hill Lane."; with absolute directions, after the name,
-  # "Chessel Avenue, north-east, 220 metres, to Westfield Road and Hill Lane." P5-T2g finishes the words.
+  # "Chessel Avenue, north-east, 220 metres, to Westfield Road and Hill Lane."
   choice: "{direction}, {name}, {distance}, to {where}."
   choice_absolute: "{name}, {direction}, {distance}, to {where}."
   # The way you came, among the choices.
   choice_back: "Back, {name}, the way you came."
+  # A link's name in a choice, with what it is (DP269, P5-T2g): "Market Street, one way, against the traffic".
+  # One-way streets can be travelled both ways. A dual carriageway is said once, as one road.
+  one_way_with: "{name}, one way, with the traffic"
+  one_way_against: "{name}, one way, against the traffic"
+  dual_carriageway: "{name}, dual carriageway"
+  # Where a link leads, after "to": a loop back to the junction you are at, "the other end of Loop Road"; a long
+  # link reaching another place, "Moorgreen Road, in West End".
+  to_other_end: "the other end of {name}"
+  in_place: "{where}, in {place}"
   junction: "Junction of {names}"
   dead_end: "Dead end"
   to_dead_end: "a dead end"

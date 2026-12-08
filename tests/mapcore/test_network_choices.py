@@ -192,13 +192,13 @@ def test_part_way_along_left_and_right_turn_you_round(town):
     town.run("network.toggle")           # facing back towards the junction
     assert not town.world.network.towards_end
     r = town.run("move.east")
-    assert spoken(r) == ["Beech Road, 200 metres ahead to a dead end."]
+    assert spoken(r) == ["Beech Road, 80 metres along, 200 metres to a dead end."]
     state = town.world.network
     assert state.towards_end and state.along_m == pytest.approx(80, abs=0.5)
     assert _off(town.world.heading, beech.bearing_at(80, True)) < 1e-6 and state.arrival == pytest.approx(
         town.world.heading)
     r = town.run("move.west")
-    assert spoken(r) == ["Beech Road, 80 metres ahead to Cedar Road and Ash Road."]
+    assert spoken(r) == ["Beech Road, 200 metres along, 80 metres to Cedar Road and Ash Road."]
     assert not town.world.network.towards_end
 
 

@@ -220,6 +220,19 @@ The coastline: the coast of the pack's most detailed county-level areas, where t
 
 Each coast link records the land area beside it and the sea it lies on. An island with no such point is a loop with one name change point.
 
+As built for the coastline (P5-T1g, 8 December 2026):
+
+* The coastline is the network type coast, written as network-coast beside the others, with its part of network.json. It is made after the waterways, in the same stage, from the stage before's areas and the waterways just built.
+* Its land is the most detailed of land_layers in network.yaml (counties, regions, countries): every county, and a region or country only where no county lies inside it, as France in a pack whose counties are England's. A pack with none of them, or no sea, has no coastline, and the log says so.
+* The coast is found with the coast-stretches stage's own functions (coast_pieces, find_slivers, join_gaps, step_waters, sea_runs), not copies, with network.yaml's settings. One rule is added: a sliver that a neighbour counts as sea is taken from its own area, so it has no coast of its own. Without it, Portsmouth Harbour's slivers of Hampshire put 62 tripoints a few metres apart along the shore; with it, Portsmouth and Southampton each meet Hampshire's coast at two tripoints.
+* The coast is cut to the coverage widened as every reading box is (2 kilometres), so it ends there in dead ends, which P5-T1j makes edge points. A pack with no coverage stage, the world, keeps the whole coast.
+* Each link is drawn with its land on its left, tested a metre either side of its longest steps, so going along a coast with the land on your left is going along a link forwards. Two new link columns, link_left and link_right, hold the land and the sea; borders (P5-T1h) use them for their two areas. A link's feature is its land. Class coast is added after waterway.
+* Where two areas' coasts end within end_m (100 metres) of each other, the two ends are moved to the middle of the two, as the areas' outlines may not quite agree; network.json lists each joined more than 0 metres apart.
+* A tripoint is any junction whose links have more than one land. Where only the sea changes (a run on one sea under sea_km goes to the run beside it, as in the coast stretches) is a name change point, and the link on each side records its sea.
+* A mouth on the coast is where a river or canal (not a stream) with a mouth on the sea first reaches the sea going downstream, found by walking up its links (a confluence's main river) until one starts on land. A river drawn on down its estuary ends far out in the water: the Lymington River's line ends in the Solent, over a kilometre from the coast, and its mouth on the coast is by Bridge Road at the head of the estuary. The point on the coast nearest that, within mouth_m, is put into the coast, and the coast cut there (build_network's new cut_at). A mouth within mouth_m of a tripoint or of another mouth is that point, so a river forming a border reaches the sea at the border's tripoint. The junction's water column holds the river's feature.
+* An island with no tripoint or mouth is a loop with one name change point at its most northerly point, as build_network makes any ring.
+* In the regional test pack, the coast is 2.7 kilometres by Lymington, in parts ending in dead ends, as that pack's sea is the coarse sample ocean; it is Hampshire's on the North Atlantic Ocean. The tests check each rule on made-up islands, and the Solent on the real isle-of-wight-solent sample, with its sea made from its counties.
+
 ### 5.6 Borders (P5-T1h)
 
 For each administrative layer, the outlines of its areas are joined at their shared points and cut into links wherever the pair of areas on either side changes. Each link records its left and right area, in its own direction. Where one side is the sea, it records the sea, so going round West Sussex follows its coast as well as its land borders.

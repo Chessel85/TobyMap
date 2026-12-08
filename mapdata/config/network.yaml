@@ -52,6 +52,24 @@ waterways:
   listed_ends: [river]
   feature_layers: [rivers]
 
+# The coastline (P5-T1g, design 5.5): made from the pack's areas, not read. Its land is the most detailed of
+# land_layers (most detailed first); an area of a less detailed layer is used only where no area of a more detailed
+# one lies inside it, as a country with no counties in the pack. The coast is found as the coast-stretches stage finds
+# it: a neighbour's part under sliver_km2 square kilometres on the shore counts as sea, and breaks under gap_m are
+# joined over. Two areas' coasts whose ends are within end_m are joined at the middle of the two, a tripoint. A run of
+# coast under sea_km kilometres on one sea goes to the longer run beside it, as the coast stretches' do. The mouth of a
+# waterway of mouth_kinds on the sea within mouth_m of the coast is a junction of it; within mouth_m of a tripoint, it
+# is the tripoint. The coast is simplified to tolerance_m.
+coast:
+  land_layers: [counties, regions, countries]
+  sliver_km2: 0.05
+  gap_m: 100
+  end_m: 100
+  sea_km: 20
+  mouth_kinds: [river, canal]
+  mouth_m: 100
+  tolerance_m: 10
+
 # The tags kept from each way read (design 3.2).
 way_tags: [highway, railway, waterway, name, "name:en", ref, oneway, junction, bridge, tunnel, layer, service, usage,
            footway]

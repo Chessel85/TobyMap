@@ -1087,3 +1087,217 @@ def test_the_stage_writes_the_railways_and_waterways(test_region_pack):
     assert {m["layer"] for m in mouths} <= {"oceans", "seas", "lakes"}
     for j in np.flatnonzero(water.junction_kind == nw.MOUTH).tolist():
         assert water.junction_water[j] >= 0
+
+
+# The coastline (P5-T1g) -----------------------------------------------------------------------------------------
+
+def _land_area(fid, layer, geom, name=None):
+    return {"id": fid, "layer": layer, "name": name or fid}, geom
+
+
+def _coast(lands, seas=None, waterways=None, near=None, frame=(-2.0, 50.0, -1.0, 51.0), sea=None):
+    """The coastline of these land areas, with the sea all the rest of the frame (one ocean, unless seas are given)."""
+    if sea is None:
+        sea = shapely.difference(shapely.box(*frame), shapely.union_all([g for _r, g in lands]))
+    if seas is None:
+        seas = [({"id": "ocean", "layer": "oceans", "name": "The Ocean"}, sea, 1)]
+    return nw.coastline(lands, [sea], seas, CFG, waterways, near)
+
+
+def _land(net, link):
+    return net.feature_ids[net.link_left[link - 1]]
+
+
+def _sea(net, link):
+    return net.feature_ids[net.link_right[link - 1]]
+
+
+def test_an_island_of_two_counties_has_a_tripoint_where_each_border_reaches_the_coast():
+    west = _land_area("west", "counties", shapely.box(-1.6, 50.4, -1.5, 50.6))
+    east = _land_area("east", "counties", shapely.box(-1.5, 50.4, -1.4, 50.6))
+    net, report = _coast([west, east])
+    assert net.links == 2 and net.junctions == 2
+    assert [nw.JUNCTION_KINDS[k] for k in net.junction_kind] == ["tripoint", "tripoint"]
+    assert sorted((int(x), int(y)) for x, y in zip(net.junction_x, net.junction_y)) == \
+        [(-15_000_000, 504_000_000), (-15_000_000, 506_000_000)]
+    assert sorted(_land(net, k) for k in (1, 2)) == ["east", "west"]
+    assert {_sea(net, k) for k in (1, 2)} == {"ocean"}
+    assert [len(t["areas"]) for t in report["tripoints"]] == [2, 2]
+    assert np.array_equal(net.link_feature, net.link_left)
+
+
+def test_a_coast_link_has_its_land_on_its_left():
+    """Round an island with the land on the left is anticlockwise; so the west county's coast runs south down its
+    west side, and leaves the northern tripoint heading west."""
+    west = _land_area("west", "counties", shapely.box(-1.6, 50.4, -1.5, 50.6))
+    east = _land_area("east", "counties", shapely.box(-1.5, 50.4, -1.4, 50.6))
+    net, _ = _coast([west, east])
+    for k in (1, 2):
+        line = shapely.LineString(net.shape(k))
+        ring = shapely.LinearRing(list(line.coords) + [line.coords[0]])
+        assert shapely.is_ccw(ring)
+    k = next(k for k in (1, 2) if _land(net, k) == "west")
+    start_y = net.junction_y[net.link_start[k - 1] - 1]
+    assert start_y == 506_000_000 and net.link_leave[k - 1] == 2700
+
+
+def test_an_island_with_no_border_is_a_loop_with_one_name_change_point_at_its_top():
+    isle = _land_area("isle", "counties", shapely.Polygon([(-1.5, 50.5), (-1.4, 50.52), (-1.45, 50.6)]))
+    net, _ = _coast([isle])
+    assert net.links == 1 and net.junctions == 1 and net.rings == 1
+    assert nw.JUNCTION_KINDS[net.junction_kind[0]] == "name change point"
+    assert (net.junction_x[0], net.junction_y[0]) == (-14_500_000, 506_000_000)
+    assert net.link_start[0] == net.link_end[0] == 1
+    assert net.link_length_dm[0] > 0
+
+
+def test_a_neighbours_sliver_on_the_shore_counts_as_sea_and_has_no_coast_of_its_own():
+    """A bit of the east county, under 0.05 square kilometres, on the west county's shore: the west county's coast
+    runs behind it, and the sliver makes no tripoints."""
+    sliver = shapely.box(-1.56, 50.3995, -1.555, 50.4)          # about 350 by 55 metres
+    west = _land_area("west", "counties", shapely.difference(shapely.box(-1.6, 50.4, -1.5, 50.6), sliver.buffer(0)))
+    east = _land_area("east", "counties", shapely.union(shapely.box(-1.5, 50.4, -1.4, 50.6), sliver))
+    net, report = _coast([west, east])
+    assert len(report["tripoints"]) == 2
+    assert net.links == 2
+
+
+def test_two_areas_coasts_that_end_near_each_other_meet_at_the_middle():
+    """Where two areas' outlines do not quite agree at the shore, their coasts' ends within end_m are joined at the
+    middle of the two; ends of one area, or further apart, are not."""
+    lines = [[np.array([[-1.6, 50.4], [-1.5, 50.4]]), False, 0],
+             [np.array([[-1.5, 50.4003], [-1.4, 50.4003]]), False, 1],     # 33 metres north of the first's end
+             [np.array([[-1.4, 50.4003], [-1.3, 50.4003]]), False, 1],     # the same area at its end
+             [np.array([[-1.3, 50.4017], [-1.2, 50.4017]]), False, 2]]     # 156 metres from the last
+    joins = nw._snap_ends(lines, 100)
+    assert len(joins) == 1 and joins[0]["metres"] == pytest.approx(33.4, abs=0.5)
+    assert np.array_equal(lines[0][0][-1], lines[1][0][0])
+    assert lines[0][0][-1].tolist() == pytest.approx([-1.5, 50.40015])
+    assert lines[2][0][-1].tolist() == [-1.3, 50.4003] and lines[3][0][0].tolist() == [-1.3, 50.4017]
+
+
+def test_a_country_with_no_counties_gives_its_own_coast_and_one_with_counties_does_not():
+    shire = _land_area("shire", "counties", shapely.box(-1.6, 50.4, -1.5, 50.6))
+    home = _land_area("home", "countries", shapely.box(-1.6, 50.4, -1.5, 50.6))
+    abroad = _land_area("abroad", "countries", shapely.box(-1.3, 50.4, -1.2, 50.6))
+    net, report = _coast([shire, home, abroad])
+    assert sorted(_land(net, k) for k in range(1, net.links + 1)) == ["abroad", "shire"]
+    assert report["areas"] == 2
+
+
+def test_the_coast_is_cut_where_near_ends_and_ends_in_dead_ends():
+    west = _land_area("west", "counties", shapely.box(-1.6, 50.4, -1.5, 50.6))
+    net, report = _coast([west], near=shapely.box(-1.7, 50.3, -1.55, 50.7))
+    assert net.links == 1
+    assert sorted(nw.JUNCTION_KINDS[k] for k in net.junction_kind) == ["dead end", "dead end"]
+    assert len(report["dead_ends"]) == 2
+    assert int(net.link_length_dm[0]) == pytest.approx(round(2 * distance_m(50.4, -1.6, 50.4, -1.55) * 10
+                                                             + distance_m(50.4, -1.6, 50.6, -1.6) * 10), rel=1e-3)
+
+
+def test_the_coast_changes_its_name_where_its_sea_changes():
+    """A large island between two seas, each touching more than sea_km of its coast: the coast is cut where the sea
+    changes, and each link records its own sea."""
+    isle = _land_area("isle", "counties", shapely.segmentize(shapely.box(-1.6, 50.2, -1.2, 50.8), 0.01))
+    frame = shapely.box(-2.0, 50.0, -1.0, 51.0)
+    ocean = shapely.difference(frame, isle[1])
+    north = shapely.intersection(ocean, shapely.box(-2.0, 50.5, -1.0, 51.0))
+    south = shapely.intersection(ocean, shapely.box(-2.0, 50.0, -1.0, 50.5))
+    seas = [({"id": "ocean", "layer": "oceans", "name": "The Ocean"}, ocean, 1),
+            ({"id": "north", "layer": "seas", "name": "North Sea"}, north, 2),
+            ({"id": "south", "layer": "seas", "name": "South Sea"}, south, 2)]
+    net, report = _coast([isle], seas=seas)
+    assert net.links == 2 and report["sea_changes"] == 2
+    assert sorted(_sea(net, k) for k in (1, 2)) == ["north", "south"]
+    assert all(nw.JUNCTION_KINDS[k] == "name change point" for k in net.junction_kind)
+    assert sorted(int(y) for y in net.junction_y) == [505_000_000, 505_000_000]
+
+
+def _river_net(lines, sea):
+    """Waterways from (number, points in degrees, tags) through rivers_meet, as the stage builds them."""
+    ways = []
+    for n, pts, tags in lines:
+        tags = {"waterway": "river", **tags}
+        (found,) = [f for f in nw.networks_of(tags, CFG) if f[0] == "waterways"]
+        ways.append(({"id": f"osm:w{n}", "net": "waterways", "kind": found[1], "class": found[2], **tags},
+                     shapely.LineString(pts)))
+    net, meet, _ = _built("waterways", ways, way_feature={n: f"osm:w{n}" for n, _p, _t in lines},
+                          seas=[({"id": "ocean", "name": "The Ocean", "layer": "oceans"}, sea, 1)])
+    return net
+
+
+def test_a_river_reaching_the_sea_is_a_mouth_of_the_coast_where_it_first_reaches_it():
+    """A river drawn on into the sea past the coast: the mouth is where it crosses the coast, records the river, and
+    cuts the island's coast, a loop, there. A stream reaching the sea makes no junction."""
+    isle = _land_area("isle", "counties", shapely.box(-1.6, 50.4, -1.4, 50.6))
+    sea = shapely.difference(shapely.box(-2.0, 50.0, -1.0, 51.0), isle[1])
+    river = _river_net([(1, [(-1.5, 50.5), (-1.5, 50.399)], {"name": "Long River"}),
+                        (2, [(-1.45, 50.5), (-1.45, 50.3995)], {"waterway": "stream"})], sea)
+    assert np.count_nonzero(river.junction_kind == nw.MOUTH) == 2
+    net, report = _coast([isle], waterways=river)
+    (j,) = np.flatnonzero(net.junction_kind == nw.MOUTH)
+    assert (net.junction_x[j], net.junction_y[j]) == (-15_000_000, 504_000_000)
+    assert net.feature_ids[net.junction_water[j]] == "osm:w1"
+    assert net.links == 1 and net.link_start[0] == net.link_end[0] == j + 1
+    assert report["mouths"] == [{"at": [-1.5, 50.4], "waterway": "Long River", "at_a_tripoint": False}]
+
+
+def test_a_mouth_near_a_tripoint_is_that_tripoint():
+    west = _land_area("west", "counties", shapely.box(-1.6, 50.4, -1.5, 50.6))
+    east = _land_area("east", "counties", shapely.box(-1.5, 50.4, -1.4, 50.6))
+    sea = shapely.difference(shapely.box(-2.0, 50.0, -1.0, 51.0), shapely.box(-1.6, 50.4, -1.4, 50.6))
+    river = _river_net([(1, [(-1.4995, 50.5), (-1.4995, 50.39)], {"name": "Border River"})], sea)
+    net, report = _coast([west, east], waterways=river)
+    assert net.links == 2
+    assert sorted(nw.JUNCTION_KINDS[k] for k in net.junction_kind) == ["tripoint", "tripoint"]
+    j = int(np.argmin(net.junction_y))
+    assert net.feature_ids[net.junction_water[j]] == "osm:w1"
+    assert report["mouths"][0]["at_a_tripoint"] is True
+
+
+def test_the_solents_coast_from_the_real_samples():
+    """The counties of the isle-of-wight-solent sample, with the sea all else in its box, and the real waterways:
+    Portsmouth and Southampton each meet Hampshire's coast at two tripoints (their harbours' slivers counted as sea),
+    the Isle of Wight is a loop, and the Lymington River's mouth is at the head of its estuary, by Bridge Road, though
+    its line runs on to the Solent."""
+    data = json.loads((SAMPLES / "osm" / "isle-of-wight-solent.geojson").read_text(encoding="utf-8"))
+    lands = [_land_area(f"a{n}", f["properties"]["layer"], shapely.geometry.shape(f["geometry"]), f["properties"]["name"])
+             for n, f in enumerate(data["features"])
+             if f["properties"].get("layer") in ("counties", "regions", "countries")]
+    frame = (-1.65, 50.575, -1.0, 50.95)
+    counties = shapely.union_all([g for r, g in lands if r["layer"] == "counties"])
+    sea = shapely.difference(shapely.box(*frame), counties)
+    got = list(nw.read(RawSamples(SAMPLES / "osm-raw"), CFG))
+    water, _meet, _ = _built("waterways", [(r, g) for r, g in got if r["net"] == "waterways"],
+                             seas=[({"id": "ocean", "name": "The Solent", "layer": "oceans"}, sea, 1)])
+    net, report = _coast(lands, waterways=water, sea=sea)
+    pairs = sorted(tuple(t["areas"]) for t in report["tripoints"])
+    assert pairs == [("Portsmouth", "Hampshire")] * 2 + [("Southampton", "Hampshire")] * 2
+    names = {r["id"]: r["name"] for r, _g in lands}
+    wight = [k for k in range(1, net.links + 1) if names[_land(net, k)] == "Isle of Wight"]
+    # The island's coast, open where the sample's southern edge cuts it, ends in two dead ends on that edge; the
+    # rest are islets, each a loop.
+    (main,) = [k for k in wight if net.link_start[k - 1] != net.link_end[k - 1]]
+    for j in (net.link_start[main - 1], net.link_end[main - 1]):
+        assert nw.JUNCTION_KINDS[net.junction_kind[j - 1]] == "dead end" and net.junction_y[j - 1] == 505_750_000
+    assert len(wight) > 1
+    (m,) = report["mouths"]
+    assert m["waterway"] == "Lymington River"
+    assert distance_m(m["at"][1], m["at"][0], 50.7632, -1.5366) < 50
+    assert report["areas"] == 5   # the five counties; England and the United Kingdom hold them, so are not used
+
+
+def test_the_stage_writes_the_coastline(test_region_pack):
+    folder = _stage_folder(test_region_pack, "network")
+    report = json.loads((folder / nw.REPORT).read_text(encoding="utf-8"))["coast"]
+    net = nw.load_network(folder, "coast")
+    assert report["counts"]["links"] == net.links > 0
+    assert np.all(net.link_class == nw.CLASSES.index("coast"))
+    # Each link's land is Hampshire, by Lymington, and its sea the test pack's only sea, which is coarse, so the coast
+    # found is short and in parts, each ending in dead ends, as the coast-stretches stage finds it there.
+    names = {r["id"]: r["name"] for r in json.loads((folder / "features.json").read_text(encoding="utf-8"))["records"]}
+    assert {names[net.feature_ids[i]] for i in net.link_left} == {"Hampshire"}
+    assert {names[net.feature_ids[i]] for i in net.link_right} == {"North Atlantic Ocean"}
+    assert np.array_equal(net.link_feature, net.link_left)
+    assert len(report["dead_ends"]) == np.count_nonzero(net.junction_kind == nw.DEAD_END) > 0
+    assert 1 < report["counts"]["km_by_class"]["coast"] < 20

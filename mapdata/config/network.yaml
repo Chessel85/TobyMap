@@ -70,6 +70,19 @@ coast:
   mouth_m: 100
   tolerance_m: 10
 
+# The borders (P5-T1h, design 5.6): one network for each of layers the pack holds, named borders- and the layer's key,
+# made from its areas' outlines, which meet exactly at their shared points (AD-16). An outline with no neighbour of
+# its layer is on the sea where it lies on the outline of a water of sea_layers, the most detailed there, else on
+# nothing, as at the edge of a regional pack's areas. A part on the sea or on nothing under gap_m goes to the longer
+# part beside it; a run on one sea under sea_km goes to the longer run beside it, as on the coastline. The borders are
+# simplified to tolerance_m.
+borders:
+  layers: [countries, regions, counties, districts, parishes]
+  sea_layers: [oceans, seas]
+  gap_m: 100
+  sea_km: 20
+  tolerance_m: 10
+
 # The tags kept from each way read (design 3.2).
 way_tags: [highway, railway, waterway, name, "name:en", ref, oneway, junction, bridge, tunnel, layer, service, usage,
            footway]

@@ -66,9 +66,18 @@ metres, within the coverage. Each link runs with its land on the left and record
 tripoints, where a border reaches the coast, and the mouths of rivers and canals on the sea; where only the sea
 changes is a name change point, and an island with neither is a loop.
 
+The borders are made from the pack's areas too, one network for each administrative layer (P5-T1h, design 5.6,
+borders): each edge of an area's outline, drawn with the area on its left, is matched with its neighbour's same edge
+drawn the other way, as the areas of a layer meet exactly (AD-16), so each border is found once, with the area on each
+side. An outline with no neighbour is on the sea, the most detailed sea there, or on nothing at the edge of the pack's
+areas. The links are cut where three or more areas meet, the sea counted as one: tripoints, which include where a
+border reaches the coast. Each records its left and right area in its own direction, so going round an area follows
+its coast as well as its land borders.
+
 The stage writes, beside the features of the stage before (kept unchanged):
 
-* network-roads, network-railways, network-waterways and network-coast, each a .json and a .bin: the network, as a head (counts,
+* network-roads, network-railways, network-waterways, network-coast and network-borders-<layer>, each a .json
+  and a .bin: the network, as a head (counts,
   word lists, names and features used, and the columns' names, types and lengths) and the columns one after another,
   little-endian (save_columns). The writing stage stores them in the pack from P5-T1i.
 * network-points.json: the tagged points read for stop points and junctions of their own (P5-T1d, P5-T1e).
@@ -105,10 +114,11 @@ JUNCTION_KINDS = ("junction", "dead end", "name change point", "edge point", "ro
                   "merged", "confluence", "mouth", "tripoint")
 JUNCTION, DEAD_END, NAME_CHANGE, EDGE, ROUNDABOUT_J, MINI, MERGED, CONFLUENCE, MOUTH, TRIPOINT = range(10)
 # Each link's class: the roads network's three (design 2.1), and one each for the railways and waterways (P5-T1f)
-# and the coastline (P5-T1g).
-CLASSES = ("road", "service", "path", "railway", "waterway", "coast")
+# and the coastline (P5-T1g), and the borders (P5-T1h).
+CLASSES = ("road", "service", "path", "railway", "waterway", "coast", "border")
 # The network types read from the planet file, in the order they are built (P5-T1f). The coastline, "coast", is made
-# from the pack's areas after them (P5-T1g), and the borders will be too (P5-T1h).
+# from the pack's areas after them (P5-T1g), and the borders too, "borders-" and the layer's key for each
+# administrative layer (P5-T1h).
 NETWORK_TYPES = ("roads", "railways", "waterways")
 # Each link's flags (design 6.2).
 ONE_WAY_FORWARDS, ONE_WAY_BACKWARDS, ROUNDABOUT, FLOWS, OFF_COVERAGE = 1, 2, 4, 8, 16
@@ -445,7 +455,7 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature: dict[int
     flows, unless its kind has no flow, a canal (design 5.5): its pieces are joined only where they are drawn the same
     way, as one-way pieces are, so a link's start is always upstream. A railway's links have no direction.
 
-    The coastline (P5-T1g) is drawn with the land on its left: its pieces too are joined only where drawn the same way,
+    The coastline (P5-T1g) and the borders (P5-T1h) are drawn with the land on their left: its pieces too are joined only where drawn the same way,
     and have no flags. A way whose tags have sides, (left, right) as feature identifiers, gives its link link_left and
     link_right, and pieces join only where their sides agree. cut_at: point identifiers (point_key) where links are
     always cut, though only two pieces meet there, as at a river's mouth on the coast; each is a name change point
@@ -466,7 +476,7 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature: dict[int
         if network_type == "roads":
             ow.append(one_way(t, t["kind"], roads))
             ring_f.append((t.get("junction") or "") in roads.get("roundabout", ()))
-        elif network_type == "coast":
+        elif _sided(network_type):
             ow.append(1)   # joined only where drawn the same way, so the land stays on the left
             ring_f.append(False)
         else:
@@ -614,7 +624,7 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature: dict[int
         if network_type == "waterways":
             # A chain of flowing pieces is drawn one way throughout, and runs so its lowest piece goes forwards.
             l_flags[k] = FLOWS if o else 0
-        elif network_type == "coast":
+        elif _sided(network_type):
             l_flags[k] = 0
         else:
             l_flags[k] = (ONE_WAY_FORWARDS if o > 0 else ONE_WAY_BACKWARDS if o < 0 else 0) | \
@@ -655,6 +665,12 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature: dict[int
         way_ids=np.array([w for ws in way_lists for w in ws], dtype=np.int64),
         names=list(names), kinds=list(kinds), feature_ids=list(features_used), rings=len(rings),
         link_left=l_left, link_right=l_right)
+
+
+def _sided(network_type: str) -> bool:
+    """Whether a network type's links have an area on each side, drawn with the first on the left: the coastline and
+    the borders."""
+    return network_type == "coast" or network_type.startswith("borders-")
 
 
 def _offsets(counts: np.ndarray) -> np.ndarray:
@@ -2000,6 +2016,276 @@ def _mouths_on_the_sea(waterways: Network, rules: dict, size: dict, sea_ids: set
     return [(x, y, fid, words) for _s, words, x, y, fid in out]
 
 
+# The borders (P5-T1h) -------------------------------------------------------------------------------------------
+
+def _rings(areas: list[tuple[dict, object]]) -> list[tuple[int, np.ndarray]]:
+    """Every ring of every area's outline, drawn with its area on its left (outer rings anticlockwise, holes
+    clockwise), as (its area, an index into areas; its points in whole ten-millionths of a degree, the first again at
+    the end). Repeated points are left out."""
+    out = []
+    for i, (_r, g) in enumerate(areas):
+        if g is None or g.is_empty:
+            continue
+        for rg in shapely.get_rings(shapely.get_parts(shapely.orient_polygons(g))):
+            c = np.rint(shapely.get_coordinates(rg) * SCALE).astype(np.int64)
+            if len(c) > 1:
+                c = c[np.concatenate([[True], np.any(c[1:] != c[:-1], axis=1)])]
+            if len(c) >= 4:
+                out.append((i, c))
+    return out
+
+
+def _edges(rings: list[tuple[int, np.ndarray]]) -> dict[str, np.ndarray]:
+    """Every edge of the rings: its start and end, its area and its ring (the edges of one ring are together and in
+    order)."""
+    cols: dict[str, list] = {k: [] for k in ("sx", "sy", "ex", "ey", "area", "ring")}
+    for n, (i, c) in enumerate(rings):
+        cols["sx"].append(c[:-1, 0])
+        cols["sy"].append(c[:-1, 1])
+        cols["ex"].append(c[1:, 0])
+        cols["ey"].append(c[1:, 1])
+        cols["area"].append(np.full(len(c) - 1, i, dtype=np.intp))
+        cols["ring"].append(np.full(len(c) - 1, n, dtype=np.intp))
+    out = {}
+    for k, v in cols.items():
+        dtype = np.intp if k in ("area", "ring") else np.int64
+        out[k] = np.concatenate(v).astype(dtype) if v else np.zeros(0, dtype=dtype)
+    return out
+
+
+def _with_touching_points(rings: list[tuple[int, np.ndarray]], e: dict[str, np.ndarray],
+                          right: np.ndarray) -> tuple[list[tuple[int, np.ndarray]], int]:
+    """The rings with each point of another ring that lies on one of their edges with no neighbour (within half a
+    ten-millionth of a degree, about a centimetre) put into that edge, as where one area's outline runs straight past
+    the point where two of its neighbours meet. Also how many points were put in. A layer cleaned as one coverage
+    (AD-16) has none."""
+    lonely = np.flatnonzero(right < 0)
+    if not len(lonely):
+        return rings, 0
+    pts = np.unique(np.concatenate([c[:-1] for _i, c in rings]), axis=0)
+    tree = shapely.STRtree(shapely.points(pts.astype(np.float64)))
+    segs = shapely.linestrings(np.stack([np.stack([e["sx"][lonely], e["sy"][lonely]], axis=1),
+                                         np.stack([e["ex"][lonely], e["ey"][lonely]], axis=1)], axis=1)
+                               .astype(np.float64))
+    which, hit = tree.query(segs, predicate="dwithin", distance=0.5)
+    found: dict[int, list] = defaultdict(list)
+    for w, h in zip(which.tolist(), hit.tolist()):
+        k = int(lonely[w])
+        px, py = int(pts[h][0]), int(pts[h][1])
+        if (px, py) in ((int(e["sx"][k]), int(e["sy"][k])), (int(e["ex"][k]), int(e["ey"][k]))):
+            continue
+        found[k].append((px, py))
+    if not found:
+        return rings, 0
+    ring_at = _offsets(np.array([len(c) - 1 for _i, c in rings], dtype=np.intp))
+    touched = {int(e["ring"][k]) for k in found}
+    out, added = [], 0
+    for n, (i, c) in enumerate(rings):
+        lo, hi = int(ring_at[n]), int(ring_at[n + 1])
+        if n not in touched:
+            out.append((i, c))
+            continue
+        parts = []
+        for k in range(lo, hi):
+            parts.append(c[k - lo:k - lo + 1])
+            if k in found:
+                sx, sy = c[k - lo]
+                extra = sorted(set(found[k]), key=lambda p: (p[0] - sx) ** 2 + (p[1] - sy) ** 2)
+                parts.append(np.array(extra, dtype=np.int64))
+                added += len(extra)
+        parts.append(c[-1:])
+        out.append((i, np.concatenate(parts)))
+    return out, added
+
+
+def _neighbours(e: dict[str, np.ndarray]) -> tuple[np.ndarray, int]:
+    """Each edge's neighbour: the area whose outline has the same edge drawn the other way, as neighbouring areas of
+    one layer share their points exactly (AD-16), or -1 for none. Also how many edges are drawn twice the same way,
+    where two areas overlap."""
+    n = len(e["sx"])
+    if not n:
+        return np.zeros(0, dtype=np.intp), 0
+    a = point_key(e["sx"], e["sy"])
+    b = point_key(e["ex"], e["ey"])
+    uniq, inv = np.unique(np.concatenate([a, b]), return_inverse=True)
+    inv = inv.reshape(-1).astype(np.int64)
+    ia, ib = inv[:n], inv[n:]
+    code, rev = ia * len(uniq) + ib, ib * len(uniq) + ia
+    order = np.argsort(code, kind="stable")
+    ordered = code[order]
+    twice = int(n - len(np.unique(ordered)))
+    pos = np.minimum(np.searchsorted(ordered, rev), n - 1)
+    found = ordered[pos] == rev
+    return np.where(found, e["area"][order[pos]], -1).astype(np.intp), twice
+
+
+def _runs(labels: np.ndarray, keep: np.ndarray) -> list[tuple[int, int]]:
+    """One ring's edges, kept or not, cut into runs of kept edges of one label, each as (first edge, edge after the
+    last). A run may wrap round the ring's start, its end then over the ring's length; a ring whose edges are all kept
+    with one label is one run, all the way round."""
+    n = len(labels)
+    brk = ~keep | np.r_[labels[:1] != labels[-1:], labels[1:] != labels[:-1]] | np.r_[~keep[-1:], ~keep[:-1]]
+    if not brk.any():
+        return [(0, n)]
+    out = []
+    for s in np.flatnonzero(brk & keep).tolist():
+        t = s + 1
+        while not brk[t % n]:
+            t += 1
+        out.append((s, t))
+    return out
+
+
+def _outside_parts(c: np.ndarray, labels: np.ndarray, gap_m: float, sea_km: float) -> list[tuple[int, int, int]]:
+    """A line of an area's outline with no neighbour of its layer, cut into parts on the sea and parts on nothing, a
+    part of either under gap_m going to the longer part beside it; each part on the sea cut where its sea changes, as
+    the coast is (sea_runs). Each part as (first step, step after the last, sea or -1)."""
+    from mapdata.stages import coast_stretches as cs
+
+    step_km = np.diff(cs._along(c))
+    out = []
+    for a, b, w in cs.sea_runs(np.where(labels >= 0, 0, 1), step_km, gap_m / 1000):
+        if w == 1:
+            out.append((a, b, -1))
+        else:
+            out += [(a + p, a + q, s) for p, q, s in cs.sea_runs(labels[a:b], step_km[a:b], sea_km)]
+    return out
+
+
+def borders(areas: list[tuple[dict, object]], seas: list, cfg: dict, near=None) -> tuple[Network, dict]:
+    """The borders of one administrative layer as a network (P5-T1h, design 5.6), from its areas' outlines (record,
+    shape in degrees), which meet exactly at the points they share (AD-16):
+
+    * Each edge of an area's outline, drawn with the area on its left, is matched with its neighbour's same edge drawn
+      the other way, so each border is found once, with its two areas: the shared edges the build already makes.
+    * An edge with no neighbour is on the sea where it lies on the outline of a water of seas (record, shape, layer
+      rank), the most detailed there, as the coast is found; else on nothing, as at the edge of a regional pack's
+      areas, and listed. A part of either under gap_m goes to the longer part beside it, and the sea changes as the
+      coast's does, a run under sea_km going to the longer run beside it. An edge along the 180 degree line or round
+      the South Pole is artificial (AD-17), and left out.
+    * The lines of one pair of areas are links, cut where near ends (dead ends) and simplified to tolerance_m. Each
+      records its left and right area (link_left, link_right: the area and its neighbour or sea, -1 for nothing) in
+      its own direction; its feature is its left area.
+    * A junction where three or more links meet is a tripoint: where three or more areas meet, counting the sea as
+      one, so also where a border reaches the coast. Where only the sea changes is a name change point, and an island
+      or an enclave is a loop with one name change point at its most northerly point.
+
+    Returns the network and its part of network.json."""
+    from mapdata.stages import coast_stretches as cs
+
+    rules = cfg["borders"]
+    gap_m = float(rules.get("gap_m", 100))
+    sea_km = float(rules.get("sea_km", 20))
+    report: dict = {"areas": len(areas), "no_neighbour": [], "tripoints": 0, "tripoints_of_four_or_more": [],
+                    "dead_ends": 0}
+    rings = _rings(areas)
+    e = _edges(rings)
+    right, _twice = _neighbours(e)
+    rings, report["points_put_in"] = _with_touching_points(rings, e, right)
+    if report["points_put_in"]:
+        e = _edges(rings)
+        right, _twice = _neighbours(e)
+    report["edges_drawn_twice"] = _twice
+    left = e["area"]
+    artificial = ((e["sx"] == e["ex"]) & (np.abs(e["sx"]) == 180 * SCALE)) | \
+                 ((e["sy"] == e["ey"]) & (e["sy"] <= -90 * SCALE))
+    report["artificial_edges"] = int(np.count_nonzero(artificial))
+    keep = ~artificial & (right != left) & ((right < 0) | (left < right))
+
+    seas = list(seas)
+    if seas:
+        water_edges, water_owner = cs.edge_lines([g for _r, g, _rank in seas])
+        water_tree = shapely.STRtree(water_edges)
+        water_ids = np.arange(len(seas), dtype=np.intp)
+        detail = {w: (seas[w][2], float(shapely.area(seas[w][1]))) for w in range(len(seas))}
+        allowed = {w: 1.0 for w in range(len(seas))}
+    if near is not None:
+        shapely.prepare(near)
+
+    # Each ring cut into lines of one neighbour; a line with none cut where it leaves the sea or its sea changes.
+    ways_c: list[np.ndarray] = []
+    ways_side: list[tuple[str, str]] = []
+
+    def add(c: np.ndarray, sides: tuple[str, str]) -> None:
+        if near is not None:
+            g = shapely.LineString(c)
+            if not shapely.contains(near, g):
+                for p in cs._lines(shapely.line_merge(shapely.intersection(g, near))):
+                    pc = shapely.get_coordinates(p)
+                    if len(pc) >= 2:
+                        ways_c.append(pc)
+                        ways_side.append(sides)
+                return
+        ways_c.append(c)
+        ways_side.append(sides)
+
+    ring_at = _offsets(np.bincount(e["ring"])) if len(e["ring"]) else np.zeros(1, dtype=np.intp)
+    for r in range(len(ring_at) - 1):
+        lo, hi = int(ring_at[r]), int(ring_at[r + 1])
+        if not keep[lo:hi].any():
+            continue
+        n = hi - lo
+        lab = right[lo:hi]
+        area = areas[int(left[lo])][0]
+        for s, t in _runs(lab, keep[lo:hi]):
+            idx = lo + np.arange(s, t) % n
+            c = np.concatenate([np.stack([e["sx"][idx], e["sy"][idx]], axis=1),
+                                [[e["ex"][idx[-1]], e["ey"][idx[-1]]]]]).astype(np.float64) / SCALE
+            other = int(lab[s % n])
+            if other >= 0:
+                add(c, (area["id"], areas[other][0]["id"]))
+                continue
+            labels = cs.step_waters(c, allowed, water_tree, water_owner, water_ids, detail) if seas \
+                else np.full(len(c) - 1, -1, dtype=np.intp)
+            for p, q, w in _outside_parts(c, labels, gap_m, sea_km):
+                part = c[p:q + 1]
+                add(part, (area["id"], seas[w][0]["id"] if w >= 0 else ""))
+                if w < 0:
+                    report["no_neighbour"].append({"area": area.get("name") or area["id"],
+                                                   "from": [round(float(part[0][0]), 7), round(float(part[0][1]), 7)],
+                                                   "to": [round(float(part[-1][0]), 7), round(float(part[-1][1]), 7)],
+                                                   "km": round(float(cs._along(part)[-1]), 2)})
+
+    n = len(ways_c)
+    counts_ = np.array([len(c) for c in ways_c], dtype=np.intp)
+    xy = np.concatenate(ways_c) if n else np.zeros((0, 2))
+    ways = Ways(np.arange(1, n + 1, dtype=np.int64),
+                [{"kind": "border", "class": "border", "sides": s} for s in ways_side], _offsets(counts_),
+                np.rint(xy[:, 0] * SCALE).astype(np.int64), np.rint(xy[:, 1] * SCALE).astype(np.int64))
+    settings = {**cfg, "tolerance_m": float(rules.get("tolerance_m", 10))}
+    net = build_network(ways, rules, settings, network_type="borders-")
+    net.link_feature = net.link_left.copy()
+    net.way_count = np.zeros(net.links, dtype=np.int32)
+    net.way_ids = np.zeros(0, dtype=np.int64)
+
+    # A junction of three or more links is a tripoint.
+    kind = net.junction_kind.copy()
+    kind[net.junction_count >= 3] = TRIPOINT
+    net = replace(net, junction_kind=kind.astype(np.uint8))
+    name_of_fid = {r["id"]: r.get("name") or r["id"] for r, _g in areas}
+    name_of_fid.update({r["id"]: r.get("name") or r["id"] for r, _g, _rank in seas})
+    look = _looker(net)
+    for j in np.flatnonzero(net.junction_count >= 4).tolist():
+        around = set()
+        for s in look(j + 1):
+            for side in (net.link_left, net.link_right):
+                f = int(side[abs(s) - 1])
+                around.add(name_of_fid[net.feature_ids[f]] if f >= 0 else "")
+        report["tripoints_of_four_or_more"].append({"at": [int(net.junction_x[j]) / SCALE,
+                                                           int(net.junction_y[j]) / SCALE],
+                                                    "areas": sorted(a for a in around if a)})
+    report["tripoints"] = int(np.count_nonzero(kind == TRIPOINT))
+    report["dead_ends"] = int(np.count_nonzero(kind == DEAD_END))
+    lands = {r["id"] for r, _g in areas}
+    km = {"land": 0.0, "sea": 0.0, "no_neighbour": 0.0}
+    for k in range(net.links):
+        r = int(net.link_right[k])
+        side = "no_neighbour" if r < 0 else "land" if net.feature_ids[r] in lands else "sea"
+        km[side] += int(net.link_length_dm[k]) / 10_000
+    report["km"] = {k: round(v, 1) for k, v in km.items()}
+    return net, report
+
+
 def _finish_report(report: dict) -> dict:
     report["not_placed"] = dict(sorted(report["not_placed"].items()))
     report["not_placed_near"].sort(key=lambda p: (p["category"], p["at"]))
@@ -2109,7 +2395,8 @@ def save_network(folder: Path, kind: str, net: Network, claim=lambda p: p) -> No
                      "sea or lake a mouth reaches, an index into feature_ids, -1 for none; on the coastline, the "
                      "river whose mouth it is. A waterway link that flows runs downstream. A link's left and right "
                      "are the areas either side of it in its own direction, indexes into feature_ids, -1 for none: "
-                     "a coast link (P5-T1g) has its land on the left and its sea on the right.",
+                     "a coast link (P5-T1g) has its land on the left and its sea on the right; a border link "
+                     "(P5-T1h) its area on the left and its neighbour or sea on the right.",
             "type": kind, "junctions": net.junctions, "links": net.links, "names": net.names, "kinds": net.kinds,
             "classes": list(CLASSES), "junction_kinds": list(JUNCTION_KINDS), "flags": FLAG_WORDS,
             "feature_ids": net.feature_ids, "rings_with_no_junction": net.rings,
@@ -2250,6 +2537,12 @@ def run(ctx) -> None:
         say_network(ctx, cfg, "coast", report["coast"])
         del net
 
+    for network_type, net, part in borders_of_pack(ctx, cfg):
+        report[network_type] = part
+        save_network(ctx.folder, network_type, net, ctx.claim)
+        say_network(ctx, cfg, network_type, part)
+        del net
+
     for name in ("features.json", "shapes.wkb"):
         features.keep_file(Path(ctx.previous) / name, ctx.claim(Path(ctx.folder) / name))
     points = sorted(({**r, "at": [round(g.x, 7), round(g.y, 7)]} for r, g in point_r if g.geom_type == "Point"),
@@ -2260,6 +2553,45 @@ def run(ctx) -> None:
         encoding="utf-8", newline="\n")
     ctx.claim(Path(ctx.folder) / REPORT).write_text(
         json.dumps(report, indent=1, ensure_ascii=False, sort_keys=True), encoding="utf-8", newline="\n")
+
+
+def _near(ctx):
+    """The coverage widened as every reading box is, or None for a pack with no coverage stage, the world."""
+    if ctx.earlier.get("coverage") is None:
+        return None
+    return shapely.buffer(osm_source.coverage_of(ctx).shape, osm_source.NEAR_DEG, quad_segs=2)
+
+
+def borders_of_pack(ctx, cfg: dict):
+    """The borders of each administrative layer of network.yaml's borders that the pack holds (P5-T1h), from the
+    stage before's areas, within the coverage widened as every reading box is: for each, (network type, network, its
+    part of network.json), one layer at a time, so only one layer's borders are held at once."""
+    rules = cfg["borders"]
+    layers = ctx.pack.layers
+    mine = [k for k in rules.get("layers") or () if k in layers]
+    if not mine:
+        ctx.progress.line("No borders networks: the pack has no countries, regions, counties, districts or parishes.")
+        return
+    sea_layers = [k for k in rules.get("sea_layers") or () if k in layers]
+    rec, geo = features.load_layers(Path(ctx.previous), set(sea_layers))
+    seas = [(r, g, layers[r["layer"]].rank) for r, g in zip(rec, geo)]
+    del rec, geo
+    near = _near(ctx)
+    for layer in mine:
+        network_type = f"borders-{layer}"
+        ctx.check_switch(f"the borders of the {layers[layer].name}")
+        rec, geo = features.load_layers(Path(ctx.previous), {layer})
+        areas = [(r, g) for r, g in zip(rec, geo) if g is not None and not g.is_empty]
+        del rec, geo
+        ctx.progress.line(f"The borders of the {layers[layer].name}: {len(areas):,} areas, joined where they share "
+                          "their outlines, cut where three or more areas meet, the sea counted as one.")
+        net, report = borders(areas, seas, cfg, near)
+        c = counts(net)
+        for key in ("areas", "tripoints", "dead_ends", "edges_drawn_twice", "points_put_in", "artificial_edges"):
+            c[key] = report[key]
+        c["no_neighbour"] = len(report["no_neighbour"])
+        c["km_by_side"] = report["km"]
+        yield network_type, net, {"counts": c, "layer": layer, "name": layers[layer].name, **report}
 
 
 def coast_of_pack(ctx, cfg: dict, waterways: Network | None) -> tuple[Network, dict] | None:
@@ -2283,9 +2615,7 @@ def coast_of_pack(ctx, cfg: dict, waterways: Network | None) -> tuple[Network, d
     outline = [g for r, g in zip(rec, geo) if r["layer"] in outline_layers]
     seas = [(r, g, layers[r["layer"]].rank) for r, g in zip(rec, geo) if r["layer"] in sea_layers]
     del rec, geo
-    near = None
-    if ctx.earlier.get("coverage") is not None:
-        near = shapely.buffer(osm_source.coverage_of(ctx).shape, osm_source.NEAR_DEG, quad_segs=2)
+    near = _near(ctx)
     with parallel.pool(ctx.workers) as executor:
         net, report = coastline(lands, outline, seas, cfg, waterways, near, executor)
     c = counts(net)
@@ -2301,6 +2631,17 @@ def say_network(ctx, cfg: dict, network_type: str, report: dict) -> None:
     c = report["counts"]
     k = c["junctions_by_kind"]
     say = ctx.progress.line
+    if network_type.startswith("borders-"):
+        km = c["km_by_side"]
+        say(f"The borders of the {report['name']}: {c['links']:,} links and {c['junctions']:,} junctions: "
+            f"{c['tripoints']:,} tripoints, where three or more areas meet or a border reaches the coast, "
+            f"{k.get('name change point', 0):,} name change points, where the sea changes or round an island, and "
+            f"{c['dead_ends']:,} dead ends, where the coverage ends.")
+        say(f"{km['land']:,.0f} km of border between two of its {c['areas']:,} areas, {km['sea']:,.0f} km on the sea, "
+            f"and {km['no_neighbour']:,.0f} km with no area beside it, in {c['no_neighbour']:,} lines, as at the "
+            f"edge of the pack's areas. {c['points_put_in']:,} points put into a neighbour's outline where it ran "
+            f"past them, and {c['edges_drawn_twice']:,} edges where two areas overlap. Each is listed in {REPORT}.")
+        return
     if network_type == "coast":
         rules = cfg["coast"]
         say(f"The coastline network: {c['links']:,} links and {c['junctions']:,} junctions: {c['tripoints']:,} "

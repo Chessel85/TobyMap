@@ -1301,3 +1301,187 @@ def test_the_stage_writes_the_coastline(test_region_pack):
     assert np.array_equal(net.link_feature, net.link_left)
     assert len(report["dead_ends"]) == np.count_nonzero(net.junction_kind == nw.DEAD_END) > 0
     assert 1 < report["counts"]["km_by_class"]["coast"] < 20
+
+
+# The borders (P5-T1h) -------------------------------------------------------------------------------------------
+
+def _borders(areas, near=None, frame=(-2.0, 50.0, -1.0, 51.0), seas=None):
+    """The borders of these areas, with the sea all the rest of the frame (one ocean, unless seas are given; no sea
+    when the frame is None)."""
+    if seas is None:
+        seas = [] if frame is None else \
+            [({"id": "ocean", "layer": "oceans", "name": "The Ocean"},
+              shapely.difference(shapely.box(*frame), shapely.union_all([g for _r, g in areas])), 1)]
+    return nw.borders(areas, seas, CFG, near)
+
+
+def _sides(net, link):
+    r = int(net.link_right[link - 1])
+    return net.feature_ids[net.link_left[link - 1]], net.feature_ids[r] if r >= 0 else None
+
+
+def _three_and_an_enclave():
+    """West and east boxes side by side, a north box across the top of both, and an enclave inside the west box."""
+    enclave = _land_area("enclave", "counties", shapely.box(-1.58, 50.45, -1.56, 50.47))
+    west = _land_area("west", "counties", shapely.difference(shapely.box(-1.6, 50.4, -1.5, 50.6), enclave[1]))
+    east = _land_area("east", "counties", shapely.box(-1.5, 50.4, -1.4, 50.6))
+    north = _land_area("north", "counties", shapely.box(-1.6, 50.6, -1.4, 50.7))
+    return [west, east, north, enclave]
+
+
+def test_each_border_is_one_link_with_the_area_on_each_side_and_tripoints_where_three_meet():
+    """The north box's outline runs straight past the point where west and east meet: that point is put into it. Each
+    border is found once; the sea counts as one area, so each place a border reaches the coast is a tripoint."""
+    net, report = _borders(_three_and_an_enclave())
+    assert report["points_put_in"] == 1 and report["edges_drawn_twice"] == 0
+    sides = sorted(tuple(sorted(_sides(net, k))) for k in range(1, net.links + 1))
+    assert sides == [("east", "north"), ("east", "ocean"), ("east", "west"), ("enclave", "west"), ("north", "ocean"),
+                     ("north", "west"), ("ocean", "west")]
+    kinds = sorted(nw.JUNCTION_KINDS[k] for k in net.junction_kind)
+    assert kinds == ["name change point"] + ["tripoint"] * 4
+    tri = sorted((int(x), int(y)) for x, y, k in zip(net.junction_x, net.junction_y, net.junction_kind)
+                 if k == nw.TRIPOINT)
+    assert tri == [(-16_000_000, 506_000_000), (-15_000_000, 504_000_000), (-15_000_000, 506_000_000),
+                   (-14_000_000, 506_000_000)]
+    assert report["tripoints"] == 4 and report["no_neighbour"] == []
+    assert np.array_equal(net.link_feature, net.link_left)
+    assert np.all(net.link_class == nw.CLASSES.index("border"))
+    assert report["km"]["land"] == pytest.approx(43.7, abs=0.2)
+
+
+def test_a_border_link_has_its_left_area_on_its_left():
+    net, _ = _borders(_three_and_an_enclave())
+    shapes = {r["id"]: g for r, g in _three_and_an_enclave()}
+    for k in range(1, net.links + 1):
+        left, right = _sides(net, k)
+        c = net.shape(k)
+        shapely.prepare(shapes[left])
+        assert nw._land_on_left(c, shapes[left])
+        if right in shapes:
+            assert not nw._land_on_left(c, shapes[right])
+
+
+def test_an_enclave_is_a_loop_with_one_name_change_point_at_its_top():
+    net, _ = _borders(_three_and_an_enclave())
+    (k,) = [k for k in range(1, net.links + 1) if "enclave" in _sides(net, k)]
+    assert net.link_start[k - 1] == net.link_end[k - 1]
+    j = net.link_start[k - 1] - 1
+    assert nw.JUNCTION_KINDS[net.junction_kind[j]] == "name change point"
+    assert (net.junction_x[j], net.junction_y[j]) == (-15_800_000, 504_700_000)
+    # Its outer side, drawn round with the enclave on its left: anticlockwise.
+    ring = shapely.LinearRing(net.shape(k))
+    assert shapely.is_ccw(ring) == (_sides(net, k)[0] == "enclave")
+
+
+def test_a_border_with_no_neighbour_and_no_sea_is_listed():
+    west = _land_area("west", "counties", shapely.box(-1.6, 50.4, -1.5, 50.6))
+    east = _land_area("east", "counties", shapely.box(-1.5, 50.4, -1.4, 50.6))
+    net, report = _borders([west, east], frame=None)
+    assert net.links == 3
+    got = sorted((a, b or "") for a, b in (_sides(net, k) for k in range(1, 4)))
+    assert got in ([("east", ""), ("east", "west"), ("west", "")], [("east", ""), ("west", ""), ("west", "east")])
+    assert len(report["no_neighbour"]) == 2
+    assert report["km"]["no_neighbour"] == pytest.approx(sum(p["km"] for p in report["no_neighbour"]), abs=0.2)
+
+
+def test_a_border_changes_its_name_where_its_sea_changes():
+    """As on the coastline: an island between two seas, each touching more than sea_km of its outline."""
+    isle = _land_area("isle", "counties", shapely.segmentize(shapely.box(-1.6, 50.2, -1.2, 50.8), 0.01))
+    ocean = shapely.difference(shapely.box(-2.0, 50.0, -1.0, 51.0), isle[1])
+    seas = [({"id": "ocean", "layer": "oceans", "name": "The Ocean"}, ocean, 1),
+            ({"id": "north", "layer": "seas", "name": "North Sea"},
+             shapely.intersection(ocean, shapely.box(-2.0, 50.5, -1.0, 51.0)), 2),
+            ({"id": "south", "layer": "seas", "name": "South Sea"},
+             shapely.intersection(ocean, shapely.box(-2.0, 50.0, -1.0, 50.5)), 2)]
+    net, _ = _borders([isle], seas=seas)
+    assert net.links == 2
+    assert sorted(_sides(net, k)[1] for k in (1, 2)) == ["north", "south"]
+    assert all(nw.JUNCTION_KINDS[k] == "name change point" for k in net.junction_kind)
+
+
+def test_the_borders_are_cut_where_near_ends():
+    west = _land_area("west", "counties", shapely.box(-1.6, 50.4, -1.5, 50.6))
+    east = _land_area("east", "counties", shapely.box(-1.5, 50.4, -1.4, 50.6))
+    net, report = _borders([west, east], near=shapely.box(-1.7, 50.3, -1.45, 50.5))
+    assert report["dead_ends"] == np.count_nonzero(net.junction_kind == nw.DEAD_END) == 3
+    assert ("west", "east") in [_sides(net, k) for k in range(1, net.links + 1)] or \
+        ("east", "west") in [_sides(net, k) for k in range(1, net.links + 1)]
+
+
+def test_edges_along_the_180_degree_line_are_left_out():
+    """Fiji-like: an area split at the 180 degree line, its two halves' edges along the line artificial (AD-17)."""
+    east = _land_area("isle", "countries", shapely.MultiPolygon([shapely.box(179.8, -17.0, 180.0, -16.8),
+                                                                 shapely.box(-180.0, -17.0, -179.8, -16.8)]))
+    net, report = _borders([east], frame=None)
+    assert report["artificial_edges"] == 2
+    assert net.links == 2
+    for k in (1, 2):
+        c = net.shape(k)
+        assert not np.all(np.abs(c[:, 0]) == 180.0)
+
+
+def test_the_counties_of_the_hampshire_wiltshire_sample():
+    """Hampshire, Wiltshire and Dorset meet at one tripoint, near Martin; Hampshire's borders go all the way round it,
+    and every place three counties meet is a tripoint (design 9.2)."""
+    data = json.loads((SAMPLES / "osm" / "hampshire-wiltshire.geojson").read_text(encoding="utf-8"))
+    areas = [_land_area(f"a{n}", "counties", shapely.geometry.shape(f["geometry"]), f["properties"]["name"])
+             for n, f in enumerate(data["features"]) if f["properties"].get("layer") == "counties"]
+    names = {r["id"]: r["name"] for r, _g in areas}
+    net, report = _borders(areas, frame=None)
+    assert report["points_put_in"] == 0 and report["edges_drawn_twice"] == 0
+    look = nw._looker(net)
+
+    def around(j):
+        return {names.get(net.feature_ids[side[abs(s) - 1]]) if side[abs(s) - 1] >= 0 else None
+                for s in look(j) for side in (net.link_left, net.link_right)}
+
+    martin = [j for j in range(1, net.junctions + 1) if around(j) == {"Hampshire", "Wiltshire", "Dorset"}]
+    assert len(martin) == 1
+    j = martin[0]
+    assert nw.JUNCTION_KINDS[net.junction_kind[j - 1]] == "tripoint"
+    assert distance_m(net.junction_y[j - 1] / 1e7, net.junction_x[j - 1] / 1e7, 50.9898, -1.9568) < 50
+    # Going round Hampshire: its links join end to end into one ring.
+    ham = [k for k in range(1, net.links + 1) if "Hampshire" in [names.get(f) for f in _sides(net, k)]]
+    ends = np.bincount([int(net.link_start[k - 1]) for k in ham] + [int(net.link_end[k - 1]) for k in ham])
+    assert set(ends[ends > 0].tolist()) == {2}
+    assert all(nw.JUNCTION_KINDS[net.junction_kind[j - 1]] == "tripoint" for j in range(1, net.junctions + 1)
+               if net.junction_count[j - 1] >= 3)
+
+
+def test_west_sussex_and_its_neighbours_borders_follow_the_coast_on_the_solent():
+    """The counties of the isle-of-wight-solent sample, with the sea all else in its box: Hampshire's links include its
+    coast, on the sea, and Portsmouth meets Hampshire and the sea at tripoints."""
+    data = json.loads((SAMPLES / "osm" / "isle-of-wight-solent.geojson").read_text(encoding="utf-8"))
+    areas = [_land_area(f"a{n}", "counties", shapely.geometry.shape(f["geometry"]), f["properties"]["name"])
+             for n, f in enumerate(data["features"]) if f["properties"].get("layer") == "counties"]
+    names = {r["id"]: r["name"] for r, _g in areas}
+    net, report = _borders(areas, frame=(-1.65, 50.575, -1.0, 50.95))
+    sides = [tuple(names.get(f, f) for f in _sides(net, k)) for k in range(1, net.links + 1)]
+    assert ("Hampshire", "ocean") in sides
+    assert report["km"]["sea"] > 50
+    look = nw._looker(net)
+    portsmouth = [j for j in range(1, net.junctions + 1)
+                  if {"Portsmouth", "Hampshire", "ocean"} <= {names.get(f, f) for s in look(j)
+                                                             for f in _sides(net, abs(s)) if f}]
+    assert portsmouth and all(net.junction_kind[j - 1] == nw.TRIPOINT for j in portsmouth)
+
+
+def test_the_stage_writes_the_borders(test_region_pack):
+    folder = _stage_folder(test_region_pack, "network")
+    report = json.loads((folder / nw.REPORT).read_text(encoding="utf-8"))
+    names = {r["id"]: r["name"] for r in json.loads((folder / "features.json").read_text(encoding="utf-8"))["records"]}
+    assert {k for k in report if k.startswith("borders-")} == \
+        {f"borders-{k}" for k in ("countries", "regions", "counties", "districts", "parishes")}
+    # The test pack's areas are cut to its three sample boxes, so its counties are Hampshire's three parts, on the
+    # sea in part and with no neighbour along the boxes' edges; only its parishes meet each other.
+    net = nw.load_network(folder, "borders-counties")
+    part = report["borders-counties"]
+    assert part["counts"]["links"] == net.links > 0
+    assert np.all(net.link_class == nw.CLASSES.index("border"))
+    assert np.array_equal(net.link_feature, net.link_left)
+    assert {names[net.feature_ids[a]] for a in net.link_left} == {"Hampshire"}
+    assert {names[net.feature_ids[b]] for b in net.link_right if b >= 0} == {"North Atlantic Ocean"}
+    assert part["km"]["sea"] > 1 and part["km"]["land"] == 0 and len(part["no_neighbour"]) > 0
+    parishes = nw.load_network(folder, "borders-parishes")
+    assert report["borders-parishes"]["km"]["land"] > 1
+    assert np.count_nonzero(parishes.junction_kind == nw.TRIPOINT) == report["borders-parishes"]["tripoints"] > 0

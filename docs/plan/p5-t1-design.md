@@ -239,6 +239,18 @@ For each administrative layer, the outlines of its areas are joined at their sha
 
 The junctions are where three or more areas meet, counting the sea as one, so they are tripoints and the points where a border reaches the coast. This is the shared-edge idea of AD-16, done once at pack detail, simplified to 10 metres.
 
+As built (P5-T1h, 8 December 2026):
+
+* Each layer of borders.layers in network.yaml (countries, regions, counties, districts, parishes) that the pack holds is its own network type, borders- and the layer's key, written as network-borders-counties and so on beside the others, with its part of network.json. They are made after the coastline, in the same stage, one layer at a time.
+* Each edge of each area's outline, drawn with the area on its left, is matched with the same edge drawn the other way in its neighbour's outline, by the edge's two points' positions. A layer cleaned as one coverage shares its points exactly, so this finds every border once, with its two areas. Where one outline runs straight past a point where two neighbours meet, that point is first put into it (within about a centimetre); the cleaned layers have none, the raw Solent sample 3. Edges drawn twice the same way, where two areas overlap, are counted.
+* Each border is drawn with its first area on its left: link_left is that area, also its feature, and link_right its neighbour.
+* An edge with no neighbour is on the sea where it lies on the outline of a water of the sea layers, the most detailed there, as the coastline finds it; else it is on nothing, as at the edge of a regional pack's areas, link_right -1, and each such line is listed in network.json with its area, ends and length. A part on the sea or on nothing under gap_m (100 metres) goes to the longer part beside it, and the sea changes as on the coastline (sea_km, 20 kilometres), at a name change point.
+* The slivers of the coastline's rule are not used: borders are the areas' outlines as they are, so Hampshire's border round Portsmouth Harbour has every sliver's tripoints.
+* Edges along the 180 degree line or round the South Pole are artificial (AD-17) and left out, so the border ends there in a dead end; joining across the line is left to P5-T1j.
+* Cut to the coverage widened by 2 kilometres, as the coastline is: dead ends there.
+* Every junction of three or more links is a tripoint; network.json lists those of four or more links. An island or enclave is a loop with one name change point at its most northerly point.
+* In the Hampshire and Wiltshire sample: Hampshire, Wiltshire and Dorset meet at one tripoint near Martin, and Hampshire's 12 border links join into one ring. In the regional test pack, whose areas are cut to its three sample boxes, only the parishes meet each other; the counties' borders are Hampshire's coast by Lymington and the boxes' edges, with no neighbour.
+
 ### 5.7 Every merge, pair and roundabout listed
 
 The stage writes network.json, beside its features: for each network type, the counts, and the lists of merged junctions, pairs, roundabouts, large rings kept, merged groups stopped at 50 metres, and dead ends within 3 metres of another link, each with its position and names. The quality report (P5-T1k) reads it.

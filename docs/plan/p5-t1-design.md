@@ -328,6 +328,16 @@ The most detailed pack wins, pack tile by pack tile (AD-14), so on coming back i
 
 From England's edge, the roads that go on in the world pack are its motorways and trunk roads. Arriving at an edge point where only the world pack goes on, on a smaller road, the core says "End of the street detail. Only main roads beyond here." (P5-T2n).
 
+As built (P5-T1j, 8 December 2026):
+
+* Each network type of a regional pack is built from every way read, within about 2 kilometres of the coverage, then cut to the coverage (cut_to_coverage) after its tidying, confluences and stop points, so a junction near the edge is tidied as the pack beside it tidies it. A link that meets the coverage is kept whole, to the junction at each end; every other link is dropped, with its stop points. The coastline and borders, already cut 2 kilometres out, are cut the same way.
+* A kept junction outside the coverage that lost a link, or was a dead end, is an edge point. Its position is a real OpenStreetMap point, unless tidying put a merged junction or roundabout there, at the middle of its points; then rule 2 above finds the way on. A dead end beyond the coverage is an edge point too, as the reading may have stopped there; where no pack goes on, the core finds nothing and it is a dead end.
+* Each link not wholly inside the coverage has the flag "runs off the coverage". The links and junctions kept keep their order, numbered afresh; partners, a confluence's main river and the stop points follow.
+* network.json lists only the places within the coverage, as the pack beside lists the rest, and counts the edge points, the links dropped and the links that run off the coverage. The build log says them.
+* In the made-up town, Long Road leaves the west pack at an edge point that is exactly its T-junction with Far Lane in the east pack, and leaves the east pack at an edge point that is a junction of the west pack (tests/mapdata/test_network_edges.py).
+* The world pack has no coverage stage. It reads the whole planet file in 256 reading boxes (osm_source.world_boxes, tile level 4), keeping everything read, and nothing is cut. Its borders and coast end on the 180 degree line, where the areas are cut (AD-17); each such dead end is an edge point, and the one on the other side is at the same latitude, the line's two longitudes being one. The core joins them by rule 1 (P5-T2a).
+* The world pack's networks (DP287, section 2.6) are set in its pack settings: the network stage's setting network is put over network.yaml, each of its parts replacing the same keys of network.yaml's part (settings_for). The world reads motorways and trunk roads (with their slip roads), main railway lines (railway=rail with usage=main, a new railways setting, usage), rivers, and stations as its only tagged points; its borders are of countries and regions; its rivers' ends that are not mouths are counted, not listed. The stage runs after corrections and before shown-from. Its write stage sets network_tile_level 10. The world is built with it at P5-T1m.
+
 ## 8. Size and time
 
 ### 8.1 What was measured

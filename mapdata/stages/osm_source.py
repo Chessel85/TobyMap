@@ -307,19 +307,33 @@ def coverage_of(ctx) -> coveragemod.Coverage:
     return coveragemod.load(folder)
 
 
-def run_reading(ctx, module: str, request: dict, source_key: str | None = None) -> Path:
+def world_boxes(level: int) -> list[list[float]]:
+    """Every pack tile at a tile level, as reading boxes [west, south, east, north], south to north and west to east:
+    the reading boxes of a pack with no coverage stage, the world (P5-T1j)."""
+    n = 2 ** level
+    return [list(coveragemod.tile_box(level, x, y)) for y in range(n) for x in range(n)]
+
+
+def run_reading(ctx, module: str, request: dict, source_key: str | None = None,
+                world_level: int | None = None) -> Path:
     """Run module's read_job(source, request, out_folder) on the source (the stage's setting "source", or
     source_key), in its own process for the planet file, in this one for raw samples. The request is given the
     source's path, the coverage (its file and reading boxes) and the data folder's own folder, so read_job can claim
-    what it writes. Returns the folder read_job wrote into, whose files are in the ledger."""
+    what it writes. Returns the folder read_job wrote into, whose files are in the ledger.
+
+    A stage that can read the whole world gives world_level: in a pack with no coverage stage, the world, it then
+    reads every pack tile at that level as a reading box, and keeps everything read (P5-T1j)."""
     key = source_key or ctx.settings.get("source") or "planet"
     _source, path = ctx.source(key)
     cov_folder = ctx.earlier.get("coverage")
-    cov = coverage_of(ctx)
+    if cov_folder is None and world_level is not None:
+        cov_file, boxes = "", world_boxes(world_level)
+    else:
+        boxes = coveragemod.reading_boxes(coverage_of(ctx).tiles)
+        cov_file = str(Path(cov_folder) / coveragemod.COVERAGE_FILE)
     name = module if module.startswith("mapdata.stages.") else f"mapdata.stages.{module}"
     full = {**request, "module": name, "source_key": key, "source_path": str(path),
-            "coverage": str(Path(cov_folder) / coveragemod.COVERAGE_FILE),
-            "reading_boxes": coveragemod.reading_boxes(cov.tiles),
+            "coverage": cov_file, "reading_boxes": boxes,
             "own": str(ctx.folders.own) if ctx.folders is not None else "", "version": READ_VERSION}
     ctx.claim(ctx.folder / REQUEST).write_text(json.dumps(full, indent=1), encoding="utf-8", newline="\n")
     out = ctx.folder / READ_FOLDER

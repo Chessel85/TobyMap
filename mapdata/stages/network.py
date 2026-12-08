@@ -74,6 +74,14 @@ areas. The links are cut where three or more areas meet, the sea counted as one:
 border reaches the coast. Each records its left and right area in its own direction, so going round an area follows
 its coast as well as its land borders.
 
+Each network type is then cut to the coverage (P5-T1j, design 7, cut_to_coverage): a link that meets the coverage
+is kept whole, as far as the junction at each of its ends, and every other link is dropped, with its stop points. A
+junction kept outside the coverage that lost a link, or was a dead end, is an edge point, at a real OpenStreetMap
+point, where the core carries on in the pack beside this one. In a pack with no coverage stage, the world, the whole
+planet file is read in reading boxes, nothing is cut, and the dead ends on the 180 degree line are edge points. The
+pack's own setting network is put over network.yaml (settings_for), so the world reads only its main roads, main
+lines and rivers (DP287).
+
 The stage writes, beside the features of the stage before (kept unchanged):
 
 * network-roads, network-railways, network-waterways, network-coast and network-borders-<layer>, each a .json
@@ -109,7 +117,8 @@ POINTS = "network-points.json"
 REL_FILE = "relationships.json"   # the relationships stage's file, passed on unchanged for the writing stage
 SCALE = 10_000_000             # whole ten-millionths of a degree, as compact coordinates
 METRES_PER_DEGREE = 111_320.0
-# The junction kinds, in the order their numbers are stored (design 6.2). Edge points come with P5-T1j. A tripoint
+# The junction kinds, in the order their numbers are stored (design 6.2). An edge point is where a network leaves the
+# coverage, or in the world reaches the 180 degree line (P5-T1j). A tripoint
 # is where three areas meet, counting the sea as one: on the coastline, where a border reaches the coast (P5-T1g).
 JUNCTION_KINDS = ("junction", "dead end", "name change point", "edge point", "roundabout", "mini roundabout",
                   "merged", "confluence", "mouth", "tripoint")
@@ -134,9 +143,22 @@ def load_settings(path: Path = CONFIG) -> dict:
     return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
 
+def settings_for(stage: dict | None, path: Path = CONFIG) -> dict:
+    """network.yaml's settings, with the pack's own for this stage, its setting "network", put over them (P5-T1j):
+    each of its parts that is a dictionary replaces the same keys of network.yaml's part, each of its other values the
+    whole value. So the world pack reads only motorways and trunk roads with roads: {classes: ..., left_out: {}}."""
+    cfg = load_settings(path)
+    for key, value in ((stage or {}).get("network") or {}).items():
+        if isinstance(value, dict) and isinstance(cfg.get(key), dict):
+            cfg[key] = {**cfg[key], **value}
+        else:
+            cfg[key] = value
+    return cfg
+
+
 def fingerprint_extra(stage: dict) -> dict:
     """The tags and measures are in network.yaml, so changing it makes the stage run again."""
-    return {"network": load_settings()}
+    return {"network": settings_for(stage)}
 
 
 # The tags -------------------------------------------------------------------------------------------------------
@@ -182,8 +204,10 @@ def name_of(tags: dict) -> str:
 
 
 def railways_query(railways: dict) -> str:
-    """The railway lines, without sidings, yards, spurs and crossovers (any service tag) (design 2.2)."""
-    return f"w[railway={','.join(railways['kinds'])}][!service]"
+    """The railway lines, without sidings, yards, spurs and crossovers (any service tag) (design 2.2); only those of
+    the setting usage's values where it is given, as the world pack's main lines (P5-T1j)."""
+    usage = railways.get("usage") or []
+    return f"w[railway={','.join(railways['kinds'])}][!service]" + (f"[usage={','.join(usage)}]" if usage else "")
 
 
 def waterways_query(waterways: dict) -> str:
@@ -204,7 +228,9 @@ def networks_of(tags: dict, cfg: dict) -> list[tuple[str, str, str]]:
     if found is not None:
         out.append(("roads", *found))
     railway = tags.get("railway") or ""
-    if railway in cfg["railways"]["kinds"] and not tags.get("service"):
+    usage = cfg["railways"].get("usage") or []
+    if railway in cfg["railways"]["kinds"] and not tags.get("service") and \
+            (not usage or (tags.get("usage") or "") in usage):
         out.append(("railways", railway, "railway"))
     waterway = tags.get("waterway") or ""
     if waterway in cfg["waterways"]["kinds"]:
@@ -2287,6 +2313,117 @@ def borders(areas: list[tuple[dict, object]], seas: list, cfg: dict, near=None) 
     return net, report
 
 
+# Joining across packs (P5-T1j, design 7) -------------------------------------------------------------------------
+
+def cut_to_coverage(net: Network, coverage) -> tuple[Network, dict]:
+    """The network of a regional pack cut to its coverage (P5-T1j, design 7): every link that meets the coverage is
+    kept whole, as far as the junction at each of its ends, and every other link is dropped, with its stop points. A
+    kept junction outside the coverage that lost a link, or was a dead end, becomes an edge point: its position is a
+    real OpenStreetMap point (design 3.1), or the place a merged junction was put, so the core carries on there along
+    the same line in the pack that covers the next stretch. Each link not wholly inside the coverage has the flag
+    "runs off the coverage". Everything kept keeps its order, numbered afresh. coverage: the coverage's shape, in
+    degrees. Returns the network and the counts for network.json."""
+    report = {"edge_points": 0, "links_dropped_beyond_the_coverage": 0, "links_off_the_coverage": 0}
+    if not net.links:
+        return net, report
+    shapely.prepare(coverage)
+    idx = np.repeat(np.arange(net.links, dtype=np.intp), net.shape_count.astype(np.intp))
+    lines = shapely.linestrings(np.stack([net.shape_x, net.shape_y], axis=1).astype(np.float64) / SCALE,
+                                indices=idx)
+    keep = shapely.intersects(coverage, lines)
+    inside = shapely.covers(coverage, lines)
+    kept = np.flatnonzero(keep)
+    new_link = np.zeros(net.links + 1, dtype=np.int64)
+    new_link[kept + 1] = np.arange(1, len(kept) + 1)
+
+    # The junctions the kept links use, in their order; those outside the coverage that lost a link are edge points.
+    old_links = net.junction_links.astype(np.int64)
+    still = new_link[np.abs(old_links)] != 0
+    j_of = np.repeat(np.arange(net.junctions, dtype=np.intp), net.junction_count.astype(np.intp))
+    lost = np.bincount(j_of[~still], minlength=net.junctions) > 0
+    used = np.zeros(net.junctions + 1, dtype=bool)
+    used[net.link_start[kept]] = True
+    used[net.link_end[kept]] = True
+    used = used[1:]
+    j_in = shapely.covers(coverage, shapely.points(net.junction_x.astype(np.float64) / SCALE,
+                                                   net.junction_y.astype(np.float64) / SCALE))
+    kind = net.junction_kind.copy()
+    edge = used & ~j_in & (lost | (kind == DEAD_END))
+    kind[edge] = EDGE
+    j_kept = np.flatnonzero(used)
+    new_j = np.zeros(net.junctions + 1, dtype=np.int64)
+    new_j[j_kept + 1] = np.arange(1, len(j_kept) + 1)
+    sign = np.sign(old_links)
+    j_links = (sign * new_link[np.abs(old_links)])[still & used[j_of]].astype(np.int32)
+    j_count = np.bincount(j_of[still & used[j_of]], minlength=net.junctions)[j_kept].astype(np.int32)
+
+    flags = net.link_flags[kept] | np.where(inside[kept], 0, OFF_COVERAGE).astype(np.uint8)
+    partner = net.link_partner[kept].astype(np.int64)
+    s_take = np.repeat(keep, net.shape_count.astype(np.intp))
+    w_take = np.repeat(keep, net.way_count.astype(np.intp))
+    stop_keep = new_link[net.stop_link.astype(np.int64)] != 0
+    main = net.junction_main[j_kept].astype(np.int64)
+    out = replace(
+        net,
+        junction_x=net.junction_x[j_kept], junction_y=net.junction_y[j_kept], junction_kind=kind[j_kept],
+        junction_count=j_count, junction_links=j_links,
+        link_start=new_j[net.link_start[kept]].astype(np.int32), link_end=new_j[net.link_end[kept]].astype(np.int32),
+        link_name=net.link_name[kept], link_ref=net.link_ref[kept], link_kind=net.link_kind[kept],
+        link_class=net.link_class[kept], link_flags=flags.astype(np.uint8), link_feature=net.link_feature[kept],
+        link_length_dm=net.link_length_dm[kept], link_leave=net.link_leave[kept],
+        link_arrive=net.link_arrive[kept], link_partner=new_link[partner].astype(np.int32),
+        shape_count=net.shape_count[kept], shape_x=net.shape_x[s_take], shape_y=net.shape_y[s_take],
+        way_count=net.way_count[kept], way_ids=net.way_ids[w_take],
+        stop_link=new_link[net.stop_link[stop_keep].astype(np.int64)].astype(np.int32),
+        stop_along_dm=net.stop_along_dm[stop_keep], stop_category=net.stop_category[stop_keep],
+        stop_words=net.stop_words[stop_keep], stop_feature=net.stop_feature[stop_keep],
+        stop_length_dm=net.stop_length_dm[stop_keep],
+        junction_main=new_link[main].astype(np.int32), junction_water=net.junction_water[j_kept],
+        link_left=net.link_left[kept], link_right=net.link_right[kept])
+    report["edge_points"] = int(np.count_nonzero(edge))
+    report["links_dropped_beyond_the_coverage"] = int(net.links - len(kept))
+    report["links_off_the_coverage"] = int(np.count_nonzero(~inside[kept]))
+    return out, report
+
+
+def ends_on_the_180_line(net: Network) -> tuple[Network, dict]:
+    """In a pack with no coverage, the world: each dead end on the 180 degree line is an edge point (P5-T1j). The
+    areas are cut along the line (AD-17), so a border or coast that crosses it ends there on both sides, at the same
+    latitude; the core carries on from one to the other as from a regional pack's edge, the line's two longitudes
+    being one."""
+    on_line = (net.junction_kind == DEAD_END) & (np.abs(net.junction_x.astype(np.int64)) == 180 * SCALE)
+    if not on_line.any():
+        return net, {"edge_points": 0}
+    kind = net.junction_kind.copy()
+    kind[on_line] = EDGE
+    return replace(net, junction_kind=kind), {"edge_points": int(np.count_nonzero(on_line))}
+
+
+def places_within(report: dict, coverage) -> dict:
+    """network.json's lists of places (each a dictionary with "at", its longitude and latitude) with only those within
+    the coverage, as the pack beside this one lists the rest (P5-T1j); unchanged where coverage is None, the world."""
+    if coverage is None:
+        return report
+    shapely.prepare(coverage)
+
+    def within(value):
+        if isinstance(value, dict):
+            return {k: within(v) for k, v in value.items()}
+        if isinstance(value, list) and value and all(isinstance(v, dict) and "at" in v for v in value):
+            at = np.array([v["at"] for v in value], dtype=np.float64)
+            keep = shapely.covers(coverage, shapely.points(at[:, 0], at[:, 1]))
+            return [within(v) for v, k in zip(value, keep.tolist()) if k]
+        return value
+
+    return within(report)
+
+
+def at_the_edge(net: Network, coverage) -> tuple[Network, dict]:
+    """The network cut to the coverage with edge points where it leaves (a regional pack), or with edge points on the
+    180 degree line (coverage None, the world)."""
+    return cut_to_coverage(net, coverage) if coverage is not None else ends_on_the_180_line(net)
+
+
 def _finish_report(report: dict) -> dict:
     report["not_placed"] = dict(sorted(report["not_placed"].items()))
     report["not_placed_near"].sort(key=lambda p: (p["category"], p["at"]))
@@ -2456,9 +2593,12 @@ def waters_for_mouths(previous: Path, rules: dict, ranks: dict[str, int]) -> tup
 
 
 def build_one(ctx, cfg: dict, network_type: str, ways: Ways, point_r: list, way_feature: dict[int, str],
-              feature_of: dict[str, str], feature_names: dict[str, str], crossings: list) -> tuple[Network, dict]:
+              feature_of: dict[str, str], feature_names: dict[str, str], crossings: list,
+              coverage=None) -> tuple[Network, dict]:
     """One network type built, tidied and given its stop points (and for the waterways its confluences and mouths),
-    with its part of network.json."""
+    then cut to the coverage with its edge points (P5-T1j), with its part of network.json. It is built from every way
+    read, within about 2 kilometres of the coverage, so a junction near the coverage's edge is tidied as the pack
+    beside it tidies it."""
     rules = cfg[network_type]
     net = build_network(ways, rules, cfg, way_feature, network_type)
     rec, geo = features.load_layers(Path(ctx.previous), set(rules.get("feature_layers") or []))
@@ -2472,9 +2612,15 @@ def build_one(ctx, cfg: dict, network_type: str, ways: Ways, point_r: list, way_
     else:
         minis = mini_roundabouts(point_r, Path(ctx.previous), cfg) if network_type == "roads" else []
         net, places = tidy(net, cfg, minis, network_type)
-    near = dead_ends_near_a_link(net, float(cfg.get("near_dead_end_m", 3)))
     net, stops = stop_points(net, network_type, ways, point_r, cfg, crossings, feature_of, feature_names)
+    net, edges = at_the_edge(net, coverage)
+    places, stops = places_within(places, coverage), places_within(stops, coverage)
+    stops["placed"] = {c: int(np.count_nonzero(net.stop_category == i)) for i, c in enumerate(STOP_CATEGORIES)}
+    if "confluences" in places:
+        places["confluences"] = int(np.count_nonzero(net.junction_kind == CONFLUENCE))
+    near = places_within({"near": dead_ends_near_a_link(net, float(cfg.get("near_dead_end_m", 3)))}, coverage)["near"]
     c = counts(net)
+    c.update(edges)
     c["links_given_a_feature_by_nearness"] = by_near
     c["dead_ends_near_a_link"] = len(near)
     c["tagged_points"] = sum(1 for _r, g in point_r if g.geom_type == "Point")
@@ -2484,10 +2630,15 @@ def build_one(ctx, cfg: dict, network_type: str, ways: Ways, point_r: list, way_
 
 
 def run(ctx) -> None:
-    cfg = load_settings()
-    ctx.progress.line("Reading every road, street, path, railway line, river, canal and stream within the coverage "
-                      "again, unsimplified, with the points that mark bus stops, crossings and stations.")
-    out = osm_source.run_reading(ctx, "network", {"network": cfg})
+    cfg = settings_for(ctx.settings)
+    coverage = _coverage(ctx)
+    ctx.progress.line("Reading every road, street, path, railway line, river, canal and stream of the network within "
+                      "the coverage again, unsimplified, with the points that mark bus stops, crossings and stations."
+                      if coverage is not None else
+                      "Reading every road, railway line and river of the network in the whole world, unsimplified, "
+                      f"{4 ** WORLD_READING_LEVEL} reading boxes, with the points that mark stations.")
+    out = osm_source.run_reading(ctx, "network", {"network": cfg},
+                                 world_level=WORLD_READING_LEVEL)
     raw_r, raw_g = osm_source.load_boxes(out)
     by_type: dict[str, tuple[list, list]] = {t: ([], []) for t in NETWORK_TYPES}
     point_r = []
@@ -2522,7 +2673,7 @@ def run(ctx) -> None:
                           "the junctions where they share points, tidying the awkward places, and putting the stop "
                           "points on their links.")
         net, report[network_type] = build_one(ctx, cfg, network_type, ways, point_r, way_feature, feature_of,
-                                              feature_names, crossings)
+                                              feature_names, crossings, coverage)
         del ways
         save_network(ctx.folder, network_type, net, ctx.claim)
         say_network(ctx, cfg, network_type, report[network_type])
@@ -2560,11 +2711,22 @@ def run(ctx) -> None:
         json.dumps(report, indent=1, ensure_ascii=False, sort_keys=True), encoding="utf-8", newline="\n")
 
 
-def _near(ctx):
-    """The coverage widened as every reading box is, or None for a pack with no coverage stage, the world."""
+WORLD_READING_LEVEL = 4   # a pack with no coverage stage, the world, reads 256 reading boxes of 22.5 by 11.25 degrees
+
+
+def _coverage(ctx):
+    """The coverage's shape, or None for a pack with no coverage stage, the world."""
     if ctx.earlier.get("coverage") is None:
         return None
-    return shapely.buffer(osm_source.coverage_of(ctx).shape, osm_source.NEAR_DEG, quad_segs=2)
+    return osm_source.coverage_of(ctx).shape
+
+
+def _near(ctx):
+    """The coverage widened as every reading box is, or None for a pack with no coverage stage, the world."""
+    coverage = _coverage(ctx)
+    if coverage is None:
+        return None
+    return shapely.buffer(coverage, osm_source.NEAR_DEG, quad_segs=2)
 
 
 def borders_of_pack(ctx, cfg: dict):
@@ -2581,7 +2743,7 @@ def borders_of_pack(ctx, cfg: dict):
     rec, geo = features.load_layers(Path(ctx.previous), set(sea_layers))
     seas = [(r, g, layers[r["layer"]].rank) for r, g in zip(rec, geo)]
     del rec, geo
-    near = _near(ctx)
+    near, coverage = _near(ctx), _coverage(ctx)
     for layer in mine:
         network_type = f"borders-{layer}"
         ctx.check_switch(f"the borders of the {layers[layer].name}")
@@ -2591,7 +2753,12 @@ def borders_of_pack(ctx, cfg: dict):
         ctx.progress.line(f"The borders of the {layers[layer].name}: {len(areas):,} areas, joined where they share "
                           "their outlines, cut where three or more areas meet, the sea counted as one.")
         net, report = borders(areas, seas, cfg, near)
+        net, edges = at_the_edge(net, coverage)
+        report = places_within(report, coverage)
+        report["tripoints"] = int(np.count_nonzero(net.junction_kind == TRIPOINT))
+        report["dead_ends"] = int(np.count_nonzero(net.junction_kind == DEAD_END))
         c = counts(net)
+        c.update(edges)
         for key in ("areas", "tripoints", "dead_ends", "edges_drawn_twice", "points_put_in", "artificial_edges"):
             c[key] = report[key]
         c["no_neighbour"] = len(report["no_neighbour"])
@@ -2623,7 +2790,11 @@ def coast_of_pack(ctx, cfg: dict, waterways: Network | None) -> tuple[Network, d
     near = _near(ctx)
     with parallel.pool(ctx.workers) as executor:
         net, report = coastline(lands, outline, seas, cfg, waterways, near, executor)
+    coverage = _coverage(ctx)
+    net, edges = at_the_edge(net, coverage)
+    report = places_within(report, coverage)
     c = counts(net)
+    c.update(edges)
     for key in ("tripoints", "mouths", "mouths_not_on_the_coast", "dead_ends"):
         c[key] = len(report[key])
     for key in ("areas", "ends_joined", "ends_joined_most_metres", "sea_changes"):
@@ -2636,12 +2807,18 @@ def say_network(ctx, cfg: dict, network_type: str, report: dict) -> None:
     c = report["counts"]
     k = c["junctions_by_kind"]
     say = ctx.progress.line
+    if "links_dropped_beyond_the_coverage" in c:
+        say(f"Cut to the coverage: {c['links_dropped_beyond_the_coverage']:,} links beyond it left out, and "
+            f"{c['links_off_the_coverage']:,} that run off it kept as far as their next junction, which is one of "
+            f"{c['edge_points']:,} edge points, where travel carries on in the pack beside this one.")
+    elif c.get("edge_points"):
+        say(f"{c['edge_points']:,} edge points on the 180 degree line, where travel carries on over the line.")
     if network_type.startswith("borders-"):
         km = c["km_by_side"]
         say(f"The borders of the {report['name']}: {c['links']:,} links and {c['junctions']:,} junctions: "
             f"{c['tripoints']:,} tripoints, where three or more areas meet or a border reaches the coast, "
             f"{k.get('name change point', 0):,} name change points, where the sea changes or round an island, and "
-            f"{c['dead_ends']:,} dead ends, where the coverage ends.")
+            f"{c['dead_ends']:,} dead ends.")
         say(f"{km['land']:,.0f} km of border between two of its {c['areas']:,} areas, {km['sea']:,.0f} km on the sea, "
             f"and {km['no_neighbour']:,.0f} km with no area beside it, in {c['no_neighbour']:,} lines, as at the "
             f"edge of the pack's areas. {c['points_put_in']:,} points put into a neighbour's outline where it ran "
@@ -2651,8 +2828,7 @@ def say_network(ctx, cfg: dict, network_type: str, report: dict) -> None:
         rules = cfg["coast"]
         say(f"The coastline network: {c['links']:,} links and {c['junctions']:,} junctions: {c['tripoints']:,} "
             f"where a border reaches the coast, {c['mouths']:,} river mouths, {k.get('name change point', 0):,} "
-            f"name change points, where the sea changes or round an island, and {c['dead_ends']:,} dead ends, "
-            f"mostly where the coverage ends.")
+            f"name change points, where the sea changes or round an island, and {c['dead_ends']:,} dead ends.")
         say(f"{c['km_by_class'].get('coast', 0):,.0f} km of coast, of {c['areas']:,} areas. {c['ends_joined']:,} "
             f"places where two areas' coasts end near each other joined, the furthest apart "
             f"{c['ends_joined_most_metres']:g} metres. {c['mouths_not_on_the_coast']:,} mouths of rivers or canals "

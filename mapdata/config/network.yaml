@@ -28,7 +28,9 @@ roads:
 # spurs and crossovers would put a junction every few hundred metres. Disused, abandoned and proposed lines have other
 # values, so are left out. Each link's kind is its railway value; its class is railway. The two tracks of one line are
 # paired by the dual carriageways' rule without the one-way test. A link with no way numbers (the osm-lines stage's
-# railways) takes the feature of feature_layers with its name or number within feature_m of its middle.
+# railways) takes the feature of feature_layers with its name or number within feature_m of its middle. An optional
+# setting, usage, keeps only lines with one of its usage values; the world pack sets usage: [main] (P5-T1j).
+# A pack can put its own settings over any of this file's, with the network stage's setting network (P5-T1j).
 railways:
   kinds: [rail, light_rail, narrow_gauge, subway, monorail, funicular, tram]
   feature_layers: [railways]

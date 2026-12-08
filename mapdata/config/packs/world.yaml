@@ -214,10 +214,28 @@ stages:
   # The correction rules, in mapdata/config/corrections.yaml, just before the writing, so a changed rule runs only
   # the writing and the checks again (P4-T4a, DMT-4). Settings: see configuration.md.
   - stage: corrections
+  # The networks of network mode (P5-T1j, DP287, design docs/plan/p5-t1-design.md 2.6): motorways and trunk roads,
+  # main railway lines, rivers, the coastline, and the borders of countries and regions. With no coverage stage, the
+  # whole planet file is read, a reading box at a time. network.yaml's settings, with those under network put over
+  # them, each part replacing the same keys of network.yaml's part. The roads are the classes of the roads layer
+  # here; the world has no streets or paths. Only stations are read as tagged points. The rivers' downstream ends that
+  # are not mouths are counted, not listed, as the world has too many. The dead ends on the 180 degree line are edge
+  # points (P5-T1j). Before shown-from, which passes on the network stage's features as it passes on any stage's.
+  - stage: network
+    source: planet
+    network:
+      roads: {classes: {road: [motorway, motorway_link, trunk, trunk_link]}, left_out: {}}
+      railways: {kinds: [rail], usage: [main]}
+      waterways: {kinds: [river], listed_ends: []}
+      borders: {layers: [countries, regions]}
+      points_query: "n[railway=station]"
   # Each point and line given the widest scale at which it is shown, so a view holds about per_view features of one
   # layer (the layer files); ranked by the importance record, mapdata/config/importance.yaml (P4-T17bh, DP237).
   - stage: shown-from
   - stage: write
+    # The network records at tile level 10, about 24 by 20 kilometres in England, as the world's links are long and
+    # few (P5-T1j, design 2.6).
+    network_tile_level: 10
     drawing_levels:
       # The zoom each serves is the view radius in kilometres (architecture 6.9). The core picks the finest
       # level whose view_km is not more than the view radius, and the exact pack tiles when there is none.

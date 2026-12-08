@@ -198,6 +198,21 @@ Railways: built as in section 4. The two tracks of one line are paired by sectio
 
 Waterways: each link's direction is the way's direction, downstream. At a junction where two or more links flow in and one flows out, a confluence, the junction records which incoming link is the main river: the one with the same name as the link flowing out; failing that, the larger kind (river, then canal, then stream, then ditch and drain); failing that, the longer. The others join it. A waterway's downstream end within mouth_m (100 metres) of the sea is a mouth, and records the sea: the most detailed water of the oceans and seas layers there, as the coast stretches stage chooses it. A downstream end in a lake records the lake.
 
+As built for railways and waterways (P5-T1f, 8 December 2026):
+
+* The one reading of the network stage reads the railways and waterways with the roads. A way can be on two networks, such as a tram line drawn along a street. Each network is written as network-railways and network-waterways, beside network-roads, and network.json has a part for each.
+* The settings are under railways and waterways in network.yaml: the railway values, read without a service tag; the waterway values, those with no flow (canal), the size of each for the main river (river 4, canal 3, stream 2, ditch and drain 1), mouth_m 100, lake_m 10, the sea layers (oceans, seas), the lake layers (lakes), and the feature layers for links with no way numbers (railways; rivers, for the osm-rivers stage's rivers).
+* Classes: railway and waterway are added after road, service and path, so the roads' numbers do not change.
+* Railways are tidied as the roads are, with the pairing rule's one-way test left out; they have no roundabouts. Brockenhurst's main line in the samples pairs its two tracks and passing loops.
+* Waterway pieces are joined only where they are drawn the same way, as one-way roads are, so every link that flows starts upstream. Two pieces drawn against each other (both flowing in, or both out) meet at a name change point, and the place is listed in network.json.
+* Each junction has two new columns: junction_main, a confluence's main river (a link number), and junction_water, the sea or lake a mouth reaches (an index into the feature list). Only the junctions of a confluence or a mouth use them.
+* A mouth's sea is the water of the sea layers within mouth_m with the highest layer rank, then the smallest. Only when no sea is near is a lake within lake_m looked for, so a river ending in a harbour basin beside the sea still reaches the sea.
+* The downstream ends that are neither are counted; those of rivers are listed with their positions. In the samples these are where a river leaves its sample box. In the regional test pack the Lymington River's end is one of them, as the test pack's sea is cut by a coarse outline of England that covers the estuary; against Hampshire's real outline it is a mouth on the Solent, which a test checks.
+* A new stop point category, culvert (tunnel=culvert), as the line-crossings stage tells a culvert from a tunnel. It is numbered after the others, so no stored number changes. A stream's culvert is named by the road over it.
+* A bridge over a waterway is a stop point on the waterway's nearest link of its feature, within named_from_m (30 metres) of the line-crossings stage's crossing, named by what is on the bridge. Its length is not known, so is stored as 0.
+* Stations and the railway side of level crossings go on the railways by the same function as the roads' stop points. A public_transport=station that is not by a railway, such as Lymington's ferry terminal, is listed as not placed.
+* In the regional test pack's real samples: railways, 7 links, 3 pairs, Brockenhurst station, 2 level crossings and 4 bridges; waterways, 232 links (every one with its feature, from the osm-waterways stage's ways), 88 confluences (main river by name at 38, by size at 3, by length at 47), 8 mouths, 44 culverts and 2 tunnels.
+
 The coastline: the coast of the pack's most detailed county-level areas, where their outlines meet the sea, found as the coast-stretches stage finds coast (its rules for slivers counted as sea are reused, not copied), simplified to 10 metres. Its junctions are:
 
 * where a border of a country, region or county reaches the coast;

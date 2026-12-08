@@ -24,6 +24,34 @@ roads:
   # the link's middle (design 3.3).
   feature_layers: [roads]
 
+# Railways (P5-T1f, design 2.2 and 5.5): every line of these railway values without a service tag, as sidings, yards,
+# spurs and crossovers would put a junction every few hundred metres. Disused, abandoned and proposed lines have other
+# values, so are left out. Each link's kind is its railway value; its class is railway. The two tracks of one line are
+# paired by the dual carriageways' rule without the one-way test. A link with no way numbers (the osm-lines stage's
+# railways) takes the feature of feature_layers with its name or number within feature_m of its middle.
+railways:
+  kinds: [rail, light_rail, narrow_gauge, subway, monorail, funicular, tram]
+  feature_layers: [railways]
+
+# Waterways (P5-T1f, design 2.3 and 5.5): the values of the rivers and streams layers, so every waterway feature of a
+# pack is on the network. Each link runs the way OpenStreetMap draws it, downstream, and flows, except the kinds of
+# no_flow. At a confluence the main river is the incoming link with the outgoing link's name, failing that the larger
+# kind by size (a larger number is larger), failing that the longer. A downstream end within mouth_m of the water of
+# sea_layers is a mouth, and records the most detailed of them there (the highest layer rank, then the smallest);
+# failing that, one within lake_m of the water of lake_layers records the smallest of them. The downstream ends of
+# the kinds of listed_ends that are neither are listed in network.json, as a river drawn against its flow shows there.
+# A link with no way numbers (the osm-rivers stage's rivers) takes the feature of feature_layers by name.
+waterways:
+  kinds: [river, canal, stream, ditch, drain]
+  no_flow: [canal]
+  size: {river: 4, canal: 3, stream: 2, ditch: 1, drain: 1}
+  mouth_m: 100
+  lake_m: 10
+  sea_layers: [oceans, seas]
+  lake_layers: [lakes]
+  listed_ends: [river]
+  feature_layers: [rivers]
+
 # The tags kept from each way read (design 3.2).
 way_tags: [highway, railway, waterway, name, "name:en", ref, oneway, junction, bridge, tunnel, layer, service, usage,
            footway]

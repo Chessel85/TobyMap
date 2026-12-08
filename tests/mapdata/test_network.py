@@ -744,7 +744,7 @@ def test_a_level_crossing_is_on_the_road_link_beyond_the_footpath(town_stops):
     assert _along(net, i) == pytest.approx(500, rel=0.005)
 
 
-def test_stop_points_change_no_junction_and_stations_wait_for_the_railways(town, town_stops):
+def test_stop_points_change_no_junction_and_stations_are_left_to_the_railways(town, town_stops):
     net, report = town_stops
     plain, _ = nw.tidy(town, CFG)
     assert net.junctions == plain.junctions and np.array_equal(net.junction_links, plain.junction_links)
@@ -883,3 +883,207 @@ def test_the_stage_writes_the_stop_points(test_region_pack):
     buses = [i for i in range(net.stops) if nw.STOP_CATEGORIES[net.stop_category[i]] == "bus stop"
              and net.stop_feature[i] >= 0]
     assert buses and all(records[net.feature_ids[net.stop_feature[i]]]["layer"] == "stops" for i in buses)
+
+
+# Railways and waterways (P5-T1f) --------------------------------------------------------------------------------
+
+def _of(n, pts, network_type, **tags):
+    """A made-up way of the railways or waterways, with the kind and class networks_of gives it."""
+    (found,) = [f for f in nw.networks_of(tags, CFG) if f[0] == network_type]
+    return {"id": f"osm:w{n}", "net": network_type, "kind": found[1], "class": found[2], **tags}, \
+        shapely.LineString([(-1.3 + x * M / 0.63, 51.0 + y * M) for x, y in pts])
+
+
+def _built(network_type, ways, points=(), **kw):
+    """A railways or waterways network of these ways, as the stage builds it: tidied (railways) or with its
+    confluences and mouths (waterways, from kw's seas and lakes), then its stop points."""
+    w = nw.ways_from([r for r, _g in ways], [g for _r, g in ways])
+    net = nw.build_network(w, CFG[network_type], CFG, kw.pop("way_feature", None), network_type)
+    if network_type == "waterways":
+        net, meet = nw.rivers_meet(net, CFG["waterways"], kw.pop("seas", ()), kw.pop("lakes", ()))
+    else:
+        net, meet = nw.tidy(net, CFG, (), network_type)
+    net, stops = nw.stop_points(net, network_type, w, list(points), CFG, **kw)
+    return net, meet, stops
+
+
+def _town_type(network_type, **kw):
+    got = list(nw.read(RawSamples(SAMPLES / "network"), CFG))
+    return _built(network_type, [(r, g) for r, g in got if r["net"] == network_type],
+                  [(r, g) for r, g in got if r["net"] == "points"], **kw)
+
+
+def test_the_railways_and_waterways_queries_are_ones_the_samples_understand():
+    for q in (nw.railways_query(CFG["railways"]), nw.waterways_query(CFG["waterways"]), nw.query_of(CFG)):
+        assert osm_source.parse_query(q)
+
+
+@pytest.mark.parametrize("tags, found", [
+    ({"railway": "rail", "usage": "main"}, [("railways", "rail", "railway")]),
+    ({"railway": "tram"}, [("railways", "tram", "railway")]),
+    ({"railway": "rail", "service": "siding"}, []),
+    ({"railway": "disused"}, []),
+    ({"railway": "abandoned"}, []),
+    ({"waterway": "river"}, [("waterways", "river", "waterway")]),
+    ({"waterway": "canal"}, [("waterways", "canal", "waterway")]),
+    ({"waterway": "drain"}, [("waterways", "drain", "waterway")]),
+    ({"waterway": "weir"}, []),
+    ({"highway": "residential", "railway": "tram"},
+     [("roads", "residential", "road"), ("railways", "tram", "railway")]),
+])
+def test_each_way_is_on_the_network_types_its_tags_say(tags, found):
+    assert nw.networks_of(tags, CFG) == found
+
+
+def test_the_heath_railway_is_one_link_with_its_level_crossing_and_station(tool):
+    net, _meet, stops = _town_type("railways")
+    assert net.links == 1 and words(net, 1) == "Heath Railway"
+    assert net.link_class[0] == nw.CLASSES.index("railway") and net.link_flags[0] == 0
+    assert net.link_length_dm[0] / 10 == pytest.approx(950, rel=0.005)
+    assert [kind(net, j) for j in (1, 2)] == ["dead end", "dead end"]
+    # Drawn from the north, so distances along are from its north end at y 2400.
+    assert net.link_start[0] == junction_at(net, tool, 2200, 2400)
+    got = {nw.STOP_CATEGORIES[c]: (round(a / 10), nw.stop_words_of(net, i))
+           for i, (c, a) in enumerate(zip(net.stop_category, net.stop_along_dm))}
+    assert got == {"level crossing": (250, ""), "station": (600, "Heathfield")}
+    assert stops["not_placed"] == {}
+
+
+def test_the_little_river_joins_the_wide_river_at_a_confluence(tool):
+    net, meet, _stops = _town_type("waterways")
+    j = junction_at(net, tool, 1300, 1500)
+    assert kind(net, j) == "confluence"
+    main = int(net.junction_main[j - 1])
+    assert words(net, main) == "Wide River" and net.link_end[main - 1] == j   # the Wide River flowing in
+    little = links_named(net, "Little River")
+    assert len(little) == 1 and net.link_end[little[0] - 1] == j
+    assert net.link_start[little[0] - 1] == junction_at(net, tool, 1300, 2400)   # its start is upstream
+    assert np.all(net.link_flags & nw.FLOWS)
+    assert meet["confluences"] == 1 and meet["main_river_by"] == {"name": 1, "size": 0, "length": 0}
+    # The Wide River's end, far from any sea or lake, is not a mouth, and as a river it is listed.
+    assert [e["waterway"] for e in meet["ends_not_mouths_listed"]] == ["Wide River"]
+    assert np.all(net.junction_main[net.junction_kind != nw.CONFLUENCE] == 0)
+
+
+def _water(n, pts, **tags):
+    tags.setdefault("waterway", "stream")
+    return _of(n, pts, "waterways", **tags)
+
+
+def test_the_main_river_is_the_larger_failing_a_name_and_the_longer_failing_that():
+    net, meet, _ = _built("waterways", [
+        _water(1, [(0, 500), (0, 0)], waterway="river"), _water(2, [(-300, 300), (0, 0)]),
+        _water(3, [(0, 0), (0, -100)], waterway="river"),
+        _water(4, [(1000, 900), (1000, 0)]), _water(5, [(700, 300), (1000, 0)]), _water(6, [(1000, 0), (1000, -100)])])
+    a = net.junction_main[net.junction_kind == nw.CONFLUENCE].tolist()
+    assert sorted(net.ways_of(k) for k in a) == [[1], [4]]
+    assert meet["main_river_by"] == {"name": 0, "size": 1, "length": 1}
+
+
+def test_a_canal_does_not_flow_and_its_pieces_drawn_either_way_are_one_link():
+    net, _meet, _ = _built("waterways", [_water(1, [(0, 0), (100, 0)], waterway="canal", name="Basin Cut"),
+                                         _water(2, [(200, 0), (100, 0)], waterway="canal", name="Basin Cut")])
+    assert net.links == 1 and net.link_flags[0] == 0
+
+
+def test_two_streams_drawn_against_each_other_are_listed():
+    net, meet, _ = _built("waterways", [_water(1, [(0, 0), (100, 0)], name="Mill Stream"),
+                                        _water(2, [(200, 0), (100, 0)], name="Mill Stream")])
+    assert net.links == 2
+    assert [(d["both"], d["waterways"]) for d in meet["drawn_against_each_other"]] == \
+        [("flow in", ["Mill Stream", "Mill Stream"])]
+
+
+def _area(fid, name, layer, pts):
+    return {"id": fid, "name": name, "layer": layer}, \
+        shapely.Polygon([(-1.3 + x * M / 0.63, 51.0 + y * M) for x, y in pts])
+
+
+def test_a_mouth_records_the_most_detailed_sea_and_an_end_in_a_lake_its_lake():
+    ocean = _area("o", "North Atlantic Ocean", "oceans", [(-500, -3000), (3000, -3000), (3000, -50), (-500, -50)])
+    channel = _area("s", "The Solent", "seas", [(-500, -1000), (3000, -1000), (3000, -50), (-500, -50)])
+    lake = _area("l", "Mill Pond", "lakes", [(1900, 500), (2100, 500), (2100, 700), (1900, 700)])
+    net, meet, _ = _built("waterways", [
+        _water(1, [(0, 1000), (0, 0)], waterway="river", name="Little River"),     # 50 m from the sea: a mouth
+        _water(2, [(1000, 1000), (1000, 200)], waterway="river", name="Dry River"),  # 250 m: not a mouth
+        _water(3, [(2000, 1000), (2000, 600)], name="Pond Brook")],                  # into the pond
+        seas=[(*ocean, 1), (*channel, 2)], lakes=[lake])
+    mouths = {m["waterway"]: m["water"] for m in meet["mouths"]}
+    assert mouths == {"Little River": "The Solent", "Pond Brook": "Mill Pond"}
+    ends ={words(net, k + 1): int(net.link_end[k]) for k in range(net.links)}
+    assert kind(net, ends["Little River"]) == kind(net, ends["Pond Brook"]) == "mouth"
+    assert net.feature_ids[net.junction_water[ends["Little River"] - 1]] == "s"
+    assert net.feature_ids[net.junction_water[ends["Pond Brook"] - 1]] == "l"
+    assert kind(net, ends["Dry River"]) == "dead end" and net.junction_water[ends["Dry River"] - 1] == -1
+    assert meet["ends_not_mouths"] == 1 and [e["waterway"] for e in meet["ends_not_mouths_listed"]] == ["Dry River"]
+
+
+def test_the_two_tracks_of_a_railway_line_are_paired_whichever_way_they_are_drawn():
+    net, meet, _ = _built("railways", [
+        _of(1, [(0, 0), (1000, 0)], "railways", railway="rail", name="Heath Railway"),
+        _of(2, [(0, 8), (1000, 8)], "railways", railway="rail", name="Heath Railway"),
+        _of(3, [(0, 300), (1000, 300)], "railways", railway="rail", name="Other Line")])
+    a, b = links_named(net, "Heath Railway")
+    assert net.link_partner[a - 1] == b and net.link_partner[b - 1] == a
+    assert net.link_partner[links_named(net, "Other Line")[0] - 1] == 0
+    assert len(meet["pairs"]) == 1
+
+
+def test_a_bridge_over_a_waterway_and_a_culvert_are_named_by_what_crosses_them():
+    # Mill Brook flows south from y 1000 to 0, under Long Road's bridge at 400 and through a culvert under Far Lane
+    # from 210 to 200; the road is on the bridge, the brook in the culvert.
+    crossings = [{"a": "osm:w-road", "b": "osm:w-brook", "at": [-1.3, 51.0 + 400 * M], "kind": "bridge",
+                  "relation": "crosses", "by": "osm:w-road"},
+                 {"a": "osm:w-brook", "b": "osm:w-lane", "at": [-1.3, 51.0 + 205 * M], "kind": "culvert",
+                  "relation": "crosses", "by": "osm:w-brook"}]
+    ways = [_water(1, [(0, 1000), (0, 210)], name="Mill Brook"),
+            _water(2, [(0, 210), (0, 200)], name="Mill Brook", tunnel="culvert"),
+            _water(3, [(0, 200), (0, 0)], name="Mill Brook")]
+    net, _meet, stops = _built("waterways", ways, way_feature={1: "osm:w-brook", 2: "osm:w-brook", 3: "osm:w-brook"},
+                               crossings=crossings, feature_names={"osm:w-road": "Long Road", "osm:w-lane": "Far Lane"})
+    assert net.links == 1
+    got = sorted((nw.STOP_CATEGORIES[c], a / 10, nw.stop_words_of(net, i))
+                 for i, (c, a) in enumerate(zip(net.stop_category, net.stop_along_dm)))
+    assert [(c, w) for c, _a, w in got] == [("bridge", "Long Road"), ("culvert", "Far Lane")]
+    assert [a for _c, a, _w in got] == [pytest.approx(600, abs=1.5), pytest.approx(795, abs=1.5)]
+    assert stops["named_by_a_crossing"] == 2
+
+
+def test_the_lymington_river_reaches_the_sea_beyond_hampshires_coast():
+    """The real Lymington River, from the samples, against the sea outside Hampshire's real outline (the
+    hampshire-wiltshire sample): its downstream end is a mouth."""
+    got = list(nw.read(RawSamples(SAMPLES / "osm-raw"), CFG))
+    ways = [(r, g) for r, g in got if r["net"] == "waterways"]
+    data = json.loads((SAMPLES / "osm" / "hampshire-wiltshire.geojson").read_text(encoding="utf-8"))
+    hants = next(shapely.geometry.shape(f["geometry"]) for f in data["features"]
+                 if f["properties"].get("layer") == "counties" and f["properties"].get("name") == "Hampshire")
+    sea = shapely.difference(shapely.box(-1.7, 50.6, -1.4, 50.8), hants)
+    net, meet, _ = _built("waterways", ways, seas=[({"id": "sea", "name": "The Solent", "layer": "seas"}, sea, 2)])
+    assert any(m["waterway"] == "Lymington River" and m["water"] == "The Solent" for m in meet["mouths"])
+    assert meet["confluences"] > 50
+    # Every link that flows runs downstream: no waterway's start is a mouth, and every confluence has one way out.
+    look = nw._looker(net)
+    for j in np.flatnonzero(net.junction_kind == nw.CONFLUENCE).tolist():
+        outs = [s for s in look(j + 1) if s > 0 and net.link_flags[s - 1] & nw.FLOWS]
+        assert len(outs) == 1 and net.junction_main[j] != outs[0]
+    assert not np.any(net.junction_kind[net.link_start - 1] == nw.MOUTH)
+
+
+def test_the_stage_writes_the_railways_and_waterways(test_region_pack):
+    folder = _stage_folder(test_region_pack, "network")
+    report = json.loads((folder / nw.REPORT).read_text(encoding="utf-8"))
+    rail = nw.load_network(folder, "railways")
+    water = nw.load_network(folder, "waterways")
+    assert report["railways"]["counts"]["links"] == rail.links > 0
+    assert report["railways"]["counts"]["pairs"] >= 1
+    stations = [i for i in range(rail.stops) if nw.STOP_CATEGORIES[rail.stop_category[i]] == "station"]
+    assert [nw.stop_words_of(rail, i) for i in stations] == ["Brockenhurst"]
+    assert report["waterways"]["counts"]["links"] == water.links > 100
+    # Every waterway link has its feature, from the osm-waterways stage's ways.
+    assert report["waterways"]["counts"]["links_with_a_feature"] == water.links
+    assert np.count_nonzero(water.junction_kind == nw.CONFLUENCE) == report["waterways"]["confluences"] > 50
+    mouths = report["waterways"]["mouths"]
+    assert mouths and len(mouths) == np.count_nonzero(water.junction_kind == nw.MOUTH)
+    assert {m["layer"] for m in mouths} <= {"oceans", "seas", "lakes"}
+    for j in np.flatnonzero(water.junction_kind == nw.MOUTH).tolist():
+        assert water.junction_water[j] >= 0

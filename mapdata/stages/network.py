@@ -46,14 +46,24 @@ crossing that is a point of a link's ways, each bus stop on the nearest road or 
 each bridge and tunnel, the stretch of a link whose ways are marked so, at its middle with its length. Each has its
 link, its distance along it from the link's start, its category, its words (a bus stop's name, a crossing's kind, what
 a bridge goes over, from the line-crossings stage), and its feature, where it is one, such as a bus stop's point of
-interest. A stop point is never a junction: a crossing at a junction is left to the junction. Stations go on the
-railways network (P5-T1f), the same way.
+interest. A stop point is never a junction: a crossing at a junction is left to the junction.
+
+The railways and waterways are networks of their own, read in the same reading and built the same way (P5-T1f,
+design 2.2, 2.3 and 5.5):
+
+* Railways: every line of network.yaml's railway values without a service tag. The two tracks of one line are paired
+  by the dual carriageways' rule without the one-way test, and short links merged as on the roads. Stations go on
+  the nearest railway link, and level crossings on the railway link they are a point of.
+* Waterways: rivers, canals, streams, ditches and drains. Each link runs downstream, the way OpenStreetMap draws
+  them, and flows, but a canal. A junction where two or more links flow in and one flows out is a confluence, with its
+  main river (rivers_meet); a downstream end within 100 metres of the sea is a mouth, with its sea, or one in a lake
+  with its lake. Its stop points are its bridges, from the line-crossings stage, and its culverts.
 
 The stage writes, beside the features of the stage before (kept unchanged):
 
-* network-roads.json and network-roads.bin: the network, as a head (counts, word lists, names and features used,
-  and the columns' names, types and lengths) and the columns one after another, little-endian (save_columns). The
-  writing stage stores it in the pack from P5-T1i.
+* network-roads, network-railways and network-waterways, each a .json and a .bin: the network, as a head (counts,
+  word lists, names and features used, and the columns' names, types and lengths) and the columns one after another,
+  little-endian (save_columns). The writing stage stores them in the pack from P5-T1i.
 * network-points.json: the tagged points read for stop points and junctions of their own (P5-T1d, P5-T1e).
 * network.json: the counts for the quality report, the stop points by category and those not placed, with why,
   the dead ends within 3 metres of another link, which may be roads drawn to stop short without sharing a point
@@ -86,8 +96,12 @@ METRES_PER_DEGREE = 111_320.0
 # change point, roundabout, mini roundabout and merged; the others come with P5-T1f to P5-T1j.
 JUNCTION_KINDS = ("junction", "dead end", "name change point", "edge point", "roundabout", "mini roundabout",
                   "merged", "confluence", "mouth", "tripoint")
-JUNCTION, DEAD_END, NAME_CHANGE, EDGE, ROUNDABOUT_J, MINI, MERGED = 0, 1, 2, 3, 4, 5, 6
-CLASSES = ("road", "service", "path")
+JUNCTION, DEAD_END, NAME_CHANGE, EDGE, ROUNDABOUT_J, MINI, MERGED, CONFLUENCE, MOUTH = range(9)
+# Each link's class: the roads network's three (design 2.1), and one each for the railways and waterways (P5-T1f).
+CLASSES = ("road", "service", "path", "railway", "waterway")
+# The network types read from the planet file, in the order they are built (P5-T1f). The coastline and borders are
+# made from the pack's areas (P5-T1g, P5-T1h).
+NETWORK_TYPES = ("roads", "railways", "waterways")
 # Each link's flags (design 6.2).
 ONE_WAY_FORWARDS, ONE_WAY_BACKWARDS, ROUNDABOUT, FLOWS, OFF_COVERAGE = 1, 2, 4, 8, 16
 FLAG_WORDS = {"one way forwards": ONE_WAY_FORWARDS, "one way backwards": ONE_WAY_BACKWARDS,
@@ -148,29 +162,57 @@ def name_of(tags: dict) -> str:
     return ((tags.get("name:en") or "").strip() or (tags.get("name") or "").strip())
 
 
+def railways_query(railways: dict) -> str:
+    """The railway lines, without sidings, yards, spurs and crossovers (any service tag) (design 2.2)."""
+    return f"w[railway={','.join(railways['kinds'])}][!service]"
+
+
+def waterways_query(waterways: dict) -> str:
+    return f"w[waterway={','.join(waterways['kinds'])}]"
+
+
+def query_of(cfg: dict) -> str:
+    """The one query for every network type's ways and the tagged points."""
+    return ", ".join([roads_query(cfg["roads"]), railways_query(cfg["railways"]), waterways_query(cfg["waterways"]),
+                      cfg["points_query"]])
+
+
+def networks_of(tags: dict, cfg: dict) -> list[tuple[str, str, str]]:
+    """The network types a way with these tags is on, each as (network type, kind, class). A way can be on two, such
+    as a tram line drawn along a street."""
+    out = []
+    found = classify(tags, cfg["roads"])
+    if found is not None:
+        out.append(("roads", *found))
+    railway = tags.get("railway") or ""
+    if railway in cfg["railways"]["kinds"] and not tags.get("service"):
+        out.append(("railways", railway, "railway"))
+    waterway = tags.get("waterway") or ""
+    if waterway in cfg["waterways"]["kinds"]:
+        out.append(("waterways", waterway, "waterway"))
+    return out
+
+
 # Reading --------------------------------------------------------------------------------------------------------
 
 def read(source, cfg: dict, box=None, seen: set | None = None):
-    """Each way of the network and each tagged point in the box (or everywhere), as (record, shape): a way's record
-    has net "roads", its kind and class and the tags kept; a point's has net "points" and its tags kept."""
-    roads = cfg["roads"]
-    query = roads_query(roads) + ", " + cfg["points_query"]
-    for o in source.query(query, box, seen):
+    """Each way of the networks and each tagged point in the box (or everywhere), as (record, shape): a way's record
+    has net, its network type (roads, railways or waterways), its kind and class and the tags kept, and comes once for
+    each network type it is on; a point's has net "points" and its tags kept."""
+    for o in source.query(query_of(cfg), box, seen):
         g = o.shape
         if g is None or g.is_empty:
             continue
         if o.kind == "way":
-            found = classify(o.tags, roads)
-            if found is None or g.geom_type != "LineString":
-                continue
-            r = {"id": o.id, "net": "roads", "kind": found[0], "class": found[1]}
-            r.update({k: o.tags[k] for k in cfg["way_tags"] if o.tags.get(k)})
+            if g.geom_type != "LineString":
+                continue   # a pedestrian area is not a line
+            kept = {k: o.tags[k] for k in cfg["way_tags"] if o.tags.get(k)}
+            for net, kind, cls in networks_of(o.tags, cfg):
+                yield {"id": o.id, "net": net, "kind": kind, "class": cls, **kept}, g
         elif o.kind == "node":
             r = {"id": o.id, "net": "points"}
             r.update({k: o.tags[k] for k in cfg["point_tags"] if o.tags.get(k)})
-        else:
-            continue   # a pedestrian area is not a line
-        yield r, g
+            yield r, g
 
 
 def read_job(source, request: dict, out: Path) -> None:
@@ -183,11 +225,13 @@ def read_job(source, request: dict, out: Path) -> None:
         for r, g in read(source, cfg, box, seen):
             recs.append(r)
             geoms.append(g)
-        ways = sum(1 for r in recs if r["net"] == "roads")
-        points = len(recs) - ways
+        got = defaultdict(int)
+        for r in recs:
+            got[r["net"]] += 1
         osm_source.save_box(request, out, n, recs, geoms)
-        source.say(f"Reading box {n + 1} of {len(boxes)}: {ways:,} roads, streets and paths, and {points:,} "
-                   "tagged points.")
+        source.say(f"Reading box {n + 1} of {len(boxes)}: {got['roads']:,} roads, streets and paths, "
+                   f"{got['railways']:,} railway lines, {got['waterways']:,} rivers, canals and streams, and "
+                   f"{got['points']:,} tagged points.")
 
 
 # The ways as columns --------------------------------------------------------------------------------------------
@@ -282,6 +326,16 @@ class Network:
     stop_words: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int32))      # names, -1 for none
     stop_feature: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int32))    # feature_ids, -1
     stop_length_dm: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.uint32))  # a bridge's, else 0
+    # Waterways (P5-T1f, design 5.5), one of each for every junction: a confluence's main river (a link number, 0 for
+    # none), and the sea or lake a mouth reaches (an index into feature_ids, -1 for none).
+    junction_main: np.ndarray | None = None      # int32
+    junction_water: np.ndarray | None = None     # int32
+
+    def __post_init__(self):
+        if self.junction_main is None:
+            self.junction_main = np.zeros(len(self.junction_x), dtype=np.int32)
+        if self.junction_water is None:
+            self.junction_water = np.full(len(self.junction_x), -1, dtype=np.int32)
 
     @property
     def stops(self) -> int:
@@ -322,10 +376,13 @@ class Network:
 COLUMNS = ("junction_x", "junction_y", "junction_kind", "junction_count", "junction_links", "link_start", "link_end",
            "link_name", "link_ref", "link_kind", "link_class", "link_flags", "link_feature", "link_length_dm",
            "link_leave", "link_arrive", "link_partner", "shape_count", "shape_x", "shape_y", "way_count", "way_ids",
-           "stop_link", "stop_along_dm", "stop_category", "stop_words", "stop_feature", "stop_length_dm")
+           "stop_link", "stop_along_dm", "stop_category", "stop_words", "stop_feature", "stop_length_dm",
+           "junction_main", "junction_water")
 # The stop point categories, in the order their numbers are stored (design 5.4, 6.2).
-STOP_CATEGORIES = ("bus stop", "pedestrian crossing", "level crossing", "station", "bridge", "tunnel")
-BUS_STOP, CROSSING, LEVEL_CROSSING, STATION, BRIDGE, TUNNEL = range(6)
+# A culvert (tunnel=culvert), where a waterway goes under a road, is told from a tunnel as the line-crossings stage
+# tells them (P5-T1f).
+STOP_CATEGORIES = ("bus stop", "pedestrian crossing", "level crossing", "station", "bridge", "tunnel", "culvert")
+BUS_STOP, CROSSING, LEVEL_CROSSING, STATION, BRIDGE, TUNNEL, CULVERT = range(7)
 
 
 def _chains(n_seg: int, joined: dict) -> list[tuple[list[tuple[int, bool]], bool]]:
@@ -361,10 +418,15 @@ def _chains(n_seg: int, joined: dict) -> list[tuple[list[tuple[int, bool]], bool
     return out
 
 
-def build_network(ways: Ways, roads: dict, settings: dict, way_feature: dict[int, str] | None = None) -> Network:
+def build_network(ways: Ways, roads: dict, settings: dict, way_feature: dict[int, str] | None = None,
+                  network_type: str = "roads") -> Network:
     """The network of these ways (design 4): junctions, links and name change points, each link's attributes and
     bearings, and each junction's links in clockwise order. way_feature gives the feature of each way number, where
-    known."""
+    known. roads: the settings of the network type, network.yaml's roads, railways or waterways.
+
+    A road's one-way tags make its link one way. A waterway's link runs the way its ways are drawn, downstream, and
+    flows, unless its kind has no flow, a canal (design 5.5): its pieces are joined only where they are drawn the same
+    way, as one-way pieces are, so a link's start is always upstream. A railway's links have no direction."""
     way_feature = way_feature or {}
     bearing_m = float(settings.get("bearing_m", 15))
     tol_m = float(settings.get("tolerance_m", 2))
@@ -377,8 +439,12 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature: dict[int
         cls_s.append(t["class"])
         name_s.append(name_of(t))
         ref_s.append((t.get("ref") or "").strip())
-        ow.append(one_way(t, t["kind"], roads))
-        ring_f.append((t.get("junction") or "") in roads.get("roundabout", ()))
+        if network_type == "roads":
+            ow.append(one_way(t, t["kind"], roads))
+            ring_f.append((t.get("junction") or "") in roads.get("roundabout", ()))
+        else:
+            ow.append(int(network_type == "waterways" and t["kind"] not in roads.get("no_flow", ())))
+            ring_f.append(False)
     codes: dict[tuple, int] = {}
     key = np.array([codes.setdefault((name_s[i], ref_s[i], kind_s[i], cls_s[i], ring_f[i]), len(codes))
                     for i in range(n_way)], dtype=np.int64)
@@ -513,8 +579,12 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature: dict[int
         l_kind[k] = kinds.setdefault(kind_s[wi], len(kinds))
         l_class[k] = CLASSES.index(cls_s[wi])
         o = int(oneway[wi]) * (-1 if r0 else 1)
-        l_flags[k] = (ONE_WAY_FORWARDS if o > 0 else ONE_WAY_BACKWARDS if o < 0 else 0) | \
-                     (ROUNDABOUT if ring_f[wi] else 0)
+        if network_type == "waterways":
+            # A chain of flowing pieces is drawn one way throughout, and runs so its lowest piece goes forwards.
+            l_flags[k] = FLOWS if o else 0
+        else:
+            l_flags[k] = (ONE_WAY_FORWARDS if o > 0 else ONE_WAY_BACKWARDS if o < 0 else 0) | \
+                         (ROUNDABOUT if ring_f[wi] else 0)
         wids = list(dict.fromkeys(int(ways.ids[seg_way[g]]) for g, _r in seq))
         way_lists.append(wids)
         fid = next((way_feature[w] for w in wids if w in way_feature), None)
@@ -827,15 +897,17 @@ def _roundabouts(net: Network, settings: dict, lines_m, look, report: dict) -> t
     return places, dropped
 
 
-def _pairs(net: Network, settings: dict, lines_m, report: dict) -> np.ndarray:
+def _pairs(net: Network, settings: dict, lines_m, report: dict, one_way_test: bool = True) -> np.ndarray:
     """The two carriageways of a dual carriageway paired (design 5.2): both one way, in opposite directions, with the
     same name or number, and at least pair_share of the shorter's length within pair_m of the other. Each link records
-    its best partner (the largest share, then the nearest): an array of link indexes, -1 for none."""
+    its best partner (the largest share, then the nearest): an array of link indexes, -1 for none. Without the one-way
+    test, the two tracks of a railway line are paired the same way, whichever way each is drawn (design 5.5)."""
     pair_m = float(settings.get("pair_m", 40))
     share_min = float(settings.get("pair_share", 0.8))
     partner = np.full(net.links, -1, dtype=np.int64)
-    one = np.flatnonzero((net.link_flags & (ONE_WAY_FORWARDS | ONE_WAY_BACKWARDS)).astype(bool)
-                         & ~(net.link_flags & ROUNDABOUT).astype(bool)
+    directed = (net.link_flags & (ONE_WAY_FORWARDS | ONE_WAY_BACKWARDS)).astype(bool) if one_way_test else \
+        np.ones(net.links, dtype=bool)
+    one = np.flatnonzero(directed & ~(net.link_flags & ROUNDABOUT).astype(bool)
                          & ((net.link_name >= 0) | (net.link_ref >= 0)) & (net.link_start != net.link_end))
     if len(one) < 2:
         return partner
@@ -856,11 +928,12 @@ def _pairs(net: Network, settings: dict, lines_m, report: dict) -> np.ndarray:
         d[back] = -d[back]
         return d
 
-    ha, hb = heading(a), heading(b)
-    opposite = (ha * hb).sum(axis=1) < 0
-    a, b = a[opposite], b[opposite]
-    if not len(a):
-        return partner
+    if one_way_test:
+        ha, hb = heading(a), heading(b)
+        opposite = (ha * hb).sum(axis=1) < 0
+        a, b = a[opposite], b[opposite]
+        if not len(a):
+            return partner
     la, lb = shapely.length(lines_m[a]), shapely.length(lines_m[b])
     short = np.where(la <= lb, a, b)
     long_ = np.where(la <= lb, b, a)
@@ -984,10 +1057,12 @@ def _minis(net: Network, minis: list[tuple[int, int, bool]], taken: dict[int, _P
     return places
 
 
-def tidy(net: Network, settings: dict, minis: list[tuple[int, int, bool]] = ()) -> tuple[Network, dict]:
+def tidy(net: Network, settings: dict, minis: list[tuple[int, int, bool]] = (),
+         network_type: str = "roads") -> tuple[Network, dict]:
     """The awkward places tidied by general rules (design 5.1 to 5.3): roundabouts made one junction, the two sides of
     a dual carriageway paired, junctions within merge_m merged, and mini roundabouts marked. Returns the new network,
-    renumbered as build_network numbers it, and the lists for network.json (design 5.7)."""
+    renumbered as build_network numbers it, and the lists for network.json (design 5.7). The railways are tidied the
+    same way, their two tracks paired without the one-way test (design 5.5); they have no roundabouts."""
     report: dict = {k: [] for k in ("roundabouts", "roundabouts_not_closed", "large_rings_kept", "pairs",
                                     "merged_junctions", "merges_stopped", "mini_roundabouts")}
     if not net.links:
@@ -995,7 +1070,7 @@ def tidy(net: Network, settings: dict, minis: list[tuple[int, int, bool]] = ()) 
     lines_m = _link_lines_m(net)
     look = _looker(net)
     places, dropped = _roundabouts(net, settings, lines_m, look, report)
-    partner = _pairs(net, settings, lines_m, report)
+    partner = _pairs(net, settings, lines_m, report, one_way_test=network_type == "roads")
     merged, more = _merges(net, settings, partner, places, look, report)
     places.update(merged)
     dropped |= more
@@ -1140,11 +1215,12 @@ def point_category(tags: dict) -> int | None:
 
 
 def section_category(tags: dict, stops: dict) -> int | None:
-    """BRIDGE or TUNNEL for a way marked as one, unless its value is left out (tunnel=building_passage), else None."""
+    """BRIDGE, TUNNEL or CULVERT (tunnel=culvert) for a way marked as one, unless its value is left out
+    (tunnel=building_passage), else None."""
     if _marked(tags.get("bridge")) and tags["bridge"] not in (stops.get("bridge_left_out") or ()):
         return BRIDGE
     if _marked(tags.get("tunnel")) and tags["tunnel"] not in (stops.get("tunnel_left_out") or ()):
-        return TUNNEL
+        return CULVERT if tags["tunnel"] == "culvert" else TUNNEL
     return None
 
 
@@ -1176,9 +1252,10 @@ class _Crossings:
 
     def __init__(self, crossings: list[dict], feature_of: dict[str, str]):
         self.at: dict[tuple[str, str], list[tuple[float, float, str]]] = defaultdict(list)
+        self.under: dict[str, list[tuple[float, float, str]]] = defaultdict(list)
         for c in crossings:
             kind = c.get("kind")
-            if kind not in ("bridge", "tunnel", "level crossing") or c.get("relation") != "crosses":
+            if kind not in ("bridge", "tunnel", "culvert", "level crossing") or c.get("relation") != "crosses":
                 continue
             a, b = feature_of.get(c["a"], c["a"]), feature_of.get(c["b"], c["b"])
             by = feature_of.get(c["by"], c["by"]) if c.get("by") else None
@@ -1187,6 +1264,9 @@ class _Crossings:
                 # On a bridge or in a tunnel, only the feature on it or in it is crossed by the other.
                 if kind == "level crossing" or by == me:
                     self.at[(me, kind)].append((float(fx), float(fy), other))
+                elif kind == "bridge" and by == other:
+                    # The feature under a bridge, a waterway, has the bridge as a stop point (P5-T1f, design 5.4).
+                    self.under[me].append((float(fx), float(fy), other))
 
     def other(self, fid: str | None, kind: str, x: float, y: float, lat: float, within_m: float) -> str | None:
         """The feature that crosses fid nearest (x, y) in Mercator units at latitude lat (ten-millionths of a degree),
@@ -1235,7 +1315,7 @@ def stop_points(net: Network, network_type: str, ways: Ways, points: list, setti
     length_m = net.link_length_dm.astype(np.float64) / 10
     scale = np.where(line_len > 0, length_m / np.where(line_len > 0, line_len, 1), 0.0)
     names_by_cat = {CROSSING: "pedestrian crossings", LEVEL_CROSSING: "level crossings", BUS_STOP: "bus stops",
-                    STATION: "stations", BRIDGE: "bridges", TUNNEL: "tunnels"}
+                    STATION: "stations", BRIDGE: "bridges", TUNNEL: "tunnels", CULVERT: "culverts"}
     crossed = _Crossings(list(crossings), feature_of)
 
     def class_mask(key: str) -> np.ndarray:
@@ -1369,6 +1449,28 @@ def stop_points(net: Network, network_type: str, ways: Ways, points: list, setti
             words = name_by_crossing(k, STOP_CATEGORIES[c], mid.x, mid.y, lat, named_m + long_m / 2)
             rows.append((k, (a + b) / 2 * float(scale[k]), c, words, None, long_m))
 
+    # Bridges over a waterway: each crossing where its feature goes under a bridge, on the nearest link of that
+    # feature within named_from_m, named by what goes over (P5-T1f, design 5.4). Its length is not known, so is 0.
+    if network_type == "waterways" and crossed.under:
+        by_feature: dict[str, list[int]] = defaultdict(list)
+        for k in np.flatnonzero(net.link_feature >= 0).tolist():
+            by_feature[net.feature_ids[net.link_feature[k]]].append(k)
+        for fid in sorted(crossed.under):
+            ks = np.array(by_feature.get(fid, ()), dtype=np.intp)
+            for cx, cy, other in crossed.under[fid]:
+                lat = math.degrees(2 * math.atan(math.exp(math.radians(cy / METRES_PER_DEGREE))) - math.pi / 2) * SCALE
+                pt = shapely.Point(cx, cy)
+                dist = _metres_at(shapely.distance(lines_m[ks], pt), lat) if len(ks) else np.zeros(0)
+                if not len(ks) or float(dist.min()) > named_m:
+                    report["not_placed"][f"bridges over a waterway with no link of it within {named_m:g} metres"] += 1
+                    continue
+                k = int(ks[int(np.argmin(dist))])
+                words = feature_names.get(other, "")
+                if words:
+                    report["named_by_a_crossing"] += 1
+                rows.append((k, float(shapely.line_locate_point(lines_m[k], pt)) * float(scale[k]), BRIDGE, words,
+                             None, 0.0))
+
     # The columns, in order of link, distance along and category, words and features in the network's lists.
     names = {n: i for i, n in enumerate(net.names)}
     used = {f: i for i, f in enumerate(net.feature_ids)}
@@ -1388,6 +1490,93 @@ def stop_points(net: Network, network_type: str, ways: Ways, points: list, setti
         stop_length_dm=np.array([ln for *_x, ln in rows], dtype=np.uint32))
     out.names, out.feature_ids = list(names), list(used)
     return out, _finish_report(report)
+
+
+# Confluences and mouths (P5-T1f) --------------------------------------------------------------------------------
+
+def rivers_meet(net: Network, rules: dict, seas: list = (), lakes: list = ()) -> tuple[Network, dict]:
+    """The waterways' confluences and mouths (design 5.5), from the links that flow:
+
+    * A junction where two or more links flow in and one flows out is a confluence, and records its main river: the
+      incoming link with the outgoing link's name; failing that, the larger kind (rules' size); failing that, the
+      longer. The others join it.
+    * A downstream end, a dead end where a link flows in, within mouth_m of the water of seas is a mouth, and records
+      the most detailed of them (the highest layer rank, then the smallest); failing that, within lake_m of a lake, it
+      records the smallest. seas: (record, shape in degrees, layer rank); lakes: (record, shape in degrees).
+
+    Returns the network with its junction kinds, junction_main and junction_water, and the lists for network.json: the
+    mouths, the downstream ends of the kinds of listed_ends that are not mouths, and the points where two flowing
+    links are drawn against each other (both flow in, or both out), as a river drawn upstream shows there."""
+    report: dict = {"confluences": 0, "main_river_by": {"name": 0, "size": 0, "length": 0}, "mouths": [],
+                    "ends_not_mouths": 0, "ends_not_mouths_listed": [], "drawn_against_each_other": []}
+    if not net.junctions:
+        return net, report
+    size = rules.get("size") or {}
+    mouth_m = float(rules.get("mouth_m", 100))
+    lake_m = float(rules.get("lake_m", 10))
+    listed = set(rules.get("listed_ends") or ())
+    look = _looker(net)
+    flows = (net.link_flags & FLOWS).astype(bool)
+    kind = net.junction_kind.copy()
+    main = np.zeros(net.junctions, dtype=np.int32)
+    water = np.full(net.junctions, -1, dtype=np.int32)
+    used = {f: i for i, f in enumerate(net.feature_ids)}
+
+    def ranking(k: int, out_name: int) -> tuple:
+        return (bool(out_name >= 0 and net.link_name[k - 1] == out_name),
+                size.get(net.kinds[net.link_kind[k - 1]], 0), int(net.link_length_dm[k - 1]), -k)
+
+    ends: list[tuple[int, int]] = []   # (junction, the link flowing into it)
+    for j in range(1, net.junctions + 1):
+        at = look(j)
+        ins = [-s for s in at if s < 0 and flows[-s - 1]]
+        outs = [s for s in at if s > 0 and flows[s - 1]]
+        if kind[j - 1] == JUNCTION and len(ins) >= 2 and len(outs) == 1:
+            out_name = int(net.link_name[outs[0] - 1])
+            ranked = sorted(ins, key=lambda k: ranking(k, out_name), reverse=True)
+            a, b = ranking(ranked[0], out_name), ranking(ranked[1], out_name)
+            report["main_river_by"]["name" if a[0] != b[0] else "size" if a[1] != b[1] else "length"] += 1
+            kind[j - 1] = CONFLUENCE
+            main[j - 1] = ranked[0]
+            report["confluences"] += 1
+        elif kind[j - 1] == DEAD_END and ins:
+            ends.append((j, ins[0]))
+        elif kind[j - 1] == NAME_CHANGE and (len(ins) == 2 or len(outs) == 2):
+            report["drawn_against_each_other"].append({
+                "at": _at(net, j), "waterways": sorted(_link_words(net, abs(s)) for s in at),
+                "both": "flow in" if len(ins) == 2 else "flow out"})
+
+    seas, lakes = list(seas), list(lakes)
+    sea_tree = shapely.STRtree(np.array([w[1] for w in seas], dtype=object)) if seas else None
+    lake_tree = shapely.STRtree(np.array([w[1] for w in lakes], dtype=object)) if lakes else None
+
+    def nearest(found: list, tree, x: float, y: float, within_m: float, key) -> tuple | None:
+        if tree is None:
+            return None
+        pt = shapely.Point(x, y)
+        reach = within_m / METRES_PER_DEGREE / max(math.cos(math.radians(y)), 0.01)
+        near = [i for i in tree.query(pt, predicate="dwithin", distance=reach).tolist()
+                if _metres_between(pt, found[i][1]) <= within_m]
+        return min((found[i] for i in near), key=key) if near else None
+
+    for j, k in ends:
+        x, y = int(net.junction_x[j - 1]) / SCALE, int(net.junction_y[j - 1]) / SCALE
+        got = nearest(seas, sea_tree, x, y, mouth_m, lambda w: (-w[2], float(shapely.area(w[1])), w[0]["id"]))
+        if got is None:
+            got = nearest(lakes, lake_tree, x, y, lake_m, lambda w: (float(shapely.area(w[1])), w[0]["id"]))
+        if got is None:
+            report["ends_not_mouths"] += 1
+            if net.kinds[net.link_kind[k - 1]] in listed:
+                report["ends_not_mouths_listed"].append({"at": [x, y], "waterway": _link_words(net, k)})
+            continue
+        r = got[0]
+        kind[j - 1] = MOUTH
+        water[j - 1] = used.setdefault(r["id"], len(used))
+        report["mouths"].append({"at": [x, y], "waterway": _link_words(net, k), "water": r.get("name") or "",
+                                 "water_id": r["id"], "layer": r.get("layer") or ""})
+    out = replace(net, junction_kind=kind.astype(np.uint8), junction_main=main, junction_water=water)
+    out.feature_ids = list(used)
+    return out, report
 
 
 def _finish_report(report: dict) -> dict:
@@ -1494,7 +1683,10 @@ def save_network(folder: Path, kind: str, net: Network, claim=lambda p: p) -> No
                      "is the other carriageway of its dual carriageway, 0 for none; positions in ten-millionths of a "
                      "degree; lengths in decimetres; bearings in tenths of a degree. Stop points (P5-T1e) are in "
                      "order of link, distance along it from its start and category; their words and features are "
-                     "indexes into names and feature_ids, -1 for none; a bridge's or tunnel's length, else 0.",
+                     "indexes into names and feature_ids, -1 for none; a bridge's or tunnel's length, else 0. Each "
+                     "junction's main river is a confluence's (P5-T1f), a link number, 0 for none; its water is the "
+                     "sea or lake a mouth reaches, an index into feature_ids, -1 for none. A waterway link that flows "
+                     "runs downstream.",
             "type": kind, "junctions": net.junctions, "links": net.links, "names": net.names, "kinds": net.kinds,
             "classes": list(CLASSES), "junction_kinds": list(JUNCTION_KINDS), "flags": FLAG_WORDS,
             "feature_ids": net.feature_ids, "rings_with_no_junction": net.rings,
@@ -1520,94 +1712,154 @@ def feature_lists(previous: Path) -> tuple[dict[str, str], dict[str, str]]:
 
 
 def way_features(ctx_earlier: dict, previous: Path, feature_of: dict[str, str] | None = None) -> dict[int, str]:
-    """The feature of each way number, from the ways.json the osm-streets stage kept, each identifier taken through
-    the match stage's aliases to the one the stage before has (design 3.3)."""
+    """The feature of each way number, from the ways.json the osm-streets and osm-waterways stages kept, each
+    identifier taken through the match stage's aliases to the one the stage before has (design 3.3)."""
     if feature_of is None:
         feature_of = feature_lists(previous)[0]
     out: dict[int, str] = {}
-    folder = ctx_earlier.get("osm-streets")
-    if folder is None or not (Path(folder) / "ways.json").is_file():
-        return out
-    for fid, wids in json.loads((Path(folder) / "ways.json").read_text(encoding="utf-8"))["ways"].items():
-        now = feature_of.get(fid)
-        if now is None:
+    for stage in ("osm-streets", "osm-waterways"):
+        folder = ctx_earlier.get(stage)
+        if folder is None or not (Path(folder) / "ways.json").is_file():
             continue
-        for w in wids:
-            out[int(w)] = now
+        for fid, wids in json.loads((Path(folder) / "ways.json").read_text(encoding="utf-8"))["ways"].items():
+            now = feature_of.get(fid)
+            if now is None:
+                continue
+            for w in wids:
+                out[int(w)] = now
     return out
+
+
+
+WORDS = {"roads": "roads and paths", "railways": "railways", "waterways": "waterways"}
+
+
+def waters_for_mouths(previous: Path, rules: dict, ranks: dict[str, int]) -> tuple[list, list]:
+    """The seas (record, shape, layer rank) and lakes (record, shape) of the stage before, for the mouths."""
+    sea_layers = [k for k in rules.get("sea_layers") or () if k in ranks]
+    lake_layers = [k for k in rules.get("lake_layers") or () if k in ranks]
+    rec, geo = features.load_layers(Path(previous), set(sea_layers) | set(lake_layers))
+    seas = [(r, g, ranks[r["layer"]]) for r, g in zip(rec, geo) if r["layer"] in sea_layers]
+    lakes = [(r, g) for r, g in zip(rec, geo) if r["layer"] in lake_layers]
+    return seas, lakes
+
+
+def build_one(ctx, cfg: dict, network_type: str, ways: Ways, point_r: list, way_feature: dict[int, str],
+              feature_of: dict[str, str], feature_names: dict[str, str], crossings: list) -> tuple[Network, dict]:
+    """One network type built, tidied and given its stop points (and for the waterways its confluences and mouths),
+    with its part of network.json."""
+    rules = cfg[network_type]
+    net = build_network(ways, rules, cfg, way_feature, network_type)
+    rec, geo = features.load_layers(Path(ctx.previous), set(rules.get("feature_layers") or []))
+    by_near = features_by_nearness(net, rec, geo, float(cfg.get("feature_m", 5)))
+    del rec, geo
+    places: dict = {}
+    if network_type == "waterways":
+        ranks = {k: v.rank for k, v in ctx.pack.layers.items()}
+        seas, lakes = waters_for_mouths(Path(ctx.previous), rules, ranks)
+        net, places = rivers_meet(net, rules, seas, lakes)
+    else:
+        minis = mini_roundabouts(point_r, Path(ctx.previous), cfg) if network_type == "roads" else []
+        net, places = tidy(net, cfg, minis, network_type)
+    near = dead_ends_near_a_link(net, float(cfg.get("near_dead_end_m", 3)))
+    net, stops = stop_points(net, network_type, ways, point_r, cfg, crossings, feature_of, feature_names)
+    c = counts(net)
+    c["links_given_a_feature_by_nearness"] = by_near
+    c["dead_ends_near_a_link"] = len(near)
+    c["tagged_points"] = sum(1 for _r, g in point_r if g.geom_type == "Point")
+    c.update({k: len(v) if isinstance(v, list) else v for k, v in places.items() if not isinstance(v, dict)})
+    c["stop_points"] = net.stops
+    return net, {"counts": c, "dead_ends_near_a_link": near, **places, "stop_points": stops}
 
 
 def run(ctx) -> None:
     cfg = load_settings()
-    roads = cfg["roads"]
-    ctx.progress.line("Reading every road, street and path within the coverage again, unsimplified, with the points "
-                      "that mark bus stops, crossings and stations.")
+    ctx.progress.line("Reading every road, street, path, railway line, river, canal and stream within the coverage "
+                      "again, unsimplified, with the points that mark bus stops, crossings and stations.")
     out = osm_source.run_reading(ctx, "network", {"network": cfg})
     raw_r, raw_g = osm_source.load_boxes(out)
-    way_r = [(r, g) for r, g in zip(raw_r, raw_g) if r.get("net") == "roads"]
-    point_r = [(r, g) for r, g in zip(raw_r, raw_g) if r.get("net") == "points"]
+    by_type: dict[str, tuple[list, list]] = {t: ([], []) for t in NETWORK_TYPES}
+    point_r = []
+    for r, g in zip(raw_r, raw_g):
+        if r.get("net") == "points":
+            point_r.append((r, g))
+        elif r.get("net") in by_type:
+            by_type[r["net"]][0].append(r)
+            by_type[r["net"]][1].append(g)
     del raw_r, raw_g
-    ways = ways_from([r for r, _g in way_r], [g for _r, g in way_r])
-    del way_r
-    ctx.progress.line(f"Read {len(ways.ids):,} ways with {len(ways.x):,} points, and {len(point_r):,} tagged points. "
-                      "Finding the junctions where they share points.")
+    ctx.progress.line(f"Read {len(by_type['roads'][0]):,} roads, streets and paths, {len(by_type['railways'][0]):,} "
+                      f"railway lines, {len(by_type['waterways'][0]):,} rivers, canals and streams, and "
+                      f"{len(point_r):,} tagged points.")
 
     feature_of, feature_names = feature_lists(Path(ctx.previous))
-    net = build_network(ways, roads, cfg, way_features(ctx.earlier, Path(ctx.previous), feature_of))
-    rec, geo = features.load_layers(Path(ctx.previous), set(roads.get("feature_layers") or []))
-    by_near = features_by_nearness(net, rec, geo, float(cfg.get("feature_m", 5)))
-    del rec, geo
-    ctx.progress.line(f"Found {net.links:,} links and {net.junctions:,} junctions. Tidying the awkward places: "
-                      "roundabouts, dual carriageways, and junctions joined by a link under "
-                      f"{cfg.get('merge_m', 20)} metres.")
-    net, places = tidy(net, cfg, mini_roundabouts(point_r, Path(ctx.previous), cfg))
-    near = dead_ends_near_a_link(net, float(cfg.get("near_dead_end_m", 3)))
+    way_feature = way_features(ctx.earlier, Path(ctx.previous), feature_of)
     crossings = []
     folder = ctx.earlier.get("line-crossings")
     if folder is not None and (Path(folder) / CROSSINGS).is_file():
         crossings = json.loads((Path(folder) / CROSSINGS).read_text(encoding="utf-8"))["crossings"]
-    ctx.progress.line("Putting the bus stops, crossings, bridges and tunnels on their links"
-                      + (", each bridge named by what it goes over." if crossings else
-                         ". With no line-crossings stage before, bridges are not named by what they go over."))
-    net, stops = stop_points(net, "roads", ways, point_r, cfg, crossings, feature_of, feature_names)
+    if not crossings:
+        ctx.progress.line("With no line-crossings stage before, bridges are not named by what they go over.")
+
+    report: dict = {}
+    for network_type in NETWORK_TYPES:
+        ctx.check_switch(f"the {WORDS[network_type]} network")
+        recs, geoms = by_type.pop(network_type)
+        ways = ways_from(recs, geoms)
+        del recs, geoms
+        ctx.progress.line(f"The {WORDS[network_type]}: {len(ways.ids):,} ways with {len(ways.x):,} points. Finding "
+                          "the junctions where they share points, tidying the awkward places, and putting the stop "
+                          "points on their links.")
+        net, report[network_type] = build_one(ctx, cfg, network_type, ways, point_r, way_feature, feature_of,
+                                              feature_names, crossings)
+        del ways
+        save_network(ctx.folder, network_type, net, ctx.claim)
+        say_network(ctx, cfg, network_type, report[network_type])
 
     for name in ("features.json", "shapes.wkb"):
         features.keep_file(Path(ctx.previous) / name, ctx.claim(Path(ctx.folder) / name))
-    save_network(ctx.folder, "roads", net, ctx.claim)
     points = sorted(({**r, "at": [round(g.x, 7), round(g.y, 7)]} for r, g in point_r if g.geom_type == "Point"),
                     key=lambda r: r["id"])
     ctx.claim(Path(ctx.folder) / POINTS).write_text(
         json.dumps({"about": "The tagged points read for stop points and junctions of their own (P5-T1d, P5-T1e).",
                     "points": points}, ensure_ascii=False, separators=(",", ":"), sort_keys=True),
         encoding="utf-8", newline="\n")
-    c = counts(net)
-    c["links_given_a_feature_by_nearness"] = by_near
-    c["dead_ends_near_a_link"] = len(near)
-    c["tagged_points"] = len(points)
-    c.update({k: len(v) for k, v in places.items()})
-    c["stop_points"] = net.stops
     ctx.claim(Path(ctx.folder) / REPORT).write_text(
-        json.dumps({"roads": {"counts": c, "dead_ends_near_a_link": near, **places, "stop_points": stops}}, indent=1,
-                   ensure_ascii=False,
-                   sort_keys=True), encoding="utf-8", newline="\n")
+        json.dumps(report, indent=1, ensure_ascii=False, sort_keys=True), encoding="utf-8", newline="\n")
+
+
+def say_network(ctx, cfg: dict, network_type: str, report: dict) -> None:
+    """The build log's lines for one network type, plain sentences for a screen reader (DMT-2)."""
+    c = report["counts"]
     k = c["junctions_by_kind"]
-    ctx.progress.line(f"The roads and paths network: {c['links']:,} links and {c['junctions']:,} junctions: "
-                      f"{k.get('junction', 0):,} where three or more links meet, {k.get('dead end', 0):,} dead ends, "
-                      f"{k.get('name change point', 0):,} name change points.")
-    ctx.progress.line("Links by class: " + ", ".join(f"{c['links_by_class'].get(n, 0):,} {n}, "
-                                                     f"{c['km_by_class'].get(n, 0):,.0f} km" for n in CLASSES) + ".")
-    ctx.progress.line(f"Awkward places: {c['roundabouts']:,} roundabouts made one junction each, "
-                      f"{c['mini_roundabouts']:,} mini roundabouts, {c['pairs']:,} pairs of carriageways, "
-                      f"{c['merged_junctions']:,} merged junctions. Kept as they are: {c['large_rings_kept']:,} rings "
-                      f"over {cfg.get('roundabout_m', 120)} metres across, {c['roundabouts_not_closed']:,} roundabouts "
-                      f"that do not close, and {c['merges_stopped']:,} merges that would make a junction over "
-                      f"{cfg.get('group_m', 50)} metres across. Each is listed in {REPORT}.")
-    placed = stops["placed"]
+    say = ctx.progress.line
+    say(f"The {WORDS[network_type]} network: {c['links']:,} links and {c['junctions']:,} junctions: "
+        f"{k.get('junction', 0):,} where three or more links meet, {k.get('dead end', 0):,} dead ends, "
+        f"{k.get('name change point', 0):,} name change points.")
+    if network_type == "roads":
+        say("Links by class: " + ", ".join(f"{c['links_by_class'].get(n, 0):,} {n}, "
+                                           f"{c['km_by_class'].get(n, 0):,.0f} km" for n in CLASSES[:3]) + ".")
+        say(f"Awkward places: {c['roundabouts']:,} roundabouts made one junction each, "
+            f"{c['mini_roundabouts']:,} mini roundabouts, {c['pairs']:,} pairs of carriageways, "
+            f"{c['merged_junctions']:,} merged junctions. Kept as they are: {c['large_rings_kept']:,} rings "
+            f"over {cfg.get('roundabout_m', 120)} metres across, {c['roundabouts_not_closed']:,} roundabouts "
+            f"that do not close, and {c['merges_stopped']:,} merges that would make a junction over "
+            f"{cfg.get('group_m', 50)} metres across. Each is listed in {REPORT}.")
+    elif network_type == "railways":
+        say(f"{c['km_by_class'].get('railway', 0):,.0f} km of line. {c['pairs']:,} lines drawn as two tracks "
+            f"paired, {c['merged_junctions']:,} merged junctions, {c['merges_stopped']:,} merges stopped at "
+            f"{cfg.get('group_m', 50)} metres across. Each is listed in {REPORT}.")
+    else:
+        by = report["main_river_by"]
+        say(f"{c['km_by_class'].get('waterway', 0):,.0f} km of waterway, {c['links_by_flag']['flows']:,} links that "
+            f"flow. {c['confluences']:,} confluences, whose main river is the one of the same name at "
+            f"{by['name']:,}, the larger at {by['size']:,} and the longer at {by['length']:,}. {c['mouths']:,} "
+            f"mouths, each with its sea or lake. {c['ends_not_mouths']:,} downstream ends are not mouths; "
+            f"{len(report['ends_not_mouths_listed']):,} of them, rivers, are listed in {REPORT}, with "
+            f"{c['drawn_against_each_other']:,} places where two waterways are drawn against each other.")
+    stops = report["stop_points"]
     left = sum(stops["not_placed"].values())
-    ctx.progress.line(f"Stop points: {net.stops:,}: " + ", ".join(f"{v:,} {k}" for k, v in placed.items() if v)
-                      + f". {stops['named_by_a_crossing']:,} named by what crosses them. {left:,} not placed, "
-                      f"mostly crossings at a junction; {stops['for_other_networks']:,} stations wait for the railways "
-                      f"network. Each is counted in {REPORT}.")
-    ctx.progress.line(f"{c['links_with_a_feature']:,} links belong to a feature of the pack. {len(near):,} dead ends "
-                      f"are within {cfg.get('near_dead_end_m', 3)} metres of another link; they are listed in "
-                      f"{REPORT}.")
+    placed = ", ".join(f"{v:,} {n}" for n, v in stops["placed"].items() if v) or "none"
+    say(f"Stop points: {c['stop_points']:,}: {placed}. {stops['named_by_a_crossing']:,} named by what crosses them. "
+        f"{left:,} not placed; each is counted in {REPORT}.")
+    say(f"{c['links_with_a_feature']:,} links belong to a feature of the pack. {c['dead_ends_near_a_link']:,} dead "
+        f"ends are within {cfg.get('near_dead_end_m', 3)} metres of another link; they are listed in {REPORT}.")

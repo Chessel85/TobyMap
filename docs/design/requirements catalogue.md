@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.21, 7 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.22, 8 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.22
+
+From building entering and leaving network mode (task P5-T2c), 8 December 2026.
+
+* NAV-5: DP283 is answered, so leaving by M or a jump is no longer marked open. In network mode the orientation keys and Type a bearing are refused with the blocked earcon, as the network sets the facing.
 
 ## Changes in version 0.21
 
@@ -573,7 +579,7 @@ The high level requirements document stays the product owner's own statement of 
     * N enters network mode only when the current feature is a line in a network (a road, path, railway, river, canal, stream, coastline or border) and the location is on it, as Enter on the line in the Information panel leaves it. Otherwise N plays the blocked earcon and says "Not on a line." and nothing moves (DP274).
     * Entering never moves the location. It changes the orientation to free facing, facing along the line towards the nearest junction. The user hears the name of the line, then either the distance and direction to the next junction or, at a junction, what the junction is.
     * The network is the kind of line the user starts on (DP275). Roads: every road a car can use, without service roads; a setting, "In network mode, include paths with roads", off at first, adds paths, tracks and service roads. Starting on a path always includes the roads. Waterways: rivers, canals and streams. Railways: every railway line. Borders: borders of the same administrative level as the area chosen. Coastline: its own network. A layer that is switched off takes no part (SCP-6).
-  * Leaving: N again leaves network mode, and the orientation the user had before is put back; if it was free facing, the facing is not changed. M, and a jump that is not onto a line of the same network, also leave network mode, and say so (DP283, open).
+  * Leaving: N again leaves network mode, and the orientation the user had before is put back; if it was free facing, the facing is not changed. M, and a jump that is not onto a line of the same network, also leave network mode, and say so (DP283). While in network mode the orientation keys and Type a bearing are refused with the blocked earcon, as the network sets the facing.
   * At a junction:
     * At a test junction where three roads meet, three links are offered.
     * Right goes to the next link clockwise, Left to the next anticlockwise, round and round. The way the user came is among them, said as "Back".

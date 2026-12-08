@@ -22,6 +22,7 @@ keys:
   move.west: Left
   move.east: Right
   mode.toggle: M
+  network.toggle: N
   # Zoom and step (NAV-2, NAV-13).
   zoom.out: Page Up
   zoom.in: Page Down

@@ -562,12 +562,34 @@ movement:
   mode:
     stepping: "Stepping."
     hierarchy: "Hierarchy mode."
+    network: "Network mode."
   heading: "{facing} {orientation} {mode} Scale {zoom}, step {step}."
 
 # Network mode (P5-T2, NAV-5, UX 5.5). The rest of its words come with P5-T2g.
 network:
   # N where no open pack holds a network, such as a pack built before the network was stored (P5-T1i).
   none: "No network here."
+  # N when the current feature is not a line of a network, or you are not on it (DP274).
+  not_on_line: "Not on a line."
+  # Entering part way along a line, facing the nearer junction: "Network mode. West End Road, 120 metres ahead to
+  # Spring Road and Chessel Avenue." (P5-T2c). {where} is the other roads at that junction, or to_dead_end.
+  entered_on: "Network mode. {line}, {distance} ahead to {where}."
+  # Entering at a junction: "Network mode. Junction of Spring Road and Catherines Close."
+  entered_at: "Network mode. {junction}."
+  junction: "Junction of {names}"
+  dead_end: "Dead end"
+  to_dead_end: "a dead end"
+  # Two or more names: "Spring Road, Mill Lane and Chessel Avenue".
+  list_and: "{rest} and {last}"
+  # The line, when it is an area's border or the coast (P5-T2l finishes the words for borders).
+  border_of: "Border of {name}"
+  coast: "Coast"
+  # N or M again: the orientation put back, said as O says it: "Left network mode. North-fixed."
+  left_to: "Left network mode. {orientation}"
+  # A jump left network mode: said before the jump's own words (DP283).
+  left: "Left network mode."
+  # O, Shift+O and Ctrl+B in network mode, where the network sets the way you face (NAV-5).
+  facing_set: "In network mode you face along the line. Press N to leave network mode."
 
 # The status line and the move and zoom buttons under the map (P3-T18, VIS-1, SCP-2, ACC-2).
 # The line says what C and H say. Neither is in the Tab order or a live region.

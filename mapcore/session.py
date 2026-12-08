@@ -47,7 +47,9 @@ from mapcore.store import contents
 from mapcore.store.store import END_PROBE_M, Found, listed_as, special_kind
 from mapcore.world import WorldState
 from mapcore.sound.stretch import split_rate
+from mapcore.world.network import NetworkState, Way
 from mapcore.world.state import nearest_index
+from mapcore import network_mode
 
 CROSSED_STEP_S = 0.02   # the web's search along a path runs this long, then looks for a key (P4-T17bf), as a drawing does
 
@@ -438,6 +440,7 @@ class MapSession:
         # shell is playing now, for Enter. Any other command ends it.
         self._scan: list[tuple] = []
         self._scan_at: int | None = None
+        self._network_left = False   # a jump in this command left network mode, to be said (DP283)
         self._theme_cache: tuple | None = None   # (the settings it was made from, (theme, refused colours))
         self._handlers = {
             "move.north": lambda **a: self._move("north", **a),
@@ -509,6 +512,7 @@ class MapSession:
             "orientation.cycle": lambda **a: self._orientation_step(+1),
             "orientation.previous": lambda **a: self._orientation_step(-1),
             "mode.toggle": self._mode_toggle,
+            "network.toggle": self._network_toggle,
             "hierarchy.choose": self._hierarchy_choose,
             "turn.left": lambda **a: self._turn(sign=-1),
             "turn.right": lambda **a: self._turn(sign=1),
@@ -661,8 +665,12 @@ class MapSession:
         self._pressed_in = pressed_in or "map"
         moving = self.moving_state()
         self.running = name   # for the problem log (P4-T17b): left set when the command fails
+        self._network_left = False
         try:
-            r = self._record(name, handler(**args), started)
+            r = handler(**args)
+            if self._network_left:   # a jump left network mode: said first (DP283)
+                r = self._left_network_said(r)
+            r = self._record(name, r, started)
         finally:
             self._pressed_in = "map"
         self.running = None
@@ -3539,7 +3547,8 @@ class MapSession:
         return {"step.link": bool(self.world.link), "sound.mute": bool(self.settings["mute"]),
                 "help.describer": bool(self.describing), "beacon.toggle": bool(self.settings["beacon_on"]),
                 "isolate.toggle": self.isolated is not None, "map.draw": bool(self.settings["draw_map"]),
-                "mode.toggle": self.world.movement_mode == "hierarchy"}
+                "mode.toggle": self.world.movement_mode == "hierarchy",
+                "network.toggle": self.world.movement_mode == "network"}
 
     def settings_schema(self) -> dict:
         """The settings dialog: its tabs and fields, with the current values (P1-T10)."""
@@ -4139,6 +4148,8 @@ class MapSession:
         features instead (P3-T6a), and a held key does not repeat."""
         if self.world.movement_mode == "hierarchy":
             return self._hierarchy_key(direction, held or repeat)
+        if self.world.network is not None:
+            return self._network_key(direction, held or repeat)
         now = self.clock()
         if repeat:
             interval = 1.0 / max(1, self.settings["repeat_rate"])
@@ -4206,7 +4217,7 @@ class MapSession:
         fine amount (NAV-12). In north-fixed and cardinal facing they do nothing, with
         no sound, as Left and Right already turn 90 degrees in cardinal facing (PO notes
         on checklist 2.2 and 2.3)."""
-        if self.world.orientation != "free":
+        if self.world.orientation != "free" or self.world.network is not None:   # the network sets the facing
             return Response()
         degrees = self.settings[degrees_setting]
         result = self.world.turn(sign * degrees)
@@ -4217,7 +4228,9 @@ class MapSession:
     def _orientation_step(self, direction: int) -> Response:
         """O: north-fixed, cardinal facing, free facing, and round again; Shift+O the other way
         (NAV-11, NAV-12, P2-T17l). It never moves you. The new orientation is said with the way you
-        now face."""
+        now face. In network mode the network sets the facing, so O is refused (P5-T2c, NAV-5)."""
+        if self.world.network is not None:
+            return Response().earcon("blocked").speak(say("network.facing_set"), ASSERTIVE)
         self.world.next_orientation(direction)
         return self._orientation_said(Response(redraw=True, panel_stale=True))
 
@@ -4227,6 +4240,8 @@ class MapSession:
                            heading=describer.facing_text(self.world)), ASSERTIVE)
 
     def _bearing_type(self, **_a) -> Response:
+        if self.world.network is not None:   # the network sets the facing (P5-T2c, NAV-5)
+            return Response().earcon("blocked").speak(say("network.facing_set"), ASSERTIVE)
         self._answer_to = self._pressed_in
         return Response(dialog={"kind": "input", "title": say("typing.bearing_title"),
                                 "label": say("typing.bearing_label"), "help": say("typing.bearing_help"),
@@ -4330,7 +4345,9 @@ class MapSession:
         self.forward_places.clear()
 
     def _jump(self, lat: float, lon: float, zoom_m: float | None = None, step_m: float | None = None) -> Response:
-        """Move without a step. The zoom stays unless a place with its own is given."""
+        """Move without a step. The zoom stays unless a place with its own is given. A jump leaves network mode
+        (DP283)."""
+        self._network_leave_on_jump()
         self._remember_place()
         self._go_to(lat, lon, zoom_m, step_m)
         self._crossed_clear()
@@ -4388,7 +4405,8 @@ class MapSession:
         presses of Alt+comma or Alt+full stop would, places left out of the list included. The
         zoom and step come back with the place (DP77), and the way you faced there, within the
         orientation you have now (P5-T2b). No place is added, so the whole history can be gone
-        through again (DP142)."""
+        through again (DP142). Leaves network mode, as any jump does (DP283)."""
+        self._network_leave_on_jump()
         source, other = (self.back_places, self.forward_places) if offset < 0 else (self.forward_places,
                                                                                     self.back_places)
         place = self._place_now()
@@ -5171,6 +5189,139 @@ class MapSession:
         r = Response(redraw=True, panel_stale=True, details_stale=True)
         return self.bookmarks_changed(r.speak(say("bookmark_current.pasted", name=name, list=target.name), ASSERTIVE))
 
+    # Network mode (P5-T2c; NAV-5, NAV-12, DP274, DP275, DP283; user experience description 5.5) ------------
+    # N enters network mode on the line that is the current feature, where you are on it, and leaves it again.
+    # Entering never moves you: it faces you along the line towards the nearer junction, in free facing. Leaving
+    # with N or M puts back the orientation you had; a jump leaves it too, and says so first.
+
+    def _network_toggle(self, **_a) -> Response:
+        if self.world.network is not None:
+            return self._network_leave(Response(panel_stale=True, settings_changed=True))
+        return self._network_enter()
+
+    def _not_on_a_line(self) -> Response:
+        return Response().earcon("blocked").speak(say("network.not_on_line"), ASSERTIVE)
+
+    def _network_enter(self) -> Response:
+        w = self.world
+        nets = self.store.network
+        if not nets.types_at(w.lat, w.lon):
+            return Response().earcon("blocked").speak(say("network.none"), ASSERTIVE)
+        feature = self.current_feature
+        if feature is None:
+            return self._not_on_a_line()
+        layer = self.layers.get(feature.layer)
+        area = layer is None or layer.geometry == "area"
+        # An area is entered only on its border, and only when chosen, as Enter in Bordering chooses it (DP274):
+        # the first area Space says, current by default, is not a line you are on.
+        if area and self._current is None:
+            return self._not_on_a_line()
+        found = network_mode.entry(nets, feature, w.lat, w.lon, area)
+        if found is None:
+            return self._not_on_a_line()
+        on, classes = found.on, found.classes
+        line = self._network_line_name(found.network_type, feature, on.link)
+        here = network_mode.junction_here(nets, on, classes)
+        if here is not None:
+            junction, end = here
+            state = NetworkState(found.network_type, w.orientation, junction=junction.id, classes=classes)
+            heading = end.bearing
+            state.at(junction.id, heading, chosen=Way(end.link.id, end.at_start))
+            text = say("network.entered_at", junction=self._junction_words(junction, classes))
+        else:
+            onward = network_mode.ahead(nets, on.link, on.along_m, True, classes)
+            back = network_mode.ahead(nets, on.link, on.along_m, False, classes)
+            towards_end = onward.distance_m <= back.distance_m
+            go = onward if towards_end else back
+            heading = on.link.bearing_at(on.along_m, towards_end)
+            state = NetworkState(found.network_type, w.orientation, link=on.link.id, along_m=on.along_m,
+                                 towards_end=towards_end, arrival=heading, classes=classes)
+            text = say("network.entered_on", line=line, where=self._leads_to(go, line, classes),
+                       distance=words.distance_text(go.distance_m, self._units()))
+        w.enter_network(state, heading)
+        self._panel_cache = None
+        return Response(redraw=True, panel_stale=True, settings_changed=True).speak(text, ASSERTIVE)
+
+    def _network_leave(self, r: Response) -> Response:
+        """Leave network mode with N or M: the orientation you had is put back, and said with the way you face."""
+        self.world.leave_network()
+        self._panel_cache = None
+        r.redraw = True
+        orientation = say(f"movement.orientation_changed.{self.world.orientation}",
+                          heading=describer.facing_text(self.world))
+        return r.speak(say("network.left_to", orientation=orientation), ASSERTIVE)
+
+    def _network_leave_on_jump(self) -> None:
+        """A jump leaves network mode (DP283); run() says so before the jump's own words."""
+        if self.world.leave_network():
+            self._network_left = True
+            self._panel_cache = None
+
+    def _left_network_said(self, r: Response) -> Response:
+        """"Left network mode." before the first thing a jump says, in one announcement, so neither cuts off the
+        other."""
+        left = say("network.left")
+        for a in r.announcements:
+            if a["channel"] == SPEECH:
+                a["text"] = f"{left} {a['text']}"
+                return r
+        return r.speak(left, ASSERTIVE)
+
+    def _network_key(self, direction: str, held: bool) -> Response:
+        """The arrow keys in network mode. Choosing and travelling are P5-T2e and P5-T2h; until then each plays the
+        blocked sound, as Up does where there is no choice."""
+        return Response() if held else Response().earcon("blocked")
+
+    def _network_line_name(self, network_type: str, feature, link) -> str:
+        """The line you enter on, by its feature: a road or river by its name, an area's border as its border."""
+        if network_type.startswith("borders-"):
+            return say("network.border_of", name=feature.name)
+        if network_type == "coast":
+            return say("network.coast")
+        return feature.name or self._link_name(link)
+
+    @staticmethod
+    def _link_name(link) -> str:
+        """A link by its name, else its number, else its kind: "footpath" (DP273)."""
+        if link.name:
+            return link.name
+        if link.ref:
+            return link.ref
+        return templates().get("details", {}).get("street_types", {}).get(link.kind) or link.kind
+
+    @staticmethod
+    def _names_listed(names: list[str]) -> str:
+        if len(names) == 1:
+            return names[0]
+        return say("network.list_and", rest=", ".join(names[:-1]), last=names[-1])
+
+    def _junction_words(self, junction, classes) -> str:
+        """What a junction is: "Junction of Spring Road and Catherines Close", or "Dead end". The rest of what is
+        said at a junction is P5-T2g's."""
+        ends = network_mode.ends_shown(junction, classes)
+        if len(ends) <= 1:
+            return say("network.dead_end")
+        names = list(dict.fromkeys(self._link_name(e.link) for e in ends))
+        return say("network.junction", names=self._names_listed(names))
+
+    def _leads_to(self, go, line: str, classes) -> str:
+        """Where the way you face leads: the other roads at the next junction ("Spring Road and Chessel Avenue"),
+        or "a dead end"."""
+        junction = go.junction
+        if junction is None:
+            return say("network.to_dead_end")
+        ends = network_mode.ends_shown(junction, classes)
+        came = network_mode.end_of(junction, go.by, not go.forwards)
+        if came in ends:   # clockwise from the way you arrive by, so from left to right
+            i = ends.index(came)
+            ends = ends[i + 1:] + ends[:i]
+        others = [e for e in ends if e is not came]
+        if not others:
+            return say("network.to_dead_end")
+        names = list(dict.fromkeys(self._link_name(e.link) for e in others))
+        names = [n for n in names if n != line] or names
+        return self._names_listed(names)
+
     # Hierarchy mode (P3-T6a; NAV-4, NAV-11, LOC-4, DP77, architecture 7.6) ---------------------------
     # The arrow keys move between features: Up to the area that holds the current feature, Down into what
     # it holds, Left and Right round its neighbours. Each move is a jump to the feature's own point, zoomed
@@ -5180,6 +5331,8 @@ class MapSession:
         """M: stepping or hierarchy mode, and back (NAV-11, the PO's key list). Neither moves you. Entering
         hierarchy mode names the current feature, the smallest area here at first."""
         w = self.world
+        if w.network is not None:   # M leaves network mode too, as N does (DP283)
+            return self._network_leave(Response(panel_stale=True, settings_changed=True))
         w.movement_mode = "stepping" if w.movement_mode == "hierarchy" else "hierarchy"
         self._across = None
         r = Response(panel_stale=True, settings_changed=True)

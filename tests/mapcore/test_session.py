@@ -740,6 +740,24 @@ def test_no_network_wording_is_approved():
     assert say("network.none") == "No network here."
 
 
+def test_entering_and_leaving_network_mode_wording_is_approved():
+    """The approved wording of entering and leaving network mode (P5-T2c; user experience description 5.5, DP274,
+    DP283)."""
+    from mapcore.describe import say
+    assert say("network.not_on_line") == "Not on a line."
+    assert say("network.entered_on", line="West End Road", distance="120 metres",
+               where="Spring Road and Chessel Avenue") \
+        == "Network mode. West End Road, 120 metres ahead to Spring Road and Chessel Avenue."
+    assert say("network.entered_at", junction=say("network.junction", names="Spring Road and Catherines Close")) \
+        == "Network mode. Junction of Spring Road and Catherines Close."
+    assert say("network.entered_at", junction=say("network.dead_end")) == "Network mode. Dead end."
+    assert say("network.to_dead_end") == "a dead end"
+    assert say("network.left") == "Left network mode."
+    assert say("network.left_to", orientation="North-fixed.") == "Left network mode. North-fixed."
+    assert say("network.facing_set") == "In network mode you face along the line. Press N to leave network mode."
+    assert say("movement.mode.network") == "Network mode."
+
+
 def test_bordering_says_an_area_that_touches_at_a_point():
     """The approved wording of an area that meets the current one with under 10 metres of border (P3-T32b)."""
     from mapcore.describe import say

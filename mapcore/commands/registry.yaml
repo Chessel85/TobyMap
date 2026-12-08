@@ -28,7 +28,7 @@
 menus:
   - label: Map
     access: M
-    items: [zoom.out, zoom.in, "-", mode.toggle, layers.open, views.open, theme.next, theme.previous,
+    items: [zoom.out, zoom.in, "-", mode.toggle, network.toggle, layers.open, views.open, theme.next, theme.previous,
             isolate.toggle, map.draw, "-", settings.open, "-", app.exit]
   - label: Navigation
     access: N
@@ -71,6 +71,9 @@ commands:
   - {name: move.east, label: Step east or turn right, region: map, latest_only: true, held: true}
   # Stepping or hierarchy mode (NAV-4, NAV-11): M, from the key list, in place of 1 and 2. It never moves you.
   - {name: mode.toggle, label: Hierarchy mode, region: map, toggle: true}
+  # Network mode (P5-T2c, NAV-5): N, on the map only, so the Information panel's first-letter search keeps N
+  # (docs/plan/p5-t0e-keys.md). It enters on the line you are on, and leaves again.
+  - {name: network.toggle, label: Network mode, region: map, toggle: true}
   # Zoom and step (NAV-2, NAV-13).
   - {name: zoom.out, label: Scale out, region: map}
   - {name: zoom.in, label: Scale in, region: map}

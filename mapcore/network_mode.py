@@ -1,0 +1,155 @@
+"""Network mode's work with the store (P5-T2c onwards; NAV-5, NAV-11, NAV-12; user experience description 5.5).
+
+The world model keeps where you are in network mode as plain data (mapcore/world/network.py); this module asks the
+store's network (mapcore/store/network.py) the questions network mode needs, and the session says the answers.
+
+P5-T2c, entering:
+
+* entry() finds the line you can enter on: the current feature must be a line of a network, and you must be on it,
+  within ON_LINE_M, as Enter on it in the Information panel leaves you (DP274). Which network is the kind of line it
+  is (DP275): a road, path, railway or waterway is found by its feature; an area's border by the area, among the
+  borders of its own layer; the coast by the land or sea either side.
+* Within AT_JUNCTION_M of a junction where there is a choice, you are at the junction; elsewhere you are part way
+  along the link, facing towards the nearer junction.
+* ahead() follows a link the way you face to the next junction with a choice, passing through bends, name change
+  points and junctions where only two links show, as travel will (P5-T2h), and carrying on into another pack where
+  the network goes on there (design 7).
+
+On roads, only the roads a car can use show unless you start on a path or a service road, when every link shows
+(DP275). The setting "In network mode, include paths with roads" is not built yet, so it is off.
+
+Only the standard library and the store, so it runs in Pyodide.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from mapcore.store.network import Junction, Link, LinkEnd, OnLink
+from mapcore.world.network import same_link
+
+ON_LINE_M = 20.0       # how near the line you must be to enter on it: Enter in the Information panel puts you on it
+AT_JUNCTION_M = 2.0    # this near a junction with a choice, you are at it
+WALK_LIMIT = 200       # links passed through on the way to the next junction, at most (a ring with no choice ends)
+
+
+@dataclass(frozen=True)
+class Entry:
+    """Where network mode can start: on a link of a network type, and the classes of link that show (None: all)."""
+    network_type: str
+    on: OnLink
+    classes: tuple[str, ...] | None
+
+
+@dataclass(frozen=True)
+class Ahead:
+    """The next junction with a choice the way you face, how far it is, and the link you reach it along. junction
+    is None where the network stops with nothing beyond, such as at a damaged record."""
+    junction: Junction | None
+    distance_m: float
+    by: Link
+    forwards: bool          # whether you reach it going forwards along by
+
+
+def _accepts(network_type: str, feature) -> callable:
+    """Whether a link belongs to the feature, for a network type: a border by either area, the coast by the land or
+    sea either side, any other line by its own feature."""
+    fid = feature.id
+    if network_type.startswith("borders-") or network_type == "coast":
+        return lambda k: fid in (k.left, k.right)
+    return lambda k: k.feature == fid
+
+
+def entry(nets, feature, lat: float, lon: float, area: bool) -> Entry | None:
+    """The line to enter network mode on, at (lat, lon), for the current feature; None when it is not a line of a
+    network there or you are not on it. area says the feature is an area, which can be entered only on its border
+    (or its coast): a border among the borders of its own layer, the coast only where no border is."""
+    found: list[tuple[int, float, str, OnLink]] = []
+    for t in nets.types_at(lat, lon):
+        if t.startswith("borders-"):
+            if not area or t[len("borders-"):] != feature.layer:
+                continue
+            rank = 0
+        elif t == "coast":
+            rank = 1
+        elif area:
+            continue
+        else:
+            rank = 0
+        on = nets.nearest(lat, lon, t, within_m=ON_LINE_M, accept=_accepts(t, feature))
+        if on is not None:
+            found.append((rank, on.away_m, t, on))
+    if not found:
+        return None
+    _rank, _away, t, on = min(found, key=lambda f: (f[0], f[1]))
+    classes = None
+    if t == "roads" and on.link.link_class == "road":
+        classes = ("road",)
+    return Entry(t, on, classes)
+
+
+def shows(link: Link, classes) -> bool:
+    return classes is None or link.link_class in classes
+
+
+def ends_shown(junction: Junction, classes) -> list[LinkEnd]:
+    """A junction's links that show, in their order."""
+    return [e for e in junction.ends if shows(e.link, classes)]
+
+
+def is_choice(junction: Junction, classes) -> bool:
+    """Whether travel stops at a junction: anything but a place where only two links show, such as a bend between
+    two roads or a name change point (design 2.1). A roundabout is always a stop."""
+    return junction.kind == "roundabout" or len(ends_shown(junction, classes)) != 2
+
+
+def end_of(junction: Junction, link: Link, at_start: bool) -> LinkEnd | None:
+    """The junction's end of a link: the one that starts there (at_start) or finishes there."""
+    for e in junction.ends:
+        if e.at_start == at_start and same_link(e.link.id, link.id):
+            return e
+    return None
+
+
+def ahead(nets, link: Link, along_m: float, forwards: bool, classes) -> Ahead:
+    """Follow a link from a point along it, the way given, to the next junction with a choice (see the module)."""
+    distance = 0.0
+    seen: set = set()
+    for _ in range(WALK_LIMIT):
+        nxt = nets.next_along(link, along_m, forwards)
+        distance += nxt.distance_m
+        junction = nets.junction(nxt.junction)
+        if junction is None:
+            return Ahead(None, distance, link, forwards)
+        joined = nets.join(junction, link)
+        if joined is not None and joined.on is not None:   # carries on part way along a link in another pack
+            link, along_m, forwards = joined.on.link, joined.on.along_m, joined.forwards
+            continue
+        if joined is not None and joined.junction is not None:
+            junction = joined.junction
+        key = (junction.id.pack, junction.id.network_type, junction.id.number)
+        if is_choice(junction, classes) or key in seen:
+            return Ahead(junction, distance, link, forwards)
+        seen.add(key)
+        came = end_of(junction, link, not forwards)
+        others = [e for e in ends_shown(junction, classes) if e is not came]
+        if came is None or len(others) != 1:
+            return Ahead(junction, distance, link, forwards)
+        out = others[0]
+        link, forwards = out.link, out.at_start
+        along_m = 0.0 if forwards else out.link.length_m
+    return Ahead(None, distance, link, forwards)
+
+
+def junction_here(nets, on: OnLink, classes) -> tuple[Junction, LinkEnd] | None:
+    """The junction with a choice you are at, within AT_JUNCTION_M of an end of the link you are on, with the
+    link's end there; None part way along it."""
+    link = on.link
+    for at_start, along in ((True, 0.0), (False, link.length_m)):
+        if abs(on.along_m - along) > AT_JUNCTION_M:
+            continue
+        junction = nets.junction(link.start if at_start else link.end)
+        if junction is not None and is_choice(junction, classes):
+            end = end_of(junction, link, at_start)
+            if end is not None:
+                return junction, end
+    return None

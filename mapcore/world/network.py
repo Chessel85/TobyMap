@@ -60,6 +60,7 @@ class NetworkState:
     arrival: float = 0.0               # the heading you had on arrival, from the last stretch of the real line
     chosen: Way | None = None          # the link Up travels along; None when there is no choice (blocked)
     came: Way | None = None            # the way you arrived by, as a way out of this junction: "Back"
+    classes: tuple | None = None       # the classes of link that show, such as ("road",); None for all (P5-T2c)
 
     def __post_init__(self):
         if (self.junction is None) == (self.link is None):

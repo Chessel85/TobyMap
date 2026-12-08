@@ -1,0 +1,45 @@
+# The network test pack (P5-T1i, design docs/plan/p5-t1-design.md section 9.3): a small regional pack of the made-up
+# network town's west sample box (tests/samples/network, P5-T1b), so the network part of a pack is built and read in
+# every test run. Only the stages the network needs: the area samples, the coverage, the waterways, streets and points
+# of interest it names its links and stop points from, the network, and the pack. The raw samples hold both sample
+# boxes, so the roads running east off the coverage are read as far as the reading reaches (P5-T1j). Its twin,
+# test-network-east, covers the east box. The tests open it with test_network_pack (tests/conftest.py). The reference
+# for each setting is docs/data-manager/configuration.md.
+
+name: test-network
+title: The network test pack, the west half of a made-up town in the New Forest.
+version: 0.1.0
+app_versions: {from: 0.1.1}
+coverage: {kind: region, draw_below_km: 250}
+layer_groups: [base, regional]
+space_needed_mb: 20
+
+stages:
+  - stage: samples
+    samples:
+      - {source: sample-world}
+      - {source: sample-oceans}
+      - {source: sample-osm, file: england-france-channel.geojson}
+      - {source: sample-osm, file: hampshire-wiltshire.geojson}
+  - stage: water
+    land_layer: countries
+  - stage: coverage
+    sources: [sample-network-west-outline]
+    tile_level: 14
+    merge_from_level: 6
+  - stage: osm-waterways
+    source: sample-network-raw
+    tolerance_m: 2
+    meet_m: 3
+    used_within_m: 5
+    used_share: 0.9
+  - stage: osm-streets
+    source: sample-network-raw
+    tolerance_m: 2
+    join_gap_m: 30
+    meet_m: 3
+  - stage: osm-pois
+    source: sample-network-raw
+  - stage: network
+    source: sample-network-raw
+  - stage: write

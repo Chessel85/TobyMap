@@ -114,7 +114,7 @@ stages:
     file: tests/samples/corrections.yaml
   # The roads and paths as a network of junctions and links, read again unsimplified, from the points ways share
   # (P5-T1c, design docs/plan/p5-t1-design.md 4), with each link's feature through the match stage's identifiers.
-  # Its tags and measures are in mapdata/config/network.yaml. The writing stage stores it from P5-T1i.
+  # Its tags and measures are in mapdata/config/network.yaml. The writing stage stores it in the pack (P5-T1i).
   - stage: network
     source: sample-osm-raw
   - stage: write

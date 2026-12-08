@@ -102,7 +102,7 @@ STAGES = {
                         "mapdata.stages.geodesy", "mapcore.geo.geodesy", "mapcore.packs.pack",
                         "mapcore.packs.coords", "mapcore.packs.tiles", "mapdata.stages.search_index",
                         "mapcore.search", "mapcore.store.contents", "mapdata.stages.coast_stretches",
-                        "mapdata.stages.coverage")),
+                        "mapdata.stages.coverage", "mapcore.packs.network", "mapcore.packs.table")),
     # The regional pack's stages (P4-T1, design docs/plan/p4-t1-design.md section 3.2). Each names its module even
     # before the module exists: a stage's module is imported only when a pack uses the stage. Every reading stage
     # reads OpenStreetMap through osm_source and cuts its shapes to the coverage.

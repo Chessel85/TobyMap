@@ -564,6 +564,11 @@ movement:
     hierarchy: "Hierarchy mode."
   heading: "{facing} {orientation} {mode} Scale {zoom}, step {step}."
 
+# Network mode (P5-T2, NAV-5, UX 5.5). The rest of its words come with P5-T2g.
+network:
+  # N where no open pack holds a network, such as a pack built before the network was stored (P5-T1i).
+  none: "No network here."
+
 # The status line and the move and zoom buttons under the map (P3-T18, VIS-1, SCP-2, ACC-2).
 # The line says what C and H say. Neither is in the Tab order or a live region.
 status:

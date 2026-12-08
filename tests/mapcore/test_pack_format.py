@@ -51,8 +51,11 @@ def test_every_kind_of_record_comes_back(data):
     for f in selfcheck.sample_features():
         assert p.feature_by_id(f["id"]) == f
     assert p.feature_by_id("test:nowhere") is None
-    assert sorted(k for k in p.keys() if not k.startswith(("features/", "tile/", "draw/", "table"))) == \
-        ["attribution", "layers", "licence", "manifest"]
+    assert sorted(k for k in p.keys() if not k.startswith(("features/", "tile/", "draw/", "table", "network"))) \
+        == ["attribution", "layers", "licence", "manifest"]
+    # P5-T1i: the network record, and a network record for each pack tile with anything of the sample network
+    assert p.manifest["network"] == {"version": 1}
+    assert len([k for k in p.keys() if k.startswith("network/roads/")]) == 5 and "network" in p.keys()
     # P4-T3f, P4-T17ad; table/shown_from only when a feature has a shown from scale, and none here has (P4-T17bh)
     assert sorted(k for k in p.keys() if k.startswith("table")) == sorted(table.KEYS + ("table/points",))
 
@@ -223,6 +226,7 @@ def test_written_to_a_file_with_its_checksum_beside_it(tmp_path, data):
                               (numbers["test:countries:7"], tiles.COVERED, b"")])
     writer.add_tile(4, 7, 11, [(numbers["test:countries:1"], tiles.COMPACT, shape)])
     writer.add_drawing_tile(0, 1, 1, [(numbers["test:countries:7"], tiles.COMPACT, shape)])
+    selfcheck.add_sample_network(writer)
     checksum = writer.finish(selfcheck.MANIFEST, selfcheck.ATTRIBUTION, selfcheck.LAYERS)
     assert path.read_bytes() == data  # the same bytes as written to memory
     assert pack.checksum_path(path).read_text(encoding="ascii") == f"{checksum} *world.pack\n"

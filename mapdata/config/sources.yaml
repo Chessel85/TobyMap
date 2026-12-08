@@ -165,6 +165,29 @@ sources:
     licence: ODbL 1.0
     attribution: © OpenStreetMap contributors
 
+  # The made-up network town (P5-T1b), in the raw samples' form, drawn by tools/make_network_samples.py: nothing of
+  # it comes from OpenStreetMap. Read by the network test packs (P5-T1i, design 9.3).
+  sample-network-raw:
+    name: A made-up network town in two sample boxes, test samples drawn by TobyMap (P5-T1b)
+    repo: tests/samples/network
+    date: 2026-12-07
+    licence: GPL-3.0, the repository's own, as it holds no outside data
+    attribution: Made by TobyMap, made up for its tests
+
+  sample-network-west-outline:
+    name: The outline of the network town's west sample box, a .poly file made by TobyMap (P5-T1b)
+    repo: tests/samples/outlines/network-west.poly
+    date: 2026-12-07
+    licence: GPL-3.0, the repository's own, as it holds no outside data
+    attribution: Made by TobyMap from its own sample boxes
+
+  sample-network-east-outline:
+    name: The outline of the network town's east sample box, a .poly file made by TobyMap (P5-T1b)
+    repo: tests/samples/outlines/network-east.poly
+    date: 2026-12-07
+    licence: GPL-3.0, the repository's own, as it holds no outside data
+    attribution: Made by TobyMap from its own sample boxes
+
   sample-outline:
     name: The test region's outline, a .poly file made by TobyMap from the sample boxes (P4-T0e)
     repo: tests/samples/outlines/test-region.poly

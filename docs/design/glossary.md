@@ -287,6 +287,7 @@ Older documents written before this glossary, such as architecture section 6 and
 * Confluence: in network mode, a junction of the waterways where two or more rivers or streams flow in and one flows out. The network records which of those flowing in is the main river, the one that goes on: the one with the same name as the river flowing out, failing that the larger, failing that the longer. The others join it (P5-T1f).
 * Mouth: in network mode, the end of a river or stream where it reaches the sea, within 100 metres of it, or ends in a lake. The network records the sea or lake it reaches (P5-T1f). On the coastline, a mouth is where a river or canal first reaches the sea going downstream, which may be at the head of its estuary; the coastline records the river (P5-T1g).
 * Culvert: a pipe or channel taking a stream or river under a road or railway, marked tunnel=culvert in OpenStreetMap. In network mode it is a stop point on the waterway, named by what goes over it (P5-T1f).
+* Network record: the record of a pack that holds one network type's junctions, links and stop points in one pack tile, at the network's tile level (13, about 3 by 2.4 kilometres in England). A link is stored in the network records of both its ends, and listed as passing in those of the pack tiles it crosses between them. The network record of the whole pack, named "network", lists each network type with its counts (P5-T1i).
 
 ## Planning
 

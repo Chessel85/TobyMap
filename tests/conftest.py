@@ -50,6 +50,19 @@ def continents_pack(tmp_path_factory) -> Path:
 
 
 @pytest.fixture(scope="session")
+def test_network_pack(tmp_path_factory) -> Path:
+    """The network test pack, test-network (P5-T1i, design docs/plan/p5-t1-design.md 9.3): the made-up network
+    town's west sample box, built once per run in about a second."""
+    return _build_pack(tmp_path_factory, "test-network")
+
+
+@pytest.fixture(scope="session")
+def test_network_east_pack(tmp_path_factory) -> Path:
+    """test-network's twin, the network town's east sample box (P5-T1i)."""
+    return _build_pack(tmp_path_factory, "test-network-east")
+
+
+@pytest.fixture(scope="session")
 def test_region_pack(tmp_path_factory, test_pack) -> Path:
     """The regional test pack, test-region (P4-T1, design 5.4), built once per run from the samples, after the test
     pack. Its settings are read from a copy of mapdata/config in which the world-pack source is the test pack just

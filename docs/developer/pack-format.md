@@ -83,6 +83,7 @@ The writer adds, and refuses a builder that sets them itself:
 * coordinates: `{"encoding": "compact", "scale": 10000000}`.
 * features: `{"count": N, "groups": G, "group_starts": [...]}`, described under feature records.
 * limits: `{"entry_points": 4000, "tile_points": 20000}`.
+* network (P5-T1i, only in a pack with a network): `{"version": 1}`, the version of the network records, so a pack with a network is told from one without before any network record is read. An application reads a network of its own version or earlier; a later one is read as none.
 
 ### attribution
 
@@ -209,6 +210,28 @@ From 4 December 2026 (P4-T17au, DP240): where each line is crossed by another, f
 
 `Pack.crossings(identifier)` gives a line's list, empty for one with none.
 
+### network and network/T/X/Y
+
+From 8 December 2026 (P5-T1i, design docs/plan/p5-t1-design.md section 6): the network, for network mode (NAV-5, NAV-6). Optional, so the format number did not change; a pack without it opens, and network mode says "No network here." Written by the writing stage from the network stage's files; the encoding and the reader are in `mapcore/packs/network.py`.
+
+The network stage builds each network type: roads (roads, service roads and paths, each link with its class), railways, waterways, coast, and borders-L for each administrative layer L the pack holds (borders-countries, borders-counties and so on). Each is cut into network records, one for each pack tile at the network's tile level that has anything of it: 13 (about 3 by 2.4 kilometres in England) unless the write stage's setting network_tile_level says otherwise, 10 in the world pack.
+
+* Record network: JSON, `{"version": 1, "tile_level": 13, "types": {T: {"junctions", "links", "stop_points", "records", "kinds", "classes", "junction_kinds", "stop_categories", "flags"}}}`. The counts are of the whole network type. The lists give the words the records' numbers stand for: a link's kind is a place in "kinds" (its highway, railway or waterway value), its class a place in "classes" (road, service, path, railway, waterway, coast, border), a junction's kind a place in "junction_kinds" (junction, dead end, name change point, edge point, roundabout, mini roundabout, merged, confluence, mouth, tripoint), a stop point's category a place in "stop_categories" (bus stop, pedestrian crossing, level crossing, station, bridge, tunnel, culvert), and "flags" gives each flag's bit (one way forwards 1, one way backwards 2, part of a roundabout 4, flows 8, runs off the coverage 16).
+* Record network/T/X/Y: network type T in pack tile X, Y at the network's tile level. Which exist is read from the directory; no list is stored.
+
+Junctions and links are numbered from 1 within a network type, the same numbers in every record. A junction's pack tile is worked out from its position in whole ten-millionths of a degree, in whole numbers: column (x + 1,800,000,000) × 2^level ÷ 3,600,000,000 and row (y + 900,000,000) × 2^level ÷ 1,800,000,000, rounded down (`network.tile_of_units`), so the writer and reader always agree.
+
+A network/T/X/Y record is: 4 bytes, the length of a JSON head, little-endian; the head; then the columns the head lists, one after another. The head is `{"junctions", "links", "passing", "stop_points", "names": [words], "features": [identifiers], "columns": [[name, type, length]]}`. Each column's type is a NumPy type string: "u1", "<i2", "<u2", "<i4" or "<u4". Every number is little-endian, and a column of numbers of more than one byte is byte-shuffled, as the feature table's are. A column of indexes into "names" or "features" is "<i2" when the list is short enough, else "<i4"; -1 is none. The columns, in order:
+
+* The junctions whose position is in this pack tile, in number order: junction_number; junction_x and junction_y, the position in whole ten-millionths of a degree; junction_kind; junction_count, how many link ends it has; junction_links, every junction's links one junction after another, each a link number, positive where the link starts there and negative where it ends there, in clockwise order of the links leaving (a roundabout's in the order the traffic goes); junction_main, a confluence's main river, a link number, 0 for none; junction_water, the sea or lake a mouth reaches, or on the coastline the river whose mouth it is, a feature, -1 for none.
+* The links with an end in this pack tile, in number order; a link whose ends are in two pack tiles is in both, the same: link_number; link_start and link_end, junction numbers; link_name and link_ref, its name and number, names; link_kind; link_class; link_flags; link_partner, the other carriageway of a dual carriageway or the other track of a railway, a link number, 0 for none; link_feature, the feature it belongs to; link_length_dm, in decimetres on the ellipsoid; link_leave and link_arrive, its bearings in tenths of a degree leaving its start and arriving at its end, over the last 15 metres of the real road; link_left and link_right, the areas on its left and right in its own direction (a coast link's land and sea, a border link's area and its neighbour), features; shapes, the links' shapes together, as one line shape in compact coordinates (see Compact coordinates), a line for each link in the same order, simplified to 2 metres (10 metres on the coast and borders) with both ends exactly at their junctions.
+* The passing links, each link whose shape crosses this pack tile with neither end in it: passing_link, a link number; passing_x and passing_y, the pack tile its start is stored in. Listed generously: a pack tile the shape only comes near may list it too. So the link under a point in the middle of a long river or border is found without reading every record.
+* The stop points on the links stored here, in order of link, distance along it and category: stop_link, a link number; stop_along_dm, its distance along the link from the link's start in decimetres; stop_category; stop_words, a name (a bus stop's name, a crossing's kind, what a bridge goes over); stop_feature, a feature, such as a bus stop's point of interest; stop_length_dm, a bridge's or tunnel's length in decimetres, else 0.
+
+A feature the network stage named that is not in the pack is stored as none.
+
+`Pack.has_network` says whether a pack has a network this application can read, `Pack.network()` gives the network record, `Pack.network_types()` its network types, `Pack.network_tiles(T)` the pack tiles with a record of T, from the directory, and `Pack.network_tile(T, x, y)` one record as a `NetworkTile`: its columns by name as NumPy arrays, its names and features, `links_at(i)` for its junction i, and the links' shapes as points (`shape_points()`) or Shapely lines (`lines`). The last NETWORK_KEPT records read (300) are kept. A damaged record raises DamagedRecord, and the rest of the network still reads.
+
 ### table and table/...
 
 From format 5 (P4-T3f, DP225): the compact feature table. The store needs every feature's identifier, layer, width and bounding box, for the drawing's visible rule, the places under a point and the merging of records across packs. Before format 5 it read every feature record to make them, which for the England pack took 10.4 GB and 37 seconds. Six records, a seventh from P4-T17ad and an eighth from P4-T17bh, all in feature number order:
@@ -324,7 +347,7 @@ The same calls in the same order always give the same bytes (DMT-1). Cutting sha
 
 ## The self-check
 
-`mapcore.packs.selfcheck.run()` writes a small pack in memory, reads it back, damages a record, and tries a pack for a later application version. It returns a list of problems, empty when all is well. The browser tests run it in the web worker in Chromium and Firefox (tests/web/test_pack_format_page.py), so the reader is proven in Pyodide's 32-bit NumPy as well.
+`mapcore.packs.selfcheck.run()` writes a small pack in memory, with a small road network (P5-T1i), reads it back, damages a record, and tries a pack for a later application version. It returns a list of problems, empty when all is well. The browser tests run it in the web worker in Chromium and Firefox (tests/web/test_pack_format_page.py), so the reader is proven in Pyodide's 32-bit NumPy as well.
 
 ## Version history
 
@@ -333,4 +356,5 @@ The same calls in the same order always give the same bytes (DMT-1). Cutting sha
 * Format 3, 5 November 2026: P2-T10a. Tile entry kinds 3 (lines) and 4 (points), the layer definitions' geometry and the other fields from P2-T3, and the reader still reads format 2.
 * Format 4, 13 November 2026: P3-T2b, P3-T2c, P3-T3e. Facts and the Wikipedia article, claimants, the source's view of a dispute and tier names in feature records; the relations records; and the reader still reads formats 2 and 3. The search records were added on 13 November 2026 (P3-T8a), optional, so the number did not change: no pack in format 4 had been published.
 * Format 5, 27 November 2026: P4-T3f, DP225. The compact feature table, records table and table/...; the reader still reads formats 2 to 4.
+* Format 5, 8 December 2026: P5-T1i. The network records, network and network/T/X/Y, and the manifest's network. Optional, so the number did not change: an older application ignores them.
 * Format 4, 21 November 2026: P4-T1a. The manifest's coverage member has its regional form (tile_level, tiles, layers, draw_below_km), and feature records may have partial and aliases. All optional, so the number did not change: no regional pack had been published. An older application would read a regional pack as a world pack, so a regional pack's app_versions keeps older applications from opening it (P4-T3a).

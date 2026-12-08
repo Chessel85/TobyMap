@@ -79,7 +79,7 @@ The stage writes, beside the features of the stage before (kept unchanged):
 * network-roads, network-railways, network-waterways, network-coast and network-borders-<layer>, each a .json
   and a .bin: the network, as a head (counts,
   word lists, names and features used, and the columns' names, types and lengths) and the columns one after another,
-  little-endian (save_columns). The writing stage stores them in the pack from P5-T1i.
+  little-endian (save_columns). The writing stage stores them in the pack (P5-T1i, mapcore.packs.network).
 * network-points.json: the tagged points read for stop points and junctions of their own (P5-T1d, P5-T1e).
 * network.json: the counts for the quality report, the stop points by category and those not placed, with why,
   the dead ends within 3 metres of another link, which may be roads drawn to stop short without sharing a point

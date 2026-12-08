@@ -4,8 +4,10 @@ It writes a small pack in memory, reads it back through a byte source, and
 checks what the format promises: every kind of record comes back as written,
 a damaged record is found while the rest can still be read, a pack for later
 application versions is refused, and the same pack written twice is the same
-bytes. It needs only the standard library and NumPy, so the browser tests
-run it in Pyodide, where NumPy is 32-bit. Diagnostics can run it too (P1-T15).
+bytes. From P5-T1i the pack holds a small road network too, read back record
+by record. It needs only the standard library, NumPy and Shapely, so the
+browser tests run it in Pyodide, where NumPy is 32-bit. Diagnostics can run
+it too (P1-T15).
 
 run() returns a list of problems, empty when all is well.
 """
@@ -15,7 +17,7 @@ import io
 
 import numpy as np
 
-from mapcore.packs import coords, pack, tiles
+from mapcore.packs import coords, network, pack, tiles
 from mapcore.packs.source import MemorySource
 
 
@@ -52,6 +54,46 @@ LAYERS = [{"id": "countries", "name": "Countries", "style": "country", "zooms": 
 ATTRIBUTION = "© OpenStreetMap contributors. Test source, Second source."
 
 
+def sample_network() -> tuple[dict, list[str], list[str | None]]:
+    """A small road network, as the network stage saves one (P5-T1i): Ash Road from junction 1 to junction 2 in
+    the next pack tile, and the A1 from junction 2 east to junction 3, passing two pack tiles on the way, with a bus
+    stop on it. Positions in ten-millionths of a degree. Its second feature is not in the pack, so is stored as
+    none."""
+    i4, u1 = np.int32, np.uint8
+    return ({
+        "junction_x": np.array([-600_000, -50_000, 1_000_000], i4),
+        "junction_y": np.array([505_000_000, 505_000_000, 505_100_000], i4),
+        "junction_kind": np.array([1, 0, 1], u1), "junction_count": np.array([1, 2, 1], i4),
+        "junction_links": np.array([1, -1, 2, -2], i4),
+        "junction_main": np.zeros(3, i4), "junction_water": np.full(3, -1, i4),
+        "link_start": np.array([1, 2], i4), "link_end": np.array([2, 3], i4),
+        "link_name": np.array([0, -1], i4), "link_ref": np.array([-1, 1], i4),
+        "link_kind": np.array([0, 1], u1), "link_class": np.zeros(2, u1), "link_flags": np.array([0, 1], u1),
+        "link_feature": np.array([0, 1], i4), "link_length_dm": np.array([39_000, 750_000], np.uint32),
+        "link_leave": np.array([900, 850], np.uint16), "link_arrive": np.array([900, 800], np.uint16),
+        "link_partner": np.zeros(2, i4), "shape_count": np.array([2, 3], i4),
+        "shape_x": np.array([-600_000, -50_000, -50_000, 400_000, 1_000_000], i4),
+        "shape_y": np.array([505_000_000, 505_000_000, 505_000_000, 505_050_000, 505_100_000], i4),
+        "way_count": np.array([1, 1], i4), "way_ids": np.array([11, 12], np.int64),
+        "stop_link": np.array([2], i4), "stop_along_dm": np.array([4000], np.uint32),
+        "stop_category": np.array([0], u1), "stop_words": np.array([2], i4), "stop_feature": np.array([0], i4),
+        "stop_length_dm": np.zeros(1, np.uint32),
+        "link_left": np.full(2, -1, i4), "link_right": np.full(2, -1, i4),
+    }, ["Ash Road", "A1", "Market Square (Stop A)"], ["test:countries:1", None])
+
+
+NETWORK_HEAD = {"junctions": 3, "links": 2, "stop_points": 1, "kinds": ["residential", "primary"],
+                "classes": ["road"], "junction_kinds": ["junction", "dead end"], "stop_categories": ["bus stop"],
+                "flags": {"one way forwards": 1}}
+
+
+def add_sample_network(writer: pack.PackWriter) -> None:
+    columns, names, features = sample_network()
+    made = [("roads", x, y, data) for x, y, data in network.split(columns, names, features)]
+    writer.add_network(made, lambda: network.network_record(
+        network.TILE_LEVEL, {"roads": network.about("roads", NETWORK_HEAD, len(made))}))
+
+
 def build(manifest: dict | None = None) -> bytes:
     out = io.BytesIO()
     writer = pack.PackWriter(out)
@@ -61,6 +103,7 @@ def build(manifest: dict | None = None) -> bytes:
                               (numbers["test:countries:7"], tiles.COVERED, b"")])
     writer.add_tile(4, 7, 11, [(numbers["test:countries:1"], tiles.COMPACT, shape)])
     writer.add_drawing_tile(0, 1, 1, [(numbers["test:countries:7"], tiles.COMPACT, shape)])
+    add_sample_network(writer)
     writer.finish(manifest or MANIFEST, ATTRIBUTION, LAYERS)
     return out.getvalue()
 
@@ -102,6 +145,8 @@ def run(app_version: str = "0.1.0") -> list[str]:
     expect(p.check() == [], "an undamaged pack reported damage")
     expect(p.reads > 0, "the reads were not counted")
 
+    problems += check_network(p)
+
     # One damaged byte in one pack tile: that record is reported, the rest still read.
     offset = p.directory["tile/4/7/11"][0]
     damaged = bytearray(data)
@@ -122,4 +167,51 @@ def run(app_version: str = "0.1.0") -> list[str]:
         problems.append("a pack for a later application version was opened")
     except pack.AppTooOld:
         pass
+    return problems
+
+
+def check_network(p: pack.Pack) -> list[str]:
+    """The sample network read back (P5-T1i): each junction in its pack tile, each link in the pack tiles of both its
+    ends with its shape, a link passing a pack tile listed there, the stop point with its link, and the names and
+    features back as words and identifiers."""
+    problems = []
+
+    def expect(ok, text):
+        if not ok:
+            problems.append(text)
+
+    expect(p.has_network and p.manifest.get("network") == {"version": network.VERSION},
+           "the manifest does not say the pack has a network")
+    expect(p.network_types() == ["roads"], "the network record does not list the roads")
+    columns, names, _features = sample_network()
+    level = p.network()["tile_level"]
+    places = [network.tile_of_units(x, y, level) for x, y in zip(columns["junction_x"].tolist(),
+                                                                   columns["junction_y"].tolist())]
+    found = p.network_tiles("roads")
+    expect(len(found) == 5 and set(places) <= set(found), "the network records are not in the expected pack tiles")
+    for j, (x, y) in enumerate(places, start=1):
+        t = p.network_tile("roads", x, y)
+        expect(t is not None and j in t["junction_number"].tolist(), f"junction {j} is not in its pack tile")
+    first = p.network_tile("roads", *places[0])
+    expect(first["link_number"].tolist() == [1], "the first pack tile does not hold Ash Road alone")
+    expect(first.name(int(first["link_name"][0])) == "Ash Road", "Ash Road's name did not come back")
+    expect(first.feature(int(first["link_feature"][0])) == "test:countries:1", "Ash Road's feature did not come back")
+    pts, offsets = first.shape_points()
+    expect(offsets.dtype == np.intp and bool(np.allclose(pts, [[-0.06, 50.5], [-0.005, 50.5]], atol=1e-9)),
+           "Ash Road's shape did not come back")
+    second = p.network_tile("roads", *places[1])
+    expect(second["link_number"].tolist() == [1, 2], "the A1 is not stored with its start")
+    expect(second.links_at(int(np.flatnonzero(second["junction_number"] == 2)[0])) == [-1, 2],
+           "junction 2's links did not come back in order")
+    a1 = int(np.flatnonzero(second["link_number"] == 2)[0])
+    expect(second.name(int(second["link_ref"][a1])) == "A1" and second.feature(int(second["link_feature"][a1]))
+           is None, "the A1's number or its feature, not in the pack, did not come back")
+    expect(second["stop_link"].tolist() == [2] and second.name(int(second["stop_words"][0]))
+           == "Market Square (Stop A)", "the bus stop did not come back with the A1")
+    expect(len(second.lines) == 2 and abs(second.lines[1].length - 0.1055) < 0.001, "the A1's shape did not come back")
+    for x, y in (t for t in found if t not in places):
+        passing = p.network_tile("roads", x, y)
+        expect(passing["passing_link"].tolist() == [2] and passing.links == 0
+               and (int(passing["passing_x"][0]), int(passing["passing_y"][0])) == places[1],
+               "the A1 is not listed where it passes a pack tile with neither of its ends")
     return problems

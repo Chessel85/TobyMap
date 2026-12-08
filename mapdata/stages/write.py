@@ -688,6 +688,7 @@ def write_with(ctx, records, geoms, sources, executor, tiers: list[str] | None =
                                              else {r["id"]: i for i, r in enumerate(records)})
         ctx.progress.line(f"Read where lines cross: {sum(len(v) for v in crossings.values()) // 2:,} crossings"
                           + (f"; {left_out:,} left out, as a line of each is not in the pack." if left_out else "."))
+    network = network_records(ctx, index_of if index_of is not None else {r["id"]: i for i, r in enumerate(records)})
     path = ctx.folder / pack_file_name(data["name"])
     from mapcore.packs.pack import checksum_path
 
@@ -696,4 +697,40 @@ def write_with(ctx, records, geoms, sources, executor, tiers: list[str] | None =
     pack_write.write(path, manifest, records, geoms, ctx.workers, say=ctx.progress.line, layers=layers,
                      attribution=attribution_text(sources), drawing_geoms=drawing_geoms, executor=executor,
                      before_records=set_areas, relationships=relationships, search=search, in_place=True,
-                     ids=ids, index_of=index_of, records_first=not early, crossings=crossings)
+                     ids=ids, index_of=index_of, records_first=not early, crossings=crossings, network=network)
+
+
+def network_records(ctx, index_of: dict[str, int]):
+    """The network part of the pack (P5-T1i, design 6): (records, head) for PackWriter.add_network, from the network
+    stage's files, one network type at a time, cut into network records at the tile level of the write stage's
+    setting network_tile_level (13 unless it says otherwise; 10 in the world pack); None when no network stage ran.
+    A link's or stop point's feature that is not in the pack is stored with none, and counted in the log."""
+    from mapcore.packs import network as packnet
+    from mapdata.stages import network as stage
+
+    folder = (getattr(ctx, "earlier", None) or {}).get("network")
+    if folder is None:
+        return None
+    folder = Path(folder)
+    level = int(ctx.settings.get("network_tile_level", packnet.TILE_LEVEL))
+    order = [t for t in stage.NETWORK_TYPES + ("coast",) if (folder / f"network-{t}.json").is_file()]
+    order += sorted(p.name[len("network-"):-len(".json")] for p in folder.glob("network-borders-*.json"))
+    types: dict[str, dict] = {}
+
+    def records():
+        for network_type in order:
+            head, columns = stage.load_columns(folder, f"network-{network_type}")
+            features = [f if f in index_of else None for f in head["feature_ids"]]
+            missing = sum(1 for f in features if f is None)
+            made = 0
+            for x, y, data in packnet.split(columns, head["names"], features, level):
+                made += 1
+                yield network_type, x, y, data
+            types[network_type] = packnet.about(network_type, head, made)
+            ctx.progress.line(f"Stored the {network_type} network: {head['junctions']:,} junctions, "
+                              f"{head['links']:,} links and {head.get('stop_points', 0):,} stop points, in "
+                              f"{made:,} network records at tile level {level}"
+                              + (f"; {missing:,} of its features are not in the pack, so are stored as none."
+                                 if missing else "."))
+
+    return records(), lambda: packnet.network_record(level, types)

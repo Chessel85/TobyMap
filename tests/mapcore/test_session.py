@@ -734,6 +734,12 @@ def test_a_tiny_area_wording_is_approved():
     assert say("details.area", value=say("area_under", value="0.1", unit="square kilometres"))         == "Area: less than 0.1 square kilometres"
 
 
+def test_no_network_wording_is_approved():
+    """The approved wording of network mode where no open pack has a network (P5-T1i, phase 5 plan)."""
+    from mapcore.describe import say
+    assert say("network.none") == "No network here."
+
+
 def test_bordering_says_an_area_that_touches_at_a_point():
     """The approved wording of an area that meets the current one with under 10 metres of border (P3-T32b)."""
     from mapcore.describe import say

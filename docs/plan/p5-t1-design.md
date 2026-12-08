@@ -303,6 +303,18 @@ Every offset the reader makes from the counts is an np.intp, so the records read
 
 Pack.has_network, Pack.network() for the network record, and Pack.network_tile(type, x, y), which returns the columns as NumPy arrays and the shapes as Shapely lines, kept for the last few hundred records read. The store's network (P5-T2a) is built on these.
 
+### 6.4 As built (P5-T1i, 8 December 2026)
+
+* The encoding and the reader are one core module, mapcore/packs/network.py: split() cuts a network type, as the network stage saves it, into its network records; NetworkTile reads one back. The writing stage calls split() one network type at a time, so only one is held at once; PackWriter.add_network writes the records, then the network record, and puts network: {"version": 1} in the manifest. The full layout is in docs/developer/pack-format.md.
+* A record is a 4-byte head length, a JSON head (counts, names, features, and each column's name, type and length), then the columns. Index columns into the names and features are 2 bytes where the record's list allows, else 4. The OpenStreetMap way numbers are not stored: only the build needs them.
+* A junction's pack tile is worked out in whole numbers from its position in ten-millionths of a degree (tile_of_units), which the core uses too, so the writer and the reader always agree on a junction near a pack tile's edge. A link's shape ends exactly at its junctions, so the far end's pack tile is found from the shape's last point.
+* Passing links are found by stepping along each shape no more than half a pack tile at a time, adding both pack tiles beside a step that crosses a corner, so no pack tile crossed is missed; one it only comes near may be listed too.
+* The tile level is the write stage's setting network_tile_level, 13 unless set; the world pack will set 10 at P5-T1m.
+* A feature the network stage named that is not in the pack is stored as none, and counted in the log.
+* "No network here." is in the templates as network.none, for network mode (P5-T2c) to say.
+* The self-check (mapcore/packs/selfcheck.py) writes and reads a small road network, so both browsers read a network record in Pyodide's 32-bit NumPy (tests/web/test_pack_format_page.py).
+* The test packs of section 9.3, test-network and test-network-east, have only the stages the network needs, and build in about a second each. In each, and in the regional test pack, every junction, link, stop point and shape the stage made reads back from the pack exactly (tests/mapdata/test_network_pack.py). The made-up town's roads network is 38 links and 43 junctions in 3 network records in the west pack.
+
 ## 7. Joining across packs (P5-T1j)
 
 A link that leaves a regional pack's coverage is kept as far as the first junction beyond the coverage, if the reading reached it, or else to its last point read. That end is an edge point: a junction of kind edge point, whose position is the identifier of a real OpenStreetMap point (section 3.1).

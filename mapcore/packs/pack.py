@@ -42,7 +42,7 @@ import numpy as np
 
 from mapcore import memory
 from mapcore.describe import say
-from mapcore.packs import coords, table, tiles
+from mapcore.packs import coords, network, table, tiles
 from mapcore.packs.source import FileSource
 
 MAGIC = b"TOBYPACK"
@@ -56,6 +56,7 @@ GROUP_SIZE = 256  # feature records per group, on average
 SEARCH_KEPT = 32  # search records kept after reading (P3-T8b)
 GROUPS_KEPT = 64   # feature groups kept after reading, the least recently used let go first (P4-T3f): about 256
                    # records each, so some tens of MB at most, where keeping every group read took 10.4 GB for England
+NETWORK_KEPT = 300   # network records kept after reading (P5-T1i, design 6.3): the last few hundred
 NUMBERS_KEPT = 200_000   # identifiers' feature numbers kept (P4-T17q): about 30 MB at most
 FEATURES_KEPT = 50_000   # feature records kept one by one, the least recently used let go first (P4-T3f): the
                          # features of the views and places lately asked about, whose groups are scattered
@@ -293,6 +294,8 @@ class PackWriter:
         self.tile_levels: set[int] = set()
         self.drawing_used: dict[int, set[tuple[int, int]]] = {}
         self.search: dict | None = None
+        self.network: dict | None = None   # the manifest's network, once add_network has written it (P5-T1i)
+        self._network_tiles: list[tuple[str, int, int]] = []
         self.finished = False
 
     def _put(self, key: str, data: bytes) -> None:
@@ -385,6 +388,28 @@ class PackWriter:
         for g, by_id in per_group:
             if by_id:
                 self._put(f"crossings/{g}", _json(by_id))
+
+    def add_network(self, records, head) -> None:
+        """The network part of the pack (P5-T1i, network.py): records gives (network type, x, y, the record's bytes)
+        for each network record, as network.split makes them; then head(), called once they are all written, gives
+        the network record (network.network_record). Optional: a pack without it opens with no network. The
+        manifest gets network: {"version"}."""
+        if self.network is not None:
+            raise PackWriteError("add_network is called once")
+        for network_type, x, y, data in records:
+            if not network_type or "/" in network_type:
+                raise PackWriteError(f"network type {network_type!r} cannot name a record")
+            self._put(network.tile_key(network_type, x, y), data)
+            self._network_tiles.append((network_type, x, y))
+        made = head()
+        lv = made["tile_level"]
+        for network_type, x, y in self._network_tiles:
+            if not tiles.in_grid(lv, x, y):
+                raise PackWriteError(f"network record {network_type}/{x}/{y} is not in tile level {lv}")
+            if network_type not in made["types"]:
+                raise PackWriteError(f"network type {network_type} has records but is not in the network record")
+        self._put(network.KEY, _json(made))
+        self.network = {"version": made["version"]}
 
     def add_relationships(self, by_id: dict[str, dict]) -> None:
         """Write each feature's relationships (P3-T3e, architecture 6.5), in the feature records' groups: record
@@ -508,6 +533,8 @@ class PackWriter:
                     raise PackWriteError(f"drawing tile {d}/{x}/{y} is not in tile level {declared[d]}")
         if "search" in given:
             raise PackWriteError("the writer sets search itself, from add_search")
+        if "network" in given:
+            raise PackWriteError("the writer sets network itself, from add_network")
         out = {
             **given,
             "format": self.format,
@@ -521,6 +548,8 @@ class PackWriter:
         }
         if self.search is not None:
             out["search"] = self.search
+        if self.network is not None:
+            out["network"] = self.network
         return out
 
     def finish(self, manifest: dict, attribution: str, layers: list[dict], licence: str = ODBL_NOTICE) -> str | None:
@@ -607,6 +636,9 @@ class Pack:
         self._table_lock = threading.Lock()
         self.table_problem: DamagedRecord | None = None   # set when the feature table is damaged
         self._search: OrderedDict[int, list] = OrderedDict()
+        self._network: dict | None = None
+        self._network_kept: OrderedDict[str, network.NetworkTile] = OrderedDict()
+        self._network_lock = threading.Lock()
         try:
             self._open(app_version, check_app)
         except Exception:
@@ -1031,6 +1063,67 @@ class Pack:
     def feature_by_id(self, identifier: str) -> dict | None:
         number = self.feature_number(identifier)
         return None if number is None else self.feature(number)
+
+    # The network (P5-T1i) ---------------------------------------------------------
+
+    @property
+    def has_network(self) -> bool:
+        """Whether the pack holds a network this application can read: its manifest's network, of a version not
+        later than network.VERSION, and the network record. A pack without one opens all the same."""
+        about = self.manifest.get("network")
+        if not isinstance(about, dict) or network.KEY not in self.directory:
+            return False
+        version = about.get("version")
+        return isinstance(version, int) and 1 <= version <= network.VERSION
+
+    def network(self) -> dict | None:
+        """The network record: its version, tile level and each network type's counts and word lists; None for a
+        pack with no network. Read once and kept."""
+        if not self.has_network:
+            return None
+        if self._network is None:
+            self._network = self.get_json(network.KEY)
+        return self._network
+
+    def network_types(self) -> list[str]:
+        about = self.network()
+        return list(about["types"]) if about else []
+
+    def network_tiles(self, network_type: str) -> list[tuple[int, int]]:
+        """The pack tiles (x, y) that have a record of the network type, from the directory, in order."""
+        if not self.has_network:
+            return []
+        start = f"{network.KEY}/{network_type}/"
+        out = []
+        for key in self.directory:
+            if key.startswith(start):
+                x, _, y = key[len(start):].partition("/")
+                out.append((int(x), int(y)))
+        return sorted(out)
+
+    def network_tile(self, network_type: str, x: int, y: int) -> network.NetworkTile | None:
+        """The network record of a network type and pack tile at the network's tile level, as a NetworkTile; None
+        where there is none, or the pack has no network. The last NETWORK_KEPT read are kept. A damaged record
+        raises DamagedRecord (NFR-4)."""
+        if not self.has_network:
+            return None
+        key = network.tile_key(network_type, x, y)
+        with self._network_lock:
+            if key in self._network_kept:
+                self._network_kept.move_to_end(key)
+                return self._network_kept[key]
+        data = self.get(key)
+        if data is None:
+            return None
+        try:
+            made = network.NetworkTile(network_type, x, y, data)
+        except (ValueError, KeyError):
+            raise DamagedRecord(self.name, key) from None
+        with self._network_lock:
+            self._network_kept[key] = made
+            while len(self._network_kept) > NETWORK_KEPT:
+                self._network_kept.popitem(last=False)
+        return made
 
     # Pack tiles and drawing tiles ----------------------------------------------
 

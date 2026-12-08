@@ -53,6 +53,7 @@ from mapcore.store import contents
 from mapcore.store.packs_combined import coverage_of, detail_order, merge_records, merge_relationships
 from mapcore.store.contents import TREE_LAYERS, special_kind  # noqa: F401 (special_kind is used by the session)
 from mapcore.store.cache import TileCache, TileData
+from mapcore.store.network import Networks
 from mapcore.store.projection import Flat
 
 NEAR_EXACT_M = 50_000.0
@@ -763,6 +764,8 @@ class Store:
         self._holder_land: dict[tuple, object] = {}
         self._shared_by_layer: dict[str, frozenset | None] = {}   # shared_ids, by layer (P4-T3h)
         self._intervals_by_layer: dict[tuple[int, str], bool] = {}   # layer_has_intervals (P4-T3h)
+        # The packs' networks, read a network record at a time as network mode asks (P5-T2a).
+        self.network = Networks(self)
 
     @property
     def packs(self) -> list[Pack]:

@@ -758,6 +758,17 @@ def test_entering_and_leaving_network_mode_wording_is_approved():
     assert say("movement.mode.network") == "Network mode."
 
 
+def test_the_choices_at_a_junction_wording_is_approved():
+    """The approved wording of the choices at a junction and turning round part way along (P5-T2e; user experience
+    description 5.5). Directions are P5-T2f's and the rest of the words P5-T2g's."""
+    from mapcore.describe import say
+    assert say("network.choice", name="Chessel Avenue", distance="220 metres", where="Westfield Road and Hill Lane") \
+        == "Chessel Avenue, 220 metres, to Westfield Road and Hill Lane."
+    assert say("network.choice_back", name="Spring Road") == "Back, Spring Road, the way you came."
+    assert say("network.turned_round", line="Spring Road", distance="40 metres", where="Catherines Close") \
+        == "Spring Road, 40 metres ahead to Catherines Close."
+
+
 def test_bordering_says_an_area_that_touches_at_a_point():
     """The approved wording of an area that meets the current one with under 10 metres of border (P3-T32b)."""
     from mapcore.describe import say

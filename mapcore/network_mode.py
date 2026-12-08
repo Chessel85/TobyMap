@@ -22,6 +22,9 @@ off it. In network mode, Enter on another line of the same network keeps you in 
 On roads, only the roads a car can use show unless you start on a path or a service road, when every link shows
 (DP275). The setting "In network mode, include paths with roads" is not built yet, so it is off.
 
+P5-T2e, the choices at a junction: its links that show, in their clockwise order, the way you came among them
+(said as "Back"); arrival_choice() is Up's choice on arrival (DP282); next_choice() is Right and Left going round.
+
 Only the standard library and the store, so it runs in Pyodide.
 """
 from __future__ import annotations
@@ -35,6 +38,7 @@ ON_LINE_M = 20.0       # how near the line you must be to enter on it: Enter in 
 SNAP_M = 500.0         # Enter in the Information panel moves you onto the network's own line this near (P5-T2d)
 AT_JUNCTION_M = 2.0    # this near a junction with a choice, you are at it
 WALK_LIMIT = 200       # links passed through on the way to the next junction, at most (a ring with no choice ends)
+CHOICE_AHEAD_DEG = 30.0   # on arrival, a link this near straight ahead is Up's choice when none has the name (DP282)
 
 
 @dataclass(frozen=True)
@@ -156,6 +160,60 @@ def ahead(nets, link: Link, along_m: float, forwards: bool, classes) -> Ahead:
         link, forwards = out.link, out.at_start
         along_m = 0.0 if forwards else out.link.length_m
     return Ahead(None, distance, link, forwards)
+
+
+def _off(a: float, b: float) -> float:
+    """How far apart two bearings are, 0 to 180 degrees."""
+    return abs((a - b + 180.0) % 360.0 - 180.0)
+
+
+def _line_name(link: Link) -> str | None:
+    """The name a road is followed by: its name, else its number; None for an unnamed link."""
+    return link.name or link.ref or None
+
+
+def end_of_way(junction: Junction, way) -> LinkEnd | None:
+    """The junction's end that a Way (mapcore/world/network.py) names."""
+    if way is None:
+        return None
+    for e in junction.ends:
+        if e.at_start == way.at_start and same_link(e.link.id, way.link):
+            return e
+    return None
+
+
+def arrival_choice(junction: Junction, came: LinkEnd | None, arrival: float, classes) -> LinkEnd | None:
+    """Up's choice on arrival at a junction (DP282, user experience description 5.5), in order: the link with the
+    same name as the one you came along, wherever it goes, even round a sharp turn; else the link nearest straight
+    ahead, if one is within CHOICE_AHEAD_DEG of it; else none, and Up is blocked until you choose. Where two links
+    have the name, the one nearer ahead. The way you came is never the choice."""
+    others = [e for e in ends_shown(junction, classes) if e is not came]
+    if not others:
+        return None
+    name = _line_name(came.link) if came is not None else None
+    if name is not None:
+        same = [e for e in others if _line_name(e.link) == name]
+        if same:
+            return min(same, key=lambda e: _off(e.bearing, arrival))
+    best = min(others, key=lambda e: _off(e.bearing, arrival))
+    return best if _off(best.bearing, arrival) <= CHOICE_AHEAD_DEG else None
+
+
+def next_choice(junction: Junction, chosen: LinkEnd | None, heading: float, clockwise: bool, classes) -> LinkEnd | None:
+    """Right (clockwise) or Left (anticlockwise) round a junction's links that show, the way you came among them,
+    and round again after the last. From the chosen link, the next in the junction's order; with none chosen, the
+    first link round from the way you face. None where no link shows."""
+    ends = ends_shown(junction, classes)
+    if not ends:
+        return None
+    at = [i for i, e in enumerate(ends) if e is chosen]
+    if at:
+        return ends[(at[0] + (1 if clockwise else -1)) % len(ends)]
+    # Nothing chosen: the nearest link round from the way you face, never the one straight on it.
+    def turn(e: LinkEnd) -> float:
+        d = (e.bearing - heading) % 360.0 if clockwise else (heading - e.bearing) % 360.0
+        return d if d > 1e-6 else 360.0
+    return min(ends, key=turn)
 
 
 def junction_here(nets, on: OnLink, classes) -> tuple[Junction, LinkEnd] | None:

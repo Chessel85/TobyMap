@@ -579,6 +579,14 @@ network:
   entered_on: "Network mode. {line}, {distance} ahead to {where}."
   # Entering at a junction: "Network mode. Junction of Spring Road and Catherines Close."
   entered_at: "Network mode. {junction}."
+  # Left or Right part way along a line turns you round: "Beech Road, 203 metres ahead to a dead end." (P5-T2e;
+  # P5-T2g finishes the words for part way along).
+  turned_round: "{line}, {distance} ahead to {where}."
+  # Right and Left round a junction's links (P5-T2e): "Chessel Avenue, 220 metres, to Westfield Road and Hill Lane."
+  # The direction comes with P5-T2f, and the rest of the words with P5-T2g.
+  choice: "{name}, {distance}, to {where}."
+  # The way you came, among the choices.
+  choice_back: "Back, {name}, the way you came."
   junction: "Junction of {names}"
   dead_end: "Dead end"
   to_dead_end: "a dead end"

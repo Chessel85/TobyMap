@@ -256,11 +256,12 @@ def test_turning_does_nothing_in_network_mode(town):
 
 
 def test_the_arrows_do_not_step_in_network_mode(town):
-    """Choosing and travelling are P5-T2e and P5-T2h: until then the arrows stay put."""
+    """Travelling is P5-T2h's: until then Up and Down stay put, and Left and Right only turn (P5-T2e)."""
     _enter(town)
     lat, lon = town.world.lat, town.world.lon
-    r = town.run("move.north")
-    assert r.earcons == ["blocked"] and (town.world.lat, town.world.lon) == (lat, lon)
+    for command in ("move.north", "move.south", "move.east", "move.west"):
+        town.run(command)
+        assert (town.world.lat, town.world.lon) == (lat, lon)
 
 
 def test_where_heading_says_network_mode(town):

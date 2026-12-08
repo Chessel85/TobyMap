@@ -5374,9 +5374,78 @@ class MapSession:
         return r.speak(left, ASSERTIVE)
 
     def _network_key(self, direction: str, held: bool) -> Response:
-        """The arrow keys in network mode. Choosing and travelling are P5-T2e and P5-T2h; until then each plays the
-        blocked sound, as Up does where there is no choice."""
-        return Response() if held else Response().earcon("blocked")
+        """The arrow keys in network mode (P5-T2e). At a junction, Right and Left go round its links, clockwise and
+        anticlockwise, the way you came among them; part way along a link, either turns you round. Up with no
+        choice plays the blocked sound. Travelling, Up with a choice and Down, is P5-T2h's: until then they do
+        nothing. A held arrow does not repeat."""
+        if held:
+            return Response()
+        state = self.world.network
+        if direction in ("west", "east"):
+            if state.at_junction:
+                return self._network_round(clockwise=direction == "east")
+            return self._network_turn_round()
+        if direction == "north" and state.at_junction and state.chosen is None:
+            return Response().earcon("blocked")
+        return Response()
+
+    def _network_arrive(self, junction, came, arrival: float) -> None:
+        """Arrive at a junction along came (the junction's end of the link you came along), facing arrival, the
+        last stretch of the real line: Up's choice is set as DP282 says (network_mode.arrival_choice). Travel calls
+        it (P5-T2h)."""
+        state = self.world.network
+        choice = network_mode.arrival_choice(junction, came, arrival, state.classes)
+        state.at(junction.id, arrival, came=None if came is None else Way(came.link.id, came.at_start),
+                 chosen=None if choice is None else Way(choice.link.id, choice.at_start))
+        self.world.face(arrival)
+        self._panel_cache = None
+
+    def _network_round(self, clockwise: bool) -> Response:
+        """Right or Left at a junction: the next link round, chosen, faced and said (user experience description
+        5.5). The turn is at once; P5-T2i makes it over the turn time."""
+        w, state, nets = self.world, self.world.network, self.store.network
+        junction = nets.junction(state.junction)
+        chosen = network_mode.end_of_way(junction, state.chosen) if junction is not None else None
+        nxt = None if junction is None else network_mode.next_choice(junction, chosen, w.heading, clockwise,
+                                                                      state.classes)
+        if nxt is None:
+            return Response().earcon("blocked")
+        state.chosen = Way(nxt.link.id, nxt.at_start)
+        w.face(nxt.bearing)
+        self._panel_cache = None
+        return Response(redraw=True, panel_stale=True).speak(self._choice_words(nxt), ASSERTIVE)
+
+    def _choice_words(self, end) -> str:
+        """A link at a junction: "Chessel Avenue, 220 metres, to Westfield Road and Hill Lane.", or the way you
+        came, "Back, Spring Road, the way you came." Directions are P5-T2f's, and the rest of the words P5-T2g's."""
+        state = self.world.network
+        name = self._link_name(end.link)
+        if state.came is not None and state.came.same(Way(end.link.id, end.at_start)):
+            return say("network.choice_back", name=name)
+        go = network_mode.ahead(self.store.network, end.link, 0.0 if end.at_start else end.link.length_m,
+                                end.at_start, state.classes)
+        return say("network.choice", name=name, distance=words.distance_text(go.distance_m, self._units()),
+                   where=self._leads_to(go, name, state.classes))
+
+    def _network_turn_round(self) -> Response:
+        """Left or Right part way along a link: turn round to face the other way along it, and hear where it leads
+        now (user experience description 5.5)."""
+        w, state, nets = self.world, self.world.network, self.store.network
+        link = nets.link(state.link)
+        if link is None:
+            return Response().earcon("blocked")
+        towards_end = not state.towards_end
+        heading = link.bearing_at(state.along_m, towards_end)
+        state.on(link.id, state.along_m, towards_end, heading)
+        w.face(heading)
+        self._panel_cache = None
+        go = network_mode.ahead(nets, link, state.along_m, towards_end, state.classes)
+        feature = self.current_feature
+        line = (self._network_line_name(state.network_type, feature, link) if feature is not None
+                else self._link_name(link))
+        return Response(redraw=True, panel_stale=True).speak(
+            say("network.turned_round", line=line, where=self._leads_to(go, line, state.classes),
+                distance=words.distance_text(go.distance_m, self._units())), ASSERTIVE)
 
     def _network_line_name(self, network_type: str, feature, link) -> str:
         """The line you enter on, by its feature: a road or river by its name, an area's border as its border."""

@@ -498,7 +498,7 @@ You must be on a line before you can enter network mode (DP274). Choose a road, 
 * N again leaves network mode, and puts back the orientation you had before. If that was free facing, which way you face is not changed.
 * M leaves it too, and a jump (a search result, a bookmark, Go to, Backspace, or Enter on an item that is not a line of the same network) leaves it and says "Left network mode." Enter on another line of the same network keeps you in network mode, on that line. (DP283.)
 * Leaving with N or M says the orientation put back: "Left network mode. North-fixed." A jump says "Left network mode." before the place it goes to.
-* In network mode the network sets the way you face, so O, Shift+O and Type a bearing play the blocked earcon and say "In network mode you face along the line. Press N to leave network mode."
+* In network mode the network sets the way you face, so O and Shift+O play the blocked earcon and say "In network mode you face along the line. Press N to leave network mode." Type a bearing (Ctrl+B) opens no box: it says the bearing you face along the line, such as "Facing 47 degrees."
 
 #### At a junction
 

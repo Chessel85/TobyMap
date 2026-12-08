@@ -241,11 +241,20 @@ def test_network_mode_is_not_saved(town):
 
 def test_the_orientation_keys_are_refused_in_network_mode(town):
     _enter(town)
-    for command in ("orientation.cycle", "orientation.previous", "bearing.type"):
+    for command in ("orientation.cycle", "orientation.previous"):
         r = town.run(command)
         assert r.earcons == ["blocked"]
         assert spoken(r) == ["In network mode you face along the line. Press N to leave network mode."]
         assert town.world.orientation == "free" and town.world.network is not None
+
+
+def test_type_a_bearing_says_the_bearing_in_network_mode(town):
+    _enter(town)
+    heading = town.world.heading
+    r = town.run("bearing.type")
+    assert not r.earcons and r.dialog is None
+    assert spoken(r) == [f"Facing {round(heading) % 360} degrees."]
+    assert town.world.heading == heading and town.world.network is not None
 
 
 def test_turning_does_nothing_in_network_mode(town):

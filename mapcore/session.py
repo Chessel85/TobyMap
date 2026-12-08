@@ -4258,8 +4258,8 @@ class MapSession:
                            heading=describer.facing_text(self.world)), ASSERTIVE)
 
     def _bearing_type(self, **_a) -> Response:
-        if self.world.network is not None:   # the network sets the facing (P5-T2c, NAV-5)
-            return Response().earcon("blocked").speak(say("network.facing_set"), ASSERTIVE)
+        if self.world.network is not None:   # the network sets the facing, so say it (P5-T2c, NAV-5, PO 8 Dec)
+            return Response().speak(say("movement.facing", heading=describer.facing_text(self.world)), ASSERTIVE)
         self._answer_to = self._pressed_in
         return Response(dialog={"kind": "input", "title": say("typing.bearing_title"),
                                 "label": say("typing.bearing_label"), "help": say("typing.bearing_help"),

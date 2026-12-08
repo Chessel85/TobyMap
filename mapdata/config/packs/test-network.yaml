@@ -43,3 +43,7 @@ stages:
   - stage: network
     source: sample-network-raw
   - stage: write
+  # The network check places of the made-up town (P5-T1k): its junctions, roundabout and confluence as network mode
+  # will find them.
+  - stage: checks
+    network_places: [tests/acceptance/network_places_town.yaml]

@@ -1,0 +1,8 @@
+# Network check places in England away from Hampshire (P5-T1k, NAV-5, DMT-3), for the England pack. Format as in
+# network_places_town.yaml. The PO may add places.
+
+places:
+  # OpenStreetMap draws the River Thames out into its estuary, ending at 0.6779 east, inside the North Sea of the
+  # seas layer (the England build of 5 December 2026), so its downstream end is a mouth on the North Sea.
+  - {name: "The Thames reaching the North Sea", lat: 51.50368, lon: 0.67789, within_m: 500, network: waterways,
+     kind: mouth, waterway: River Thames, water: North Sea}

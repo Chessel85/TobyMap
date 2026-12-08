@@ -26,6 +26,21 @@ Three more checks are made when the settings ask for them (DAT-14, DAT-3):
   which would be drawn across the globe. Edges along the line itself, such as
   Alaska's straight border, are not flagged.
 
+With network_places, the places in those files are looked for in the pack's
+network (P5-T1k, NAV-5, DMT-3), as network mode will find them:
+
+* A junction: the junction nearest the place, within within_m (30 metres
+  unless given), of the network type given (roads unless given), of the kind
+  given (any unless given), whose links are named by every name in roads. It
+  passes when it is found and has the number of ways given: its links, a
+  dual carriageway's two carriageways counted as one way, as network mode
+  offers them once.
+* A mouth: kind mouth on the waterways, with waterway, the name of the river
+  flowing in, and water, the name of the sea or lake it reaches.
+
+A pack with no network has its network places listed as not checked, so a
+pack built before its network stage is added still passes.
+
 The stage keeps no pack of its own: the build takes the pack from the write
 stage before it.
 """
@@ -95,6 +110,7 @@ def run(ctx) -> None:
             extra += area_checks(ctx, pack)
         if ctx.settings.get("line_180"):
             extra += line_180(ctx, pack, look)
+        network = network_checks(ctx, pack, box) if ctx.settings.get("network_places") else []
     finally:
         pack.close()
     for r in rows:
@@ -106,8 +122,10 @@ def run(ctx) -> None:
     for e in extra:
         ctx.progress.line(f"{'PASS' if e['passed'] else 'FAIL'} {e['check']}: {e['text']}")
     ctx.progress.line(f"Other checks: {len(extra) - len(failed)} of {len(extra)} passed.")
+    if ctx.settings.get("network_places"):
+        say_network_checks(ctx, network)
     ctx.claim(ctx.folder / "checks.json").write_text(json.dumps({"passed": passed, "total": total, "places": rows,
-                                                                 "other": extra},
+                                                                 "other": extra, "network": network},
                                                                 indent=1, ensure_ascii=False),
                                                      encoding="utf-8", newline="\n")
 
@@ -134,6 +152,139 @@ def area_checks(ctx, pack) -> list[dict]:
                             f"({diff:+.1f}%); Wikidata gives {', '.join(f'{v:,.0f}' for v in figures)}. "
                             + (c.get("note") or "")})
     return out
+
+
+NETWORK_WITHIN_M = 30   # how far from a network check place its junction may be, unless the place says
+KIND_WORDS = {"junction": "a junction", "dead end": "a dead end", "name change point": "a name change point",
+              "edge point": "an edge point", "roundabout": "a roundabout", "mini roundabout": "a mini roundabout",
+              "merged": "a merged junction", "confluence": "a confluence", "mouth": "a mouth",
+              "tripoint": "a tripoint"}
+
+
+def network_checks(ctx, pack, box=None) -> list[dict]:
+    """Each place of the files in network_places looked for in the pack's network (P5-T1k): a row for each, with
+    "result" passed, failed or not checked, and "text", what was found."""
+    out = []
+    for file in ctx.settings.get("network_places") or []:
+        for p in yaml.safe_load((REPO / file).read_text(encoding="utf-8"))["places"]:
+            if box and not (box[0] <= p["lon"] <= box[2] and box[1] <= p["lat"] <= box[3]):
+                continue
+            network_type = p.get("network", "roads")
+            row = {"place": p["name"], "file": file, "network": network_type}
+            if not pack.has_network:
+                out.append({**row, "result": "not checked", "passed": None, "text": "this pack has no network."})
+                continue
+            if network_type not in pack.network_types():
+                out.append({**row, "result": "failed", "passed": False,
+                            "text": f"this pack has no {network_type} network."})
+                continue
+            ok, text = network_place(pack, network_type, p)
+            out.append({**row, "result": "passed" if ok else "failed", "passed": ok, "text": text})
+    return out
+
+
+def say_network_checks(ctx, rows: list[dict]) -> None:
+    for r in rows:
+        word = {"passed": "PASS", "failed": "FAIL"}.get(r["result"], "NOT CHECKED")
+        ctx.progress.line(f"{word} network place {r['place']}: {r['text']}")
+    passed = sum(1 for r in rows if r["result"] == "passed")
+    unchecked = sum(1 for r in rows if r["result"] == "not checked")
+    line = f"Network check places: {passed} of {len(rows) - unchecked} passed."
+    if unchecked:
+        line += f" {unchecked} not checked, as this pack has no network."
+    ctx.progress.line(line)
+
+
+def junctions_near(pack, network_type: str, lon: float, lat: float, within_m: float) -> list[dict]:
+    """The junctions of a network type within within_m of a point, nearest first: for each, its distance in metres,
+    kind, ways (its links, a pair of carriageways counted once), the words of its links (number, then name), the
+    words of the links flowing in, and the name of the water a mouth reaches."""
+    import math
+
+    import numpy as np
+
+    from mapcore.packs import network
+
+    about = pack.network()
+    level = about["tile_level"]
+    kinds = about["types"][network_type]["junction_kinds"]
+    dlat = within_m / 111_320.0
+    dlon = dlat / max(math.cos(math.radians(lat)), 0.01)
+    x0, y0 = network.tile_of_units(round((lon - dlon) * network.SCALE), round((lat - dlat) * network.SCALE), level)
+    x1, y1 = network.tile_of_units(round((lon + dlon) * network.SCALE), round((lat + dlat) * network.SCALE), level)
+    found = []
+    for tx in range(x0, x1 + 1):
+        for ty in range(y0, y1 + 1):
+            t = pack.network_tile(network_type, tx, ty)
+            if t is None or not t.junctions:
+                continue
+            jx = t["junction_x"].astype(float) / network.SCALE
+            jy = t["junction_y"].astype(float) / network.SCALE
+            metres = np.hypot((jx - lon) * 111_320.0 * math.cos(math.radians(lat)), (jy - lat) * 111_320.0)
+            row_of = {int(n): i for i, n in enumerate(t["link_number"].tolist())}
+            for j in np.flatnonzero(metres <= within_m).tolist():
+                found.append(_junction(pack, t, j, float(metres[j]), kinds, row_of))
+    return sorted(found, key=lambda f: f["metres"])
+
+
+def _junction(pack, t, j: int, metres: float, kinds: list[str], row_of: dict[int, int]) -> dict:
+    def words(row: int) -> str:
+        ref, name = t.name(int(t["link_ref"][row])), t.name(int(t["link_name"][row]))
+        return ", ".join(v for v in (ref, name) if v)
+
+    signed = t.links_at(j)
+    rows = [row_of[abs(s)] for s in signed]
+    numbers = {abs(s) for s in signed}
+    ways = len(signed) - sum(1 for s in signed if int(t["link_partner"][row_of[abs(s)]]) in numbers) // 2
+    names = set()
+    for row in rows:
+        for v in (t.name(int(t["link_ref"][row])), t.name(int(t["link_name"][row]))):
+            if v:
+                names.add(v)
+    water = ""
+    fid = t.feature(int(t["junction_water"][j]))
+    if fid:
+        f = pack.feature_by_id(fid)
+        water = (f or {}).get("name") or fid
+    return {"metres": metres, "kind": kinds[int(t["junction_kind"][j])], "ways": ways,
+            "links": [words(r) for r in rows], "names": names,
+            "flowing_in": [words(row_of[-s]) for s in signed if s < 0], "water": water}
+
+
+def network_place(pack, network_type: str, p: dict) -> tuple[bool, str]:
+    """Whether one network check place passes, and what was found, in a sentence."""
+    within = float(p.get("within_m", NETWORK_WITHIN_M))
+    found = junctions_near(pack, network_type, float(p["lon"]), float(p["lat"]), within)
+    kind = p.get("kind")
+    wanted = list(p.get("roads") or [])
+    waterway = p.get("waterway")
+
+    def fits(j: dict) -> bool:
+        if kind and j["kind"] != kind:
+            return False
+        if waterway and not any(waterway in w.split(", ") for w in j["flowing_in"]):
+            return False
+        return all(n in j["names"] for n in wanted)
+
+    def said(j: dict) -> str:
+        kind_words = KIND_WORDS.get(j["kind"], j["kind"])
+        what = (f"{kind_words} {j['metres']:.0f} metres away with {j['ways']} "
+                f"{'way' if j['ways'] == 1 else 'ways'}, its links {', '.join(j['links'])}")
+        return what + (f", reaching {j['water']}" if j["water"] else "")
+
+    good = [j for j in found if fits(j)]
+    looked_for = " and ".join(([kind] if kind else []) + ([f"{waterway} flowing in"] if waterway else [])
+                              + ([", ".join(wanted)] if wanted else [])) or "any junction"
+    if not good:
+        near = f" The nearest is {said(found[0])}." if found else " There is no junction there."
+        return False, f"no junction within {within:g} metres with {looked_for}.{near}"
+    j = good[0]
+    problems = []
+    if "ways" in p and j["ways"] != int(p["ways"]):
+        problems.append(f"expected {p['ways']} ways")
+    if p.get("water") and j["water"] != p["water"]:
+        problems.append(f"expected it to reach {p['water']}")
+    return not problems, f"found {said(j)}." + (f" Wrong: {'; '.join(problems)}." if problems else "")
 
 
 def line_180(ctx, pack, look) -> list[dict]:

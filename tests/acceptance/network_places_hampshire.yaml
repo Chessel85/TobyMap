@@ -1,0 +1,12 @@
+# Network check places in Hampshire (P5-T1k, NAV-5, DMT-3), for the Hampshire and England packs. Format as in
+# network_places_town.yaml. Positions from OpenStreetMap's streets as the Hampshire build of 4 December 2026 read
+# them. The PO may add places.
+
+places:
+  # The PO's example was "Spring Road, Chessel Avenue and West End Road, 4 ways". In OpenStreetMap the fourth way here
+  # is Little Lances Hill, and the road east is Peartree Avenue: West End Road begins 200 metres east, where
+  # Peartree Avenue meets Bitterne Road (discussion point 288).
+  - {name: "Spring Road and Chessel Avenue in Bitterne, Southampton", lat: 50.9133, lon: -1.3646, within_m: 40,
+     roads: [Spring Road, Chessel Avenue, Peartree Avenue, Little Lances Hill], ways: 4}
+  - {name: "Peartree Avenue, Bitterne Road and West End Road in Southampton", lat: 50.91447, lon: -1.36229,
+     roads: [Peartree Avenue, Bitterne Road, West End Road]}

@@ -255,6 +255,13 @@ As built (P5-T1h, 8 December 2026):
 
 The stage writes network.json, beside its features: for each network type, the counts, and the lists of merged junctions, pairs, roundabouts, large rings kept, merged groups stopped at 50 metres, and dead ends within 3 metres of another link, each with its position and names. The quality report (P5-T1k) reads it.
 
+As built (P5-T1k, 8 December 2026):
+
+* The quality report has a section "The network" (mapdata/pipeline/report.py, network_section): for each network type, its links, kilometres, junctions by kind, dual carriageways and stop points by kind, with those not placed; then every place network.json lists, the ones most likely to be wrong first (merges stopped, roundabouts that do not close, large rings, dead ends near a link, waterways drawn against each other, river ends that are not mouths, mouths not on the coast, borders with no neighbour, coasts' ends joined, stop points with no link near), then every merged junction, pair, roundabout, mini roundabout, mouth and tripoint. Two CSV files: "<pack> quality network counts.csv" and "<pack> quality network places.csv", with each place's latitude and longitude.
+* Network check places: the checks stage's setting network_places names files in tests/acceptance (network_places_town.yaml for test-network; network_places_hampshire.yaml and network_places_england.yaml for Hampshire and England). Each place is looked for in the pack's network records as network mode will find it: the nearest junction within within_m (30 metres) of the network type and kind given whose links carry every name given, then its number of ways (a pair of carriageways counted as one way), and for a mouth the river flowing in and the sea it reaches. The results go into checks.json and the report's network section, failed first. A pack with no network lists them as not checked.
+* The PO's example, Spring Road, Chessel Avenue and West End Road with 4 ways, is in OpenStreetMap Spring Road, Chessel Avenue, Peartree Avenue and Little Lances Hill; West End Road begins 200 metres east (DP288). The Thames is drawn to 0.6779 east, inside the North Sea of the seas layer, so its mouth is checked there.
+* The test pack test-network has a checks stage with the made-up town's five places: the three-road junction, the staggered crossroads (merged, 4 ways), the roundabout (4 ways), Cross Road over the Bypass (6 links, 4 ways), and the Little River's confluence.
+
 ## 6. The network part of a pack (P5-T1i)
 
 ### 6.1 The records

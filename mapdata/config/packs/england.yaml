@@ -187,3 +187,4 @@ stages:
       - {tolerance_m: 150, min_km2: 0.5, tile_level: 7, view_km: 150}
   - stage: checks
     places: [tests/acceptance/street_places_hampshire.yaml, tests/acceptance/street_places_england.yaml]   # region: the rehearsal's street places, all in England, and England's away from Hampshire (P4-T2d)
+    network_places: [tests/acceptance/network_places_hampshire.yaml, tests/acceptance/network_places_england.yaml]   # the network's check places (P5-T1k); not checked until the pack has a network

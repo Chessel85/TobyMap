@@ -1,0 +1,19 @@
+# Network check places for the network test pack, test-network: the made-up network town of tests/samples/network
+# (P5-T1b, P5-T1k). Positions from tools/make_network_samples.py.
+#
+# For each place: its latitude and longitude, the network (roads unless given), within_m (30 metres unless given),
+# and what the junction nearest the place must be: kind (such as roundabout, merged, confluence or mouth), roads
+# (names that must all be among its links), ways (how many ways leave it, a dual carriageway's two carriageways
+# counted as one), and for a mouth, waterway (the river flowing in) and water (the sea or lake it reaches).
+
+places:
+  - {name: "The three-road junction of Ash Road, Beech Road and Cedar Road", lat: 50.7987853, lon: -1.5331124,
+     roads: [Ash Road, Beech Road, Cedar Road], ways: 3}
+  - {name: "The staggered crossroads of Market Street, North Lane and South Lane", lat: 50.7987853, lon: -1.5010333,
+     kind: merged, roads: [Market Street, North Lane, South Lane], ways: 4}
+  - {name: "The roundabout of the four avenues", lat: 50.7929416, lon: -1.5189024, kind: roundabout,
+     roads: [North Avenue, East Avenue, South Avenue, West Avenue], ways: 4}
+  - {name: "Cross Road over the Bypass dual carriageway", lat: 50.7929416, lon: -1.5309809,
+     roads: [Bypass, Cross Road], ways: 4}
+  - {name: "The Little River joining the Wide River", lat: 50.8032805, lon: -1.5196129, network: waterways,
+     kind: confluence, roads: [Little River, Wide River], ways: 3}

@@ -14,6 +14,8 @@ folder, and the pack itself:
 * matches with the world pack, for a regional pack: the match stage's matches.csv and match.json (P4-T1h);
 * size by layer: the pack, measured as tools/pack_layers.py does (mapdata/pipeline/pack_size.py);
 * shown from scale: the shown-from stage's "shown from.json" (P4-T17bh);
+* the network: the network stage's network.json, its counts and the places it lists to check, and the checks stage's
+  network check places (P5-T1k);
 * differences from the last build: a small summary of each build, kept beside the pack, compared with the one the
   build before kept.
 
@@ -57,6 +59,8 @@ def file_names(pack: str) -> dict[str, str]:
         "world matches": f"{base} matches with the world pack.csv",
         "size": f"{base} size by layer.csv",
         "shown from": f"{base} shown from scale.csv",
+        "network counts": f"{base} network counts.csv",
+        "network places": f"{base} network places.csv",
         "by layer": f"{base} differences by layer.csv",
         "by feature": f"{base} differences by feature.csv",
         "summary": f"{base} summary of this build.json.gz",
@@ -366,6 +370,193 @@ def shown_from_section(got: dict | None, csv_name: str) -> tuple[str, list[str],
                   *lines[:EXAMPLES]], rows
 
 
+# The network (P5-T1k) -------------------------------------------------------------------------------------------------
+
+def gather_network(stage_folders) -> dict | None:
+    """The network stage's network.json (design 5.7), or None for a pack with no network stage."""
+    for _, kind, folder in reversed(stage_folders):
+        if kind == "network" and (folder / "network.json").is_file():
+            return json.loads((folder / "network.json").read_text(encoding="utf-8"))
+    return None
+
+
+def gather_network_checks(stage_folders) -> list[dict] | None:
+    """The checks stage's network check places (P5-T1k), or None where it was given none."""
+    for _, kind, folder in reversed(stage_folders):
+        if kind == "checks" and (folder / "checks.json").is_file():
+            rows = json.loads((folder / "checks.json").read_text(encoding="utf-8")).get("network")
+            return rows or None
+    return None
+
+
+NETWORK_ORDER = ("roads", "railways", "waterways", "coast")
+JUNCTION_WORDS = {"junction": "junctions where three or more links meet", "dead end": "dead ends",
+                  "name change point": "name change points", "edge point": "edge points",
+                  "roundabout": "roundabouts", "mini roundabout": "mini roundabouts", "merged": "merged junctions",
+                  "confluence": "confluences", "mouth": "mouths", "tripoint": "tripoints"}
+STOP_WORDS = {"bus stop": "bus stops", "pedestrian crossing": "pedestrian crossings",
+              "level crossing": "level crossings", "station": "stations", "bridge": "bridges", "tunnel": "tunnels",
+              "culvert": "culverts"}
+ONE = {"junctions where three or more links meet": "junction where three or more links meet",
+       "merged junctions": "merged junction", "bus stops": "bus stop", "pedestrian crossings": "pedestrian crossing",
+       "level crossings": "level crossing", "bridges": "bridge", "tunnels": "tunnel", "culverts": "culvert",
+       "dead ends": "dead end", "name change points": "name change point", "edge points": "edge point",
+       "roundabouts": "roundabout", "mini roundabouts": "mini roundabout", "confluences": "confluence",
+       "mouths": "mouth", "tripoints": "tripoint", "stations": "station"}
+
+
+def counted(n: int, many: str) -> str:
+    """A count and its words, such as "1 dead end" or "3 dead ends"."""
+    return f"{n:,} {ONE.get(many, many) if n == 1 else many}"
+
+
+def metres(v: float) -> str:
+    return f"{round(float(v), 1):g}"
+
+
+NETWORK_COUNT_COLUMNS = ["network", "links", "junctions", "km", *JUNCTION_WORDS.values(), "dual carriageways",
+                         "stop points", *STOP_WORDS.values(), "stop points not placed"]
+NETWORK_PLACE_COLUMNS = ["network", "what", "latitude", "longitude", "about"]
+
+
+def network_words(network_type: str, part: dict) -> str:
+    if network_type.startswith("borders-"):
+        return f"Borders of the {part.get('name') or network_type[len('borders-'):]}"
+    return {"roads": "Roads and paths", "railways": "Railways", "waterways": "Waterways",
+            "coast": "Coastline"}.get(network_type, network_type)
+
+
+def _names(v) -> str:
+    return ", ".join(v) if isinstance(v, list) else str(v or "")
+
+
+# Each list of places network.json keeps (design 5.7), the ones most likely to be wrong first: (the list's key,
+# its words, a function giving what to say of one place). The lists of the stop points are under "stop_points".
+NETWORK_PLACES = (
+    ("merges_stopped", "Merge stopped",
+     lambda p: f"{p['link']}, a link of {metres(p['metres'])} m, would make a junction "
+               f"{metres(p['metres_across'])} m across"),
+    ("roundabouts_not_closed", "Roundabout that does not close, kept as links", lambda p: _names(p["roads"])),
+    ("large_rings_kept", "Ring too large for a roundabout, kept as links",
+     lambda p: f"{metres(p['metres_across'])} m across: {_names(p['roads'])}"),
+    ("dead_ends_near_a_link", "Dead end near another link",
+     lambda p: f"{p['name']} ends {metres(p['metres'])} m from {p['near']}, which it may be meant to join"),
+    ("drawn_against_each_other", "Waterways drawn against each other",
+     lambda p: f"{_names(p['waterways'])}, both {p['both']}"),
+    ("ends_not_mouths_listed", "River end that is not a mouth", lambda p: p["waterway"]),
+    ("mouths_not_on_the_coast", "Mouth not on the coast", lambda p: p["waterway"]),
+    ("no_neighbour", "Border with no area beside it", lambda p: f"{p['area']}, {metres(p['km'])} km"),
+    ("ends_joined_listed", "Two coasts' ends joined",
+     lambda p: f"{_names(p['areas'])}, {metres(p['metres'])} m apart"),
+    ("not_placed_near", "Stop point with no link near", lambda p: f"{p['category']}: {p['name'] or 'no name'}"),
+    ("merged_junctions", "Merged junction",
+     lambda p: f"{p['junctions']} junctions: {_names(p['roads'])}; links dropped: "
+               + ", ".join(f"{d['road']} {metres(d['metres'])} m" for d in p["links_dropped"])),
+    ("pairs", "Pair", lambda p: f"{p['road']}, {metres(p['metres_apart'])} m apart"),
+    ("roundabouts", "Roundabout",
+     lambda p: f"{metres(p['metres_across'])} m across, exits in the order traffic goes: {_names(p['exits'])}"),
+    ("mini_roundabouts", "Mini roundabout", lambda p: _names(p["roads"])),
+    ("mouths", "Mouth",
+     lambda p: f"{p['waterway']}" + (f" reaches {p['water']}" if p.get("water") else "")
+               + (", at a tripoint" if p.get("at_a_tripoint") else "")),
+    ("tripoints", "Tripoint", lambda p: _names(p.get("areas"))),
+    ("tripoints_of_four_or_more", "Four or more areas meet", lambda p: _names(p["areas"])),
+    ("dead_ends", "Coast ends", lambda p: p.get("area") or "no area"),
+)
+
+
+def network_places(got: dict) -> list[dict]:
+    """Every place network.json lists, as rows: the network type's words, what it is, its position, and words about
+    it. The ones most likely to be wrong come first."""
+    rows = []
+    for key, what, about in NETWORK_PLACES:
+        for network_type, part in sorted(got.items(), key=lambda kv: _network_key(kv[0])):
+            listed = (part.get("stop_points") or {}).get(key) if key == "not_placed_near" else part.get(key)
+            if not isinstance(listed, list):
+                continue
+            words = network_words(network_type, part)
+            if key == "pairs":
+                what_here = "Dual carriageway" if network_type == "roads" else "Line drawn as two tracks"
+            else:
+                what_here = what
+            for p in listed:
+                at = p.get("at") or p.get("from") or [None, None]
+                rows.append({"network": words, "what": what_here,
+                             "latitude": "" if at[1] is None else round(at[1], 6),
+                             "longitude": "" if at[0] is None else round(at[0], 6), "about": about(p)})
+    return rows
+
+
+def _network_key(network_type: str) -> tuple:
+    return (NETWORK_ORDER.index(network_type) if network_type in NETWORK_ORDER else len(NETWORK_ORDER), network_type)
+
+
+def network_counts(network_type: str, part: dict) -> dict:
+    c = part["counts"]
+    kinds = c.get("junctions_by_kind") or {}
+    stops = c.get("stop_points_by_category") or {}
+    row = {"network": network_words(network_type, part), "links": c["links"], "junctions": c["junctions"],
+           "km": round(sum((c.get("km_by_class") or {}).values()), 1),
+           "dual carriageways": c.get("pairs", 0) if network_type == "roads" else "",
+           "stop points": sum(stops.values()),
+           "stop points not placed": sum(((part.get("stop_points") or {}).get("not_placed") or {}).values())}
+    for k, w in JUNCTION_WORDS.items():
+        row[w] = kinds.get(k, 0)
+    for k, w in STOP_WORDS.items():
+        row[w] = stops.get(k, 0)
+    return row
+
+
+def network_section(got: dict | None, checks: list[dict] | None, names: dict) -> tuple[str, list[str], list, list]:
+    """The short line, the lines, and the rows of the counts and places CSV files of the section "The network"
+    (P5-T1k)."""
+    if got is None:
+        return ("The network: none, as this pack has no network stage.",
+                ["This pack has no network stage, so network mode will say there is no network here."], [], [])
+    types = sorted(got, key=_network_key)
+    counts = [network_counts(t, got[t]) for t in types]
+    places = network_places(got)
+    links = sum(r["links"] for r in counts)
+    junctions = sum(r["junctions"] for r in counts)
+    short = (f"The network: {plural(len(types), 'network type')}, {plural(links, 'link')} and "
+             f"{plural(junctions, 'junction')}; {plural(len(places), 'place')} listed to check.")
+    lines = [f"{plural(len(types), 'network type')}: {plural(links, 'link')} and {plural(junctions, 'junction')} "
+             f"in all. Each network type's counts follow; all of them are in {names['network counts']}."]
+    for r in counts:
+        if not r["links"] and not r["junctions"]:
+            lines.append(f"{r['network']}: none in this pack.")
+            continue
+        kinds = ", ".join(counted(r[w], w) for w in JUNCTION_WORDS.values() if r[w]) or "none"
+        line = (f"{r['network']}: {plural(r['links'], 'link')}, {r['km']:,.1f} km, and "
+                f"{plural(r['junctions'], 'junction')}: {kinds}.")
+        if r["dual carriageways"] != "":
+            line += f" {plural(r['dual carriageways'], 'dual carriageway')}, each a pair of carriageways."
+        if r["stop points"] or r["stop points not placed"]:
+            stops = ", ".join(counted(r[w], w) for w in STOP_WORDS.values() if r[w]) or "none"
+            line += (f" {plural(r['stop points'], 'stop point')}: {stops}. {r['stop points not placed']:,} not "
+                     f"placed.")
+        lines.append(line)
+    lines.append(f"{plural(len(places), 'place')} listed to check, the ones most likely to be wrong first: merges "
+                 "stopped, roundabouts and rings kept as links, dead ends near another link, and the like, then "
+                 "every merged junction, dual carriageway, roundabout, mouth and tripoint.")
+    lines += examples([f"{p['network']}: {p['what']} at {p['latitude']}, {p['longitude']}: {p['about']}."
+                       for p in places], names["network places"])
+    if checks is None:
+        lines.append("No network check places were given for this pack.")
+        short += " Network check places: none given."
+    else:
+        passed = sum(1 for r in checks if r["result"] == "passed")
+        unchecked = sum(1 for r in checks if r["result"] == "not checked")
+        said = f"Network check places: {passed} of {len(checks) - unchecked} passed"
+        said += f", {unchecked} not checked, as the pack has no network." if unchecked else "."
+        short += " " + said
+        lines.append(said)
+        word = {"passed": "Passed", "failed": "Failed"}
+        failed_first = sorted(checks, key=lambda r: {"failed": 0, "passed": 1}.get(r["result"], 2))
+        lines += [f"{word.get(r['result'], 'Not checked')}: {r['place']}: {r['text']}" for r in failed_first]
+    return short, lines, counts, places
+
+
 def make_report(pack_name: str, title: str, target: Path, stage_folders: list[tuple[int, str, Path]],
                 build_log_path: Path | None, ledger: Ledger, say=print) -> Path:
     """Write the report and its CSV files beside the pack, and return the report's path. stage_folders are the
@@ -513,6 +704,14 @@ def make_report(pack_name: str, title: str, target: Path, stage_folders: list[tu
     short.append(line)
     write_csv(out_dir / names["shown from"], SHOWN_FROM_COLUMNS, rows, ledger)
     section("Shown from scale", lines)
+
+    # 7c The network (P5-T1k)
+    line, lines, counts, places = network_section(gather_network(stage_folders), gather_network_checks(stage_folders),
+                                                  names)
+    short.append(line)
+    write_csv(out_dir / names["network counts"], NETWORK_COUNT_COLUMNS, counts, ledger)
+    write_csv(out_dir / names["network places"], NETWORK_PLACE_COLUMNS, places, ledger)
+    section("The network", lines)
 
     # 8 Differences from the last build
     if before is None:

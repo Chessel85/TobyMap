@@ -455,6 +455,10 @@ class MapSession:
         self._scan: list[tuple] = []
         self._scan_at: int | None = None
         self._network_left = False   # a jump in this command left network mode, to be said (DP283)
+        # A scratch journey (P5-T2k, DP280): where you were at its first move with Shift held, to go back to when
+        # Shift is let go: {"network": a copy of the network state, "lat", "lon", "heading", "current": the current
+        # feature, bookmark and coast}; None when none is open.
+        self._scratch: dict | None = None
         self._theme_cache: tuple | None = None   # (the settings it was made from, (theme, refused colours))
         self._handlers = {
             "move.north": lambda **a: self._move("north", **a),
@@ -527,6 +531,9 @@ class MapSession:
             "orientation.previous": lambda **a: self._orientation_step(-1),
             "mode.toggle": self._mode_toggle,
             "network.toggle": self._network_toggle,
+            "network.scratch_north": lambda **a: self._scratch_move("north", **a),
+            "network.scratch_south": lambda **a: self._scratch_move("south", **a),
+            "network.scratch_end": self._scratch_end,
             "hierarchy.choose": self._hierarchy_choose,
             "turn.left": lambda **a: self._turn(sign=-1),
             "turn.right": lambda **a: self._turn(sign=1),
@@ -674,6 +681,8 @@ class MapSession:
         """Carry out a command. pressed_in is the region its key was pressed in, when a shell
         knows it: Go to and Type a bearing send the focus back there (P2-T17k). A menu item or
         a list gives none, which is the map."""
+        if name == "network.scratch_end" and self._scratch is None:
+            return Response()   # the shells send it each time Shift is let go: with no scratch journey, nothing (P5-T2k)
         started = self.clock()
         handler = self._handlers[name]  # KeyError for an unknown command
         self._pressed_in = pressed_in or "map"
@@ -3857,6 +3866,8 @@ class MapSession:
         """Everything to keep between runs: settings, keys and the world state (PLT-5). Not the
         bookmarks, which have a file of their own (bookmarks_changed())."""
         state = self.world.to_dict()
+        if self._scratch is not None:   # part way through a scratch journey: where it goes back to (P5-T2k)
+            state.update(lat=self._scratch["lat"], lon=self._scratch["lon"], heading=self._scratch["heading"])
         state["jumps"] = {"back": self.back_places[-PLACE_LIMIT:], "forward": self.forward_places[-PLACE_LIMIT:]}
         state["packs_declined"] = dict(self._pack_manager.declined)
         return {"settings": self.settings.to_dict(), "state": state}
@@ -4267,8 +4278,14 @@ class MapSession:
         """Shift and Ctrl with Left and Right, in free facing: turn by the large or the
         fine amount (NAV-12). In north-fixed and cardinal facing they do nothing, with
         no sound, as Left and Right already turn 90 degrees in cardinal facing (PO notes
-        on checklist 2.2 and 2.3)."""
-        if self.world.orientation != "free" or self.world.network is not None:   # the network sets the facing
+        on checklist 2.2 and 2.3). In network mode Shift with Left and Right are Left and Right made during
+        a scratch journey (P5-T2k, docs/plan/p5-t0e-keys.md); Ctrl with them does nothing, as the network sets the
+        facing."""
+        if self.world.network is not None:
+            if degrees_setting == "large_turn_deg":
+                return self._scratch_move("west" if sign < 0 else "east")
+            return Response()
+        if self.world.orientation != "free":
             return Response()
         degrees = self.settings[degrees_setting]
         result = self.world.turn(sign * degrees)
@@ -5422,21 +5439,68 @@ class MapSession:
                 return r
         return r.speak(left, ASSERTIVE)
 
-    def _network_key(self, direction: str, held: bool) -> Response:
+    # Scratch journeys (P5-T2k, DP280, architecture 7.7) -------------------------------------------------------------
+    # Moves with Shift held try a route: the first keeps where you are, and letting go of Shift goes back there.
+
+    @property
+    def scratch_open(self) -> bool:
+        """A scratch journey is open: Shift let go now goes back (network.scratch_end). The shells ask, so a Shift
+        let go with none open sends nothing."""
+        return self._scratch is not None
+
+    def _scratch_move(self, direction: str, held: bool = False, repeat: bool = False, **_a) -> Response:
+        """An arrow with Shift held in network mode: the first keeps a copy of the network state, the place and the
+        way you face; each is then the arrow as usual, but does not go into Passed over or the location history and
+        does not change the current feature. Outside network mode it does nothing and plays nothing. A held key does
+        not repeat, as in network mode."""
+        w = self.world
+        if w.network is None or held or repeat:
+            return Response()
+        if self._scratch is None:
+            self._scratch = {"network": w.network.copy(), "lat": w.lat, "lon": w.lon, "heading": w.heading,
+                             "current": (self._current, self._current_bookmark, self._coast_chosen)}
+        return self._network_key(direction, False, scratch=True)
+
+    def _scratch_end(self, **_a) -> Response:
+        """Shift let go after a scratch journey: back where it began, facing the same way, with no sound, and where
+        you are said as Space says it. The shells send it each time Shift is let go; run() answers nothing when no
+        scratch journey is open."""
+        if self._scratch is None or self.world.network is None:
+            self._scratch = None
+            return Response()
+        self._scratch_put_back()
+        r = self._where_am_i()
+        r.redraw = r.details_stale = True
+        return r
+
+    def _scratch_put_back(self) -> None:
+        start, self._scratch = self._scratch, None
+        w = self.world
+        self._go_to(start["lat"], start["lon"], None, None)
+        w.network = start["network"]
+        w.face(start["heading"])
+        # The current feature is kept with its place, and a move away forgets it: back at the place, it is put back.
+        self._current, self._current_bookmark, self._coast_chosen = start["current"]
+        self._turning = None
+        self._panel_cache = None
+
+    def _network_key(self, direction: str, held: bool, scratch: bool = False) -> Response:
         """The arrow keys in network mode (P5-T2e). At a junction, Right and Left go round its links, clockwise and
         anticlockwise, the way you came among them; part way along a link, either turns you round. Up travels
         along the chosen link, or on the way you face; Down back the way you came (P5-T2h). Up with no choice, and
         Down at a junction you did not arrive at, play the blocked sound. A held arrow does not repeat."""
         if held:
             return Response()
+        if not scratch and self._scratch is not None:   # Shift was let go unheard: the journey goes back first
+            self._scratch_put_back()
         state = self.world.network
         if direction in ("west", "east"):
             if state.at_junction:
                 return self._network_round(clockwise=direction == "east")
             return self._network_turn_round(clockwise=direction == "east")
-        return self._network_travel(back=direction == "south")
+        return self._network_travel(back=direction == "south", scratch=scratch)
 
-    def _network_travel(self, back: bool) -> Response:
+    def _network_travel(self, back: bool, scratch: bool = False) -> Response:
         """Up or Down in network mode (P5-T2h, user experience description 5.5). From a junction, Up goes along the
         chosen link and Down back along the way you came; part way along a link, Up goes on the way you face and
         Down turns round and goes back. Travel stops at the next junction with a choice, passing through bends and
@@ -5445,7 +5509,7 @@ class MapSession:
         As after a step: the place before is kept in the location history, the crossing sounds play, what changed
         is said after the junction or the place part way along, and the search for what you passed runs in the
         background along the real shape travelled, for Passed over. The current feature becomes the line travelled
-        along: a road, railway or river by its own feature; on a border or the coast, the area chosen stays."""
+        along: a road, railway or river by its own feature; on a border or the coast, the area chosen stays. On a scratch journey none of these three is touched (P5-T2k)."""
         w, state, nets = self.world, self.world.network, self.store.network
         if state.at_junction:
             junction = nets.junction(state.junction)
@@ -5466,7 +5530,8 @@ class MapSession:
         before = self._place_now()
         kept = self.current_feature
         coast = self._coast_is_chosen()
-        self._remember_place(before)
+        if not scratch:
+            self._remember_place(before)
         self._held_path = []
         if went.junction is not None:
             lat, lon = went.junction.lat, went.junction.lon
@@ -5477,7 +5542,7 @@ class MapSession:
             feature = went.link.feature
         else:
             feature = kept.id if kept is not None else None
-        if feature is not None:
+        if feature is not None and not scratch:
             self.set_current_feature(feature)
             if coast:
                 self._coast_chosen = self._current
@@ -5493,7 +5558,8 @@ class MapSession:
         r.speak(f"{said} {changed}" if changed else said, ASSERTIVE)
         path = list(went.path)
         along = went.features   # the lines travelled along are not crossed or passed
-        return self._crossed_after(self._crossing_sounds(r, path, along), path, along)
+        r = self._crossing_sounds(r, path, along)
+        return r if scratch else self._crossed_after(r, path, along)
 
     def _changes_said(self) -> str:
         """What changed since the last place described, as a step says it (ANN-1), for travel in network mode to

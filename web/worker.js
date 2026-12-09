@@ -381,6 +381,7 @@ self.onmessage = async (event) => {
     else if (type === "run") out = finish(bridge.run(JSON.stringify(commands), width, height));
     else if (type === "press") out = finish(bridge.press(key, region, width, height));
     else if (type === "release") out = finish(bridge.release(width, height));
+    else if (type === "scratch_end") out = finish(bridge.scratch_end(width, height));   // Shift let go (P5-T2k)
     else if (type === "crossed") out = finish(bridge.crossed(width, height));
     else if (type === "report_names") out = finish(bridge.report_names(width, height));   // the report's names, when idle (P4-T17ba3)
     else if (type === "report_rows") out = { result: bridge.report_rows(start, count), transfer: [] };

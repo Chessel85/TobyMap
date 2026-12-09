@@ -23,6 +23,8 @@ keys:
   move.east: Right
   mode.toggle: M
   network.toggle: N
+  network.scratch_north: Shift+Up
+  network.scratch_south: Shift+Down
   # Zoom and step (NAV-2, NAV-13).
   zoom.out: Page Up
   zoom.in: Page Down

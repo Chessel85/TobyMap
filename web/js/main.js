@@ -331,6 +331,13 @@ function run(name, args = {}, keyAt) {
   return client.send({ type: "run", commands: [[name, args]], width, height }).then((r) => handle(r, keyAt)).catch(showError);
 }
 
+// Shift let go: a scratch journey goes back (P5-T2k, DP280). Sent each time, at once (P5-T0f); the core does
+// nothing when no scratch journey is open. In order behind the moves made with Shift held, so a quick tap is never lost.
+function scratchEnd() {
+  const { width, height } = mapSize();
+  return client.send({ type: "scratch_end", width, height }).then((r) => handle(r)).catch(showError);
+}
+
 function release() {
   const { width, height } = mapSize();
   heldKey = null;
@@ -489,12 +496,13 @@ document.addEventListener("keydown", (e) => {
 });
 
 document.addEventListener("keyup", (e) => {
+  if (registry && e.key === "Shift" && !e.repeat) scratchEnd();
   if (!registry || heldKey === null || e.repeat) return;
   const key = keyName(e);
   const name = key && (registry.keymap.map[key] || registry.keymap.global[key]);
   if (name === heldKey) release();
 });
-window.addEventListener("blur", () => { if (heldKey) release(); });
+window.addEventListener("blur", () => { if (heldKey) release(); if (registry) scratchEnd(); });
 
 // What Tab reaches in a dialog: not a hidden page of the settings, and only the
 // chosen tab of the tab list.

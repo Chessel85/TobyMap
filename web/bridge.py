@@ -220,6 +220,14 @@ def release(width: int, height: int):
     return _js(_extras(_session.release(), {}, width, height))
 
 
+def scratch_end(width: int, height: int):
+    """Shift was let go: a scratch journey goes back (P5-T2k, DP280). None when no scratch journey is open, so the
+    page does nothing."""
+    if not _session.scratch_open:
+        return None
+    return run(json.dumps([["network.scratch_end", {}]]), width, height)
+
+
 def crossed(width: int, height: int):
     """The Crossed and passed search (P2-T5), which the page asks for when nothing else is
     waiting, so it never delays a key press. It is done in parts (P4-T17bf, DP233): a response with

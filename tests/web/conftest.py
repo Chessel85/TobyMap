@@ -106,3 +106,17 @@ def two_packs_site_url(site_url, test_pack, test_region_pack, tmp_path_factory):
     server = _serve(handler)
     yield f"http://127.0.0.1:{server.server_address[1]}"
     server.shutdown()
+
+
+@pytest.fixture(scope="session")
+def network_site_url(site_url, test_network_pack, tmp_path_factory):
+    """The web version with the network test pack alone (P5-T2k), for network mode in the browser: a separate server
+    and origin, as for two packs."""
+    folder = tmp_path_factory.mktemp("network")
+    shutil.copyfile(test_network_pack, folder / "test-network.pack")
+    (folder / "packs.json").write_text(json.dumps({"packs": [
+        {"file": "test-network.pack", "bytes": (folder / "test-network.pack").stat().st_size}]}), encoding="utf-8")
+    handler = type("_Handler", (_TwoPacksHandler,), {"packs_dir": folder})
+    server = _serve(handler)
+    yield f"http://127.0.0.1:{server.server_address[1]}"
+    server.shutdown()

@@ -262,9 +262,10 @@ def test_type_a_bearing_says_the_bearing_in_network_mode(town):
 
 
 def test_turning_does_nothing_in_network_mode(town):
+    """Shift+Left and Shift+Right choose on a scratch journey instead (P5-T2k, test_network_scratch.py)."""
     _enter(town)
     heading = town.world.heading
-    for command in ("turn.left", "turn.right", "turn.fine_left", "turn.fine_right"):
+    for command in ("turn.fine_left", "turn.fine_right"):
         r = town.run(command)
         assert not r.earcons and not spoken(r) and town.world.heading == heading
 

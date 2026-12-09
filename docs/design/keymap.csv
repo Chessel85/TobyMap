@@ -5,6 +5,9 @@ Step west or turn left,the map,Left,Left,Left,Left,None known,No problem known.
 Step east or turn right,the map,Right,Right,Right,Right,None known,No problem known.
 Hierarchy mode,the map,M,M,M,M,None known,No problem known.
 Network mode,the map,N,N,N,N,None known,No problem known.
+Travel forward on a scratch journey in network mode,the map,Shift+Up,Shift+Up,Shift+Up,Shift+Up,None known,No problem known.
+Travel back on a scratch journey in network mode,the map,Shift+Down,Shift+Down,Shift+Down,Shift+Down,None known,No problem known.
+Back to where a scratch journey began,anywhere,No key,No key,No key,No key,None known,No problem known.
 Scale out,the map,Page Up,Page Up,Page Up,Page Up,None known,No problem known.
 Scale in,the map,Page Down,Page Down,Page Down,Page Down,None known,No problem known.
 Larger step,the map,Shift+Page Up,Shift+Page Up,Shift+Page Up,Shift+Page Up,None known,No problem known.

@@ -703,6 +703,8 @@ class MainWindow(QMainWindow):
         return True
 
     def key_released(self, event) -> bool:
+        if event.key() == Qt.Key.Key_Shift and not event.isAutoRepeat():
+            self.scratch_end()
         if event.isAutoRepeat() or self._held_key is None:
             return False
         key = key_name(event, mac=self.session.system == "mac")
@@ -710,6 +712,12 @@ class MainWindow(QMainWindow):
         if command is not None and command.name == self._held_key:
             self.release_held()
         return False
+
+    def scratch_end(self) -> None:
+        """Shift was let go: a scratch journey goes back (P5-T2k, DP280). The core says whether one is open; with
+        none, nothing is sent. Sent at once, with no waiting for the screen reader (P5-T0f)."""
+        if self.session.scratch_open:
+            self.handle(self.session.run("network.scratch_end"))
 
     def release_held(self) -> None:
         """The held key or the drag ended: only the final place is spoken, and it interrupts older speech (ANN-3)."""
@@ -744,8 +752,10 @@ class MainWindow(QMainWindow):
 
     def changeEvent(self, event):
         # Another window took the keyboard while a key was held: its release will never come here.
-        if event.type() == QEvent.Type.ActivationChange and not self.isActiveWindow() and self._held_key:
-            self.release_held()
+        if event.type() == QEvent.Type.ActivationChange and not self.isActiveWindow():
+            if self._held_key:
+                self.release_held()
+            self.scratch_end()   # nor will Shift's (P5-T2k)
         super().changeEvent(event)
 
     # Commands and responses ---------------------------------------------

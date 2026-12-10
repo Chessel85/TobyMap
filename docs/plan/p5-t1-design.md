@@ -345,6 +345,12 @@ As built (P5-T1j, 8 December 2026):
 * The world pack has no coverage stage. It reads the whole planet file in 256 reading boxes (osm_source.world_boxes, tile level 4), keeping everything read, and nothing is cut. Its borders and coast end on the 180 degree line, where the areas are cut (AD-17); each such dead end is an edge point, and the one on the other side is at the same latitude, the line's two longitudes being one. The core joins them by rule 1 (P5-T2a).
 * The world pack's networks (DP287, section 2.6) are set in its pack settings: the network stage's setting network is put over network.yaml, each of its parts replacing the same keys of network.yaml's part (settings_for). The world reads motorways and trunk roads (with their slip roads), main railway lines (railway=rail with usage=main, a new railways setting, usage), rivers, and stations as its only tagged points; its borders are of countries and regions; its rivers' ends that are not mouths are counted, not listed. The stage runs after corrections and before shown-from. Its write stage sets network_tile_level 10. The world is built with it at P5-T1m.
 
+As built in the core (P5-T2n, 10 December 2026):
+
+* Arriving at an edge point where no pack carries the line on, but a less detailed pack has the network there, is the edge of the street detail (network_mode.detail_ends): "End of the street detail. Only main roads beyond here.", and a line leading there leads "to the end of the street detail". Railways and waterways have words of their own (DP290). Where no other pack has the network, it is a dead end.
+* Joining only at junctions left travel along a world pack's main road on the world pack's link right through a regional pack's coverage, to the world pack's next junction, which can be many kilometres in. Networks.into_detail now looks along each link of a less detailed pack travelled, every 100 metres (DETAIL_STEP_M), for where it comes into the coverage of a more detailed pack with the network, narrows that to a metre, and joins the link of the same feature, else name or number, within JOIN_M there, going the way you travel. A line that starts inside the coverage is left alone.
+* The test pack test-network-main is a world pack of the made-up town's main roads; the tests also build it with the primary roads only (tests/mapcore/test_network_detail_edge.py).
+
 ## 8. Size and time
 
 ### 8.1 What was measured

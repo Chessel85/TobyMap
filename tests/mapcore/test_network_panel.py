@@ -136,7 +136,8 @@ def test_enter_on_its_border_goes_there_and_n_goes_round_the_neighbour(region):
     assert _on_the_network(region, "borders-parishes", denny["id"])
     r = region.run("network.toggle")
     assert region.world.network is not None and region.world.network.network_type == "borders-parishes"
-    assert spoken(r)[0].startswith("Network mode. Border of Denny Lodge")
+    assert spoken(r)[0].startswith("Network mode, border of Denny Lodge. ")   # going round it (P5-T2l)
+    assert region.world.network.area == denny["id"]
 
 
 def test_enter_on_a_stretch_of_coast_chooses_the_coast(test_pack, test_region_pack):

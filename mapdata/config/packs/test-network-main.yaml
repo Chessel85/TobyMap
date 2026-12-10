@@ -1,0 +1,24 @@
+# The main roads network test pack (P5-T2n, design docs/plan/p5-t1-design.md section 7): a small world pack of the
+# made-up network town, both sample boxes, with no coverage, whose roads network holds only the town's main roads, as
+# the world pack holds only motorways and trunk roads. Opened with test-network, it is the world beyond the west
+# pack's edge: Long Road carries on along it to Far Lane, and back into the west pack where its coverage begins. The
+# tests also build it with only the primary roads (test_network_main_pack_primary, tests/conftest.py), so Long Road
+# stops at the edge of the street detail. The reference for each setting is docs/data-manager/configuration.md.
+
+name: test-network-main
+title: The main roads network test pack, the main roads of a made-up town in the New Forest.
+version: 0.1.0
+app_versions: {from: 0.1.1}
+coverage: {kind: world}
+layer_groups: [base]
+space_needed_mb: 20
+
+stages:
+  - stage: samples
+    samples:
+      - {source: sample-osm, file: hampshire-wiltshire.geojson}
+  - stage: network
+    source: sample-network-raw
+    network:
+      roads: {classes: {road: [primary, tertiary, unclassified]}, left_out: {}}
+  - stage: write

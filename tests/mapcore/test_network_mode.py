@@ -144,7 +144,7 @@ def test_a_county_is_entered_on_its_border_among_the_county_borders(town):
     r = town.run("network.toggle")
     assert town.world.network.network_type == "borders-counties"
     area = town.store.feature(border.left)
-    assert spoken(r)[0].startswith(f"Network mode. Border of {area.name}, ")
+    assert spoken(r)[0].startswith(f"Network mode, border of {area.name}. ")   # the words are P5-T2l's
 
 
 # Refused ---------------------------------------------------------------------------------------------------------

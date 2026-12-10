@@ -29,6 +29,26 @@ P5-T2h, travelling: travel() goes along the network as ahead() follows it, to th
 part way at the step distance when the setting "Respect step distance on networks" is on (DP284), keeping the real
 shape travelled for the search for what you passed; on arrival you face the last stretch of the real line.
 
+P5-T2l, borders (DP275, DP279): you go round the area you chose, keeping it on the same side. sides() gives the areas
+on your left and right going along a link; kept() follows the area you go round, and its side, onto a link, so a third
+border at a tripoint takes you off round the area on the same side of it; round_end() is the way on round the area at
+a junction, Up's choice there. On a border every place where the areas either side change stops travel, a sea's name
+change too, as what is said there is the area on the other side.
+
+P5-T2m, roundabouts and dual carriageways (DP267, DP268; design 5.1 to 5.3): choices() is a junction's links that show,
+with the two carriageways of a dual carriageway leaving the same way offered once, as one road: the way you came if it
+is one of them, else the carriageway that leads away with the traffic (one-way rules are not kept, so either could be
+travelled). So the place where a single road splits into the pair is passed through, as a name change point is, and
+Left and Right never offer the road twice. A roundabout's exits are in the order the traffic goes, so exit_number()
+counts them from the one after the way you came in. is_staggered() says whether a merged junction is a staggered
+crossroads: two or more junctions on one road, not a road crossing a dual carriageway.
+
+P5-T2n, the edge of the street detail (DP271, design 7): travel passes from a regional pack's edge point into the pack
+that carries the line on (Networks.join), and travel along a less detailed pack's link, such as the world pack's main
+road, joins the regional pack's road where its coverage begins (Networks.into_detail), not at the next junction.
+detail_ends() says whether an edge point where no pack carries the line on has a less detailed pack beyond, so the
+session says "End of the street detail. Only main roads beyond here." there, not a dead end.
+
 Only the standard library and the store, so it runs in Pyodide.
 """
 from __future__ import annotations
@@ -43,6 +63,8 @@ SNAP_M = 500.0         # Enter in the Information panel moves you onto the netwo
 AT_JUNCTION_M = 2.0    # this near a junction with a choice, you are at it
 WALK_LIMIT = 200       # links passed through on the way to the next junction, at most (a ring with no choice ends)
 CHOICE_AHEAD_DEG = 30.0   # on arrival, a link this near straight ahead is Up's choice when none has the name (DP282)
+PAIR_SAME_WAY_DEG = 60.0  # the two carriageways of a pair leaving a junction this near the same way are one choice
+ROUNDABOUTS = ("roundabout", "mini roundabout")   # junction kinds whose links are in the order the traffic goes
 LONG_LINK_M = 1000.0      # a link this long says the place it reaches, if not the place you are in (P5-T2g)
 
 
@@ -123,10 +145,124 @@ def ends_shown(junction: Junction, classes) -> list[LinkEnd]:
     return [e for e in junction.ends if shows(e.link, classes)]
 
 
+def _with_traffic(end: LinkEnd) -> bool:
+    """Whether leaving a junction along a one-way link goes the way the traffic goes."""
+    return end.link.one_way is not None and (end.link.one_way == "forwards") == end.at_start
+
+
+def _twin(end: LinkEnd, ends: list[LinkEnd]) -> LinkEnd | None:
+    """The other carriageway of end's pair, leaving the junction the same way as it, among ends; None if none."""
+    partner = end.link.partner
+    if not partner:
+        return None
+    for f in ends:
+        if f is not end and f.link.id.number == partner and f.link.id.pack == end.link.id.pack \
+                and _off(f.bearing, end.bearing) <= PAIR_SAME_WAY_DEG:
+            return f
+    return None
+
+
+def choices(junction: Junction, classes, came: LinkEnd | None = None) -> list[LinkEnd]:
+    """A junction's links that show, in their order, with the two carriageways of a dual carriageway that leave it
+    the same way offered once (design 5.2, P5-T2m): the way you came, if it is one of them; else the one leading
+    away with the traffic; else, as for a railway's two tracks, the first in the junction's order."""
+    ends = ends_shown(junction, classes)
+    out = []
+    for i, e in enumerate(ends):
+        twin = _twin(e, ends)
+        if twin is not None:
+            if came is not None and (came is e or came is twin):
+                keep = came
+            elif _with_traffic(e) != _with_traffic(twin):
+                keep = e if _with_traffic(e) else twin
+            else:
+                keep = e if i < ends.index(twin) else twin
+            if keep is not e:
+                continue
+        out.append(e)
+    return out
+
+
+def is_roundabout(junction: Junction) -> bool:
+    return junction.kind in ROUNDABOUTS
+
+
+def exit_number(junction: Junction, came: LinkEnd | None, end: LinkEnd, classes) -> int | None:
+    """A roundabout's exit, numbered from the one after the way you came in, in the order the traffic goes (DP267):
+    1 for the first exit. None where you did not come in, as on entering there, or end is the way you came."""
+    if came is None or end is came or not is_roundabout(junction):
+        return None
+    ends = choices(junction, classes, came)
+    if came not in ends or end not in ends:
+        return None
+    return (ends.index(end) - ends.index(came)) % len(ends)
+
+
+def is_staggered(junction: Junction, classes) -> bool:
+    """A merged junction said as a staggered crossroads (design 5.1): junctions on one road within 20 metres, with
+    four or more links; not a road crossing a dual carriageway, whose carriageways were merged across."""
+    if junction.kind != "merged":
+        return False
+    shown = ends_shown(junction, classes)
+    return len(choices(junction, classes)) >= 4 and not any(e.link.partner for e in shown)
+
+
 def is_choice(junction: Junction, classes) -> bool:
     """Whether travel stops at a junction: anything but a place where only two links show, such as a bend between
-    two roads or a name change point (design 2.1). A roundabout is always a stop."""
-    return junction.kind == "roundabout" or len(ends_shown(junction, classes)) != 2
+    two roads or a name change point (design 2.1), counting a dual carriageway's two carriageways as one, so where a
+    road splits into the pair is passed through (P5-T2m). A roundabout is always a stop. On a border, a place where
+    the areas either side change is a stop, such as where one sea meets another (P5-T2l)."""
+    shown = choices(junction, classes)
+    if is_roundabout(junction) or len(shown) != 2:
+        return True
+    if is_border(junction.id.network_type):
+        a, b = shown
+        return sides(b.link, b.at_start) != sides(a.link, a.at_start)[::-1]
+    return False
+
+
+def is_border(network_type: str) -> bool:
+    return network_type.startswith("borders-")
+
+
+def sides(link: Link, forwards: bool) -> tuple[str | None, str | None]:
+    """The areas on your left and right going along a border link, forwards or back (P5-T2l)."""
+    return (link.left, link.right) if forwards else (link.right, link.left)
+
+
+def kept(area: str | None, area_left: bool, link: Link, forwards: bool) -> tuple[str | None, bool]:
+    """The area you go round, and whether it is on your left, going along a border link (DP279): the same area
+    where the link is its border, on whichever side it now is, as when you turn round; else, on a third border,
+    the area on the same side as before, or the other where nothing is on that side."""
+    left, right = sides(link, forwards)
+    if area is not None and area in (left, right):
+        return area, left == area
+    on_side = left if area_left else right
+    if on_side is None:
+        return (right if area_left else left), not area_left
+    return on_side, area_left
+
+
+def other_side(area: str | None, area_left: bool, link: Link, forwards: bool) -> str | None:
+    """The area on the other side of a border link from the one you go round, going along it."""
+    _area, area_left = kept(area, area_left, link, forwards)
+    left, right = sides(link, forwards)
+    return right if area_left else left
+
+
+def round_end(junction: Junction, came: LinkEnd | None, area: str | None, area_left: bool,
+              classes) -> LinkEnd | None:
+    """The way on round the area at a junction of borders (DP279): the link leaving it, other than the way you
+    came, with the area on the same side; None where the border ends."""
+    if area is None:
+        return None
+    for e in ends_shown(junction, classes):
+        if e is came:
+            continue
+        left, right = sides(e.link, e.at_start)
+        if (left if area_left else right) == area:
+            return e
+    return None
 
 
 def end_of(junction: Junction, link: Link, at_start: bool) -> LinkEnd | None:
@@ -190,6 +326,13 @@ def travel(nets, link: Link, along_m: float, forwards: bool, classes, limit_m: f
         if link.feature is not None:
             along.add(link.feature)
         nxt = nets.next_along(link, along_m, forwards)
+        into = nets.into_detail(link, along_m, nxt.along_m)   # back into a regional pack's coverage (P5-T2n)
+        if into is not None and (limit_m is None or distance + abs(into[0] - along_m) <= limit_m):
+            at_m, joined = into
+            _add(path, link.piece(along_m, at_m), keep_path)
+            distance += abs(at_m - along_m)
+            link, along_m, forwards = joined.on.link, joined.on.along_m, joined.forwards
+            continue
         if limit_m is not None and distance + nxt.distance_m > limit_m + AT_JUNCTION_M:
             to = along_m + sign * (limit_m - distance)
             _add(path, link.piece(along_m, to), keep_path)
@@ -210,7 +353,7 @@ def travel(nets, link: Link, along_m: float, forwards: bool, classes, limit_m: f
             junction = joined.junction
             came = junction.end_towards((arrival + 180.0) % 360.0)
         key = (junction.id.pack, junction.id.network_type, junction.id.number)
-        others = [e for e in ends_shown(junction, classes) if e is not came]
+        others = [e for e in choices(junction, classes, came) if e is not came]
         if is_choice(junction, classes) or key in seen or came is None or len(others) != 1:
             return Travelled(junction, came, link, nxt.along_m, forwards, arrival, distance, tuple(path),
                              frozenset(along))
@@ -219,6 +362,17 @@ def travel(nets, link: Link, along_m: float, forwards: bool, classes, limit_m: f
         link, forwards = out.link, out.at_start
         along_m = 0.0 if forwards else out.link.length_m
     return stopped(along_m)
+
+
+def detail_ends(nets, junction: Junction | None) -> bool:
+    """Whether a junction travel stopped at is the edge of the street detail (P5-T2n, DP271): an edge point, where
+    a regional pack's network was cut, at which no pack carries the line on (travel would have joined it), but a
+    less detailed pack, such as the world pack with only its main roads, has the network there. Where no other
+    pack has the network, the edge point is a dead end, as design 7 says."""
+    if junction is None or junction.kind != "edge point":
+        return False
+    t = junction.id.network_type
+    return any(p != junction.id.pack for p in nets.answering(junction.lat, junction.lon, t))
 
 
 def ahead(nets, link: Link, along_m: float, forwards: bool, classes) -> Ahead:
@@ -252,8 +406,8 @@ def arrival_choice(junction: Junction, came: LinkEnd | None, arrival: float, cla
     """Up's choice on arrival at a junction (DP282, user experience description 5.5), in order: the link with the
     same name as the one you came along, wherever it goes, even round a sharp turn; else the link nearest straight
     ahead, if one is within CHOICE_AHEAD_DEG of it; else none, and Up is blocked until you choose. Where two links
-    have the name, the one nearer ahead. The way you came is never the choice."""
-    others = [e for e in ends_shown(junction, classes) if e is not came]
+    have the name, the one nearer ahead. The way you came is never the choice, nor the other carriageway of it."""
+    others = [e for e in choices(junction, classes, came) if e is not came]
     if not others:
         return None
     name = _line_name(came.link) if came is not None else None
@@ -265,13 +419,16 @@ def arrival_choice(junction: Junction, came: LinkEnd | None, arrival: float, cla
     return best if _off(best.bearing, arrival) <= CHOICE_AHEAD_DEG else None
 
 
-def next_choice(junction: Junction, chosen: LinkEnd | None, heading: float, clockwise: bool, classes) -> LinkEnd | None:
+def next_choice(junction: Junction, chosen: LinkEnd | None, heading: float, clockwise: bool, classes,
+                came: LinkEnd | None = None) -> LinkEnd | None:
     """Right (clockwise) or Left (anticlockwise) round a junction's links that show, the way you came among them,
-    and round again after the last. From the chosen link, the next in the junction's order; with none chosen, the
-    first link round from the way you face. None where no link shows."""
-    ends = ends_shown(junction, classes)
+    and round again after the last, a dual carriageway once (choices()). From the chosen link, the next in the
+    junction's order; with none chosen, the first link round from the way you face. None where no link shows."""
+    ends = choices(junction, classes, came)
     if not ends:
         return None
+    if is_roundabout(junction):   # in the order the traffic goes, which is anticlockwise where it keeps right
+        ends = sorted(ends, key=lambda e: e.bearing % 360.0)
     at = [i for i, e in enumerate(ends) if e is chosen]
     if at:
         return ends[(at[0] + (1 if clockwise else -1)) % len(ends)]

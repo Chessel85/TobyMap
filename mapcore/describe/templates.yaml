@@ -638,12 +638,69 @@ network:
   in_place: "{where}, in {place}"
   junction: "Junction of {names}"
   dead_end: "Dead end"
+  # Roundabouts and merged junctions (P5-T2m, DP267, DP268, UX 5.5). A roundabout is one junction, counted by its
+  # roads: "Roundabout, 4 exits". Junctions within 20 metres on one road are one: "Staggered crossroads of High
+  # Street, Mill Lane and Church Road".
+  roundabout: "Roundabout, {count} exits"
+  mini_roundabout: "Mini roundabout, {count} exits"
+  staggered: "Staggered crossroads of {names}"
+  # A roundabout's exits, numbered from the one after the way you came in, the way the traffic goes. On arrival,
+  # each: "First exit, West Avenue on the left."; with absolute directions, "First exit, West Avenue, west."
+  exit_away: "{exit}, {name} {direction}."
+  exit_away_absolute: "{exit}, {name}, {direction}."
+  # Right and Left at a roundabout: "First exit, left, Station Road, 300 metres, to High Street."; with absolute
+  # directions, "First exit, Station Road, west, 300 metres, to High Street."
+  exit_choice: "{exit}, {direction}, {name}, {distance}, to {where}."
+  exit_choice_absolute: "{exit}, {name}, {direction}, {distance}, to {where}."
+  exits: ["First exit", "Second exit", "Third exit", "Fourth exit", "Fifth exit", "Sixth exit", "Seventh exit",
+          "Eighth exit", "Ninth exit", "Tenth exit"]
+  # After the tenth.
+  exit_number: "Exit {number}"
   to_dead_end: "a dead end"
+  # The edge of the street detail (P5-T2n, DP271, UX 5.5): arriving where a regional pack's network was cut and only
+  # a less detailed pack, such as the world pack, goes on beyond, without this line. By network type; a network type
+  # not listed is said as a dead end. And where a line leads there: "Long Road, 3 kilometres ahead to the end of the
+  # street detail."
+  detail_ends:
+    roads: "End of the street detail. Only main roads beyond here."
+    railways: "End of the railway detail. Only main lines beyond here."
+    waterways: "End of the waterway detail. Only rivers beyond here."
+  to_detail_end:
+    roads: "the end of the street detail"
+    railways: "the end of the railway detail"
+    waterways: "the end of the waterway detail"
   # Two or more names: "Spring Road, Mill Lane and Chessel Avenue".
   list_and: "{rest} and {last}"
-  # The line, when it is an area's border or the coast (P5-T2l finishes the words for borders).
+  # The line, when it is an area's border or the coast.
   border_of: "Border of {name}"
   coast: "Coast"
+  # Borders (P5-T2l, DP279, UX 5.5): you go round the area you chose, keeping it on the same side, and each border is
+  # said by the area on the other side. Entering: "Network mode, border of West Sussex. Surrey on the other side, 40
+  # kilometres to where Kent begins." {where} is border_where_begins, border_next_tripoint, border_where_none or
+  # border_end.
+  entered_border: "Network mode, border of {area}. {other} on the other side, {distance} to {where}."
+  # Stopped part way along a border, and turning round there; {along} is how far behind the last tripoint is.
+  border_part_way: "Border of {area}. {other} on the other side, {along} along, {distance} to {where}."
+  border_where_begins: "where {name} begins"
+  # The next tripoint, where the area on the other side stays the same, as where a fourth area only touches.
+  border_next_tripoint: "the next tripoint"
+  # The next tripoint, beyond which no area is on the other side, as at the edge of a regional pack's areas.
+  border_where_none: "where the mapped areas end"
+  border_end: "the end of the border"
+  # Arriving at a tripoint going round the area: what changes, "Now Kent on the other side."; after a third border
+  # took you off round another area, that area first, "Border of Surrey. Now Kent on the other side."
+  border_now: "Now {other} on the other side."
+  border_now_round: "Border of {area}. Now {other} on the other side."
+  border_still: "{other} still on the other side."
+  border_ends_here: "The border ends here."
+  # The area on the other side, as a link's name among the choices at a tripoint: "Right, Kent on the other side, 30
+  # kilometres, to where Sussex begins."; "Back, Surrey on the other side, the way you came."
+  border_other: "{other} on the other side"
+  # A third border at a tripoint, by the two areas it separates, the one it takes you round first: "Right, between
+  # Surrey and Kent, 12 kilometres, to where London begins."
+  border_between: "between {one} and {two}"
+  # Nothing on the other side, as at the edge of a regional pack's areas.
+  border_nothing: "no area"
   # N or M again: the orientation put back, said as O says it: "Left network mode. North-fixed."
   left_to: "Left network mode. {orientation}"
   # A jump left network mode: said before the jump's own words (DP283).

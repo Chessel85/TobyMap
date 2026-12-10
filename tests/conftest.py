@@ -63,6 +63,38 @@ def test_network_east_pack(tmp_path_factory) -> Path:
 
 
 @pytest.fixture(scope="session")
+def test_network_main_pack(tmp_path_factory) -> Path:
+    """The main roads network test pack, test-network-main (P5-T2n): a world pack of the network town holding only
+    its primary, tertiary and unclassified roads, so Long Road goes on beyond the west pack's edge."""
+    return _build_pack(tmp_path_factory, "test-network-main")
+
+
+@pytest.fixture(scope="session")
+def test_network_primary_pack(tmp_path_factory) -> Path:
+    """test-network-main built with only the primary roads (P5-T2n): beyond the west pack's edge only the Bypass's
+    roads network is there, so Long Road, a tertiary road, stops at the edge of the street detail. Its settings are
+    read from a copy of mapdata/config with the pack's road classes changed."""
+    import shutil
+
+    from mapdata.paths import CONFIG_DIR
+
+    config = tmp_path_factory.mktemp("config") / "config"
+    shutil.copytree(CONFIG_DIR, config, ignore=shutil.ignore_patterns("paths.yaml", "__pycache__"))
+    pack = config / "packs" / "test-network-main.yaml"
+    text = pack.read_text(encoding="utf-8")
+    assert "[primary, tertiary, unclassified]" in text
+    pack.write_text(text.replace("[primary, tertiary, unclassified]", "[primary]"), encoding="utf-8")
+    return _build_pack(tmp_path_factory, "test-network-main", config)
+
+
+@pytest.fixture(scope="session")
+def test_borders_pack(tmp_path_factory) -> Path:
+    """The borders test pack, test-borders (P5-T2l): Hampshire's east border with its real tripoints, from the
+    Hampshire and Wiltshire sample, for network mode on borders."""
+    return _build_pack(tmp_path_factory, "test-borders")
+
+
+@pytest.fixture(scope="session")
 def test_region_pack(tmp_path_factory, test_pack) -> Path:
     """The regional test pack, test-region (P4-T1, design 5.4), built once per run from the samples, after the test
     pack. Its settings are read from a copy of mapdata/config in which the world-pack source is the test pack just

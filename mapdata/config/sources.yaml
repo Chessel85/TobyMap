@@ -188,6 +188,13 @@ sources:
     licence: GPL-3.0, the repository's own, as it holds no outside data
     attribution: Made by TobyMap from its own sample boxes
 
+  sample-borders-outline:
+    name: The outline of the borders test pack, a box round Hampshire's east border, a .poly file made by TobyMap (P5-T2l)
+    repo: tests/samples/outlines/borders-east-hampshire.poly
+    date: 2026-12-09
+    licence: GPL-3.0, the repository's own, as it holds no outside data
+    attribution: Made by TobyMap from its own sample boxes
+
   sample-outline:
     name: The test region's outline, a .poly file made by TobyMap from the sample boxes (P4-T0e)
     repo: tests/samples/outlines/test-region.poly

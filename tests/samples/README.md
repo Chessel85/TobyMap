@@ -68,6 +68,7 @@ The files are in the raw samples' form (the osm-raw format above): every object 
 * `network/network-west.geojson`: pack tiles x 8122 to 8123, y 12815 to 12816 at tile level 14: west -1.53809, south 50.78979, east -1.49414, north 50.81177. On the land of the New Forest, between Brockenhurst and Beaulieu, away from the other samples. The whole town but Far Lane.
 * `network/network-east.geojson`: the two pack tiles east of it, x 8124 to 8125: east -1.45020. Long Road, which crosses into it, and Far Lane.
 * `outlines/network-west.poly` and `outlines/network-east.poly`: each box shrunk by 0.001 degrees, the outline of a small regional pack each (P5-T1i).
+* `outlines/borders-east-hampshire.poly`: a box round Hampshire's east border, west -1.05, south 51.0, east -0.701, north 51.4, the outline of the borders test pack (P5-T2l). Its east edge is just inside the Hampshire and Wiltshire sample's.
 
 The cases, each far enough from the others that its junctions are exactly as drawn. Places are in metres east and north of the west box's south-west corner.
 

@@ -798,6 +798,62 @@ def test_the_network_mode_words_are_approved():
         == "Right, Chessel Avenue, 2 kilometres, to Moorgreen Road, in West End."
     assert say("network.choice", direction="Left", name="footpath", distance="60 metres", where="Spring Road") \
         == "Left, footpath, 60 metres, to Spring Road."
+
+
+def test_the_roundabout_and_merged_junction_words_are_approved():
+    """The approved wording of roundabouts and staggered crossroads (P5-T2m; user experience description 5.5, DP267,
+    DP268)."""
+    from mapcore.describe import say
+    assert say("network.roundabout", count=4) == "Roundabout, 4 exits"
+    assert say("network.mini_roundabout", count=3) == "Mini roundabout, 3 exits"
+    assert say("network.staggered", names="High Street, Mill Lane and Church Road") \
+        == "Staggered crossroads of High Street, Mill Lane and Church Road"
+    assert say("network.exits")[:3] == ["First exit", "Second exit", "Third exit"]
+    assert say("network.exits")[-1] == "Tenth exit"
+    assert say("network.exit_number", number=11) == "Exit 11"
+    assert say("network.exit_choice", exit="First exit", direction="left", name="Station Road",
+               distance="300 metres", where="High Street") \
+        == "First exit, left, Station Road, 300 metres, to High Street."
+    assert say("network.exit_choice_absolute", exit="First exit", direction="west", name="Station Road",
+               distance="300 metres", where="High Street") \
+        == "First exit, Station Road, west, 300 metres, to High Street."
+    assert say("network.exit_away", exit="First exit", name="West Avenue", direction="on the left") \
+        == "First exit, West Avenue on the left."
+    assert say("network.exit_away_absolute", exit="First exit", name="West Avenue", direction="west") \
+        == "First exit, West Avenue, west."
+
+
+def test_the_border_words_are_approved():
+    """The approved wording of network mode on borders (P5-T2l; user experience description 5.5, DP279)."""
+    from mapcore.describe import say
+    where = say("network.border_where_begins", name="Kent")
+    assert say("network.entered_border", area="West Sussex", other="Surrey", distance="40 kilometres", where=where) \
+        == "Network mode, border of West Sussex. Surrey on the other side, 40 kilometres to where Kent begins."
+    assert say("network.border_part_way", area="West Sussex", other="Surrey", along="3 kilometres",
+               distance="37 kilometres", where=where) \
+        == "Border of West Sussex. Surrey on the other side, 3 kilometres along, 37 kilometres to where Kent begins."
+    assert say("network.border_next_tripoint") == "the next tripoint"
+    assert say("network.border_where_none") == "where the mapped areas end"
+    assert say("network.border_end") == "the end of the border"
+    assert say("network.border_now", other="Kent") == "Now Kent on the other side."
+    assert say("network.border_now_round", area="Surrey", other="Kent") == "Border of Surrey. Now Kent on the other side."
+    assert say("network.border_still", other="Kent") == "Kent still on the other side."
+    assert say("network.border_ends_here") == "The border ends here."
+    assert say("network.choice", direction="Right", name=say("network.border_between", one="Surrey", two="Kent"),
+               distance="12 kilometres", where=say("network.border_where_begins", name="London")) \
+        == "Right, between Surrey and Kent, 12 kilometres, to where London begins."
+    assert say("network.choice_back", name=say("network.border_other", other="Surrey")) \
+        == "Back, Surrey on the other side, the way you came."
+    assert say("network.border_nothing") == "no area"
+    # The edge of the street detail (P5-T2n, DP271).
+    assert say("network.detail_ends.roads") == "End of the street detail. Only main roads beyond here."
+    assert say("network.detail_ends.railways") == "End of the railway detail. Only main lines beyond here."
+    assert say("network.detail_ends.waterways") == "End of the waterway detail. Only rivers beyond here."
+    assert say("network.entered_on", line="Long Road", distance="120 metres",
+               where=say("network.to_detail_end.roads")) \
+        == "Network mode. Long Road, 120 metres ahead to the end of the street detail."
+    assert say("network.to_detail_end.railways") == "the end of the railway detail"
+    assert say("network.to_detail_end.waterways") == "the end of the waterway detail"
     assert say("network.part_way", line="Spring Road", along="100 metres", distance="40 metres",
                where="Catherines Close") == "Spring Road, 100 metres along, 40 metres to Catherines Close."
 

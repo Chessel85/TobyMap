@@ -110,11 +110,12 @@ def test_a_one_way_street_says_which_way_the_traffic_goes(town):
 
 def test_a_dual_carriageway_is_one_road(town):
     """Cross Road crosses the Bypass's two carriageways at one merged junction: the Bypass is said once each way,
-    as a dual carriageway."""
+    as a dual carriageway. Where the two carriageways come back together is passed through (P5-T2m), so it leads
+    on to the Bypass's dead end."""
     said = _enter_at(town, "Cross Road")
     assert said == ["Network mode. Junction of Cross Road and Bypass. Cross Road behind. Bypass on the left. "
                     "Cross Road ahead. Bypass on the right."]
-    assert spoken(town.run("move.east")) == ["Right, Bypass, dual carriageway, 360 metres, to Bypass."]
+    assert spoken(town.run("move.east")) == ["Right, Bypass, dual carriageway, 510 metres, to a dead end."]
 
 
 def test_an_unnamed_path_is_said_by_its_kind(town):

@@ -5399,7 +5399,12 @@ class MapSession:
             state = NetworkState(found.network_type, w.orientation, junction=junction.id, classes=classes)
             heading = end.bearing
             state.at(junction.id, heading, chosen=Way(end.link.id, end.at_start))
-            text = say("network.entered_at", said=self._junction_said(junction, None, heading, classes))
+            if network_mode.is_border(found.network_type):
+                go = network_mode.ahead(nets, end.link, 0.0 if end.at_start else end.link.length_m, end.at_start,
+                                        classes)
+                text = self._border_entered(state, feature, end.link, end.at_start, go)
+            else:
+                text = say("network.entered_at", said=self._junction_said(junction, None, heading, classes))
         else:
             onward = network_mode.ahead(nets, on.link, on.along_m, True, classes)
             back = network_mode.ahead(nets, on.link, on.along_m, False, classes)
@@ -5408,8 +5413,11 @@ class MapSession:
             heading = on.link.bearing_at(on.along_m, towards_end)
             state = NetworkState(found.network_type, w.orientation, link=on.link.id, along_m=on.along_m,
                                  towards_end=towards_end, arrival=heading, classes=classes)
-            text = say("network.entered_on", line=line, where=self._leads_to(go, line, classes),
-                       distance=words.distance_text(go.distance_m, self._units()))
+            if network_mode.is_border(found.network_type):
+                text = self._border_entered(state, feature, on.link, towards_end, go)
+            else:
+                text = say("network.entered_on", line=line, where=self._leads_to(go, line, classes),
+                           distance=words.distance_text(go.distance_m, self._units()))
         w.enter_network(state, heading)
         self._panel_cache = None
         return text
@@ -5527,6 +5535,10 @@ class MapSession:
         went = network_mode.travel(nets, link, along, forwards, state.classes, limit_m=limit)
         if went.junction is None and went.distance_m < 0.5:   # nowhere to go, such as a damaged record ahead
             return Response().earcon("blocked")
+        border = network_mode.is_border(state.network_type)
+        area_before = state.area
+        if border:   # round the same area, or off round another along a third border (P5-T2l, DP279)
+            state.area, state.area_left = network_mode.kept(state.area, state.area_left, went.link, went.forwards)
         before = self._place_now()
         kept = self.current_feature
         coast = self._coast_is_chosen()
@@ -5540,6 +5552,8 @@ class MapSession:
         self._go_to(lat, lon, None, None)
         if state.network_type in TRAVELLED_BY_FEATURE:
             feature = went.link.feature
+        elif border and state.area is not None:   # the area you go round, which a third border changes
+            feature = state.area
         else:
             feature = kept.id if kept is not None else None
         if feature is not None and not scratch:
@@ -5547,7 +5561,7 @@ class MapSession:
             if coast:
                 self._coast_chosen = self._current
         if went.junction is not None:
-            said = self._network_arrive(went.junction, went.came, went.heading)
+            said = self._network_arrive(went.junction, went.came, went.heading, area_before=area_before)
         else:
             state.on(went.link.id, went.along_m, went.forwards, went.heading)
             w.face(went.heading)
@@ -5572,17 +5586,110 @@ class MapSession:
         self.areas = new
         return text or ""
 
-    def _network_arrive(self, junction, came, arrival: float) -> str:
+    def _network_arrive(self, junction, came, arrival: float, area_before=None) -> str:
         """Arrive at a junction along came (the junction's end of the link you came along), facing arrival, the
         last stretch of the real line: Up's choice is set as DP282 says (network_mode.arrival_choice), and what is
-        said there is given (P5-T2g). Travel calls it (_network_travel, P5-T2h)."""
+        said there is given (P5-T2g). Travel calls it (_network_travel, P5-T2h). On a border, Up's choice is the
+        way on round the area, and what is said is what changes (P5-T2l); area_before is the area you went round
+        before this journey."""
         state = self.world.network
-        choice = network_mode.arrival_choice(junction, came, arrival, state.classes)
+        border = network_mode.is_border(state.network_type)
+        if border:
+            choice = network_mode.round_end(junction, came, state.area, state.area_left, state.classes)
+        else:
+            choice = network_mode.arrival_choice(junction, came, arrival, state.classes)
         state.at(junction.id, arrival, came=None if came is None else Way(came.link.id, came.at_start),
                  chosen=None if choice is None else Way(choice.link.id, choice.at_start))
         self.world.face(arrival)
         self._panel_cache = None
+        if border:
+            return self._border_arrived(came, choice, area_before)
         return self._junction_said(junction, came, arrival, state.classes)
+
+    # Borders (P5-T2l; DP275, DP279; user experience description 5.5) ------------------------------------------
+    # You go round the area you chose, keeping it on the same side; each border is said by the area on the other
+    # side, the area you go round once on entering. At a tripoint you hear what changes; a third border, said by
+    # the two areas it separates, takes you off round the area on the same side of it.
+
+    def _area_name(self, identifier) -> str:
+        feature = self.store.feature(identifier) if identifier is not None else None
+        return feature.name if feature is not None and feature.name else say("network.border_nothing")
+
+    def _border_where(self, go, area, area_left: bool, classes) -> str:
+        """Where a border leads, going round an area: "where Kent begins", the next tripoint where the area on
+        the other side stays the same, where the mapped areas end, or the end of the border."""
+        junction = go.junction
+        if junction is None:
+            return say("network.border_end")
+        came = network_mode.end_of(junction, go.by, not go.forwards)
+        on = network_mode.round_end(junction, came, area, area_left, classes)
+        if on is None:
+            return say("network.border_end")
+        before = network_mode.other_side(area, area_left, go.by, go.forwards)
+        after = network_mode.other_side(area, area_left, on.link, on.at_start)
+        if after is None:
+            return say("network.border_where_none")
+        if after == before:
+            return say("network.border_next_tripoint")
+        return say("network.border_where_begins", name=self._area_name(after))
+
+    def _border_entered(self, state, feature, link, forwards: bool, go) -> str:
+        """Entering on a border: the area chosen is the one you go round, on whichever side it is the way you face,
+        said once: "Network mode, border of West Sussex. Surrey on the other side, 40 kilometres to where Kent
+        begins." """
+        state.area, state.area_left = network_mode.kept(feature.id, True, link, forwards)
+        other = network_mode.other_side(state.area, state.area_left, link, forwards)
+        return say("network.entered_border", area=self._area_name(state.area),
+                   other=words.sentence_start(self._area_name(other)),
+                   distance=words.distance_text(go.distance_m, self._units()),
+                   where=self._border_where(go, state.area, state.area_left, state.classes))
+
+    def _border_part_way(self, link) -> str:
+        """Part way along a border: "Border of West Sussex. Surrey on the other side, 3 kilometres along, 37
+        kilometres to where Kent begins." """
+        state, nets = self.world.network, self.store.network
+        go = network_mode.ahead(nets, link, state.along_m, state.towards_end, state.classes)
+        behind = network_mode.ahead(nets, link, state.along_m, not state.towards_end, state.classes)
+        other = network_mode.other_side(state.area, state.area_left, link, state.towards_end)
+        units = self._units()
+        return say("network.border_part_way", area=self._area_name(state.area),
+                   other=words.sentence_start(self._area_name(other)),
+                   along=words.distance_text(behind.distance_m, units),
+                   distance=words.distance_text(go.distance_m, units),
+                   where=self._border_where(go, state.area, state.area_left, state.classes))
+
+    def _border_arrived(self, came, choice, area_before) -> str:
+        """Arriving at a tripoint going round an area: what changes, "Now Kent on the other side."; after a third
+        border, the area you now go round first; where the border goes no further round it, that it ends."""
+        state = self.world.network
+        if choice is None:
+            return say("network.border_ends_here")
+        after = network_mode.other_side(state.area, state.area_left, choice.link, choice.at_start)
+        name = self._area_name(after)
+        if area_before is not None and area_before != state.area:
+            return say("network.border_now_round", area=self._area_name(state.area), other=name)
+        if came is not None and after == network_mode.other_side(state.area, state.area_left, came.link,
+                                                                   not came.at_start):
+            return say("network.border_still", other=words.sentence_start(name))
+        return say("network.border_now", other=name)
+
+    def _border_choice(self, end) -> tuple[str, str, bool]:
+        """A link at a tripoint, going round the area: its name, where it leads, and whether it is the way you
+        came. The way on round the area is said by the area on the other side, "Kent on the other side"; a third
+        border by the two areas it separates, the one it takes you round first, "between Surrey and Kent"."""
+        state = self.world.network
+        area, area_left = network_mode.kept(state.area, state.area_left, end.link, end.at_start)
+        other = self._area_name(network_mode.other_side(area, area_left, end.link, end.at_start))
+        back = state.came is not None and state.came.same(Way(end.link.id, end.at_start))
+        if area == state.area:
+            name = say("network.border_other", other=other)
+        else:
+            name = say("network.border_between", one=self._area_name(area), two=other)
+        if back:
+            return name, "", True
+        go = network_mode.ahead(self.store.network, end.link, 0.0 if end.at_start else end.link.length_m,
+                                end.at_start, state.classes)
+        return name, self._border_where(go, area, area_left, state.classes), False
 
     def _network_round(self, clockwise: bool) -> Response:
         """Right or Left at a junction: the next link round, chosen, faced and said (user experience description
@@ -5590,8 +5697,9 @@ class MapSession:
         w, state, nets = self.world, self.world.network, self.store.network
         junction = nets.junction(state.junction)
         chosen = network_mode.end_of_way(junction, state.chosen) if junction is not None else None
+        came = network_mode.end_of_way(junction, state.came) if junction is not None else None
         nxt = None if junction is None else network_mode.next_choice(junction, chosen, w.heading, clockwise,
-                                                                      state.classes)
+                                                                      state.classes, came=came)
         if nxt is None:
             return Response().earcon("blocked")
         state.chosen = Way(nxt.link.id, nxt.at_start)
@@ -5625,21 +5733,52 @@ class MapSession:
         came, "Back, Spring Road, the way you came." The direction by the setting Network mode directions (P5-T2f,
         DP277): relative, first, "Right, Chessel Avenue, ...", measured from the way you faced on arrival (DP276);
         absolute, after the name, "Chessel Avenue, north-east, ...". A one-way street says which way the traffic
-        goes, a dual carriageway says so (DP269, P5-T2g)."""
+        goes, a dual carriageway says so (DP269, P5-T2g). At a roundabout, an exit says its number first, counted
+        from the one after the way you came in, the way the traffic goes: "First exit, left, Station Road, ..."
+        (P5-T2m, DP267)."""
         state = self.world.network
-        name = self._link_name(end.link)
-        if state.came is not None and state.came.same(Way(end.link.id, end.at_start)):
-            return say("network.choice_back", name=name)
         go = network_mode.ahead(self.store.network, end.link, 0.0 if end.at_start else end.link.length_m,
                                 end.at_start, state.classes)
+        if network_mode.is_border(state.network_type):   # P5-T2l
+            name, where, back = self._border_choice(end)
+            if back:
+                return say("network.choice_back", name=name)
+            fields = dict(name=name, distance=words.distance_text(go.distance_m, self._units()), where=where)
+        else:
+            name = self._link_name(end.link)
+            if state.came is not None and state.came.same(Way(end.link.id, end.at_start)):
+                return say("network.choice_back", name=name)
+            fields = dict(name=self._link_name_with(end.link, end.at_start),
+                          distance=words.distance_text(go.distance_m, self._units()),
+                          where=self._leads_to(go, name, state.classes, here=state.junction))
         setting = self.settings["network_directions"]
         direction = words.network_direction_text(end.bearing, setting, self.settings["bearing"], state.arrival)
-        fields = dict(name=self._link_name_with(end.link, end.at_start),
-                      distance=words.distance_text(go.distance_m, self._units()),
-                      where=self._leads_to(go, name, state.classes, here=state.junction))
+        number = self._exit_number(end)
+        if number is not None:
+            fields["exit"] = self._exit_words(number)
+            if setting == "absolute":
+                return say("network.exit_choice_absolute", direction=direction, **fields)
+            return say("network.exit_choice", direction=direction, **fields)
         if setting == "absolute":
             return say("network.choice_absolute", direction=direction, **fields)
         return say("network.choice", direction=words.sentence_start(direction), **fields)
+
+    def _exit_number(self, end) -> int | None:
+        """The roundabout exit a link at the junction you are at is, counted from the way you came in; None
+        elsewhere, or with no way in (P5-T2m)."""
+        state = self.world.network
+        if not state.at_junction or state.came is None:
+            return None
+        junction = self.store.network.junction(state.junction)
+        if junction is None or not network_mode.is_roundabout(junction):
+            return None
+        return network_mode.exit_number(junction, network_mode.end_of_way(junction, state.came), end, state.classes)
+
+    @staticmethod
+    def _exit_words(number: int) -> str:
+        """"First exit", ..., "Tenth exit", then "Exit 11"."""
+        named = say("network.exits")
+        return named[number - 1] if number <= len(named) else say("network.exit_number", number=number)
 
     def _network_turn_round(self, clockwise: bool | None = None) -> Response:
         """Left or Right part way along a link: turn round to face the other way along it, and hear where it leads
@@ -5652,6 +5791,8 @@ class MapSession:
         towards_end = not state.towards_end
         heading = link.bearing_at(state.along_m, towards_end)
         state.on(link.id, state.along_m, towards_end, heading)
+        if network_mode.is_border(state.network_type):   # the area you go round is now on your other side
+            state.area, state.area_left = network_mode.kept(state.area, state.area_left, link, towards_end)
         self._turning = (w.heading, clockwise)
         w.face(heading)
         self._panel_cache = None
@@ -5662,6 +5803,8 @@ class MapSession:
         Catherines Close." (P5-T2g): how far behind the last junction is, how far ahead the next, and where it
         leads. Travel says it when it stops part way (P5-T2h); turning round says it too."""
         state, nets = self.world.network, self.store.network
+        if network_mode.is_border(state.network_type):
+            return self._border_part_way(link)
         go = network_mode.ahead(nets, link, state.along_m, state.towards_end, state.classes)
         behind = network_mode.ahead(nets, link, state.along_m, not state.towards_end, state.classes)
         feature = self.current_feature
@@ -5707,24 +5850,33 @@ class MapSession:
         away, from left to right, measured from arrival, the way you came left out. The road you came along
         "continues ahead" only when it carries on within 15 degrees of ahead; a dead end says the road ends here.
         With came None, as on entering, every road is said, from the way you face. The other carriageway of a dual
-        carriageway is not said again."""
+        carriageway is not said again. At a roundabout you came into, the exits are said in the order the traffic
+        goes, each with its number: "Roundabout, 4 exits. First exit, West Avenue on the left. ..." (P5-T2m)."""
         what = self._junction_words(junction, classes)
-        ends = network_mode.ends_shown(junction, classes)
+        ends = network_mode.choices(junction, classes, came)
         if len(ends) <= 1:
+            ending = self._detail_ends(junction, "detail_ends")
+            if ending is not None:   # the edge of the street detail, not a dead end (P5-T2n)
+                return ending
             only = came if came is not None else (ends[0] if ends else None)
             if only is None:
                 return say("network.at_junction", junction=what)
             return say("network.at_junction_roads", junction=what,
                        roads=say("network.ends_here", name=words.sentence_start(self._link_name(only.link))))
+        setting, style = self.settings["network_directions"], self.settings["bearing"]
+        if came is not None and came in ends and network_mode.is_roundabout(junction):
+            i = ends.index(came)
+            said = []
+            for n, e in enumerate(ends[i + 1:] + ends[:i], start=1):
+                key = "network.exit_away_absolute" if setting == "absolute" else "network.exit_away"
+                said.append(say(key, exit=self._exit_words(n), name=self._link_name(e.link),
+                                direction=words.network_side_text(e.bearing, setting, style, arrival)))
+            return say("network.at_junction_roads", junction=what, roads=" ".join(said))
         behind = (arrival + 180.0) % 360.0
         away = sorted((e for e in ends if e is not came), key=lambda e: (e.bearing - behind) % 360.0)
         came_name = network_mode._line_name(came.link) if came is not None else None
-        setting, style = self.settings["network_directions"], self.settings["bearing"]
-        said, numbers = [], set()
+        said = []
         for e in away:
-            if e.link.partner and e.link.partner in numbers:
-                continue
-            numbers.add(e.link.id.number)
             name = words.sentence_start(self._link_name(e.link))
             turn = formats.turn_word(formats.relative_bearing(e.bearing, arrival))
             if came_name is not None and network_mode._line_name(e.link) == came_name and turn == "ahead":
@@ -5747,11 +5899,17 @@ class MapSession:
 
     def _junction_words(self, junction, classes) -> str:
         """What a junction is: "Junction of Spring Road and Catherines Close", or "Dead end". The roads leading away
-        are _junction_said's (P5-T2g)."""
-        ends = network_mode.ends_shown(junction, classes)
+        are _junction_said's (P5-T2g). A roundabout by its exits, "Roundabout, 4 exits", and a staggered crossroads
+        as one, "Staggered crossroads of High Street, Mill Lane and Church Road" (P5-T2m, DP267, DP268)."""
+        ends = network_mode.choices(junction, classes)
         if len(ends) <= 1:
             return say("network.dead_end")
+        if network_mode.is_roundabout(junction):
+            key = "network.roundabout" if junction.kind == "roundabout" else "network.mini_roundabout"
+            return say(key, count=len(ends))
         names = list(dict.fromkeys(self._link_name(e.link) for e in ends))
+        if network_mode.is_staggered(junction, classes):
+            return say("network.staggered", names=self._names_listed(names))
         return say("network.junction", names=self._names_listed(names))
 
     def _leads_to(self, go, line: str, classes, here=None) -> str:
@@ -5762,6 +5920,9 @@ class MapSession:
         junction = go.junction
         if junction is None:
             return say("network.to_dead_end")
+        ending = self._detail_ends(junction, "to_detail_end")
+        if ending is not None:
+            return ending
         if here is not None and (here.pack, here.network_type, here.number) == \
                 (junction.id.pack, junction.id.network_type, junction.id.number):
             return say("network.to_other_end", name=line)
@@ -5773,6 +5934,17 @@ class MapSession:
                 return say("network.in_place", where=where, place=there.name)
         return where
 
+    def _detail_ends(self, junction, key: str) -> str | None:
+        """At the edge of the street detail (network_mode.detail_ends, P5-T2n, DP271), the words for it: key
+        detail_ends on arrival, "End of the street detail. Only main roads beyond here.", or to_detail_end for
+        where a line leads, "the end of the street detail"; None elsewhere, or for a network type with no words
+        for it, which is said as a dead end."""
+        words_for = say(f"network.{key}")
+        t = junction.id.network_type
+        if t not in words_for or not network_mode.detail_ends(self.store.network, junction):
+            return None
+        return words_for[t]
+
     def _smallest_place(self, lat: float, lon: float):
         """The smallest area said at a point, or None."""
         areas, _why = self._said_at(lat, lon)
@@ -5781,8 +5953,8 @@ class MapSession:
 
     def _leads_to_names(self, go, line: str, classes) -> str:
         junction = go.junction
-        ends = network_mode.ends_shown(junction, classes)
         came = network_mode.end_of(junction, go.by, not go.forwards)
+        ends = network_mode.choices(junction, classes, came)
         if came in ends:   # clockwise from the way you arrive by, so from left to right
             i = ends.index(came)
             ends = ends[i + 1:] + ends[:i]

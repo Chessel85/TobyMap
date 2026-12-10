@@ -8,6 +8,7 @@ Network mode keeps its own state in the world model, beside the place, the headi
 * the way you faced on arrival at the junction: relative directions are measured from it while you turn through
   the choices (DP276);
 * the chosen link, which Up travels along, and the link you came along, said as "Back" among the choices;
+* on a border, the area you go round and which side of you it is on (P5-T2l, DP279);
 * the orientation and movement mode to put back on leaving (NAV-12: leaving puts the orientation back).
 
 The way you face now is the world's own heading, in free facing, so the sound scene, the beacon and look around
@@ -61,6 +62,8 @@ class NetworkState:
     chosen: Way | None = None          # the link Up travels along; None when there is no choice (blocked)
     came: Way | None = None            # the way you arrived by, as a way out of this junction: "Back"
     classes: tuple | None = None       # the classes of link that show, such as ("road",); None for all (P5-T2c)
+    area: str | None = None            # on a border, the area you go round (P5-T2l, DP279)
+    area_left: bool = True             # and whether it is on your left, the way you face or last travelled
 
     def __post_init__(self):
         if (self.junction is None) == (self.link is None):

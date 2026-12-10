@@ -12,7 +12,9 @@ opening a pack costs nothing. Network mode (P5-T2b onwards) asks:
   for, or else the junction at the link's end;
 * join(): where travel carries on from a junction in another pack (section 7): at an edge point, where a regional
   pack's network was cut, in the pack whose coverage holds the next stretch; and at any junction, in a more
-  detailed pack whose coverage holds it, so coming back into a regional pack's coverage joins back to it.
+  detailed pack whose coverage holds it, so coming back into a regional pack's coverage joins back to it;
+* into_detail(): where a link of a less detailed pack, such as a world pack's main road, comes into a more detailed
+  pack's coverage, and the link of the same road there, so travel joins back where the coverage begins (P5-T2n).
 
 Which pack answers at a point is the store's: the regional packs whose coverage holds it, finest first, then the
 world pack (AD-14). Every answer is worked out from a few network records, kept once read, so a move takes a few
@@ -40,6 +42,7 @@ SCALE = packnet.SCALE
 KEPT = 300            # records kept, with what is worked out from them: a walk's few hundred
 JOIN_M = 10.0         # rule 2 of joining across packs: a link within this of an edge point carries on (design 7)
 NEAREST_M = 50.0      # nearest()'s reach unless asked for another
+DETAIL_STEP_M = 100.0  # into_detail() looks this often along a link for where a more detailed coverage begins
 _R = 6_371_008.8      # the mean radius, for lengths along a shape that are scaled to the stored length anyway
 _M_LAT = 111_132.95   # metres in a degree of latitude, for the flat measure round a point in nearest()
 _M_LON = 111_319.49   # metres in a degree of longitude on the equator
@@ -665,6 +668,60 @@ class Networks:
             found = self._rule_two(p, junction, came_by)
             if found is not None:
                 return found
+        return None
+
+    def into_detail(self, link: Link, from_m: float, to_m: float) -> tuple[float, Joined] | None:
+        """Travelling along a link of a less detailed pack, such as the world pack, from one distance along it to
+        another: where the line first comes into the coverage of a more detailed pack with its network type, and
+        the link there it carries on along, by rule 2 (P5-T2n, design 7). So travel along a main road of the world
+        pack comes back to the regional pack's streets where its coverage begins, not at the world pack's next
+        junction, which can be many kilometres on. Returns how far along this link that is, with the link joined
+        and the way along it nearest the way you travel; None where the line does not come into such a coverage
+        on the way, or no link of the same road is there. Only a line coming in from outside counts: one that
+        starts inside, as where travel was put on it there, is left alone."""
+        t = link.id.network_type
+        store = self._store
+        finer = [p for p in range(link.id.pack) if self.has(p, t) and store.coverage(p) is not None]
+        if not finer or abs(to_m - from_m) < 1e-6:
+            return None
+        lon, lat = link.shape[:, 0], link.shape[:, 1]
+        west, east, south, north = float(lon.min()), float(lon.max()), float(lat.min()), float(lat.max())
+        finer = [p for p in finer if store.coverage(p).meets_box((west, south, east, north))]
+        if not finer:
+            return None
+
+        def inside(at_m: float) -> list[int]:
+            plat, plon = link.point_at(at_m)
+            return [p for p in finer if store.coverage(p).covers(plat, plon)]
+
+        if inside(from_m):
+            return None
+        sign = 1.0 if to_m > from_m else -1.0
+        steps = max(1, int(math.ceil(abs(to_m - from_m) / DETAIL_STEP_M)))
+        before = from_m
+        for i in range(1, steps + 1):
+            at = from_m + (to_m - from_m) * i / steps
+            if not inside(at):
+                before = at
+                continue
+            lo, hi = before, at          # outside at lo, inside at hi: narrow down to where it comes in
+            while abs(hi - lo) > 1.0:
+                mid = (lo + hi) / 2.0
+                if inside(mid):
+                    hi = mid
+                else:
+                    lo = mid
+            plat, plon = link.point_at(hi)
+            going = link.bearing_at(hi, sign > 0)
+            for p in inside(hi):
+                for test in (lambda k: link.feature is not None and k.feature == link.feature,
+                             lambda k: (link.name is not None and k.name == link.name)
+                             or (link.ref is not None and k.ref == link.ref)):
+                    on = self.nearest(plat, plon, t, within_m=JOIN_M, pack=p, accept=test)
+                    if on is not None:
+                        forwards = _angle(on.link.bearing_at(on.along_m, True), going) <= 90.0
+                        return hi, Joined(on=on, forwards=forwards)
+            return None   # it comes in, but no link of the same road is there: it stays in this pack
         return None
 
     def _rule_two(self, p: int, junction: Junction, came_by: Link | None) -> Joined | None:

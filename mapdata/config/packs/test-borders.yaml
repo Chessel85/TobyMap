@@ -1,0 +1,30 @@
+# The borders test pack (P5-T2l): a small regional pack round Hampshire's east border, from the counties of the
+# Hampshire and Wiltshire sample (tests/samples/osm/hampshire-wiltshire.geojson), so network mode can go round an area
+# on its border past real tripoints: Hampshire, Surrey and West Sussex meet in it, as do Hampshire, Surrey and Bracknell
+# Forest. It has no roads (the made-up town's raw samples are far away), only the borders. The tests open it with
+# test_borders_pack (tests/conftest.py). The reference for each setting is docs/data-manager/configuration.md.
+
+name: test-borders
+title: The borders test pack, the east border of Hampshire.
+version: 0.1.0
+app_versions: {from: 0.1.1}
+coverage: {kind: region, draw_below_km: 250}
+layer_groups: [base, regional]
+space_needed_mb: 20
+
+stages:
+  - stage: samples
+    samples:
+      - {source: sample-world}
+      - {source: sample-oceans}
+      - {source: sample-osm, file: england-france-channel.geojson}
+      - {source: sample-osm, file: hampshire-wiltshire.geojson}
+  - stage: water
+    land_layer: countries
+  - stage: coverage
+    sources: [sample-borders-outline]
+    tile_level: 14
+    merge_from_level: 6
+  - stage: network
+    source: sample-network-raw
+  - stage: write

@@ -5552,6 +5552,19 @@ class MapSession:
             return self._network_turn_round(clockwise=direction == "east")
         return self._network_travel(back=direction == "south", scratch=scratch)
 
+    # The setting names of the stop point categories (P5-T3a, NAV-6); a culvert goes with the tunnels.
+    STOP_SETTINGS = {"bus stop": "network_stop_bus_stop", "pedestrian crossing": "network_stop_crossing",
+                     "level crossing": "network_stop_level_crossing", "station": "network_stop_station",
+                     "bridge": "network_stop_bridge", "tunnel": "network_stop_tunnel",
+                     "culvert": "network_stop_tunnel"}
+
+    def stop_categories(self) -> frozenset:
+        """The stop point categories that stop travel in network mode: none while "Stop at points of interest" is
+        off, else those chosen in the Network tab (P5-T3a)."""
+        if not self.settings["network_stop"]:
+            return frozenset()
+        return frozenset(c for c, name in self.STOP_SETTINGS.items() if self.settings[name])
+
     def _network_travel(self, back: bool, scratch: bool = False) -> Response:
         """Up or Down in network mode (P5-T2h, user experience description 5.5). From a junction, Up goes along the
         chosen link and Down back along the way you came; part way along a link, Up goes on the way you face and

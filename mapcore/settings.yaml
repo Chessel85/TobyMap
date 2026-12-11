@@ -134,6 +134,36 @@ tabs:
         label: Respect step distance on networks
         kind: yes_no
         default: false
+      # Stopping at points of interest (P5-T3a, NAV-6): travel stops at the next stop point of a chosen category.
+      # Off at first; the categories, once it is on, all stop you until one is switched off.
+      - id: network_stop
+        label: Stop at points of interest
+        kind: yes_no
+        default: false
+      - id: network_stop_bus_stop
+        label: "Stop at bus stops"
+        kind: yes_no
+        default: true
+      - id: network_stop_crossing
+        label: "Stop at pedestrian crossings"
+        kind: yes_no
+        default: true
+      - id: network_stop_level_crossing
+        label: "Stop at level crossings"
+        kind: yes_no
+        default: true
+      - id: network_stop_station
+        label: "Stop at stations"
+        kind: yes_no
+        default: true
+      - id: network_stop_bridge
+        label: "Stop at bridges"
+        kind: yes_no
+        default: true
+      - id: network_stop_tunnel
+        label: "Stop at tunnels and culverts"
+        kind: yes_no
+        default: true
       # Choosing a link, or turning round part way along, turns you over this time, the same for any angle; the
       # beacon follows smoothly. 0 turns at once (P5-T2i, NAV-5).
       - id: network_turn_s

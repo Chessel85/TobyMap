@@ -283,6 +283,7 @@ def test_f1_lists_the_commands_for_the_focused_region_with_keys(session):
     assert "Step north or forward" not in in_panel and "Go to Details: F4" in in_panel
     assert "Link step to scale: S" in on_map and "Link step to scale" not in in_panel
     assert "Send a Braille-only message: in the Speech menu" in on_map
+    assert "Network mode: N" in on_map and "Travel forward on a scratch journey in network mode: Shift+Up" in on_map   # P5-T2s
 
 
 def test_remapping_to_a_key_in_use_names_the_other_command(session):

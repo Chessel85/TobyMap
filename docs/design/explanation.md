@@ -1024,3 +1024,26 @@ From the England pack's data of 28 November 2026, worked out by the stage (it to
 
 * The number in a view is per_view, at the top of mapdata/config/layers/base.yaml: 25. A layer may give its own.
 * The order of importance is in mapdata/config/importance.yaml. Changing either runs only the shown-from stage and the writing stage again, a few minutes, never the reading of the planet file.
+
+## How network mode works
+
+### The short version
+
+Network mode lets you travel along a road, river, railway, coast or border from junction to junction, instead of stepping a set distance across the map. You press N while you are on a line. Up goes along the link you have chosen and stops at the next junction. Left and Right choose between the links there. This section is the network mode part of the user guide for Help, which is not yet written (P3-T15).
+
+### What you hear
+
+* N on a line: "Network mode." then the line you are on and how far the next junction is. At a junction you hear the junction and each road leading away, from the way you face.
+* Left and Right at a junction: a short tone from the link's direction, then its words in the spatial voice from the same place: "Right, Chessel Avenue, 220 metres, to Westfield Road and Hill Lane".
+* Up: travel to the next junction, passing through bends and places where only the name changes. Down goes back the way you came.
+* Shift with Up, Down, Left or Right: a scratch journey. Letting go of Shift takes you back, with no sound, to where you were, and says where that is.
+* Space says where you are, and Details lists the roads at the junction.
+* N again leaves, and puts back the orientation you had.
+
+### What a sighted helper sees
+
+The map draws the current junction as a ring and the link Up would travel along, thick, in the highlight colour. Part way along a link there is no ring, only the link.
+
+### Where the settings are
+
+Settings has a Network tab: "Network mode directions", "Respect step distance on networks", and the turn time in seconds. The earcon "Link's direction" is in the Earcons tab. F1 on the map lists every key, built from the command registry, and the key reference, docs/design/keymap.csv, has them for each platform.

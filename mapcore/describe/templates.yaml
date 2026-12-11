@@ -651,6 +651,26 @@ network:
   # Stopped part way along a link, and turning round there: "Spring Road, 100 metres along, 40 metres to Catherines
   # Close." {along} is how far behind the last junction is.
   part_way: "{line}, {along} along, {distance} to {where}."
+  # Travel stopped at a stop point (P5-T3b, NAV-6): "Bus stop, Spring Road (Stop B), 60 metres along Spring Road."
+  stop: "{what}, {along} along {line}."
+  stop_named: "{kind}, {words}"
+  stop_with_over: "{kind} over {words}"
+  stop_with_on: "{kind}, {words}"
+  stop_kinds:
+    bus_stop: "Bus stop"
+    pedestrian_crossing: "Pedestrian crossing"
+    level_crossing: "Level crossing"
+    station: "Station"
+    bridge: "Bridge"
+    tunnel: "Tunnel"
+    culvert: "Culvert"
+    crossing_kinds:
+      zebra: "Zebra crossing"
+      pelican: "Pelican crossing"
+      puffin: "Puffin crossing"
+      toucan: "Toucan crossing"
+      traffic_signals: "Crossing with traffic signals"
+      uncontrolled: "Crossing"
   # Right and Left round a junction's links (P5-T2e, P5-T2f): with relative directions, the direction first,
   # "Right, Chessel Avenue, 220 metres, to Westfield Road and Hill Lane."; with absolute directions, after the name,
   # "Chessel Avenue, north-east, 220 metres, to Westfield Road and Hill Lane."

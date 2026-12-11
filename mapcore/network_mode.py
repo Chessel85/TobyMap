@@ -288,6 +288,7 @@ class Travelled:
     distance_m: float
     path: tuple
     features: frozenset = frozenset()   # the features of the links travelled along
+    stop: object = None                 # the stop point travel stopped at, part way along (P5-T3b)
 
 
 def _arriving(link: Link, forwards: bool) -> float:
@@ -306,7 +307,7 @@ def _add(path: list, piece, keep: bool) -> None:
 
 
 def travel(nets, link: Link, along_m: float, forwards: bool, classes, limit_m: float | None = None,
-           keep_path: bool = True) -> Travelled:
+           keep_path: bool = True, stops=()) -> Travelled:
     """Travel along a link from a point along it, the way given (P5-T2h): to the next junction with a choice,
     passing through bends, name change points and junctions where only two links show, and on into another pack
     where the network goes on there (design 7). With limit_m, such as the step distance (DP284), travel stops part
@@ -317,15 +318,15 @@ def travel(nets, link: Link, along_m: float, forwards: bool, classes, limit_m: f
     path: list = []
     along: set = set()
 
-    def stopped(at_m: float) -> Travelled:
+    def stopped(at_m: float, stop=None) -> Travelled:
         return Travelled(None, None, link, at_m, forwards, link.bearing_at(at_m, forwards), distance, tuple(path),
-                         frozenset(along))
+                         frozenset(along), stop)
 
     for _ in range(WALK_LIMIT):
         sign = 1.0 if forwards else -1.0
         if link.feature is not None:
             along.add(link.feature)
-        nxt = nets.next_along(link, along_m, forwards)
+        nxt = nets.next_along(link, along_m, forwards, stops)
         into = nets.into_detail(link, along_m, nxt.along_m)   # back into a regional pack's coverage (P5-T2n)
         if into is not None and (limit_m is None or distance + abs(into[0] - along_m) <= limit_m):
             at_m, joined = into
@@ -340,6 +341,8 @@ def travel(nets, link: Link, along_m: float, forwards: bool, classes, limit_m: f
             return stopped(to)
         _add(path, link.piece(along_m, nxt.along_m), keep_path)
         distance += nxt.distance_m
+        if nxt.stop is not None:   # a stop point of a chosen category (P5-T3b, NAV-6)
+            return stopped(nxt.along_m, nxt.stop)
         junction = nets.junction(nxt.junction)
         if junction is None:
             return stopped(nxt.along_m)

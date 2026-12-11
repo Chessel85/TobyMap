@@ -5589,7 +5589,8 @@ class MapSession:
                 return Response().earcon("blocked")
             along, forwards = state.along_m, state.towards_end != back
         limit = w.step_m if self.settings["network_step_distance"] else None
-        went = network_mode.travel(nets, link, along, forwards, state.classes, limit_m=limit)
+        went = network_mode.travel(nets, link, along, forwards, state.classes, limit_m=limit,
+                                   stops=self.stop_categories())
         if went.junction is None and went.distance_m < 0.5:   # nowhere to go, such as a damaged record ahead
             return Response().earcon("blocked")
         border = network_mode.is_border(state.network_type)
@@ -5623,7 +5624,8 @@ class MapSession:
             state.on(went.link.id, went.along_m, went.forwards, went.heading)
             w.face(went.heading)
             self._panel_cache = None
-            said = self._part_way_said(went.link)
+            said = self._stop_said(went.link, went.stop) if went.stop is not None \
+                else self._part_way_said(went.link)
         r = self._moved()
         changed = self._changes_said()
         r.speak(f"{said} {changed}" if changed else said, ASSERTIVE)
@@ -5854,6 +5856,29 @@ class MapSession:
         w.face(heading)
         self._panel_cache = None
         return Response(redraw=True, panel_stale=True, details_stale=True).speak(self._part_way_said(link), ASSERTIVE)
+
+    def _stop_said(self, link, stop) -> str:
+        """A stop point travel stopped at (P5-T3b, NAV-6): "Bus stop, Spring Road (Stop B), 60 metres along Spring
+        Road." or "Bridge over the River Itchen, 120 metres along Bridge Street."""
+        state = self.world.network
+        feature = self.current_feature
+        if feature is None or (state.network_type in TRAVELLED_BY_FEATURE and feature.id != link.feature):
+            line = self._link_name(link)
+        else:
+            line = self._network_line_name(state.network_type, feature, link)
+        behind = network_mode.ahead(self.store.network, link, state.along_m, not state.towards_end, state.classes)
+        t = templates()["network"]["stop_kinds"]
+        key = stop.category.replace(" ", "_")
+        if stop.category == "pedestrian crossing":
+            what = t["crossing_kinds"].get(stop.words or "", t["pedestrian_crossing"])
+        elif stop.words:
+            on_waterway = state.network_type == "waterways"
+            what = say("network.stop_with_" + ("on" if on_waterway else "over"), kind=t[key], words=stop.words) \
+                if stop.category in ("bridge", "tunnel", "culvert") else say("network.stop_named", kind=t[key],
+                                                                             words=stop.words)
+        else:
+            what = t[key]
+        return say("network.stop", what=what, along=words.distance_text(behind.distance_m, self._units()), line=line)
 
     def _part_way_said(self, link) -> str:
         """Where you are part way along a link, facing along it: "Spring Road, 100 metres along, 40 metres to

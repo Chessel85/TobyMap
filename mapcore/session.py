@@ -3322,6 +3322,10 @@ class MapSession:
         mark = self._details_bookmark()
         if mark is not None:
             return self._bookmark_details(mark)
+        if not self.selected:   # in network mode, the junction or the link you are on (P5-T2o, NAV-11)
+            place = self._network_place()
+            if place is not None:
+                return self._network_details(place)
         area = self._details_feature()
         if area is None:
             return say("details.nothing")
@@ -4564,7 +4568,14 @@ class MapSession:
         return Response(redraw=True, settings_changed=True).speak(say(key, zoom_step=self._zoom_step()), ASSERTIVE)
 
     def _where_am_i(self, **_a) -> Response:
+        """Space. In network mode, the junction you are at or the place along the link, as on arrival, then the place
+        (P5-T2o, NAV-11): "Junction of Spring Road and Catherines Close. Spring Road continues ahead. Catherines Close
+        on the right. Townhill Park, Southampton, Hampshire." """
         self.areas = self._here()
+        said = self._network_here_said()
+        if said is not None:
+            return Response(panel_stale=True).speak(say("network.where", said=said, place=self._place_and_town()),
+                                                    ASSERTIVE)
         return Response(panel_stale=True).speak(self._place_with_town(), ASSERTIVE)
 
     def _place_with_town(self) -> str:
@@ -4573,13 +4584,18 @@ class MapSession:
         you are at comes first, as Within lists it first: "River Itchen, here. Near Winchester. Hampshire, ..." (P4-T14d, the PO's note on
         checklist step 3.3). It is the most exact thing about where you are, and the PO asked that Space start
         with it; a town it is itself is not named again as near."""
-        place = self._place_text()
         here = self.current_bookmark or self._current_here()   # a current bookmark: you are at it (P4-T8d)
-        town =self._near_town([here.name] if here is not None else [])
-        if town is not None:
-            place = say("place.near", name=town.name, place=place)
+        place = self._place_and_town([here.name] if here is not None else [])
         if here is not None:
             place = say("place.current_here", name=here.name, place=place)
+        return place
+
+    def _place_and_town(self, also_said=()) -> str:
+        """The areas here, after the town you are near when there is one: "Near Winchester. Hampshire, ..."."""
+        place = self._place_text()
+        town = self._near_town(list(also_said))
+        if town is not None:
+            place = say("place.near", name=town.name, place=place)
         return place
 
     def _current_here(self):
@@ -5126,6 +5142,14 @@ class MapSession:
         """Ctrl+Enter on the map: the dialog for where you are; with a current bookmark, the dialog to rename it."""
         if self.current_bookmark is not None:
             return self._bookmark_rename_dialog(self.current_bookmark)
+        place = self._network_place()
+        if place is not None and place[0] == "junction" \
+                and not network_mode.is_border(self.world.network.network_type):
+            # In network mode the junction is the current place (P5-T2o): "Junction of Spring Road and Catherines
+            # Close". A dead end is named by its road, as the current feature.
+            name = self._junction_words(place[1], self.world.network.classes)
+            if name != say("network.dead_end"):
+                return self._bookmark_dialog(self.world.lat, self.world.lon, name)
         area = self.current_feature
         return self._bookmark_dialog(self.world.lat, self.world.lon, area.name if area else "")
 
@@ -5336,7 +5360,7 @@ class MapSession:
 
     def _network_toggle(self, **_a) -> Response:
         if self.world.network is not None:
-            return self._network_leave(Response(panel_stale=True, settings_changed=True))
+            return self._network_leave(Response(panel_stale=True, details_stale=True, settings_changed=True))
         return self._network_enter()
 
     def _not_on_a_line(self) -> Response:
@@ -5360,7 +5384,7 @@ class MapSession:
         if found is None:
             return self._not_on_a_line()
         text = self._network_begin(found, feature)
-        return Response(redraw=True, panel_stale=True, settings_changed=True).speak(text, ASSERTIVE)
+        return Response(redraw=True, panel_stale=True, details_stale=True, settings_changed=True).speak(text, ASSERTIVE)
 
     def _coast_is_chosen(self) -> bool:
         """Whether Enter on a stretch of coast chose the coast where you are now (P5-T2d)."""
@@ -5380,7 +5404,7 @@ class MapSession:
             return r
         self._network_left = False
         text = self._network_begin(found, feature)
-        r.redraw = r.panel_stale = r.settings_changed = True
+        r.redraw = r.panel_stale = r.details_stale = r.settings_changed = True
         for a in r.announcements:
             if a["channel"] == SPEECH:
                 a["text"] = f"{a['text']} {text}"
@@ -5796,7 +5820,7 @@ class MapSession:
         self._turning = (w.heading, clockwise)
         w.face(heading)
         self._panel_cache = None
-        return Response(redraw=True, panel_stale=True).speak(self._part_way_said(link), ASSERTIVE)
+        return Response(redraw=True, panel_stale=True, details_stale=True).speak(self._part_way_said(link), ASSERTIVE)
 
     def _part_way_said(self, link) -> str:
         """Where you are part way along a link, facing along it: "Spring Road, 100 metres along, 40 metres to
@@ -5816,6 +5840,127 @@ class MapSession:
         units = self._units()
         return say("network.part_way", line=line, along=words.distance_text(behind.distance_m, units),
                    distance=words.distance_text(go.distance_m, units), where=self._leads_to(go, line, state.classes))
+
+    # Where you are in network mode (P5-T2o, NAV-11, user experience description 5.5) ------------------------------
+    # The current place is the junction you are at, or the link you are part way along: Space says it as on arrival,
+    # with the area; Details lists the roads at the junction, or describes the link. The line's own feature stays the
+    # current feature for the Information panel's groups, so Overlapping still gives a road's crossings.
+
+    def _network_place(self):
+        """("junction", Junction) or ("link", Link) in network mode; None outside it, or where the record cannot be
+        read."""
+        state = self.world.network
+        if state is None:
+            return None
+        nets = self.store.network
+        if state.at_junction:
+            junction = nets.junction(state.junction)
+            return None if junction is None else ("junction", junction)
+        link = nets.link(state.link)
+        return None if link is None else ("link", link)
+
+    def _network_here_said(self) -> str | None:
+        """What Space says of the junction or link you are at, as on arrival, measured from the way you faced then
+        (DP276); None outside network mode."""
+        place = self._network_place()
+        if place is None:
+            return None
+        what, it = place
+        if what == "link":
+            return self._part_way_said(it)
+        state = self.world.network
+        if network_mode.is_border(state.network_type):
+            return self._border_here(it)
+        came = network_mode.end_of_way(it, state.came)
+        return self._junction_said(it, came, state.arrival, state.classes)
+
+    def _border_here(self, junction) -> str:
+        """Space at a tripoint going round an area: "Border of West Sussex. Kent on the other side, 30 kilometres to
+        where Sussex begins.", by the way on round it, Up's choice."""
+        state = self.world.network
+        end = network_mode.end_of_way(junction, state.chosen)
+        if end is None:
+            return say("network.border_at_end", area=self._area_name(state.area))
+        area, left = network_mode.kept(state.area, state.area_left, end.link, end.at_start)
+        go = network_mode.ahead(self.store.network, end.link, 0.0 if end.at_start else end.link.length_m,
+                                end.at_start, state.classes)
+        other = network_mode.other_side(area, left, end.link, end.at_start)
+        return say("network.border_at", area=self._area_name(area), other=words.sentence_start(self._area_name(other)),
+                   distance=words.distance_text(go.distance_m, self._units()),
+                   where=self._border_where(go, area, left, state.classes))
+
+    def _network_kind(self, link) -> str | None:
+        """A link's kind in words, "residential street", "railway line"; None for a border or the coast, whose kind
+        its name says, and for a link with no name or number, which is named by its kind."""
+        if network_mode.is_border(self.world.network.network_type) or self.world.network.network_type == "coast":
+            return None
+        if not link.name and not link.ref:
+            return None
+        d = templates().get("details", {})
+        return d.get("street_types", {}).get(link.kind) or d.get("network_kinds", {}).get(link.kind) \
+            or link.kind.replace("_", " ") or None
+
+    def _network_details(self, place) -> str:
+        """Details in network mode (P5-T2o, UX 5.5). At a junction: what it is, then each road there from left to
+        right, from the way you faced on arrival, with its kind, its length to the next junction, its direction and
+        where it leads. Part way along a link: its name, kind, length from junction to junction, and how far each
+        way to where it leads."""
+        what, it = place
+        state, nets, units = self.world.network, self.store.network, self._units()
+        border = network_mode.is_border(state.network_type)
+        if what == "link":
+            go = network_mode.ahead(nets, it, state.along_m, state.towards_end, state.classes)
+            behind = network_mode.ahead(nets, it, state.along_m, not state.towards_end, state.classes)
+            if border:
+                name = say("network.border_of", name=self._area_name(state.area))
+                back_area, back_left = network_mode.kept(state.area, state.area_left, it, not state.towards_end)
+                ahead_to = self._border_where(go, state.area, state.area_left, state.classes)
+                behind_to = self._border_where(behind, back_area, back_left, state.classes)
+            else:
+                name = say("network.coast") if state.network_type == "coast" \
+                    else self._link_name_with(it, state.towards_end)
+                line = self._link_name(it)
+                ahead_to = self._leads_to(go, line, state.classes)
+                behind_to = self._leads_to(behind, line, state.classes)
+            lines = [name]
+            kind = self._network_kind(it)
+            if kind:
+                lines.append(say("details.type", value=kind))
+            lines.append(say("details.network_length",
+                             value=words.distance_text(go.distance_m + behind.distance_m, units)))
+            lines.append(say("details.network_ahead", distance=words.distance_text(go.distance_m, units),
+                             where=ahead_to))
+            lines.append(say("details.network_behind", distance=words.distance_text(behind.distance_m, units),
+                             where=behind_to))
+            return "\n".join(lines)
+        came = network_mode.end_of_way(it, state.came)
+        head = say("network.border_of", name=self._area_name(state.area)) if border \
+            else self._junction_words(it, state.classes)
+        lines = [head]
+        behind_bearing = (state.arrival + 180.0) % 360.0
+        ends = sorted(network_mode.choices(it, state.classes, came),
+                      key=lambda e: ((e.bearing - behind_bearing) % 360.0, e.bearing))
+        setting, style = self.settings["network_directions"], self.settings["bearing"]
+        for e in ends:
+            go = network_mode.ahead(nets, e.link, 0.0 if e.at_start else e.link.length_m, e.at_start, state.classes)
+            back = state.came is not None and state.came.same(Way(e.link.id, e.at_start))
+            if border:
+                name, where, _back = self._border_choice(e)
+            else:
+                name = self._link_name_with(e.link, e.at_start)
+                where = "" if back else self._leads_to(go, self._link_name(e.link), state.classes, here=state.junction)
+            kind = self._network_kind(e.link)
+            if kind:
+                name = say("details.network_name_kind", name=name, kind=kind)
+            fields = dict(name=name, distance=words.distance_text(go.distance_m, units),
+                          direction=words.network_side_text(e.bearing, setting, style, state.arrival))
+            line = say("details.network_road_back", **fields) if back \
+                else say("details.network_road", where=where, **fields)
+            number = None if back else self._exit_number(e)
+            if number is not None:
+                line = say("details.network_exit", exit=self._exit_words(number), line=line)
+            lines.append(line)
+        return "\n".join(lines)
 
     def _network_line_name(self, network_type: str, feature, link) -> str:
         """The line you enter on, by its feature: a road or river by its name, an area's border as its border."""
@@ -5975,7 +6120,7 @@ class MapSession:
         hierarchy mode names the current feature, the smallest area here at first."""
         w = self.world
         if w.network is not None:   # M leaves network mode too, as N does (DP283)
-            return self._network_leave(Response(panel_stale=True, settings_changed=True))
+            return self._network_leave(Response(panel_stale=True, details_stale=True, settings_changed=True))
         w.movement_mode = "stepping" if w.movement_mode == "hierarchy" else "hierarchy"
         self._across = None
         r = Response(panel_stale=True, settings_changed=True)

@@ -184,6 +184,37 @@ details:
     cycleway: cycle path
     steps: steps
     track: track
+  # Details in network mode (P5-T2o, NAV-11, UX 5.5). The kind of a link that street_types does not name, by the
+  # network's own kind: a railway's, a waterway's, the coast's, a border's. Any other kind is said as it is stored.
+  network_kinds:
+    motorway: motorway
+    trunk: trunk road
+    rail: railway line
+    light_rail: light railway
+    narrow_gauge: narrow gauge railway
+    tram: tramway
+    subway: underground railway
+    monorail: monorail
+    preserved: heritage railway
+    river: river
+    stream: stream
+    canal: canal
+    ditch: ditch
+    drain: drain
+    coastline: coast
+    border: border
+  # At a junction, each road there, from left to right, from the way you faced on arrival: "Cedar Road, residential
+  # street, 280 metres, on the right, to a dead end." The way you came ends "the way you came". At a roundabout you
+  # came into, each exit's number first: "First exit, West Avenue, residential street, 250 metres, on the left, to
+  # a dead end."
+  network_name_kind: "{name}, {kind}"
+  network_road: "{name}, {distance}, {direction}, to {where}."
+  network_road_back: "{name}, {distance}, {direction}, the way you came."
+  network_exit: "{exit}, {line}"
+  # Part way along a link: its length from junction to junction, and how far each way to where it leads.
+  network_length: "Length: {value}"
+  network_ahead: "Ahead, {distance} to {where}."
+  network_behind: "Behind, {distance} to {where}."
   # The name of a river, canal, stream, ditch or drain with no name in a regional pack, by OpenStreetMap's waterway
   # value (P4-T1g). The build writes them into the pack, so changing a word here makes the osm-waterways stage run
   # again.
@@ -701,6 +732,13 @@ network:
   border_between: "between {one} and {two}"
   # Nothing on the other side, as at the edge of a regional pack's areas.
   border_nothing: "no area"
+  # Space (Where am I) in network mode (P5-T2o, NAV-11, UX 5.5): the junction or the place along the link as on
+  # arrival, then the place: "Junction of Spring Road and Catherines Close. Spring Road continues ahead. Catherines
+  # Close on the right. Townhill Park, Southampton, Hampshire."
+  where: "{said} {place}"
+  # Space at a tripoint going round an area: the area, and the way on round it.
+  border_at: "Border of {area}. {other} on the other side, {distance} to {where}."
+  border_at_end: "Border of {area}. The border ends here."
   # N or M again: the orientation put back, said as O says it: "Left network mode. North-fixed."
   left_to: "Left network mode. {orientation}"
   # A jump left network mode: said before the jump's own words (DP283).

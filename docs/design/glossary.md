@@ -236,7 +236,7 @@ Older documents written before this glossary, such as architecture section 6 and
 * Isolate: showing only the area you are in, and its outline, on the map (VIS-2).
 * Names on the map: the areas' names drawn on the map for sighted users, placed by the core.
 * Text cursor: the small rectangle a Windows program says its typing point is at, also called the system caret. Magnifiers can follow it. The desktop map holds an invisible one at its centre (ACC-8).
-* Current feature: what you are on. When stepping, the first area "where am I" says; after Enter on an item or a search result, or in hierarchy mode, the feature you last moved to (LOC-4). The Information panel's Bordering, Contains and Overlapping groups are about it.
+* Current feature: what you are on. When stepping, the first area "where am I" says; after Enter on an item or a search result, or in hierarchy mode, the feature you last moved to (LOC-4). The Information panel's Bordering, Contains and Overlapping groups are about it. In network mode, the road, railway, river or area you travel along stays the current feature, and Space and Details are about the junction you are at or the link you are part way along (P5-T2o).
 * Wholly inside: all of a feature is inside another, allowing 0.5 percent for rough outlines; for a land area, only its land is measured. Contains lists what is wholly inside (P3-T29c).
 * Partly inside: more than 0.5 percent of a feature is inside another, but not all of it. Overlapping lists what is partly inside (P3-T29e).
 * Nearly touches: two areas of one layer that share no border, with a gap no wider than a quarter of the smaller one's width and never more than 5 kilometres. Bordering lists them after the neighbours.

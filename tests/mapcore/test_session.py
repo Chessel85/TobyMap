@@ -858,6 +858,32 @@ def test_the_border_words_are_approved():
                where="Catherines Close") == "Spring Road, 100 metres along, 40 metres to Catherines Close."
 
 
+def test_where_you_are_in_network_mode_wording_is_approved():
+    """Space and Details in network mode (P5-T2o, NAV-11; user experience description 5.5, "Where you are")."""
+    from mapcore.describe import say
+    assert say("network.where", said="Junction of Spring Road and Catherines Close. Spring Road continues ahead. "
+               "Catherines Close on the right.", place="Townhill Park, Southampton, Hampshire") \
+        == ("Junction of Spring Road and Catherines Close. Spring Road continues ahead. Catherines Close on the right. "
+            "Townhill Park, Southampton, Hampshire")
+    assert say("network.border_at", area="West Sussex", other="Kent", distance="30 kilometres",
+               where=say("network.border_where_begins", name="Sussex")) \
+        == "Border of West Sussex. Kent on the other side, 30 kilometres to where Sussex begins."
+    assert say("network.border_at_end", area="West Sussex") == "Border of West Sussex. The border ends here."
+    road = say("details.network_name_kind", name="Cedar Road", kind="residential street")
+    assert say("details.network_road", name=road, distance="280 metres", direction="on the right",
+               where="a dead end") == "Cedar Road, residential street, 280 metres, on the right, to a dead end."
+    assert say("details.network_road_back", name=road, distance="280 metres", direction="behind") \
+        == "Cedar Road, residential street, 280 metres, behind, the way you came."
+    assert say("details.network_exit", exit="First exit", line="West Avenue, 250 metres, on the left, to a dead end.") \
+        == "First exit, West Avenue, 250 metres, on the left, to a dead end."
+    assert say("details.network_length", value="400 metres") == "Length: 400 metres"
+    assert say("details.network_ahead", distance="100 metres", where="Church Road") \
+        == "Ahead, 100 metres to Church Road."
+    assert say("details.network_behind", distance="300 metres", where="a dead end") \
+        == "Behind, 300 metres to a dead end."
+    assert say("details.network_kinds.rail") == "railway line"
+
+
 def test_the_network_direction_words_are_approved():
     """Network mode's direction words, the setting Network mode directions' Words (P5-T2f, DP277)."""
     from mapcore.describe import words

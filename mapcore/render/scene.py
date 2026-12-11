@@ -533,7 +533,7 @@ class SceneBuilder:
               centre_cross: bool = True, layers=None, min_widths=None, interval=None, theme: dict | None = None,
               isolate: str | None = None, names: bool = False, label_scale: float = 1.0,
               heading_up: bool = False, special_layers=frozenset(), fills: dict | None = None, limit=None,
-              paint: dict | None = None, bookmarks=(), blank: bool = False):
+              paint: dict | None = None, bookmarks=(), blank: bool = False, network=None):
         """One frame, made in steps: a generator that yields between them, so that the drawing never holds
         up what is said (P3-T24a, DP202), and returns the frame. limit is the drawing's limit, the features
         to draw by pack (see _collect_steps). theme is the theme to draw with (themes.effective), the builder's own when
@@ -545,7 +545,9 @@ class SceneBuilder:
         the others, such as continents or mountain ranges (P3-T1e). A layer it leaves out is land,
         except the oceans. paint, when given, is the map view's plan for each layer, which replaces fills
         (P3-T23, see paint_plan): the drawing order, the fill, the outline and the names.
-        bookmarks are the bookmarks shown, (id, name, lat, lon) each, drawn as marks on top (P4-T8f)."""
+        bookmarks are the bookmarks shown, (id, name, lat, lon) each, drawn as marks on top (P4-T8f).
+        network, in network mode, is {"junction": (lat, lon) or None, "link": (lat, lon) points or None}: the
+        junction marked and the chosen link drawn in the highlight colour, on top of the map (P5-T2p, VIS-1)."""
         import shapely
 
         if theme is not None:
@@ -626,6 +628,7 @@ class SceneBuilder:
         else:
             frame.update(no_names(self.theme))
         frame.update(self._bookmarks(view, width, height, cx, cy, r, bookmarks, highlight, names, label_scale))
+        frame.update(self._network(view, cx, cy, r, network))
         frame["choose_ms"] = (chosen - start) * 1000            # finding and cutting the shapes in view (P2-T14b)
         frame["projecting_ms"] = (time.perf_counter() - chosen) * 1000   # turning them into screen pixels
         if centre_cross:
@@ -737,6 +740,40 @@ class SceneBuilder:
         area = [feats[idx[k]][0] for k in np.asarray(which, np.intp)[keep].tolist()]
         return {"marker_coords": coords, "marker_area": area, "marker_styles": styles,
                 "marker_style": np.array([1 if highlight and a == highlight else 0 for a in area], np.int32)}
+
+    def _network(self, view, cx, cy, r, network) -> dict:
+        """Network mode's marks (P5-T2p, VIS-1): "network_link", the chosen link as runs of screen points on the
+        near side of the globe ("coords" float32 x, y pairs and "runs" offsets, as for the lines), and
+        "network_junction", the junction's (x, y) or None, with "network_style" in the highlight colours. None
+        for "network" when not in network mode, so the shells paint nothing."""
+        if network is None:
+            return {"network": None}
+        theme = self.theme
+        style = {"stroke": theme["highlight_outline"], "halo": theme["highlight_fill"],
+                 "width": theme["special_line_width"] + 2, "radius": theme["marker_radius"] + 4,
+                 "fill": theme["highlight_fill"]}
+        coords, runs = np.zeros(0, np.float32), np.zeros(1, np.int32)
+        shape = network.get("link")
+        if shape is not None and len(shape) >= 2:
+            px, py, depth = globe.project_points(view, shape[:, 0], shape[:, 1])
+            seen = depth >= 0
+            starts = seen.copy()
+            starts[1:] &= ~seen[:-1]
+            run_of = np.cumsum(starts) - 1
+            keep_runs = np.bincount(run_of[seen], minlength=int(starts.sum())) >= 2
+            keep = seen & keep_runs[run_of]
+            if keep.any():
+                coords = np.empty(int(keep.sum()) * 2, np.float32)
+                coords[0::2], coords[1::2] = cx + r * px[keep], cy - r * py[keep]
+                _ids, counts = np.unique(run_of[keep], return_counts=True)
+                runs = np.concatenate([[0], np.cumsum(counts)]).astype(np.int32)
+        junction = None
+        at = network.get("junction")
+        if at is not None:
+            px, py, depth = globe.project_points(view, np.array([at[0]]), np.array([at[1]]))
+            if depth[0] >= 0:
+                junction = (float(cx + r * px[0]), float(cy - r * py[0]))
+        return {"network": {"link": coords, "runs": runs, "junction": junction, "style": style}}
 
     def _bookmarks(self, view, width, height, cx, cy, r, bookmarks, highlight, names, scale) -> dict:
         """The bookmarks' marks (P4-T8f, DP219 point 5): a diamond the same size on screen at every zoom, so it

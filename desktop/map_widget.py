@@ -127,6 +127,30 @@ def _paint_bookmarks(painter: QPainter, scene: dict) -> None:
             painter.fillPath(path, text_brush)
 
 
+def _paint_network(painter: QPainter, scene: dict) -> None:
+    """Network mode for a sighted helper (P5-T2p, VIS-1): the chosen link drawn thick in the highlight colour on a
+    halo, and the current junction marked with a ring. The core has placed both."""
+    net = scene.get("network")
+    if not net:
+        return
+    st = net["style"]
+    xy = np.asarray(net["link"], dtype=np.float64).reshape(-1, 2).tolist()
+    runs = net["runs"]
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    for colour, width in ((st["halo"], st["width"] + 4), (st["stroke"], st["width"])):
+        pen = QPen(QColor(colour), width)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
+        for k in range(len(runs) - 1):
+            painter.drawPolyline(QPolygonF([QPointF(x, y) for x, y in xy[runs[k]:runs[k + 1]]]))
+    if net["junction"] is not None:
+        x, y = net["junction"]
+        painter.setPen(QPen(QColor(st["stroke"]), 3))
+        painter.setBrush(QBrush(QColor(st["fill"])))
+        painter.drawEllipse(QPointF(x, y), st["radius"], st["radius"])
+
+
 def paint_scene(painter: QPainter, scene: dict) -> None:
     """Paint one scene. Used by the widget and by the tests on an image."""
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
@@ -193,6 +217,7 @@ def paint_scene(painter: QPainter, scene: dict) -> None:
     for si in scene["current"]:
         painter.drawPath(outlines[si])
     _paint_names(painter, scene)
+    _paint_network(painter, scene)   # network mode's junction and chosen link (P5-T2p)
     _paint_bookmarks(painter, scene)   # bookmarks on top of everything (P4-T8f)
     painter.setClipping(False)
 

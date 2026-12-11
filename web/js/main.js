@@ -94,6 +94,7 @@ function paint(scene) {
   const ms = paintScene(canvas, scene);
   window.tobymap.paints += 1;
   window.tobymap.bookmarkMarks = scene.bookmarks || [];   // for the browser tests (P4-T8f)
+  window.tobymap.networkMarks = scene.network || null;   // and (P5-T2p)
   client.send({ type: "painted", paintMs: ms }).catch(() => {});
 }
 

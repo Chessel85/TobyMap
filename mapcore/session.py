@@ -944,7 +944,7 @@ class MapSession:
                                                            if layer.line_style == "special"),
                                   fills=self._fills(), paint=self._paint(layers),
                                   bookmarks=() if self.isolated or blank else self._bookmarks_drawn(world.zoom_m),
-                                  blank=blank)
+                                  blank=blank, network=self._network_marks())
         # Bookmarks join the drawing's limit (P4-T17ba5, DP236): those left out make it trimmed too.
         marks_trimmed = bool(frame.get("bookmarks_trimmed", False))
         frame["trimmed"] = trimmed or marks_trimmed
@@ -953,6 +953,26 @@ class MapSession:
         memory.settle()   # what the drawing read is kept out of full garbage collections (P3-T24a)
         self.last_frame = {k: frame[k] for k in ("project_ms", "choose_ms", "projecting_ms", "points")}
         return frame
+
+    def _network_marks(self) -> dict | None:
+        """What the map shows of network mode for a sighted helper (P5-T2p, VIS-1): {"junction": (lat, lon) or
+        None, "link": the shape of the chosen link as (lat, lon) points, or None}. At a junction, the junction and
+        the link Up would travel along; part way along a link, the link itself. None outside network mode."""
+        state = self.world.network
+        if state is None:
+            return None
+        nets = self.store.network
+        if state.at_junction:
+            junction = nets.junction(state.junction)
+            if junction is None:
+                return None
+            end = network_mode.end_of_way(junction, state.chosen)
+            link = end.link if end is not None else None
+            at = (junction.lat, junction.lon)
+        else:
+            link, at = nets.link(state.link), None
+        shape = None if link is None else np.column_stack([link.shape[:, 1], link.shape[:, 0]])
+        return {"junction": at, "link": shape}
 
     def _bookmarks_drawn(self, zoom_m: float) -> dict:
         """The bookmarks the map shows at this zoom, {"ids", "names", "lats", "lons"}, each id the one the Bookmarks

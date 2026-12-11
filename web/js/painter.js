@@ -72,6 +72,7 @@ export function paintScene(canvas, scene) {
   ctx.strokeStyle = cs.stroke;
   for (const s of scene.current) ctx.stroke(outlines[s]);
   paintNames(ctx, scene);
+  paintNetwork(ctx, scene);   // network mode's junction and chosen link (P5-T2p)
   paintBookmarks(ctx, scene);   // bookmarks on top of everything (P4-T8f)
   ctx.restore();
 
@@ -138,6 +139,36 @@ function paintNames(ctx, scene) {
     ctx.font = `${n.size}px sans-serif`;
     ctx.strokeText(n.text, n.x, n.y);
     ctx.fillText(n.text, n.x, n.y);
+  }
+}
+
+// Network mode for a sighted helper (P5-T2p, VIS-1): the chosen link drawn thick in the highlight colour on a halo,
+// and the current junction marked with a ring. The core has placed both.
+function paintNetwork(ctx, scene) {
+  const net = scene.network;
+  if (!net) return;
+  const st = net.style, xy = net.link, runs = net.runs;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.setLineDash([]);
+  for (const [colour, width] of [[st.halo, st.width + 4], [st.stroke, st.width]]) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
+    for (let k = 0; k + 1 < runs.length; k++) {
+      ctx.beginPath();
+      ctx.moveTo(xy[2 * runs[k]], xy[2 * runs[k] + 1]);
+      for (let i = runs[k] + 1; i < runs[k + 1]; i++) ctx.lineTo(xy[2 * i], xy[2 * i + 1]);
+      ctx.stroke();
+    }
+  }
+  if (net.junction) {
+    ctx.beginPath();
+    ctx.arc(net.junction[0], net.junction[1], st.radius, 0, 2 * Math.PI);
+    ctx.fillStyle = st.fill;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = st.stroke;
+    ctx.stroke();
   }
 }
 

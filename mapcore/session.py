@@ -6046,6 +6046,8 @@ class MapSession:
         """A link's name with what it is, going along it forwards or not (DP269, P5-T2g): "Market Street, one way,
         against the traffic"; "Bypass, dual carriageway", said once, as one road."""
         name = self._link_name(link)
+        if link.flows:   # a river, said by which way the water goes (P5-T4a)
+            return say("network.downstream" if forwards else "network.upstream", name=name)
         if link.partner:
             return say("network.dual_carriageway", name=name)
         if link.one_way is not None:

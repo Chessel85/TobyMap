@@ -683,6 +683,9 @@ network:
   one_way_with: "{name}, one way, with the traffic"
   one_way_against: "{name}, one way, against the traffic"
   dual_carriageway: "{name}, dual carriageway"
+  # A river says which way the water goes, along the way you face (P5-T4a): "River Kennet, downstream".
+  downstream: "{name}, downstream"
+  upstream: "{name}, upstream"
   # Where a link leads, after "to": a loop back to the junction you are at, "the other end of Loop Road"; a long
   # link reaching another place, "Moorgreen Road, in West End".
   to_other_end: "the other end of {name}"

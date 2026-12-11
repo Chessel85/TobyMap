@@ -236,7 +236,7 @@ Work items, in order:
 * [x] P5-T2o Done 11 December 2026: Space, Details and Ctrl+Enter in network mode, tests/mapcore/test_network_where.py. The current feature, Space and the Information panel: the current feature is the junction or the link (NAV-11); Space and "where am I" say it with the area; Details lists the roads at the junction with their kind and length. Sonnet.
 * [x] P5-T2p Done 11 December 2026: Session._network_marks, SceneBuilder._network (frame key "network"), painted by desktop/map_widget.py and web/js/painter.js; tests/mapcore/test_network_map.py, tests/desktop/test_network_map_desktop.py. The map: the current junction marked and the chosen link drawn in the highlight colour, for a sighted helper (VIS-1). Sonnet.
 * [x] P5-T2q Done 11 December 2026: the shell already had no logic of its own (the registry, P5-T2i, P5-T2k); tests/desktop/test_network_keys_desktop.py holds N and the turn's hand-over by real key events. The desktop shell: N, the Shift release, the turn's timing, and nothing else of its own. Sonnet.
-* [ ] P5-T2r The web shell: the same, in Chromium and Firefox, with the browser tests. Sonnet.
+* [x] P5-T2r Done 11 December 2026: window.tobymap.networkMarks for the tests; tests/web/test_network_page.py passes in Chromium and Firefox. The web shell: the same, in Chromium and Firefox, with the browser tests. Sonnet.
 * [ ] P5-T2s Help, the key reference and the user guide's network mode section. Sonnet.
 * [ ] P5-T2t Timing: tools/time_network.py, a walk of 200 moves junction to junction on the Hampshire and England packs, on the desktop and in both browsers, with the time to the first word of each; under 150 milliseconds on the desktop for 95% of moves (NFR-1), and the browsers recorded. Opus.
 

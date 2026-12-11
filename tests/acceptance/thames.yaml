@@ -1,0 +1,41 @@
+# The Thames from its source to the sea in network mode (P5-T4c, NAV-5), for tools/follow_river.py on the England
+# pack, or the Thames trial pack (mapdata/config/packs/trial-thames.yaml) until England has its network (P5-T1m).
+#
+# The journey starts at Thames Head, near Kemble, and presses Up at each confluence. The counties are those of the
+# pack's counties layer (the administrative counties, unitary authorities and London boroughs), each once, in the
+# order the river first reaches it at a place where travel stops. The Thames runs along a border for most of its
+# way, so it is in the county on one side, then the other, many times; each county counts once. Medway is on the
+# estuary's south bank between two stops, so it is not reached at one. Each county after the first must be said
+# where it is first reached. The trial pack gave this list on 11 December 2026, and it was checked against a map.
+
+river: River Thames
+start: [51.6943, -2.0297]   # Thames Head
+counties:
+  - Gloucestershire
+  - Wiltshire
+  - Swindon
+  - Oxfordshire
+  - West Berkshire
+  - Reading
+  - Borough of Wokingham
+  - Buckinghamshire
+  - Royal Borough of Windsor and Maidenhead
+  - Surrey
+  - London Borough of Richmond upon Thames
+  - Royal Borough of Kingston upon Thames
+  - London Borough of Hounslow
+  - London Borough of Hammersmith and Fulham
+  - Royal Borough of Kensington and Chelsea
+  - City of Westminster
+  - London Borough of Lambeth
+  - City of London
+  - London Borough of Tower Hamlets
+  - London Borough of Southwark
+  - Royal Borough of Greenwich
+  - London Borough of Newham
+  - London Borough of Bexley
+  - London Borough of Barking and Dagenham
+  - London Borough of Havering
+  - Kent
+  - Thurrock
+ends_with: "Mouth of the River Thames, North Sea"

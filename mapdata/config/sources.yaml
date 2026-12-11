@@ -195,6 +195,14 @@ sources:
     licence: GPL-3.0, the repository's own, as it holds no outside data
     attribution: Made by TobyMap from its own sample boxes
 
+  thames-outline:
+    name: The outline of the Thames trial pack, a .poly file made by TobyMap (P5-T4c)
+    about: The grid cells of 0.05 degrees within 0.03 degrees of the River Thames, made by tools/make_river_outline.py. It only chooses the pack tiles the trial pack covers; no shape of it goes into a pack.
+    repo: tests/samples/outlines/thames.poly
+    date: 2026-12-11
+    licence: GPL-3.0, the repository's own, as it holds only whole grid cells
+    attribution: Made by TobyMap from grid cells along the river
+
   sample-outline:
     name: The test region's outline, a .poly file made by TobyMap from the sample boxes (P4-T0e)
     repo: tests/samples/outlines/test-region.poly

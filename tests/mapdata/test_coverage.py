@@ -248,6 +248,10 @@ def test_england_has_the_same_stages_as_great_britain():
     assert _without_region_lines("england") == _without_region_lines("great-britain")
 
 
+def test_the_thames_trial_has_the_same_stages_as_england():
+    assert _without_region_lines("trial-thames") == _without_region_lines("england")
+
+
 def test_the_regional_packs_settings_load():
     for name in ("great-britain", "england", "hampshire-isle-of-wight", "test-region"):
         pack = load_pack(name)

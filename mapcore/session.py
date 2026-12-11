@@ -6113,9 +6113,9 @@ class MapSession:
         as one, "Staggered crossroads of High Street, Mill Lane and Church Road" (P5-T2m, DP267, DP268)."""
         ends = network_mode.choices(junction, classes)
         if junction.kind == "mouth" and len(ends) == 1:   # P5-T4b
-            return say("network.mouth_of", name=self._the_river(self._link_name(ends[0].link)),
-                       water=junction.water) if junction.water \
-                else say("network.mouth_of_only", name=self._the_river(self._link_name(ends[0].link)))
+            water = self._water_name(junction)
+            return say("network.mouth_of", name=self._the_river(self._link_name(ends[0].link)), water=water) \
+                if water else say("network.mouth_of_only", name=self._the_river(self._link_name(ends[0].link)))
         if len(ends) <= 1:
             return say("network.dead_end")
         if junction.kind == "confluence" and junction.main:
@@ -6178,6 +6178,13 @@ class MapSession:
         """"the River Thames", but "Foudry Brook" as it is (P5-T4b)."""
         return f"the {name}" if name.startswith("River ") else name
 
+    def _water_name(self, junction) -> str | None:
+        """The name of the sea or lake a mouth reaches: the pack stores its feature identifier, said by the
+        feature's name (P5-T4c); None where no open pack holds it, or it has no name, so an identifier is never
+        said."""
+        feature = self.store.feature(junction.water) if junction.water else None
+        return feature.name if feature is not None and feature.name else None
+
     def _river_joins(self, go, line: str) -> str | None:
         """Where a river flowing down reaches a confluence or its mouth (P5-T4b): "where Foudry Brook joins" for the
         main river, "where it joins the River Thames" for the one that joins it, "the mouth, North Sea" at the sea;
@@ -6186,7 +6193,8 @@ class MapSession:
         if not go.by.flows or not go.forwards:
             return None
         if junction.kind == "mouth":
-            return say("network.to_mouth", water=junction.water) if junction.water else say("network.to_mouth_only")
+            water = self._water_name(junction)
+            return say("network.to_mouth", water=water) if water else say("network.to_mouth_only")
         if junction.kind != "confluence" or not junction.main:
             return None
         if go.by.id.number == junction.main:

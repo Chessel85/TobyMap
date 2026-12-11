@@ -78,11 +78,16 @@ def _make_mouth(town, k, water):
 
 
 @pytest.mark.parametrize("water, leads, mouth", [
-    ("North Sea", "to the mouth, North Sea.", "Mouth of Wide River, North Sea"),
-    (None, "to the mouth.", "Mouth of Wide River")])
+    ("area", "to the mouth, {name}.", "Mouth of Wide River, {name}"),
+    (None, "to the mouth.", "Mouth of Wide River"),
+    # a sea the packs open do not hold is never said by its identifier (P5-T4c)
+    ("ne:marine:0", "to the mouth.", "Mouth of Wide River")])
 def test_the_mouth_is_said_at_the_sea(town, water, leads, mouth):
     _in_river(town, "Wide River")
     k = next(x for x in _links(town, "waterways") if x.name == "Wide River" and x.start.number == 2)
+    if water == "area":   # the pack stores the sea's identifier, said by its name (P5-T4c)
+        area = next(a for a in town.store.at(town.world.lat, town.world.lon) if a.name)
+        water, leads, mouth = area.id, leads.format(name=area.name), mouth.format(name=area.name)
     j = _make_mouth(town, k, water)
     start = town.store.network.junction(k.start)
     end = next(e for e in start.ends if e.link.id == k.id)

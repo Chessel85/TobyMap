@@ -48,7 +48,7 @@ menus:
   - label: Tools
     access: T
     items: [bookmark.open, bookmark.manager_open, bookmark.list_open, measure.to, measure.start_here,
-            packs.manager_open, wikipedia.open]
+            measure.along, packs.manager_open, wikipedia.open]
   - label: Speech
     access: S
     items: [speech.repeat, sound.mute, verbosity.next, verbosity.previous, speech.braille_test]
@@ -182,6 +182,9 @@ commands:
   # measures from; on the map, where you are. Ctrl+Shift+M again in the same place ends measuring. Not saved.
   - {name: measure.start, label: Start measuring from the item, region: panel}
   - {name: measure.start_here, label: Start measuring from where you are, region: map}
+  # Distance along a line (P5-T5b, INF-12, docs/plan/p5-t0e-keys.md): Shift+N, from the measure start to where you
+  # are, along the one road, river or railway both are on, through its junctions while it keeps its name.
+  - {name: measure.along, label: Measure along the line from the start to where you are, region: map}
   # Enter on an item goes there: to a point, or to an area's centre (P2-T17k, INF-10, DP155).
   - {name: panel.go, label: Go there, region: panel}
   # The current layer (P3-T24b, DP202): the item's layer, followed as you step; on the smallest area, back to it.

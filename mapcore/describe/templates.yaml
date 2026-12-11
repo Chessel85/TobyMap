@@ -932,6 +932,13 @@ measure:
   to_you: "{distance} {direction} of {name}"
   at_start: "{name}, here"
   start_gone: "The bookmark {name} is gone, so measuring from where you are."
+  # Shift+N on the map: the distance along the line from the measure start to where you are (P5-T5b, INF-12). {line}
+  # is the road, river or railway; {name} the start. Round a loop, both ways.
+  along: "{distance} along {line} from {name}."
+  along_two_ways: "{distance} along {line} from {name}, or {other} the other way round."
+  along_not_one_line: "Not on one continuous line."
+  along_fork: "Not on one continuous line. {line} forks on the way."
+  along_no_start: "No measure start. Start measuring from a bookmark, an item or a place first."
 
 nearby:
   item: "{name}, {distance} {direction}"

@@ -205,7 +205,7 @@ def test_the_menus_as_the_po_set_them_out():
                                  "history.forward", "browse.open", "tree.open", "query.open"]
     assert names["Orientation aids"][:5] == ["beacon.toggle", "beacon.bookmark", "look.around", "look.go", "where.visible"]
     assert names["Tools"] == ["bookmark.open", "bookmark.manager_open", "bookmark.list_open", "measure.to",
-                              "measure.start_here", "packs.manager_open", "wikipedia.open"]
+                              "measure.start_here", "measure.along", "packs.manager_open", "wikipedia.open"]
     sections = [i["name"] for i in menus[0]["items"] if i["section"]]
     assert sections == ["mode.toggle", "settings.open", "app.exit"]
 

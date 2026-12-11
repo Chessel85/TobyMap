@@ -50,6 +50,7 @@ from mapcore.sound.stretch import split_rate
 from mapcore.world.network import NetworkState, Way
 from mapcore.world.state import nearest_index
 from mapcore import network_mode
+from mapcore import network_along
 
 CROSSED_STEP_S = 0.02   # the web's search along a path runs this long, then looks for a key (P4-T17bf), as a drawing does
 
@@ -490,6 +491,7 @@ class MapSession:
             "measure.to": self._measure,
             "measure.start": self._measure_start_set,
             "measure.start_here": self._measure_start_here,
+            "measure.along": self._measure_along,
             "panel.go": self._panel_go,
             "report.open": lambda **a: self._reports.open(**a),
             "report.sort": lambda **a: self._reports.choose(sort=a.get("sort")),
@@ -5112,6 +5114,57 @@ class MapSession:
         if area is None:
             return Response().earcon("blocked").speak(say("place.none"), ASSERTIVE)
         return self.measure_to(area)
+
+    def _measure_along(self, **_a) -> Response:
+        """Shift+N on the map: the distance along the line from the measure start to where you are (P5-T5b, INF-12),
+        "1.4 kilometres along Spring Road from Buttercross.", by network_along.along(). The line is the one network
+        mode is on, else the current feature where it is a line you are on, else the nearest line. Refused, with
+        the blocked sound, with no measure start, off a line, or where the start is not on one continuous line."""
+        self._measure_lost = None
+        olat, olon, start = self._measure_origin()
+        lost, self._measure_lost = self._measure_lost, None
+        r = self._along_said(olat, olon, start)
+        if lost:
+            r.announcements.insert(0, {"text": say("measure.start_gone", name=lost), "channel": SPEECH,
+                                       "priority": ASSERTIVE})
+        return r
+
+    def _along_said(self, olat: float, olon: float, start: str | None) -> Response:
+        if start is None:
+            return Response().earcon("blocked").speak(say("measure.along_no_start"), ASSERTIVE)
+        w = self.world
+        nets = self.store.network
+        if not network_along.line_types(nets.types_at(w.lat, w.lon)):
+            return Response().earcon("blocked").speak(say("network.none"), ASSERTIVE)
+        types, prefer = None, None
+        state = w.network
+        if state is not None:   # the line network mode is on: the link you are on, or came along, or chose
+            types = [state.network_type]
+            way = state.link if state.link is not None else (state.came or state.chosen)
+            lid = way if state.link is not None else (way.link if way is not None else None)
+            if lid is not None:
+                prefer = lambda k, lid=lid: network_mode.same_link(k.id, lid)
+        else:
+            feature = self.current_feature
+            if feature is not None and self._geometry(feature) != "area":
+                prefer = lambda k, fid=feature.id: k.feature == fid
+        found = network_along.along(nets, olat, olon, w.lat, w.lon, types=types, prefer=prefer)
+        if found.outcome == "not_on_line":
+            return self._not_on_a_line()
+        if found.outcome == "not_continuous":
+            return Response().earcon("blocked").speak(say("measure.along_not_one_line"), ASSERTIVE)
+        line = self._link_name(found.link)
+        if found.outcome == "fork":
+            return Response().earcon("blocked").speak(say("measure.along_fork", line=line), ASSERTIVE)
+        if found.outcome == "here":
+            return Response().speak(say("measure.at_start", name=start), ASSERTIVE)
+        units = self._units()
+        if found.outcome == "two_ways":
+            return Response().speak(say("measure.along_two_ways", line=line, name=start,
+                                        distance=words.distance_text(found.distance_m, units),
+                                        other=words.distance_text(found.other_m, units)), ASSERTIVE)
+        return Response().speak(say("measure.along", line=line, name=start,
+                                    distance=words.distance_text(found.distance_m, units)), ASSERTIVE)
 
     def measure_to(self, area) -> Response:
         """Say the distance and bearing from here to a feature, without moving (INF-3, INF-8). Search

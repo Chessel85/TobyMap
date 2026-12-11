@@ -91,6 +91,8 @@ keys:
   # The measure start (P4-T9a, DP214, P4-T17x): on an item, or on the map where you are; again in the same place ends it.
   measure.start: Ctrl+Shift+M
   measure.start_here: Ctrl+Shift+M
+  # Distance along a line (P5-T5b, INF-12): Shift+N on the map, the measure along the network (P5-T0e).
+  measure.along: Shift+N
   panel.go: Enter
   panel.current_layer: Shift+Enter
   panel.sort: Ctrl+S

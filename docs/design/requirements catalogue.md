@@ -964,8 +964,8 @@ The high level requirements document stays the product owner's own statement of 
 * Priority: Must. Status: Agreed.
 * Built: Phase 5 (P5-T5), using the network (NAV-5). The distance is from the measure start (INF-3) to where the user is.
 * Acceptance criteria:
-  * Two bookmarks on the same road, and asking "distance along road", give the length along that road.
-  * If the two points are not on one continuous line, the user is told so.
+  * Two bookmarks on the same road, and asking "distance along road", give the length along that road. Met today: Shift+N on the map, from the measure start (P5-T5).
+  * If the two points are not on one continuous line, the user is told so. Met today (P5-T5).
 
 ---
 

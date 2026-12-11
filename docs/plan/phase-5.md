@@ -278,8 +278,8 @@ Needs first: P5-T2a. Uses the measure start of P4-T9.
 
 Work items:
 
-* [ ] P5-T5a The method: the distance along one road, river or other line between the measure start and where you are, following links with the same name through junctions, and refusing where the way is not unambiguous (a fork with the same name both ways, or no connection). Opus.
-* [ ] P5-T5b The command, its key from P5-T0e, its words ("1.4 kilometres along Spring Road", "Not on one continuous line.") and an entry in the Information panel's Measure item. Sonnet.
+* [x] P5-T5a Done 11 December 2026: mapcore/network_along.py, tests/mapcore/test_network_along.py. The method: the distance along one road, river or other line between the measure start and where you are, following links with the same name through junctions, and refusing where the way is not unambiguous (a fork with the same name both ways, or no connection). Opus.
+* [x] P5-T5b Done 11 December 2026: measure.along, Shift+N on the map, in the Tools menu after the measure start (there is no Measure item in the Information panel, so the menu is its place); round a loop both ways are said. The command, its key from P5-T0e, its words ("1.4 kilometres along Spring Road", "Not on one continuous line.") and an entry in the Information panel's Measure item. Sonnet.
 
 Done when: two bookmarks on the same road give its length along the road, and two on different roads say they are not on one line.
 

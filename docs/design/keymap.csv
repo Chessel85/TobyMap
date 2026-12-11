@@ -75,6 +75,7 @@ Hear its direction,the Information panel,Space,Space,Space,Space,None known,No p
 "Measure to the item, or from the start to where you are",anywhere,Shift+M,Shift+M,Shift+M,Shift+M,None known,No problem known.
 Start measuring from the item,the Information panel,Ctrl+Shift+M,Shift+Cmd+M,Ctrl+Shift+M,Ctrl+Shift+Y,None known,No problem known.
 Start measuring from where you are,the map,Ctrl+Shift+M,Shift+Cmd+M,Ctrl+Shift+M,Ctrl+Shift+Y,None known,No problem known.
+Measure along the line from the start to where you are,the map,Shift+N,Shift+N,Shift+N,Shift+N,None known,No problem known.
 Go there,the Information panel,Enter,Enter,Enter,Enter,None known,No problem known.
 Make its layer the current layer,the Information panel,Shift+Enter,Shift+Enter,Shift+Enter,Shift+Enter,None known,No problem known.
 Sort the group,the Information panel,Ctrl+S,Cmd+S,Ctrl+S,Cmd+S,None known,No problem known.

@@ -39,7 +39,7 @@ import math
 
 import numpy as np
 
-from mapcore.geo import geodesy
+from mapcore.geo import clip, geodesy
 from mapcore.packs import tiles
 
 HALF_PI = math.pi / 2
@@ -591,7 +591,7 @@ class VisibleRule:
             rows = np.nonzero(open_ & (cut_of == c))[0]
             if not len(rows):
                 continue
-            parts = shapely.clip_by_rect(shapes[rows], *box)
+            parts = clip.clip_by_rect(shapes[rows], *box)
             if rho >= HALF_PI:
                 # A view this wide holds a vertex of any shape it meets.
                 xy, which = shapely.get_coordinates(parts, return_index=True)

@@ -6,17 +6,26 @@ whether travel carries on in another pack. Also the nearest point on a road to t
 network mode asks. The time of each is said: the median, the 95th percentile and the slowest, for the first moves
 into new pack tiles and for all.
 
-A move must leave most of the 150 milliseconds for speech. P5-T2t extends this to the whole of a move through the
-session, on the desktop and in both browsers.
+A move must leave most of the 150 milliseconds for speech (NFR-1).
 
-    .venv\\Scripts\\python.exe tools\\time_network.py <pack>... [--moves 200] [--at lat,lon] [--type roads]
+Then, with --desktop (P5-T2t), the whole of each move through the desktop window, as the keys are pressed: the
+window made off the screen, with no sound or speech; N on the road at the starting point, and at each junction
+Right once or twice (at random, the same each run, so sometimes the way you came) and Up. Each key is timed from
+its press to the first word handed to the screen reader or the spatial voice; the spatial voice's own time to
+make each label (Right's words, P5-T2j) is said apart. After each Up the walk waits --gap
+milliseconds (500), and 150 after each Right, as someone listening would, so the map's drawing runs between keys as
+it does in use. 95% of moves must take under 150 milliseconds (NFR-1). tools/time_network_web.py makes the same walk in Chromium and Firefox.
+
+    .venv\\Scripts\\python.exe tools\\time_network.py <pack>... [--moves 200] [--at lat,lon] [--type roads] [--desktop] [--gap 500]
 """
 from __future__ import annotations
 
 import argparse
+import os
 import random
 import statistics
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -44,8 +53,12 @@ def main(argv=None) -> int:
     ap.add_argument("--moves", type=int, default=200)
     ap.add_argument("--at", default=f"{AT[0]},{AT[1]}")
     ap.add_argument("--type", default="roads")
+    ap.add_argument("--desktop", action="store_true", help="walk through the desktop window instead (P5-T2t)")
+    ap.add_argument("--gap", type=int, default=500, help="milliseconds waited after each Up (--desktop)")
     args = ap.parse_args(argv)
     lat, lon = (float(v) for v in args.at.split(","))
+    if args.desktop:
+        return desktop_walk(args.packs, lat, lon, args.moves, args.gap)
 
     t0 = time.perf_counter()
     store = Store([Pack(p) for p in args.packs])
@@ -101,6 +114,122 @@ def main(argv=None) -> int:
     if store.problems:
         print("Problems: " + "; ".join(store.problems))
     store.close()
+    return 0
+
+
+RIGHT_GAP_MS = 150   # waited after each Right, on the desktop and in the browsers
+
+
+def walk_keys(moves: int, seed: int = 5) -> list[int]:
+    """How many times Right is pressed before each Up: once or twice, the same each run, on the desktop and in the
+    browsers."""
+    rng = random.Random(seed)
+    return [rng.choice((1, 2)) for _ in range(moves)]
+
+
+def nfr1(name: str, ms: list[float]) -> str:
+    """The NFR-1 check: 95% under 150 milliseconds."""
+    if not ms:
+        return f"{name}: none."
+    under = sum(m < 150 for m in ms)
+    return (f"{name}: {under} of {len(ms)} under 150 ms ({100 * under / len(ms):.1f}%), "
+            f"{'meets' if under >= 0.95 * len(ms) else 'does not meet'} NFR-1.")
+
+
+def desktop_walk(packs, lat: float, lon: float, moves: int, gap_ms: int) -> int:
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    from PySide6.QtCore import QEvent, Qt
+    from PySide6.QtGui import QKeyEvent
+    from PySide6.QtWidgets import QApplication
+
+    from desktop.announcer import RecordingAnnouncer
+    from desktop.audio.player import SpatialPlayer
+    from desktop.audio.voice import SpatialVoice
+    from desktop.sounds import RecordingSounds
+    from desktop.window import MainWindow
+    from mapcore.session import MapSession
+
+    app = QApplication.instance() or QApplication([sys.argv[0]])
+    t0 = time.perf_counter()
+    session = MapSession(packs=[Path(p) for p in packs],
+                         saved_state={"lat": lat, "lon": lon, "zoom_m": 1000, "step_m": 100})
+    announcer = RecordingAnnouncer()
+    # The real spatial voice, its words made by Piper, with no sound device opened: its own record says how long
+    # each label took from being asked for to being ready to play.
+    spatial = SpatialPlayer(open_stream=False)
+    voice = SpatialVoice(spatial)
+    first = [None]
+
+    def noted(f):
+        def wrapped(*a, **k):
+            if first[0] is None:
+                first[0] = time.perf_counter()
+            return f(*a, **k)
+        return wrapped
+    announcer.speak = noted(announcer.speak)
+    voice.say = noted(voice.say)
+    with tempfile.TemporaryDirectory() as folder:
+        w = MainWindow(session=session, announcer=announcer, sounds=RecordingSounds(), data_folder=Path(folder),
+                       spatial=spatial, voice=voice)
+        w.show()
+        w.map.setFocus()
+        app.processEvents()
+        print(f"Window made in {(time.perf_counter() - t0) * 1000:.0f} ms.", flush=True)
+
+        def press(key, wait_ms: int = 0) -> float | None:
+            first[0] = None
+            t = time.perf_counter()
+            for kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease):
+                QApplication.sendEvent(w.map, QKeyEvent(kind, key, Qt.KeyboardModifier.NoModifier, "", False))
+            took = None if first[0] is None else (first[0] - t) * 1000
+            voice.wait()   # the spatial voice's words made, as in the browsers, so none is cut short
+            until = time.perf_counter() + wait_ms / 1000
+            while True:   # the window's own events, the drawing's frames among them, while you listen
+                app.processEvents()
+                if time.perf_counter() >= until:
+                    break
+                time.sleep(0.005)
+            return took
+
+        while voice.state == "loading":
+            app.processEvents()
+            time.sleep(0.05)
+        print(f"Spatial voice {voice.state}.", flush=True)
+        on = session.store.network.nearest(lat, lon, "roads", within_m=200)
+        if on is None:
+            print("No road within 200 metres of the starting point.")
+            return 1
+        at = on.link.point_at(on.along_m)
+        session._go_to(at[0], at[1], None, None)   # as Enter on the road in Nearby leaves you
+        session.set_current_feature(on.link.feature)
+        entered = press(Qt.Key.Key_N, gap_ms)
+        if session.world.network is None:
+            print(f"N did not enter network mode: {session.last_spoken}")
+            return 1
+        print(f"N: {entered:.0f} ms to the first word, \"{session.last_spoken}\"", flush=True)
+        if not session.world.network.at_junction:
+            press(Qt.Key.Key_Up, gap_ms)   # to the first junction
+        ups, rights, silent, names = [], [], 0, []
+        for r in walk_keys(moves):
+            for _ in range(r):
+                ms = press(Qt.Key.Key_Right, RIGHT_GAP_MS)
+                if ms is not None:
+                    rights.append(ms)
+            ms = press(Qt.Key.Key_Up, gap_ms)
+            if ms is None:
+                silent += 1
+            else:
+                ups.append(ms)
+                names.append(session.last_spoken)
+        print(f"Walked {len(ups)} moves; {silent} Up presses said nothing. The last said: "
+              f"\"{names[-1] if names else ''}\"")
+        print(_said("Up, to the next junction, press to the first word", [m / 1000 for m in ups]))
+        print(nfr1("Up", ups))
+        print(_said("Right, a link chosen, press to its words handed to the spatial voice", [m / 1000 for m in rights]))
+        print(_said("The spatial voice, each label from being asked for to ready to play",
+                    [t["ms"] / 1000 for t in voice.timings]))
+        w.close()
+    session.store.close()
     return 0
 
 

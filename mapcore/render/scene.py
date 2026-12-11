@@ -42,7 +42,7 @@ import time
 
 import numpy as np
 
-from mapcore.geo import geodesy
+from mapcore.geo import clip, geodesy
 from mapcore.layers.visible import SHOWN_SLACK_M
 from mapcore.packs import tiles
 from mapcore.render import globe
@@ -570,7 +570,7 @@ class SceneBuilder:
             other_all, other_idx_all = [], []
             for west, east in intervals:
                 for at in range(0, len(geoms), CLIP_CHUNK):   # in chunks, a step each
-                    clipped = shapely.clip_by_rect(geoms[at:at + CLIP_CHUNK], west, south, east, north)
+                    clipped = clip.clip_by_rect(geoms[at:at + CLIP_CHUNK], west, south, east, north)
                     parts, idx = shapely.get_parts(clipped, return_index=True)
                     idx = np.asarray(idx, np.intp) + at
                     kinds = shapely.get_type_id(parts)
@@ -1087,7 +1087,7 @@ def place_names_steps(frame: dict, theme: dict, scale: float = 1.0):
         return out
     idx = np.fromiter(best.values(), np.intp, len(best))
     # A pixel of simplification is invisible in where a name goes, and makes the rest quick.
-    pieces = shapely.clip_by_rect(shapely.simplify(polys[idx], 1.0, preserve_topology=False), 0, 0, width, height)
+    pieces = clip.clip_by_rect(shapely.simplify(polys[idx], 1.0, preserve_topology=False), 0, 0, width, height)
     bad = ~shapely.is_valid(pieces)
     if bad.any():   # a ring folded over the horizon
         pieces[bad] = shapely.make_valid(pieces[bad])

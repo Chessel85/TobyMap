@@ -686,6 +686,17 @@ network:
   # A river says which way the water goes, along the way you face (P5-T4a): "River Kennet, downstream".
   downstream: "{name}, downstream"
   upstream: "{name}, upstream"
+  # Where a river flowing down leads (P5-T4b): the main river, "where Foudry Brook joins"; the one that joins it,
+  # "where it joins the River Thames"; the sea, "the mouth, North Sea". At them: "Confluence of River Kennet and
+  # Foudry Brook." and "Mouth of the River Thames, North Sea."
+  where_joins: "where {names} joins"
+  where_join: "where {names} join"
+  where_it_joins: "where it joins {name}"
+  to_mouth: "the mouth, {water}"
+  to_mouth_only: "the mouth"
+  confluence: "Confluence of {names}"
+  mouth_of: "Mouth of {name}, {water}"
+  mouth_of_only: "Mouth of {name}"
   # Where a link leads, after "to": a loop back to the junction you are at, "the other end of Loop Road"; a long
   # link reaching another place, "Moorgreen Road, in West End".
   to_other_end: "the other end of {name}"

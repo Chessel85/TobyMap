@@ -265,7 +265,7 @@ Needs first: P5-T1f, P5-T2g.
 Work items:
 
 * [x] P5-T4a Done 11 December 2026: network.downstream and network.upstream in a river link's name (Session._link_name_with); tests/mapcore/test_network_rivers.py. Upstream and downstream in each river link's words: "River Kennet, downstream, ahead, 4 kilometres, to where Foudry Brook joins." Sonnet.
-* [ ] P5-T4b Confluences and mouths: "where Foudry Brook joins", "where it joins the River Thames", and at the sea "Mouth of the River Thames, North Sea". Sonnet.
+* [x] P5-T4b Done 11 December 2026: Session._river_joins, _the_river, network.where_joins, where_it_joins, to_mouth, confluence and mouth_of; tests/mapcore/test_network_rivers.py (the mouth is made by hand, as the test town has none). Confluences and mouths: "where Foudry Brook joins", "where it joins the River Thames", and at the sea "Mouth of the River Thames, North Sea". Sonnet.
 * [ ] P5-T4c Following the Thames from its source to the sea on the England pack: the counties it enters said in order, ending with "Mouth of the River Thames, North Sea"; where it does not, the river's assembly or direction in the build is put right. An acceptance script. Opus.
 
 Done when: the Thames acceptance script passes on the England pack.

@@ -40,6 +40,20 @@ def test_a_river_link_says_downstream_going_with_the_water(town):
     assert "Little River, downstream" in said
 
 
+def test_the_tributary_leads_to_where_it_joins_the_main_river(town):
+    _in_river(town)
+    k = _link(town, "Little River", "waterways")
+    _, ends = _ends(town, k, True)
+    assert town._choice_words(ends[0]).endswith("to where it joins Wide River.")
+
+
+def test_the_main_river_leads_to_where_the_other_joins(town):
+    _in_river(town, "Wide River")
+    k = next(x for x in _links(town, "waterways") if x.name == "Wide River" and x.start.number == 1)
+    _, ends = _ends(town, k, True)
+    assert town._choice_words(ends[0]).endswith("to where Little River joins.")
+
+
 def test_going_back_up_a_river_says_upstream(town):
     _in_river(town, "Wide River")
     k = next(x for x in _links(town, "waterways") if x.name == "Wide River" and x.start.number == 2)
@@ -48,3 +62,34 @@ def test_going_back_up_a_river_says_upstream(town):
     assert "Wide River, upstream" in town._choice_words(end)
 
 
+def test_a_confluence_is_said_by_its_rivers_main_first(town):
+    _in_river(town)
+    k = _link(town, "Little River", "waterways")
+    j = town.store.network.junction(k.end)
+    assert town._junction_words(j, town.world.network.classes) == "Confluence of Wide River and Little River"
+
+
+def _make_mouth(town, k, water):
+    nets = town.store.network
+    j = nets.junction(k.end)
+    j.kind, j.water = "mouth", water
+    nets.junction = lambda jid, _j=j, _was=nets.junction: _j if jid == _j.id else _was(jid)
+    return j
+
+
+@pytest.mark.parametrize("water, leads, mouth", [
+    ("North Sea", "to the mouth, North Sea.", "Mouth of Wide River, North Sea"),
+    (None, "to the mouth.", "Mouth of Wide River")])
+def test_the_mouth_is_said_at_the_sea(town, water, leads, mouth):
+    _in_river(town, "Wide River")
+    k = next(x for x in _links(town, "waterways") if x.name == "Wide River" and x.start.number == 2)
+    j = _make_mouth(town, k, water)
+    start = town.store.network.junction(k.start)
+    end = next(e for e in start.ends if e.link.id == k.id)
+    assert town._choice_words(end).endswith(leads)
+    assert town._junction_words(j, town.world.network.classes) == mouth
+
+
+def test_a_river_is_named_with_the_in_front_of_river(town):
+    assert town._the_river("River Thames") == "the River Thames"
+    assert town._the_river("Foudry Brook") == "Foudry Brook"

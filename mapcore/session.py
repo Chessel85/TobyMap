@@ -6112,8 +6112,20 @@ class MapSession:
         are _junction_said's (P5-T2g). A roundabout by its exits, "Roundabout, 4 exits", and a staggered crossroads
         as one, "Staggered crossroads of High Street, Mill Lane and Church Road" (P5-T2m, DP267, DP268)."""
         ends = network_mode.choices(junction, classes)
+        if junction.kind == "mouth" and len(ends) == 1:   # P5-T4b
+            return say("network.mouth_of", name=self._the_river(self._link_name(ends[0].link)),
+                       water=junction.water) if junction.water \
+                else say("network.mouth_of_only", name=self._the_river(self._link_name(ends[0].link)))
         if len(ends) <= 1:
             return say("network.dead_end")
+        if junction.kind == "confluence" and junction.main:
+            main = next((e.link for e in ends if e.link.id.number == junction.main), None)
+            if main is not None:
+                rest = list(dict.fromkeys(self._link_name(e.link) for e in ends if e.link.id.number != junction.main
+                                          and self._link_name(e.link) != self._link_name(main)))
+                if rest:
+                    return say("network.confluence", names=self._names_listed(
+                        [self._link_name(main)] + rest))
         if network_mode.is_roundabout(junction):
             key = "network.roundabout" if junction.kind == "roundabout" else "network.mini_roundabout"
             return say(key, count=len(ends))
@@ -6161,8 +6173,40 @@ class MapSession:
         said = self._said(areas)
         return said[0] if said else None
 
+    @staticmethod
+    def _the_river(name: str) -> str:
+        """"the River Thames", but "Foudry Brook" as it is (P5-T4b)."""
+        return f"the {name}" if name.startswith("River ") else name
+
+    def _river_joins(self, go, line: str) -> str | None:
+        """Where a river flowing down reaches a confluence or its mouth (P5-T4b): "where Foudry Brook joins" for the
+        main river, "where it joins the River Thames" for the one that joins it, "the mouth, North Sea" at the sea;
+        None elsewhere."""
+        junction = go.junction
+        if not go.by.flows or not go.forwards:
+            return None
+        if junction.kind == "mouth":
+            return say("network.to_mouth", water=junction.water) if junction.water else say("network.to_mouth_only")
+        if junction.kind != "confluence" or not junction.main:
+            return None
+        if go.by.id.number == junction.main:
+            others = list(dict.fromkeys(
+                self._link_name(e.link) for e in junction.ends
+                if not e.at_start and e.link.flows and e.link.id.number != junction.main))
+            if not others:
+                return None
+            return say("network.where_joins" if len(others) == 1 else "network.where_join",
+                       names=self._names_listed(others))
+        main = next((e.link for e in junction.ends if e.link.id.number == junction.main), None)
+        if main is None:
+            return None
+        return say("network.where_it_joins", name=self._the_river(self._link_name(main)))
+
     def _leads_to_names(self, go, line: str, classes) -> str:
         junction = go.junction
+        river = self._river_joins(go, line)
+        if river is not None:
+            return river
         came = network_mode.end_of(junction, go.by, not go.forwards)
         ends = network_mode.choices(junction, classes, came)
         if came in ends:   # clockwise from the way you arrive by, so from left to right

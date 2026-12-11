@@ -5624,6 +5624,10 @@ class MapSession:
             state.on(went.link.id, went.along_m, went.forwards, went.heading)
             w.face(went.heading)
             self._panel_cache = None
+            state.stop = went.stop
+            if went.stop is not None and went.stop.feature and not scratch \
+                    and self.store.feature(went.stop.feature) is not None:
+                self.set_current_feature(went.stop.feature)   # a bus stop is the current feature (P5-T3c)
             said = self._stop_said(went.link, went.stop) if went.stop is not None \
                 else self._part_way_said(went.link)
         r = self._moved()
@@ -5925,7 +5929,8 @@ class MapSession:
             return None
         what, it = place
         if what == "link":
-            return self._part_way_said(it)
+            stop = self.world.network.stop
+            return self._stop_said(it, stop) if stop is not None else self._part_way_said(it)
         state = self.world.network
         if network_mode.is_border(state.network_type):
             return self._border_here(it)
@@ -5980,7 +5985,7 @@ class MapSession:
                 line = self._link_name(it)
                 ahead_to = self._leads_to(go, line, state.classes)
                 behind_to = self._leads_to(behind, line, state.classes)
-            lines = [name]
+            lines = [name] if state.stop is None else [self._stop_said(it, state.stop), name]   # P5-T3c
             kind = self._network_kind(it)
             if kind:
                 lines.append(say("details.type", value=kind))

@@ -71,3 +71,32 @@ def test_switching_a_category_off_means_it_no_longer_stops_you(town):
     said = _walk(town)
     assert not any(t.startswith("Bus stop") or t.startswith("Bridge") for t in said)
     assert any("rossing" in t for t in said[:-1])
+
+
+# A stop point as the current feature (P5-T3c) ---------------------------------------------------------------------
+
+def test_space_and_details_at_a_stop_point_say_it(town):
+    _start_of_long_road(town)
+    town.run("settings.set", field="network_stop", value=True)
+    said = spoken(town.run("move.north"))[0]
+    assert said.startswith("Bus stop, Heath Corner")
+    assert spoken(town.run("where.am_i"))[0].startswith("Bus stop, Heath Corner, 450 metres along Long Road.")
+    assert town.world.network.stop is not None
+    town.run("move.north")   # on to the next: the stop is left behind
+    assert town.world.network.stop is None or town.world.network.stop.words != "Heath Corner (Stop A)"
+
+
+def test_a_stop_point_that_is_a_feature_becomes_the_current_feature(town, monkeypatch):
+    from dataclasses import replace
+    river = _link(town, "Little River", "waterways").feature   # any feature that is not Long Road itself
+    _start_of_long_road(town)
+    town.run("settings.set", field="network_stop", value=True)
+    nets = town.store.network
+    real = nets.next_along
+
+    def patched(link, along, forwards, stops=()):
+        n = real(link, along, forwards, stops)
+        return replace(n, stop=replace(n.stop, feature=river)) if n.stop is not None else n
+    monkeypatch.setattr(nets, "next_along", patched)
+    town.run("move.north")
+    assert town.current_feature is not None and town.current_feature.id == river

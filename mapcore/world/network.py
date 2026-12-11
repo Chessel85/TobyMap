@@ -64,6 +64,7 @@ class NetworkState:
     classes: tuple | None = None       # the classes of link that show, such as ("road",); None for all (P5-T2c)
     area: str | None = None            # on a border, the area you go round (P5-T2l, DP279)
     area_left: bool = True             # and whether it is on your left, the way you face or last travelled
+    stop: object = None                # the stop point you stopped at, while you are still at it (P5-T3c)
 
     def __post_init__(self):
         if (self.junction is None) == (self.link is None):
@@ -75,13 +76,13 @@ class NetworkState:
 
     def at(self, junction: "JunctionId", arrival: float, came: Way | None = None, chosen: Way | None = None) -> None:
         """Arrive at a junction, facing arrival, having come along came."""
-        self.junction, self.link, self.along_m = junction, None, 0.0
+        self.junction, self.link, self.along_m, self.stop = junction, None, 0.0, None
         self.arrival, self.came, self.chosen = float(arrival) % 360.0, came, chosen
 
     def on(self, link: "LinkId", along_m: float, towards_end: bool, arrival: float) -> None:
         """Stop part way along a link, facing along it towards its end or its start. Part way along there is no
         choice: Up goes on the way you face, and Left and Right turn you round (P5-T2e)."""
-        self.junction, self.link = None, link
+        self.junction, self.link, self.stop = None, link, None
         self.along_m, self.towards_end = max(0.0, float(along_m)), bool(towards_end)
         self.arrival, self.came, self.chosen = float(arrival) % 360.0, None, None
 

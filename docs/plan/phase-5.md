@@ -252,7 +252,7 @@ Work items:
 
 * [x] P5-T3a Done 11 December 2026: the Network tab's "Stop at points of interest" (off at first) and one switch for each category (a culvert goes with tunnels), Session.stop_categories; tests/mapcore/test_network_stops.py. The setting: stopping at points of interest, on or off, and the categories that stop you, chosen in Settings: bus stops, pedestrian crossings, level crossings, stations, bridges, tunnels. Off at first. Sonnet.
 * [x] P5-T3b Done 11 December 2026: network_mode.travel(stops=), Travelled.stop, Session._stop_said, network.stop templates; tests/mapcore/test_network_stops.py. Stopping: travel stops at the next stop point of a chosen category, and says it: "Bus stop, Spring Road (Stop B), 60 metres along Spring Road." A bridge: "Bridge over the River Itchen, 120 metres along Bridge Street." Up carries on from there. Sonnet.
-* [ ] P5-T3c A stop point as the current feature, so Space, Details and Ctrl+Enter (a bookmark) work on it. Sonnet.
+* [x] P5-T3c Done 11 December 2026: NetworkState.stop; Space and Details say the stop point you are at, and a stop point that is a feature (a bus stop) becomes the current feature, so Ctrl+Enter bookmarks it; tests/mapcore/test_network_stops.py. A stop point as the current feature, so Space, Details and Ctrl+Enter (a bookmark) work on it. Sonnet.
 
 Done when: NAV-6's bus stop test passes, and switching a category off means it no longer stops you.
 

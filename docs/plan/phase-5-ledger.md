@@ -4,7 +4,7 @@ The record of work on docs/plan/phase-5.md. The plan's tick boxes say what is do
 
 ## Current state
 
-11 December 2026. P5-T0a to P5-T0f, P5-T1a to P5-T1l, P5-T2a to P5-T2p done. Next: P5-T1la (the network stage's memory on England) before P5-T1m, P5-T2q onwards (network mode, which can be tried on the Hampshire pack now), and P5-T7 to P5-T9 (the work carried from Phase 4).
+11 December 2026. P5-T0a to P5-T0f, P5-T1a to P5-T1l, P5-T2a to P5-T2q done. Next: P5-T1la (the network stage's memory on England) before P5-T1m, P5-T2r onwards (network mode, which can be tried on the Hampshire pack now), and P5-T7 to P5-T9 (the work carried from Phase 4).
 
 DP283 to DP288 answered by the PO (DP284's answer, a "Respect step distance on networks" setting off at first, is built in P5-T2h, in a new Network tab as the PO suggested). DP289 (the world pack's network size) and DP290 (the words at the edge of the railway and river detail) are open; work follows its recommendation until the PO answers.
 

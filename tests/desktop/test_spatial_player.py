@@ -327,9 +327,15 @@ def test_a_new_beat_finishes_a_turn_at_once():
     assert not m.steer(turn, 4096, _level(0.3), last=True)
 
 
-def test_the_player_hands_the_turn_to_the_mixer():
+def test_the_player_hands_the_turn_to_the_mixer(tmp_path):
     """The places are made on a thread of their own, each from the core's placed sound."""
-    player = SpatialPlayer(open_stream=False)
+    import wave
+    with wave.open(str(tmp_path / "beacon.wav"), "wb") as f:   # sounds/*.wav are not in git, so CI has none
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(spatial.RATE)
+        f.writeframes(np.zeros(4410, dtype="<i2").tobytes())
+    player = SpatialPlayer(folder=tmp_path, open_stream=False)
     player.stream = object()                           # as if the sound device were open
     frames = [{"at_s": i * 0.025, "placed": dict(place("beacon", 0, 0, i * 9.0, 1000).to_dict(),
                                                    file={"default": "beacon.wav", "gain": 1.0})} for i in range(11)]

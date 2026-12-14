@@ -84,3 +84,18 @@ def test_the_same_feature_twice_is_left_alone(session, monkeypatch):
     items = [panel_table.item(river.id, "Itchen, crossed", "Itchen", 1.0, 0.0) for _ in range(2)]
     session._apart_items(items)
     assert [i["label"] for i in items] == ["Itchen, crossed", "Itchen, crossed"]
+
+
+def test_physical_features_are_said_by_size_as_within_lists_them(session):
+    # Within lists the North European Plain before the British Isles, as it is the smaller; Space said them the other
+    # way, by their layers' order. Size decides (P5-T8d, DP250).
+    def sized(*a, **k):
+        x = area(*a, **k)
+        x.rank = 0
+        return x
+    isles = sized("osm:r1", "British Isles", "island group", "island-groups", 315000.0)
+    plain = sized("osm:r2", "North European Plain", "physical region", "physical-regions", 200000.0)
+    jersey = sized("osm:r3", "Jersey", "country", "countries", 118.0)
+    europe = sized("osm:r4", "Europe", "continent", "continents", 10_000_000.0)
+    said = session._said_order([jersey, isles, plain, europe])
+    assert [a.name for a in said] == ["Jersey", "North European Plain", "British Isles", "Europe"]

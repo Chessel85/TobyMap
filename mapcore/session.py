@@ -58,6 +58,7 @@ DEFAULTS_FILE = Path(__file__).resolve().parent / "defaults.yaml"
 SPEECH, BRAILLE = "speech", "braille"
 ASSERTIVE, POLITE = "assertive", "polite"
 PLACE_LIMIT = 1000   # places kept in the location history (NAV-10, DP142, DP158)
+PHYSICAL_LAYERS = ("islands", "island-groups", "mountain-ranges", "physical-regions")   # said by size together (P5-T8d, DP250)
 # Network types whose links are lines of their own, a road or a river: travel makes the link's feature current
 # (P5-T2h). On a border or the coast, the area chosen stays current.
 TRAVELLED_BY_FEATURE = ("roads", "railways", "waterways")
@@ -1280,7 +1281,18 @@ class MapSession:
         or sea you are on first, then within a layer the smallest first."""
         view = self.view()
         position = {a.id: n for n, a in enumerate(areas)}
-        return sorted(areas, key=lambda a: (views_mod.said_rank(view, a.layer, a.rank), position[a.id]))
+        # The physical features of the view, such as the British Isles and the North European Plain, are said by
+        # size together, as Within lists them, not by their layers' order (P5-T8d, DP250). They keep the place of the
+        # first of their layers in the view's list.
+        said = view.get("said", [])
+        first = min((said.index(layer) for layer in PHYSICAL_LAYERS if layer in said), default=None)
+
+        def key(a):
+            if first is not None and a.layer in PHYSICAL_LAYERS and a.layer in said:
+                return (0, first, 0), getattr(a, "area_km2", 0.0), position[a.id]
+            return views_mod.said_rank(view, a.layer, a.rank), 0.0, position[a.id]
+
+        return sorted(areas, key=key)
 
     def focus_rect(self, width: int, height: int) -> dict:
         """Where a magnifier should look on a map of this size: a small square round the

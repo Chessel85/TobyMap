@@ -54,3 +54,25 @@ def test_the_driving_clock_moves_on_time_until_a_movement_key_stops_it(window, q
     assert moved > start
     qtbot.wait(300)   # the clock is cancelled: no move after the stop
     assert session.world.lat == moved and session.drive_due() is None
+
+
+def test_driving_past_a_point_of_interest_dings_from_the_background_search(qtbot, test_network_pack, tmp_path):
+    """P5-T6c: the search for points of interest runs on the window's background thread, as Passed over's does, and
+    its ding is played while the drive goes on: Long Road runs east past a zebra crossing, a point of the Stops layer."""
+    from tests.mapcore.test_driving_network import _enter
+    from tests.mapcore.test_network_mode import TOWN
+
+    session = MapSession(packs=[test_network_pack], saved_state=dict(TOWN))
+    w = MainWindow(session=session, announcer=RecordingAnnouncer(), sounds=RecordingSounds(), data_folder=tmp_path,
+                   spatial=RecordingSpatial())
+    qtbot.addWidget(w)
+    w.show()
+    w.map.setFocus()
+    try:
+        _enter(session, "Long Road")
+        session.run("settings.set", field="drive_speed", value=10)
+        w.dispatch_key("Ctrl+Up", "map")   # the key as the window's key filter gives it
+        qtbot.waitUntil(lambda: "ding" in w.sounds.played, timeout=10000)
+        assert [e for e in w.sounds.played if e == "ding"] == ["ding"]
+    finally:
+        w.close()

@@ -61,11 +61,11 @@ def test_in_north_fixed_driving_goes_the_way_of_the_last_arrow_key(session, cloc
     assert session.world.lon < lon - 0.9 and session.world.lat == pytest.approx(lat)
 
 
-def test_each_move_ticks_says_nothing_and_keeps_the_beat(session, clock):
+def test_each_move_ticks_and_keeps_the_beat(session, clock):
     session.press("Ctrl+Up")
     times, moves = [], drive(session, clock, 4)
-    for r in moves:
-        assert "tick" in r.earcons and not r.announcements
+    for r in moves:   # what each move says, only what changed, is tests/mapcore/test_driving_hearing.py's (P5-T6c)
+        assert "tick" in r.earcons
     clock.now += 0.6   # a late clock keeps to the beat: the next is still due on it
     session.run("drive.step")
     assert session.drive_due() == pytest.approx(0.4)
@@ -87,8 +87,9 @@ def test_in_free_facing_driving_goes_ahead_along_a_great_circle(session, clock):
 
 def test_a_movement_key_only_stops_and_the_place_is_said(session, clock):
     session.press("Ctrl+Up")
-    drive(session, clock, 3)
+    drive(session, clock, 4)   # to land, in the United Kingdom
     lat = session.world.lat
+    session.areas = []   # as if the place had changed since it was last said, as each move says changes (P5-T6c)
     r = session.press("Down")
     assert spoken(r)[0].startswith("Stopped. ") and len(spoken(r)) == 1   # one announcement, so nothing is cut off
     assert "tick" not in r.earcons and r.redraw

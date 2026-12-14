@@ -106,6 +106,11 @@ DRIVE_STOPS = frozenset({"move.north", "move.south", "move.west", "move.east", "
 # A drive's move in network mode goes on through at most this many junctions where the road of the same name carries
 # on, so a record that loops can never hold it (P5-T6b).
 DRIVE_JUNCTIONS_PER_MOVE = 64
+# While driving, the beacon swings round as the road bends (P5-T6c, SON-10): placed every TURN_FRAME_S along the move
+# just made, over the time until the next, at most this many times. A move whose way turns less than
+# DRIVE_SWING_MIN_DEG has no swing: the beacon is placed once, as for any move.
+DRIVE_SWING_FRAMES = 40
+DRIVE_SWING_MIN_DEG = 2.0
 
 
 @dataclass(frozen=True)
@@ -436,6 +441,12 @@ class MapSession:
         self._drive_due = 0.0
         self._last_arrow = "north"
         self._drive_along: set = set()   # the features a network drive went along, left out of Passed over
+        # What you hear while driving (P5-T6c): the path driven since the last search for points of interest began,
+        # that search while it runs, the points the drive has dinged for, and the moves' path for the beacon's swing.
+        self._drive_unsearched: list = []
+        self._drive_search: dict | None = None
+        self._drive_dinged: set = set()
+        self._drive_swing: list | None = None
         self._drawn_at = -math.inf         # when the map was last drawn for a held key
         self.paint_ms: float | None = None
         self.startup_ms: float | None = None
@@ -3925,6 +3936,9 @@ class MapSession:
         response.beacon = self.beacon()
         turning, self._turning = self._turning, None
         response.turn = None if turning is None else self._network_turn(*turning, response.beacon)
+        if self._drive_swing is not None:   # the move of a drive just made (P5-T6c)
+            swing = self._drive_turn(response.beacon)
+            response.turn = response.turn or swing
 
     def _network_turn(self, start: float, clockwise: bool | None, beacon: dict) -> dict | None:
         """A turn in network mode from the way you faced, start, to the way you face now, over the turn time
@@ -4131,12 +4145,14 @@ class MapSession:
             return float(self.settings["passed_fixed_m"])
         return self.world.step_m * self.settings["passed_percent"] / 100.0
 
-    def _crossed_after(self, r: Response, path, leave_out=frozenset()) -> Response:
+    def _crossed_after(self, r: Response, path, leave_out=frozenset(), dinged: frozenset | None = None) -> Response:
         """After a move is described, the search along its path waits to be done in the
         background (architecture 7.5); the list is emptied until it is. While the group is closed
         and its earcon is off, nothing needs the list, so the search is kept, not done, until the
         group is opened (P4-T17bf, DP234): a run of taps is never slowed by it. leave_out names features the
-        search leaves out, such as the road travelled along in network mode (P5-T2h)."""
+        search leaves out, such as the road travelled along in network mode (P5-T2h). dinged, after a drive, names
+        the points it dinged for: the search dings for any other point it finds, as the drive passed it too, and is
+        wanted at once for that while the ding is on (P5-T6c)."""
         self._crossed_gen += 1
         self.crossed = []
         self._crossed_job = self._crossed_waiting = None
@@ -4146,7 +4162,9 @@ class MapSession:
         job = {"gen": self._crossed_gen, "path": path, "passed_m": self.passed_distance_m(),
                "zoom_m": self.world.zoom_m, "layers": self.visible.shown_layers(self.world.zoom_m),
                "leave_out": frozenset(leave_out)}
-        if not self._crossed_wanted():
+        if dinged is not None:
+            job["dinged"] = dinged
+        if not (self._crossed_wanted() or (dinged is not None and self.earcon_on("ding"))):
             self._crossed_waiting = job
             return r
         self._crossed_job = job
@@ -4232,13 +4250,19 @@ class MapSession:
             found = done.value
         except Exception:
             self._crossed_run = None   # a damaged pack tile must never stop the worker; the list stays empty
+            if self._drive_search is job:
+                self._drive_search = None
             raise
         self._crossed_run = None
         return self.crossed_finish(job, found)
 
     def crossed_finish(self, job: dict, found: list | None) -> Response:
         """The search is done: the list replaces the last one, and the earcon says something
-        was added, if it is switched on. Nothing is spoken (ANN-2). Call on the shell's thread."""
+        was added, if it is switched on. Nothing is spoken (ANN-2). Call on the shell's thread.
+        A drive's search for points of interest (P5-T6c) dings for each point it passed and adds it to the list; the
+        search after a drive dings for the points the drive had not dinged for yet."""
+        if job.get("drive"):
+            return self._drive_ding_finish(job, found)
         if found is None or job["gen"] != self._crossed_gen:
             return Response()
         self.crossed = list(found)
@@ -4246,7 +4270,32 @@ class MapSession:
         r = Response(panel_stale=True, panel_later=True)   # the list waits for the keys to stop too (P4-T16b)
         if found and self.earcon_on("crossed_added"):
             r.earcon("crossed_added")
+        if "dinged" in job and self.earcon_on("ding"):
+            for c in found:
+                if c.kind == "passed" and c.area.id not in job["dinged"]:
+                    r.earcon("ding")
         return r
+
+    def _drive_ding_finish(self, job: dict, found: list | None) -> Response:
+        """A drive's search for points of interest is done (P5-T6c, NAV-14): a ding for each point not dinged for
+        before in this drive, which goes into Passed over, and the search of the path driven meanwhile begins."""
+        if self._drive_search is job:
+            self._drive_search = None
+        if found is None or job["gen"] != self._crossed_gen or self.driving is None:
+            return Response()
+        r = Response()
+        for c in found:
+            if c.kind != "passed" or c.area.id in self._drive_dinged:
+                continue
+            self._drive_dinged.add(c.area.id)
+            self.crossed.append(c)
+            r.earcon("ding")
+        if r.earcons:
+            self._panel_cache = None
+            r.panel_stale = r.panel_later = True
+            if not self.earcon_on("ding"):   # switched off since the search began
+                r.earcons = []
+        return self._drive_ding_next(r)
 
     def crossed_now(self) -> Response:
         """The whole search at once, for tests."""
@@ -4414,8 +4463,9 @@ class MapSession:
         self._remember_place()   # a drive is one place to go back to, where it started (DP142)
         self.selected = None
         self.held_moves = 0
-        self._held_path = []
+        self._crossed_clear()   # the drive is the move Passed over is about (P5-T6c)
         self._drive_along = set()
+        self._drive_hearing_reset()
         way = say("driving.ways.ahead" if facing else f"driving.ways.{self.driving}")
         return Response().speak(say("driving.started", way=way, speed=self._speed_words()), ASSERTIVE)
 
@@ -4438,7 +4488,81 @@ class MapSession:
         self.held_moves += 1
         self._hold_path(result.path)
         r = Response(redraw=self._draw_due(now)).earcon("tick")
-        return self._crossing_sounds(r, result.path)
+        return self._drive_heard(self._crossing_sounds(r, result.path), result.path)
+
+    def _drive_heard(self, r: Response, path) -> Response:
+        """What you hear after a move of the drive that goes on (P5-T6c, NAV-14, UX 5.6): what changed in the place,
+        said as after a step and only that, so each change cuts off the one before when they come too fast to say
+        (ANN-3); the search for points of interest passed, for their ding; and the beacon's swing along the move."""
+        text = self._changes_said(always=False)
+        if text:
+            r.speak(text, ASSERTIVE)
+        path = [tuple(p) for p in path or ()]
+        self._drive_swing = path if len(path) >= 2 else None
+        if path:
+            if self._drive_unsearched:
+                shift = round((self._drive_unsearched[-1][1] - path[0][1]) / 360.0) * 360.0
+                path = [(lat, lon + shift) for lat, lon in path[1:]]
+            self._drive_unsearched += path
+        return self._drive_ding_next(r)
+
+    def _drive_hearing_reset(self) -> None:
+        self._drive_unsearched = []
+        self._drive_search = None
+        self._drive_dinged = set()
+        self._drive_swing = None
+
+    def _point_layers_shown(self) -> set:
+        shown = self.visible.shown_layers(self.world.zoom_m)
+        return {l.id for l in self.layers.layers() if l.id in shown and l.geometry == "point"}
+
+    def _drive_ding_next(self, r: Response) -> Response:
+        """Start the search for points of interest along the path driven since the last search began, when none is
+        running (P5-T6c): it runs as Passed over's does, in the background, so a move never waits for it. The path
+        waiting meanwhile is searched next, so a slow search never loses a point. Only with the ding switched on."""
+        if (self._drive_search is not None or self.driving is None or len(self._drive_unsearched) < 2
+                or not self.earcon_on("ding")):
+            return r
+        layers = self._point_layers_shown()
+        if not layers:
+            return r
+        path, self._drive_unsearched = self._drive_unsearched, [self._drive_unsearched[-1]]
+        job = {"gen": self._crossed_gen, "path": path, "passed_m": self.passed_distance_m(),
+               "zoom_m": self.world.zoom_m, "layers": layers, "leave_out": frozenset(self._drive_along),
+               "drive": True}
+        self._drive_search = self._crossed_job = job
+        r.background = True
+        return r
+
+    def _drive_turn(self, beacon: dict) -> dict | None:
+        """The beacon's swing along the move just made (P5-T6c, SON-10): placed every TURN_FRAME_S from the way the
+        path went at its start to the way you face now, over the time until the next move, as a network turn is
+        (P5-T2i), so the beacon swings round as the road bends. None when the way hardly turned."""
+        path, self._drive_swing = self._drive_swing, None
+        if path is None or self.driving is None or beacon["placed"] is None or describer.facing(self.world) is None:
+            return None
+        legs = []
+        for (lat0, lon0), (lat1, lon1) in zip(path, path[1:]):
+            d = geodesy.distance_m(lat0, lon0, lat1, lon1)
+            if d > 0.01:
+                legs.append((d, geodesy.bearing_deg(lat0, lon0, lat1, lon1)))
+        if not legs:
+            return None
+        first = legs[0][1]
+        if max(abs((b - first + 180.0) % 360.0 - 180.0) for _d, b in legs) < DRIVE_SWING_MIN_DEG:
+            return None
+        seconds = self._drive_interval()
+        n = max(1, min(DRIVE_SWING_FRAMES, round(seconds / TURN_FRAME_S)))
+        total = sum(d for d, _b in legs)
+        frames, i, gone = [], 0, 0.0
+        for k in range(n):
+            at = total * k / n
+            while i < len(legs) - 1 and gone + legs[i][0] <= at:
+                gone += legs[i][0]
+                i += 1
+            frames.append({"at_s": round(seconds * k / n, 6), "placed": self.beacon(facing=legs[i][1])["placed"]})
+        frames.append({"at_s": seconds, "placed": beacon["placed"]})
+        return {"seconds": seconds, "frames": frames}
 
     def _drive_end(self, blocked: bool = False, **_a) -> Response:
         """The drive stops: "Stopped.", with the place it stopped at said as after a step (ANN-3)."""
@@ -4447,6 +4571,7 @@ class MapSession:
         if blocked:
             r.earcon("blocked")
         if not self.held_moves:
+            self._drive_hearing_reset()
             return r.speak(say("driving.stopped"), ASSERTIVE)
         self.held_moves = 0
         self._drawn_at = self.clock()
@@ -4456,7 +4581,7 @@ class MapSession:
             said, changed = self._network_here_said() or "", self._changes_said()
             r.speak(say("driving.stopped_at", place=f"{said} {changed}".strip()), ASSERTIVE)
             path, self._held_path = self._held_path, []
-            return self._crossed_after(r, path, along)
+            return self._crossed_after(r, path, along, dinged=self._drive_stopped())
         r = self._no_tick(self._step_heading(self._arrived(r)))
         speech = [a for a in r.announcements if a["channel"] == SPEECH]
         if speech:   # one announcement, so the place does not cut "Stopped." off
@@ -4464,7 +4589,7 @@ class MapSession:
         else:
             r.speak(say("driving.stopped"), ASSERTIVE)
         path, self._held_path = self._held_path, []
-        return self._crossed_after(r, path)
+        return self._crossed_after(r, path, dinged=self._drive_stopped())
 
     def _drive_forget(self) -> None:
         """A jump or a new way of moving ended the drive: the command said where you are, so nothing more."""
@@ -4472,6 +4597,14 @@ class MapSession:
         self.held_moves = 0
         self._held_path = []
         self._drive_along = set()
+        self._drive_hearing_reset()
+
+    def _drive_stopped(self) -> frozenset:
+        """The drive has stopped: the points it dinged for, so the search along the whole drive dings only for those
+        it had not reached yet (P5-T6c)."""
+        dinged = frozenset(self._drive_dinged)
+        self._drive_hearing_reset()
+        return dinged
 
     # Driving in network mode (P5-T6b, NAV-14, user experience description 5.6). Each move goes one step along the
     # network, through bends and name changes as Up does, and on through a junction where the road of the same name
@@ -4570,13 +4703,13 @@ class MapSession:
             w.face(went.heading)
             self._panel_cache = None
             r = Response(redraw=self._draw_due(now)).earcon("tick")
-            return self._crossing_sounds(r, path, along)
+            return self._drive_heard(self._crossing_sounds(r, path, along), path)
         if went.junction is None and went.stop is None:   # part way along, the drive goes on
             state.on(went.link.id, went.along_m, went.forwards, went.heading)
             w.face(went.heading)
             self._panel_cache = None
             r = Response(redraw=self._draw_due(now)).earcon("tick")
-            return self._crossing_sounds(r, path, along)
+            return self._drive_heard(self._crossing_sounds(r, path, along), path)
         # The drive stops: at a junction where a choice is needed, said as on arrival, or at a stop point.
         self.driving = None
         self.held_moves = 0
@@ -4598,7 +4731,7 @@ class MapSession:
         r.speak(f"{said} {changed}" if changed else said, ASSERTIVE)
         r = self._crossing_sounds(r, path, along)
         held, self._held_path = self._held_path, []
-        return self._crossed_after(r, held, along)
+        return self._crossed_after(r, held, along, dinged=self._drive_stopped())
 
     def _speed_words(self, speed: float | None = None) -> str:
         speed = float(self.settings["drive_speed"]) if speed is None else float(speed)
@@ -6052,13 +6185,15 @@ class MapSession:
         r = self._crossing_sounds(r, path, along)
         return r if scratch else self._crossed_after(r, path, along)
 
-    def _changes_said(self) -> str:
+    def _changes_said(self, always: bool | None = None) -> str:
         """What changed since the last place described, as a step says it (ANN-1), for travel in network mode to
-        say after where it stops; "" when nothing did."""
+        say after where it stops; "" when nothing did. always=False says nothing where nothing changed, even with
+        "say the place after every step" on, as for each move of a drive (P5-T6c)."""
         old_near = self.near
         new = self._here()
+        always = self.settings["say_place_always"] if always is None else always
         text = describer.announcement(self._said(self.areas), self._said(new), self.why_none_here,
-                                      self.settings["say_area"], self.settings["say_place_always"],
+                                      self.settings["say_area"], always,
                                       old_near=old_near, new_near=self.near)
         self.areas = new
         return text or ""

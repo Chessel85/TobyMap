@@ -207,6 +207,23 @@ def test_a_border_along_a_parallel_on_a_cutting_line_is_measured():
     assert out[0]["next"] == [[1, pytest.approx(7 * 111.195 * 0.7071, rel=0.001)]]
 
 
+def test_a_river_is_along_a_border_shared_with_a_neighbour_but_not_along_the_coast():
+    """P5-T8g, DP254: England listed 133 rivers along its border, of which only about 20 follow its border with
+    Wales or Scotland. The rest reach the coast, where their estuaries lie within 100 metres of England's outline,
+    such as the Tamar and the Mersey. Only the stretch of an outline shared with another area of its layer is a
+    border here: a river beside the coast is not along it."""
+    east, west = shapely.box(10, 10, 11, 11), shapely.box(9, 10, 10, 11)   # away from the boxes' cutting lines
+    by_border = shapely.LineString([(10.0002, 10.2), (10.0002, 10.8)])   # 20 metres east of the shared edge
+    by_coast = shapely.LineString([(10.2, 10.9998), (10.8, 10.9998)])     # 20 metres inside the north edge, the coast
+    records = [{"id": "east", "layer": "regions"}, {"id": "west", "layer": "regions"},
+               {"id": "border river", "layer": "rivers"}, {"id": "coast river", "layer": "rivers"}]
+    geoms, kinds = [east, west, by_border, by_coast], [rel.AREA, rel.AREA, rel.LINE, rel.LINE]
+    sums = rel.measure(records, geoms, kinds, dict(rel.SETTINGS), say=lambda s: None)
+    out = rel.relationships(records, geoms, kinds, sums, {"regions": 1, "rivers": 2}, set(), dict(rel.SETTINGS))
+    assert out[0]["along"] == [2]
+    assert out[1]["along"] == [2]
+
+
 def test_a_pair_the_geometry_library_refuses_is_made_valid_and_done_again():
     """On the world pack, GEOS refused one pair cut along a box's edge ("Ring edge missing", P3-T3): the pair is
     done again with both shapes made valid, the other pairs as they were, and the build does not stop."""

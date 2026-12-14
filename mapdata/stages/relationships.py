@@ -19,7 +19,7 @@ The application only looks these up (AD-8); they are worked out here, once, for 
   and areas of any layers that overlap, neither holding the other, with the share of each covered.
 * Crossings (P3-T3c, INF-6): for each line, the areas it passes through in order from its start
   (for a river, its source, as OSM draws rivers the way they flow); for each area, the lines that
-  cross it, and those along its border, within border_m.
+  cross it, and those along its border, within border_m of a stretch shared with another area of its layer.
 * The water hierarchy (P3-T3d, DAT-4, LOC-6): for each area of a water layer, the area of a water
   layer of lower rank that holds the most of it, at least water_share: the Bay of Biscay's is the
   North Atlantic Ocean. Lakes are within the land areas round them by containment.
@@ -518,9 +518,26 @@ def leaf(box, items, layer_of: list[str], settings: dict, sums: Sums) -> None:
                              for l_, a_ in zip(li_idx, ar_idx)], dtype=bool)
             li_idx, ar_idx = (li_idx[keep], ar_idx[keep]) if len(li_idx) else (li_idx, ar_idx)
             if len(li_idx):
-                edges = robust(shapely.difference, shapely.boundary(arr[ar_idx]),
-                                           shapely.buffer(shapely.boundary(box_shape), tol))
-                near = robust(shapely.intersection, larr[li_idx], shapely.buffer(edges, tol))
+                # Only the stretch of an area's outline shared with another area of its layer is a border here
+                # (P5-T8g, DP254): the Wye between England and Wales, but not the coast, where England's outline
+                # met 113 estuaries, such as the Tamar's and the Mersey's.
+                rim = shapely.buffer(shapely.boundary(box_shape), tol)
+                zone = {}
+                for a_ in np.unique(ar_idx):
+                    me = areas[parts[a_]][0]
+                    others = [b for b in tree.query(arr[a_], predicate="dwithin", distance=tol)
+                              if areas[parts[b]][0] != me and layer_of[areas[parts[b]][0]] == layer_of[me]]
+                    if not others:
+                        continue
+                    edge = robust(shapely.difference, [shapely.boundary(arr[a_])], [rim])[0]
+                    theirs = shapely.buffer(shapely.union_all(shapely.boundary(arr[others])), tol)
+                    shared = robust(shapely.intersection, [edge], [theirs])[0]
+                    if shared is not None and not shapely.is_empty(shared):
+                        zone[a_] = shapely.buffer(shared, tol)
+                keep = np.array([a_ in zone for a_ in ar_idx], dtype=bool)
+                li_idx, ar_idx = li_idx[keep], ar_idx[keep]
+            if len(li_idx):
+                near = robust(shapely.intersection, larr[li_idx], np.array([zone[a_] for a_ in ar_idx], dtype=object))
                 for l_, a_, km in zip(li_idx, ar_idx, lengths_km(near)):
                     if km > 0:
                         sums.along[(lines[l_][0], areas[parts[a_]][0])] += float(km)

@@ -1041,6 +1041,7 @@ Driving moves you along the map without a key press for each step. Press Ctrl+Up
 * Ctrl+Up: "Driving ahead, 2 steps a second." In north-fixed it names the way: "Driving west, 2 steps a second."
 * Each move: a click, and the place whenever it changes, as after a step. If moves come too fast to say every change, you hear only the latest.
 * A ding for each point of interest you pass, such as a bus stop. It goes into Passed over.
+* The driving hum: a low, quiet hum from straight ahead, like an electric car, for as long as the drive lasts. The faster you drive, the higher it is, so you can hear the speed without asking. It changes at once with the speed keys. Each move's click still plays over it.
 * Any movement key: "Stopped." and the place. If the place has not changed since it was last said, you hear only "Stopped."
 
 ### The speed
@@ -1049,6 +1050,12 @@ Driving moves you along the map without a key press for each step. Press Ctrl+Up
 * The speeds are 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15 and 20 steps a second. At either end you hear "Fastest speed" or "Slowest speed".
 * The speed is in steps, so it follows the step size: a longer step drives further each second.
 * Settings has the same speed in the Movement tab, "Driving speed, in steps a second".
+
+### The driving hum
+
+* It plays at its own pitch at 2 steps a second. Each step of speed up the list makes it one to four semitones higher: at 20 steps a second it is an octave up, and at half a step a second about a fifth lower.
+* Settings, Earcons tab, has "Driving hum" in the list, with its own check box to play it, its own volume and your own sound file. Ctrl+M silences it with every other sound.
+* The hum now is a placeholder. Three to choose from are made by tools/make_hum_samples.py into the sounds\samples folder: a soft whine (the default), a deep drone, and a motor whir. To try one, choose it as the Driving hum's own sound file in the Earcons tab. A file of your own is looped too, so it should be a sound that runs smoothly from its end into its start.
 
 ### In network mode
 

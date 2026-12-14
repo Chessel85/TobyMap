@@ -33,6 +33,7 @@ from desktop.audio import spatial
 
 BLOCK = 256          # frames a block: about 6 ms at 44.1 kHz
 BLOCK_TIMES = 2000   # how many block times are kept
+LOOP_FADE_FRAMES = 882   # the driving hum fades in and out over 20 ms (P5-T6f)
 
 
 def read_mono(path: Path) -> np.ndarray:
@@ -74,6 +75,54 @@ class Mixer:
         self._turn = 0
         self._turning = False
         self.steered: list[int] = []     # the frame each placement of a turn was put in at, for tests
+        # The driving hum (P5-T6f): one stereo loop, read at a playback rate, so a new pitch needs no new samples.
+        # A new rate or loudness is reached across the next block; it fades in at its start and out at its stop,
+        # over LOOP_FADE_FRAMES, so neither clicks. {"samples", "pos", "rate", "to_rate", "gain", "to_gain", "stop"}
+        self._loop: dict | None = None
+
+    def set_loop(self, samples: np.ndarray, rate: float, gain: float) -> None:
+        """Loop samples, read at rate (2 an octave up), at loudness gain. Called again while it plays, the loop
+        carries on from where it is, at the new rate and loudness from the next block."""
+        with self._lock:
+            if self._loop is None:
+                self._loop = {"samples": samples, "pos": 0.0, "rate": rate, "gain": 0.0}
+            elif self._loop["samples"] is not samples:
+                self._loop["pos"] %= len(samples)
+                self._loop["samples"] = samples
+            self._loop.update(to_rate=float(rate), to_gain=float(gain), stop=False)
+
+    def stop_loop(self) -> None:
+        """The loop fades out and ends."""
+        with self._lock:
+            if self._loop is not None:
+                self._loop.update(to_gain=0.0, stop=True)
+
+    @property
+    def looping(self) -> dict | None:
+        """The loop's rate and loudness it is going to, and whether it is stopping, or None: for tests."""
+        with self._lock:
+            loop = self._loop
+            return None if loop is None else {"rate": loop["to_rate"], "gain": loop["to_gain"], "stop": loop["stop"]}
+
+    def _mix_loop(self, out: np.ndarray, frames: int) -> None:
+        """The loop's next block added to out. Under the lock."""
+        loop = self._loop
+        if loop is None:
+            return
+        samples = loop["samples"]
+        n = len(samples)
+        rates = np.linspace(loop["rate"], loop["to_rate"], frames, endpoint=False)
+        pos = loop["pos"] + np.concatenate([[0.0], np.cumsum(rates[:-1])])
+        whole = np.floor(pos)
+        frac = (pos - whole).astype(np.float32)[:, None]
+        i = whole.astype(np.intp) % n
+        part = samples[i] + (samples[(i + 1) % n] - samples[i]) * frac
+        step = frames / LOOP_FADE_FRAMES
+        gain = loop["gain"] + max(-step, min(step, loop["to_gain"] - loop["gain"]))
+        out += part * np.linspace(loop["gain"], gain, frames, dtype=np.float32)[:, None]
+        loop.update(pos=float((pos[-1] + rates[-1]) % n), rate=loop["to_rate"], gain=gain)
+        if loop["stop"] and gain <= 0.0:
+            self._loop = None
 
     def set_beat(self, samples: np.ndarray, interval_frames: int, tag: str = "beacon") -> None:
         """Repeat samples every interval_frames, each replacing the last one still playing. A beat
@@ -189,6 +238,7 @@ class Mixer:
         with self._lock:
             self._steer_due()
             self._start_beats(frames)
+            self._mix_loop(out, frames)
             keep = []
             for item in self._playing:
                 samples, at, _tag, fade = item
@@ -227,6 +277,7 @@ class SpatialPlayer:
         self.folder = folder or SOUNDS
         self.mixer = Mixer()
         self._cache: dict[str, np.ndarray] = {}
+        self._loops: dict[tuple, np.ndarray] = {}   # the driving hum, placed, the last one only (P5-T6f)
         self._stream = None
         self._missing = False
         self._opened = threading.Event()   # set once the device is open, or found missing, or not to be opened
@@ -363,6 +414,28 @@ class SpatialPlayer:
     def stop_beat(self) -> None:
         self.mixer.stop_beat()
 
+    def hum(self, placed: dict) -> tuple[bool, bool]:
+        """The driving hum (P5-T6f, NAV-14): placed looped by the mixer, at its pitch as the playback rate and its
+        loudness, until stop_hum(). Called again with a new pitch, the loop sounding changes at once. Returns
+        (played, own file failed)."""
+        mono, custom_failed = self._mono(placed["file"])
+        if mono is None or self.stream is None:
+            return False, custom_failed
+        if placed["mode"] == "hrtf" and not spatial.hrtf_available():
+            self.hrtf_missing = True
+        key = (id(mono), placed["mode"], placed["pan"], placed["relative_deg"], placed["cutoff_hz"])
+        if key not in self._loops:
+            # Placed three times over, and the middle kept, so the filters have settled and the end still runs into
+            # the start. At its own pitch and full loudness: the mixer gives it both.
+            n = len(mono)
+            three = spatial.placed(np.tile(mono, 3), dict(placed, pitch=1.0, gain=1.0))
+            self._loops = {key: np.ascontiguousarray(three[n:2 * n])}
+        self.mixer.set_loop(self._loops[key], placed["pitch"], placed["gain"])
+        return True, custom_failed
+
+    def stop_hum(self) -> None:
+        self.mixer.stop_loop()
+
     def steer(self, turn: dict) -> None:
         """A turn in network mode (P5-T2i): the beat moved through turn's placements, each at its time. They are
         made on a thread of their own, about 2 ms each, so the window answers the next key at once; a new beat,
@@ -422,6 +495,8 @@ class RecordingSpatial:
         self.beat_now: tuple[dict, float] | None = None   # the beacon's placed sound and interval
         self.beats_set: list[tuple[dict, float]] = []
         self.turns: list[dict] = []        # each turn handed over (P5-T2i)
+        self.hum_now: dict | None = None   # the driving hum looping now (P5-T6f)
+        self.hums: list[dict | None] = []  # each hum handed over, None for each stop
         self.missing = False
         self.hrtf_missing = False
         self.last_end = 0
@@ -453,6 +528,15 @@ class RecordingSpatial:
 
     def stop_beat(self) -> None:
         self.beat_now = None
+
+    def hum(self, placed: dict) -> tuple[bool, bool]:
+        self.hum_now = placed
+        self.hums.append(placed)
+        return True, False
+
+    def stop_hum(self) -> None:
+        self.hum_now = None
+        self.hums.append(None)
 
     def steer(self, turn: dict) -> None:
         self.turns.append(turn)

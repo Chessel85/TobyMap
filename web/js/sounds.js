@@ -187,6 +187,58 @@ export async function playBeacon(p) {
   }
 }
 
+// The driving hum (P5-T6f, NAV-14): the core's placed hum looped, its pitch as the playback rate. Called again
+// while it plays, the loop sounding goes to the new pitch and loudness at once; it fades in at its start and
+// out at its stop, over 20 ms, so neither clicks. humState is for the browser tests.
+const HUM_FADE_S = 0.02;
+let hum = null;   // { source, gain, file }
+export const humState = { playing: false, pitch: null, gain: null, starts: 0 };
+
+export async function playHum(p) {
+  humState.playing = true;
+  humState.pitch = p.pitch;
+  humState.gain = p.gain;
+  try {
+    const buffer = await bufferFor(p.file);
+    if (!humState.playing) return;   // stopped while it was loading
+    const ctx = audio();
+    const now = ctx.currentTime;
+    if (hum && hum.file === p.file.custom + "|" + p.file.default) {
+      hum.source.playbackRate.setTargetAtTime(p.pitch, now, 0.005);
+      hum.source.nodes.gain.gain.setTargetAtTime(p.gain, now, 0.005);
+      return;
+    }
+    if (hum) fadeOut(hum);
+    const source = connectPlaced(buffer, p);
+    source.loop = true;
+    const level = source.nodes.gain.gain;
+    level.setValueAtTime(0, now);
+    level.linearRampToValueAtTime(p.gain, now + HUM_FADE_S);
+    source.start(now);
+    hum = { source, file: p.file.custom + "|" + p.file.default };
+    humState.starts += 1;
+  } catch (e) {
+    // No sound file or no audio: nothing to do; the hum is only a help.
+  }
+}
+
+export function stopHum() {
+  humState.playing = false;
+  if (hum) fadeOut(hum);
+  hum = null;
+}
+
+function fadeOut(h) {
+  try {
+    const now = audio().currentTime;
+    const level = h.source.nodes.gain.gain;
+    level.cancelScheduledValues(now);
+    level.setValueAtTime(level.value, now);
+    level.linearRampToValueAtTime(0, now + HUM_FADE_S);
+    h.source.stop(now + HUM_FADE_S + 0.01);
+  } catch (e) { /* already ended */ }
+}
+
 // A turn in network mode (P5-T2i; NAV-5, architecture 7.7): the core's beacon placed every 25 ms from
 // the way you faced to the way you face now, each with its time from the start. The beacon sounding,
 // and one that starts during the turn, move through them on the sound card's own clock, each number

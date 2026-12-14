@@ -33,7 +33,7 @@ let toggles = {};   // the ticks of the menu items, from the core
 
 // window.tobymap is for the browser tests and diagnostics only.
 window.tobymap = { announcements: log, earcons: sounds.played, heard: sounds.heard, clicks: sounds.clicks, ready: false, error: null,
-  paints: 0, timings: [], drawings: [], placed: sounds.placed, turns: sounds.turns, labels: voice.labels, voiceInfo: voice.info, voiceHalts: voice.counts, voiceState: voice.getState,
+  paints: 0, timings: [], drawings: [], placed: sounds.placed, turns: sounds.turns, hum: sounds.humState, labels: voice.labels, voiceInfo: voice.info, voiceHalts: voice.counts, voiceState: voice.getState,
   scanStarted: scan.started, scanPlaying: scan.playing,
   // A search in the core, with its time in Pyodide (P3-T8b): for the tests and timing until the dialog comes (P3-T8c).
   search: (text, scope) => client.send({ type: "search", text, scope }),
@@ -161,6 +161,10 @@ function handle(result, keyAt, held = false, named = false) {
   if (r.beacon) sounds.endTurn();   // any key finishes a turn at once (P5-T2i)
   beaconUpdate(r.beacon);
   if (r.turn) sounds.startTurn(r.turn);   // a turn in network mode: the beacon goes round with it
+  if (r.hum) {   // the driving hum (P5-T6f): looped while driving, at the speed's pitch; null changes nothing
+    if (r.hum.placed) sounds.playHum(r.hum.placed);
+    else if (sounds.humState.playing) sounds.stopHum();
+  }
   if (r.scan) scan.start(r.scan);   // look around (P3-T11a)
   if (r.open_url) openUrl(r.open_url);
   if (r.remove_files && r.remove_files.length) client.send({ type: "remove_files", names: r.remove_files }).catch(showError);   // P4-T6d

@@ -409,3 +409,76 @@ def test_opened_in_the_background_with_no_device_it_is_missing(monkeypatch):
     monkeypatch.setitem(sys.modules, "sounddevice", fake)
     player = SpatialPlayer(folder=SOUNDS, open_stream="background")
     assert player.missing and player.stream is None
+
+
+# The driving hum's loop, in the mixer (P5-T6f, NAV-14) -------------------------------------------
+
+def _loop_tone(cycles=10, n=1000):
+    """A sine that loops cleanly: cycles whole cycles in n frames, the same in both ears."""
+    mono = np.sin(2 * np.pi * cycles * np.arange(n) / n).astype(np.float32)
+    return np.stack([mono, mono], axis=1)
+
+
+def _cycles_per_frame(out):
+    """The tone's frequency in cycles a frame, from its upward zero crossings."""
+    x = out[:, 0]
+    ups = np.nonzero((x[:-1] < 0) & (x[1:] >= 0))[0]
+    return (len(ups) - 1) / (ups[-1] - ups[0])
+
+
+def test_the_loop_fades_in_plays_on_without_a_join_and_fades_out():
+    m = Mixer()
+    m.set_loop(_loop_tone(), 1.0, 0.5)
+    out = run_blocks(m, 40)                          # 10,240 frames: the loop of 1,000 ten times over
+    assert abs(out[0, 0]) < 0.01                       # faded in, no click
+    steady = out[1000:, 0]
+    assert np.abs(steady).max() == pytest.approx(0.5, abs=0.01)
+    assert np.abs(np.diff(steady)).max() < 0.5 * 2 * np.pi * 10 / 1000 * 1.05   # no jump at any join
+    m.stop_loop()
+    out = run_blocks(m, 6)
+    assert np.abs(out[-256:]).max() == 0 and m.looping is None   # faded out and gone
+    assert np.abs(np.diff(out[:, 0])).max() < 0.05
+
+
+def test_a_new_rate_raises_the_pitch_at_the_next_block_from_where_it_was():
+    m = Mixer()
+    m.set_loop(_loop_tone(), 1.0, 1.0)
+    run_blocks(m, 10)
+    assert _cycles_per_frame(run_blocks(m, 20)) == pytest.approx(0.01, rel=0.01)
+    m.set_loop(_loop_tone(), 1.5, 1.0)                 # Ctrl+Page Up
+    first = m.mix(256)
+    out = run_blocks(m, 20)
+    assert _cycles_per_frame(out) == pytest.approx(0.015, rel=0.01)
+    assert np.abs(np.diff(np.concatenate([first, out])[:, 0])).max() < 2 * np.pi * 0.015 * 1.05   # no jump
+    assert m.looping == {"rate": 1.5, "gain": 1.0, "stop": False}
+
+
+def test_the_hum_beside_a_beat_and_an_earcon():
+    m = Mixer()
+    m.set_loop(_loop_tone() * 0.1, 1.0, 1.0)
+    m.set_beat(np.ones((100, 2), np.float32) * 0.5, 1000)
+    m.add(np.ones((50, 2), np.float32) * 0.2)
+    out = run_blocks(m, 20)
+    assert m.beats[:3] == [0, 1000, 2000]
+    assert out[2010, 0] == pytest.approx(0.5 + 0.1 * np.sin(2 * np.pi * 10 * 2010 / 1000), abs=0.01)
+
+
+def test_the_player_loops_the_hum_placed_straight_ahead(tmp_path):
+    import wave
+    with wave.open(str(tmp_path / "drive-hum.wav"), "wb") as f:   # sounds/*.wav are not in git, so CI has none
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(spatial.RATE)
+        f.writeframes((np.sin(2 * np.pi * 110 * np.arange(17640) / spatial.RATE) * 8000).astype("<i2").tobytes())
+    player = SpatialPlayer(folder=tmp_path, open_stream=False)
+    player.stream = object()                           # as if the sound device were open
+    placed = dict(place("drive_hum", 0, 0, 0, 1000).to_dict(), file={"default": "drive-hum.wav", "gain": 0.6})
+    placed.update(pitch=1.2, gain=0.6)
+    assert player.hum(placed) == (True, False)
+    assert player.mixer.looping == {"rate": 1.2, "gain": 0.6, "stop": False}
+    loop = player.mixer._loop["samples"]
+    assert len(loop) == 17640 and np.allclose(loop[:, 0], loop[:, 1])   # straight ahead: the same in both ears
+    out = run_blocks(player.mixer, 80)[2000:]
+    assert np.abs(np.diff(out[:, 0])).max() < 0.03   # smooth through the join
+    player.stop_hum()
+    assert player.mixer.looping["stop"]

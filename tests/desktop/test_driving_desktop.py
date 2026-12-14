@@ -76,3 +76,18 @@ def test_driving_past_a_point_of_interest_dings_from_the_background_search(qtbot
         assert [e for e in w.sounds.played if e == "ding"] == ["ding"]
     finally:
         w.close()
+
+
+def test_the_hum_loops_while_driving_changes_pitch_and_stops(window, qtbot):
+    """P5-T6f: the window hands the core's hum to the sound player, and stops it with the drive."""
+    session = window.session
+    session.run("settings.set", field="drive_speed", value=2)
+    assert window.spatial.hum_now is None
+    _press(window, Qt.Key.Key_Up, CTRL)
+    assert window.spatial.hum_now["sound"] == "drive_hum" and window.spatial.hum_now["pitch"] == 1.0
+    _press(window, Qt.Key.Key_PageUp, CTRL)
+    assert window.spatial.hum_now["pitch"] > 1.0
+    qtbot.waitUntil(lambda: session.held_moves >= 1, timeout=5000)
+    assert window.spatial.hum_now is not None
+    _press(window, Qt.Key.Key_Up)
+    assert window.spatial.hum_now is None and window.spatial.hums[-1] is None

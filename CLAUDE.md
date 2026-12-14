@@ -72,6 +72,8 @@ Windows, Python 3.14 (the version the current Pyodide runs), in `.venv`:
 .venv\Scripts\python.exe tools\time_pack_start.py desktop <pack>...     # start-up, first place said, memory; also: web <pack>... (--together: open them together, P4-T3d; --long N: the set walk N times, P4-T7b), pad <pack> --mb N --out F
 .venv\Scripts\python.exe tools\make_voice_samples.py                  # spatial voice samples at each speed and behind, into voices/samples
 .venv\Scripts\python.exe tools\make_beacon_samples.py                 # three lower beacon sounds to choose from, into sounds/samples
+.venv\Scripts\python.exe tools\make_hum_samples.py                    # three driving hums to choose from, loops, into sounds/samples (P5-T6f)
+.venv\Scripts\python.exe tools\time_drive.py <pack>...                # a drive through the desktop window with the beacon and the hum on: does it fall behind (P5-T6f; --at lat,lon, --speed, --stepping, --quiet, --no-beacon)
 .venv\Scripts\python.exe -m desktop                                    # run the desktop application
 .venv\Scripts\python.exe tools\serve_web.py                            # stage the core and serve the web version locally (--pack <file>, twice for two packs together)
 .\packaging\build.ps1                                                  # Windows installer and portable zip, into dist_installer

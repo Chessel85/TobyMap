@@ -5,7 +5,8 @@ r"""Make a short, distinct placeholder tone for every earcon (P1-T12, SON-6, SON
 Writes one WAV file for each earcon in mapcore/describe/earcons.yaml. A file
 that already exists is left alone, so your own sounds are never overwritten
 (DP111). Only the standard library is used, except for the beacon: the soft whump
-the PO chose from tools/make_beacon_samples.py (P2-T16h), made with NumPy.
+the PO chose from tools/make_beacon_samples.py (P2-T16h), made with NumPy; and the driving
+hum, a loop, sample 1 of tools/make_hum_samples.py (P5-T6f).
 """
 from __future__ import annotations
 
@@ -50,6 +51,7 @@ TONES = {
     "layer_park": [(440, 0.1), (554, 0.1), (659, 0.14)],
     "layer_poi": [(1040, 0.05), (1040, 0.05)],
     "beacon": [],   # made by make_beacon_samples.soft_whump instead (P2-T16h)
+    "drive_hum": [],   # made by make_hum_samples.soft_whine instead, a loop (P5-T6f)
 }
 VOLUME = 0.35
 SOFTER: dict[str, float] = {}   # earcons quieter than VOLUME
@@ -82,6 +84,14 @@ def write_beacon(path: Path) -> None:
     make_beacon_samples.write(path, make_beacon_samples.soft_whump())
 
 
+def write_hum(path: Path) -> None:
+    """The driving hum: a quiet loop like an electric car, sample 1 of tools/make_hum_samples.py (P5-T6f, NAV-14)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import make_hum_samples
+
+    make_hum_samples.write(path, make_hum_samples.soft_whine())
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=str(ROOT / "sounds"))
@@ -94,6 +104,8 @@ def main(argv=None) -> int:
             continue
         if e["event"] == "beacon":
             write_beacon(target)
+        elif e["event"] == "drive_hum":
+            write_hum(target)
         else:
             write(target, TONES[e["event"]], SOFTER.get(e["event"], VOLUME))
         print(f"Wrote {target.name}.")

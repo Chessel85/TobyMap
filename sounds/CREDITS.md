@@ -8,4 +8,5 @@ Every sound TobyMap plays, where it came from and its licence (SON-8).
 
 Only the files named in mapcore/describe/earcons.yaml are shipped with the installer and the web version. Any other file in this folder stays on your computer (DP127).
 * layer-continent.wav, layer-country.wav, layer-region.wav, layer-water.wav, layer-river.wav, layer-road.wav, layer-railway.wav, layer-town.wav, layer-mountain.wav and layer-peak.wav: each base layer's placeholder tone in look around and Hear its direction (P3-T11b), made by tools/make_placeholder_sounds.py, under the GPL-3.0 licence like the code.
+* drive-hum.wav: the placeholder driving hum, looped while driving (P5-T6f), sample 1, the soft whine, of tools/make_hum_samples.py, made by tools/make_placeholder_sounds.py, under the GPL-3.0 licence like the code.
 * network-link.wav: the placeholder tone played from each road's direction at a junction in network mode (P5-T2j), made by tools/make_placeholder_sounds.py, under the GPL-3.0 licence like the code.

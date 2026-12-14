@@ -312,6 +312,7 @@ class MainWindow(QMainWindow):
         self._drive_clock = _HoldClock(self, "driving clock")   # P5-T6a
         self._drive_clock.due.connect(self._drive_step)
         self._beacon = _Beacon(self)
+        self._humming = False   # the driving hum is looping (P5-T6f)
         self._background = _Background(self, self.session)
         self._report_names = _ReportNames(self, self.session)
         self._report_names.done.connect(lambda job, names: self.handle(self.session.report_names_finish(job, names)))
@@ -584,6 +585,7 @@ class MainWindow(QMainWindow):
         self._hold_clock.stop()
         self._drive_clock.stop()
         self._beacon.stop()
+        self._hum({"placed": None})
         self.scan.stop()
         QApplication.instance().removeEventFilter(self._key_filter)
         self.map.stop_drawing()
@@ -827,6 +829,7 @@ class MainWindow(QMainWindow):
         if response.voice:
             self._say(response.voice, self.spatial.last_end if response.voice["after"] and response.sounds else None)
         self._beacon.update(response.beacon, response.turn)
+        self._hum(response.hum)
         if response.scan:
             self.scan.start(response.scan)
         if response.announcements or response.earcons:
@@ -1006,6 +1009,21 @@ class MainWindow(QMainWindow):
     def _beat(self, placed: dict, interval_s: float) -> None:
         """The beacon's sound, repeated by the sound player (P2-T16h)."""
         _played, custom_failed = self.spatial.beat(placed, interval_s)
+        self._tell_placed_problems(placed, custom_failed)
+
+    def _hum(self, hum: dict | None) -> None:
+        """The driving hum (P5-T6f, NAV-14): the core's hum looped by the sound player, at its new pitch at once, or
+        stopped. A response's hum of None changes nothing."""
+        if hum is None:
+            return
+        placed = hum["placed"]
+        if placed is None:
+            if self._humming:
+                self.spatial.stop_hum()
+            self._humming = False
+            return
+        _played, custom_failed = self.spatial.hum(placed)
+        self._humming = True
         self._tell_placed_problems(placed, custom_failed)
 
     def _tell_placed_problems(self, placed: dict, custom_failed: bool) -> None:

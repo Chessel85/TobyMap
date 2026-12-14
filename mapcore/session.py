@@ -111,6 +111,11 @@ DRIVE_JUNCTIONS_PER_MOVE = 64
 # DRIVE_SWING_MIN_DEG has no swing: the beacon is placed once, as for any move.
 DRIVE_SWING_FRAMES = 40
 DRIVE_SWING_MIN_DEG = 2.0
+# The driving hum (P5-T6f, NAV-14): played at its own pitch at HUM_BASE_SPEED steps a second, and HUM_OCTAVES higher
+# for each doubling of the speed, so each of DRIVE_SPEEDS' steps is one to four semitones apart: from about two
+# thirds of its pitch at the slowest to twice it at the fastest.
+HUM_BASE_SPEED = 2.0
+HUM_OCTAVES = 0.3
 
 
 @dataclass(frozen=True)
@@ -176,6 +181,11 @@ class Response:
     # that starts during the turn. Any later response with a beacon finishes the turn at once. Speech never waits
     # for it. None when nothing turns, the turn time is 0, or the beacon is silent.
     turn: dict | None = None
+    # The driving hum now (P5-T6f, NAV-14): {"placed"}, as hum() gives it. Every command's response has it; None means
+    # no change. placed is the sound scene's Placed as a dict, from straight ahead, its pitch the playback rate for the
+    # speed: the shell loops it, and at a new pitch or loudness changes the loop sounding at once. placed is None when
+    # not driving, or with the hum or all sound off: the shell stops the loop.
+    hum: dict | None = None
     # An address for the shell to open in the browser: the desktop through Qt, the web version in a new
     # tab (P3-T5b, INF-1). Only ever a Wikipedia article; the pack holds only its title (DAT-9).
     open_url: str | None = None
@@ -739,6 +749,7 @@ class MapSession:
         if self.driving is not None and not name.startswith("drive.") and (
                 self.moving_state() != moving or (self.world.lat, self.world.lon, self.world.network is None) != drive_from):
             self._drive_forget()   # a jump or a new way of moving ends the drive; the command said where you are
+            r.hum = self.hum()   # and the hum with it (P5-T6f)
         return r
 
     def run_many(self, commands: list[tuple[str, dict]]) -> Response:
@@ -790,6 +801,7 @@ class MapSession:
             merged.beacon = r.beacon or merged.beacon
             if r.turn is not None or r.beacon is not None:   # a later beacon finishes an earlier turn (P5-T2i)
                 merged.turn = r.turn
+            merged.hum = r.hum or merged.hum
             merged.open_url = r.open_url or merged.open_url
             merged.found = r.found or merged.found
             merged.branch = r.branch or merged.branch
@@ -3934,6 +3946,7 @@ class MapSession:
         else:
             self._beacon_near = None
         response.beacon = self.beacon()
+        response.hum = self.hum()
         turning, self._turning = self._turning, None
         response.turn = None if turning is None else self._network_turn(*turning, response.beacon)
         if self._drive_swing is not None:   # the move of a drive just made (P5-T6c)
@@ -4446,6 +4459,28 @@ class MapSession:
 
     def _drive_interval(self) -> float:
         return 1.0 / max(DRIVE_SPEEDS[0], float(self.settings["drive_speed"]))
+
+    @staticmethod
+    def hum_pitch(speed: float) -> float:
+        """The driving hum's playback rate at speed steps a second (P5-T6f): 1 at HUM_BASE_SPEED, higher faster."""
+        return round(2.0 ** (HUM_OCTAVES * math.log2(max(DRIVE_SPEEDS[0], speed) / HUM_BASE_SPEED)), 6)
+
+    def hum(self) -> dict:
+        """The driving hum now (P5-T6f, NAV-14, UX 5.6): while driving, a low, quiet loop from straight ahead, at the
+        earcon's own volume, its pitch rising with the speed, so the speed is heard without asking. placed is None
+        when not driving, the hum's switch in the Earcons tab is off, or all sound is muted. Nothing is played here
+        (AD-10)."""
+        from mapcore.sound.scene import place
+
+        if self.driving is None or not self.earcon_on("drive_hum"):
+            return {"placed": None}
+        ahead = describer.facing(self.world) or 0.0
+        placed = place("drive_hum", ahead, 0.0, ahead, self.world.zoom_m, self.curve(),
+                       self.settings["sound_mode"]).to_dict()
+        placed["file"] = self.earcon_file("drive_hum")
+        placed["gain"] *= placed["file"]["gain"]   # its own volume in the Earcons tab
+        placed["pitch"] = self.hum_pitch(float(self.settings["drive_speed"]))
+        return {"placed": placed}
 
     def _drive_start(self, **_a) -> Response:
         """Ctrl+Up: start driving. In stepping mode straight ahead along the heading, as a great circle, or in

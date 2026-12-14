@@ -60,6 +60,21 @@ def test_alt_page_up_and_down_change_the_speed_while_driving(page, site_url):
     _stop(app)
 
 
+def test_the_hum_plays_while_driving_rises_with_the_speed_and_stops(page, site_url):
+    """P5-T6f, NAV-14: the core's hum is looped while driving, at a higher pitch at once after Alt+Page Up."""
+    app = open_app(page, site_url, values={"drive_speed": 10})
+    assert not app.evaluate("window.tobymap.hum.playing")
+    _start(app)
+    app.wait_for_function("window.tobymap.hum.playing", timeout=10_000)
+    pitch = app.evaluate("window.tobymap.hum.pitch")
+    app.keyboard.press("Alt+PageUp")
+    app.wait_for_function(f"window.tobymap.hum.pitch > {pitch}", timeout=10_000)
+    _stop(app)
+    app.wait_for_function("!window.tobymap.hum.playing", timeout=10_000)
+    assert app.evaluate("window.tobymap.hum.starts") <= 1   # one loop, its pitch changed, never started again
+    assert app.evaluate("window.tobymap.error") is None
+
+
 def test_a_slow_move_never_piles_up_and_never_keeps_a_key_waiting(page, site_url):
     """Every drawing takes 200 ms longer, so the worker cannot keep up with 20 moves a second. The moves come as the
     worker is free, each asked for once and made once, and Up is answered within a move and a drawing, not behind a

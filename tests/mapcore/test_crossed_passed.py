@@ -350,7 +350,7 @@ def test_a_layer_of_more_than_25_shows_its_nearest_25_then_run_report_holding_th
     session._panel_cache = None
     headings = crossed_group(session)["items"]
     roads = next(h for h in headings if h["id"] == "heading:crossed:roads")
-    assert roads["label"].endswith(" 30")
+    assert roads["label"].endswith(", 25 of 30 shown")   # P5-T8f
     shown = [c for c in roads["children"] if not c.get("report")]
     assert [c["id"] for c in shown] == [f"test:{k}" for k in range(25)]   # nearest first
     line = roads["children"][-1]

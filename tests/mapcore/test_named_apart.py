@@ -99,3 +99,10 @@ def test_physical_features_are_said_by_size_as_within_lists_them(session):
     europe = sized("osm:r4", "Europe", "continent", "continents", 10_000_000.0)
     said = session._said_order([jersey, isles, plain, europe])
     assert [a.name for a in said] == ["Jersey", "North European Plain", "British Isles", "Europe"]
+
+
+def test_a_heading_says_how_many_are_shown_of_how_many(session):
+    # "Rivers, 2 of 23 shown" where the list is limited; "Rivers 2" where it shows every one (P5-T8f, DP253).
+    some = [{"id": "a"}, {"id": "b"}, {"id": "report", "report": True}]
+    assert session._heading_count("Rivers", some, 23) == "Rivers, 2 of 23 shown"
+    assert session._heading_count("Rivers", some[:2], 2) == "Rivers 2"

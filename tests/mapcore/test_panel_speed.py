@@ -74,8 +74,9 @@ def test_a_shores_heading_lists_the_nearest_then_a_last_line(atlantic, monkeypat
     countries = shores(bordering(s), "countries")
     children = countries["children"]
     listed = [c["id"] for c in children[:-1]]
-    # The heading counts them all.
-    assert len(listed) == 5 and countries["label"] == say("bordering.shores_heading", layer=s.layers.get("countries").name, count=48)
+    # The heading says how many are shown of all (P5-T8f, DP253).
+    assert len(listed) == 5 and countries["label"] == say(
+        "bordering.shores_heading_limited", layer=s.layers.get("countries").name, shown=5, total=48)
     # The five whose boxes come nearest, in their stored order.
     boxes = np.array([s.store.feature(i).record["bbox"] for i in stored], dtype=np.float64)
     gap = s.store._box_distance_m(boxes, s.world.lat, s.world.lon)

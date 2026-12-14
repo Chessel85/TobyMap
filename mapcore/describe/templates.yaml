@@ -1177,6 +1177,7 @@ bordering:
   item_share: "{name}, {where}, shared border {length}, {share}"
   # The land round a lake or sea, under a heading for each layer, and the seas round land (P3-T24e, DP200).
   shores_heading: "Shores, {layer} {count}"
+  shores_heading_limited: "Shores, {layer}, {shown} of {total} shown"
   shore: "{name}, {where}, {length} of shore"
   # The heading gives the whole coast's length, and its items only the most detailed water (P3-T28b).
   coast_heading: "Coast, {length}"
@@ -1215,6 +1216,8 @@ bordering:
   none: "Nothing borders {name}."
 contains:
   heading: "{layer} {count}"
+  # A kind whose list shows only some of what there is, in the map window and at the scale (P5-T8f, DP253).
+  heading_limited: "{layer}, {shown} of {total} shown"
   item: "{name}, {distance} {direction}"
   # An area you are in, said in place of its distance (P3-T29c, INF-4).
   inside: "{name}, you are inside"

@@ -1839,11 +1839,15 @@ class MapSession:
             children = by_layer.get(layer.id)
             if children:
                 every = (shores_more or {}).get(layer.id)
-                label = say("bordering.shores_heading", layer=layer.name, count=f"{len(every or children):,}")
+                total = len(every or children)
+                shown_here = len(children)
                 if every:   # the first PANEL_FIRST, then Run report holding them all (P4-T17ba1, DP227)
                     children = children + [self._reports.line(
                         "bordering", "shores:" + layer.id, every, "report.title_shores", layer=layer.name,
                         name=current.name if current is not None else "")]
+                label = (say("bordering.shores_heading", layer=layer.name, count=f"{total:,}") if shown_here == total
+                         else say("bordering.shores_heading_limited", layer=layer.name, shown=f"{shown_here:,}",
+                                  total=f"{total:,}"))
                 out.append(panel_table.heading("shores:" + layer.id, label, children))
         stretches = (rel or {}).get("coast_stretches") or {}
         if stretches.get("stretches") and current is not None and whole > 0:
@@ -2138,8 +2142,8 @@ class MapSession:
             # beyond: a Run report line also when only features the scale hides are left out (P4-T17bh).
             children = self._reports.capped("contains", layer.id, self._sorted("contains", children), every,
                                             "report.title_contains", beyond=True, layer=layer.name, name=current.name)
-            items.append(panel_table.heading(layer.id, say("contains.heading", layer=layer.name,
-                                                           count=f"{len(set(every)):,}"), children, name=layer.name))
+            items.append(panel_table.heading(layer.id, self._heading_count(layer.name, children, len(set(every))),
+                                             children, name=layer.name))
         return items, say("contains.none", name=current.name)
 
     def _group_overlapping(self, current, heading) -> tuple[list[dict], str]:
@@ -2222,8 +2226,8 @@ class MapSession:
             children = self._reports.capped("overlapping", layer.id, self._sorted("overlapping", children),
                                             every_of_layer[layer.id], "report.title_overlapping", beyond=True,
                                             layer=layer.name, name=current.name)
-            items.append(panel_table.heading("overlapping:" + layer.id, say(
-                "contains.heading", layer=layer.name, count=f"{count:,}"), children, name=layer.name))
+            items.append(panel_table.heading("overlapping:" + layer.id, self._heading_count(
+                layer.name, children, count), children, name=layer.name))
         lines = [self._crossing_item(line, points, heading) if points else
                  self._measured_item(line, nears[line.id], "overlapping.crosses", heading)
                  for line, points in crossing if points or line.id in nears]
@@ -3484,6 +3488,15 @@ class MapSession:
         return {a.id: say("within.name_kind", name=a.name, kind=self._type_text(a))
                 if counts[str(a.name).casefold()] > 1 else a.name for a in areas}
 
+    def _heading_count(self, name: str, children: list[dict], total: int) -> str:
+        """A group's heading for one kind, such as "Rivers 3", or when its list shows fewer than there are, "Rivers, 2
+        of 23 shown", so the numbers always agree with what you hear (P5-T8f, DP253). The Run report line is not one of
+        those shown."""
+        shown = sum(1 for c in children if not c.get("report"))
+        if shown >= total:
+            return say("contains.heading", layer=name, count=f"{total:,}")
+        return say("contains.heading_limited", layer=name, shown=f"{shown:,}", total=f"{total:,}")
+
     def _apart_items(self, items: list[dict]) -> None:
         """In one list, two features of one name each say their kind, such as "St Peter Port, town" and "St Peter
         Port, parish of Guernsey", for any two features (P5-T8c, DP248, following DP242). The kind goes after the name
@@ -3496,6 +3509,10 @@ class MapSession:
                 stack = list(i.get("children") or []) + stack
             elif i.get("name"):
                 flat.append(i)
+        twice: dict[str, set] = {}   # a name with two ids is looked at; no feature is read for the rest
+        for i in flat:
+            twice.setdefault(str(i["name"]).casefold(), set()).add(i["id"])
+        flat = [i for i in flat if len(twice[str(i["name"]).casefold()]) > 1]
         features = {i["id"]: self.store.feature(i["id"]) for i in flat}
         ids: dict[str, set] = {}
         for i in flat:
@@ -4263,8 +4280,8 @@ class MapSession:
             items = sorted(by_layer[layer.id], key=lambda i: (i["distance_m"], i["id"]))
             children = self._reports.capped("crossed", layer.id, items, [i["id"] for i in items],
                                             "report.title_crossed", layer=layer.name)
-            out.append(panel_table.heading("crossed:" + layer.id, say("contains.heading", layer=layer.name,
-                                                                      count=f"{len(items):,}"),
+            out.append(panel_table.heading("crossed:" + layer.id,
+                                           self._heading_count(layer.name, children, len(items)),
                                            children, name=layer.name))
         return out
 

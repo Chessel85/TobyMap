@@ -223,3 +223,12 @@ def test_an_edge_along_a_tile_edge_stays_a_seam_when_the_point_before_it_is_merg
                      and abs(pts[k][0] - pts[(k + 1) % n][0]) > 20 and min(pts[k][1], pts[(k + 1) % n][1]) < height / 2 - 20]
     assert not long_unmarked, "the edge along the tile's north edge would be outlined"
     assert seam.any()
+
+
+def test_a_view_with_every_area_neither_filled_nor_outlined_draws_no_areas(test_pack):
+    """P5-T10a: with every area in view left unpainted, the drawing has no areas, and does not fail."""
+    s = make(test_pack, lat=51.2, lon=1.2, zoom_m=250_000, step_m=25_000)
+    paint = {layer["id"]: {"fill": "none", "outline": False} for index in s.store._indexes
+             for layer in index.pack.layers}
+    f = scene_mod.SceneBuilder(s.store).build(s.world, 800, 600, paint=paint)
+    assert len(f["shapes"]) == 1   # the offsets of no shapes

@@ -353,7 +353,7 @@ Needs first: nothing, but most useful on the rebuilt packs.
 
 Work items:
 
-* [ ] P5-T10a A tool for the data manager, `mapdata tune-scales <pack>`: walks every scale from 2.5 to 1,000 kilometres over chosen places (a city, countryside, a coast, a border), times each drawing, and says which layers took the time. Opus.
+* [x] P5-T10a A tool for the data manager, `mapdata tune-scales <pack>`: walks every scale from 2.5 to 1,000 kilometres over chosen places (a city, countryside, a coast, a border), times each drawing, and says which layers took the time. Opus.
 * [ ] P5-T10b From those times, a suggested scale range for each layer, which the data manager can accept into the pack's configuration, so the next build uses it; nothing is changed without being accepted. Opus.
 * [ ] P5-T10c The data manager's guide: how to run it and read it, for a screen reader. Sonnet.
 

@@ -1,6 +1,6 @@
 """The mapdata command line program (architecture section 8).
 
-check, fetch, build and inspect (P1-T3), status, and the spike S2
+check, fetch, build and inspect (P1-T3), status, tune-scales (P5-T10a), and the spike S2
 commands, which stay until P1-T16 is finished. Output is plain lines, suited to a screen reader (DMT-2). The data
 manager's guide is docs/data-manager/guide.md.
 """
@@ -77,6 +77,20 @@ def build_parser() -> argparse.ArgumentParser:
                                      "inspect test at 50.7 -1.3; inspect test 50.7 -1.3.")
     ins.add_argument("pack", help="the pack file, or the name of a pack in the output folder")
     ins.add_argument("question", nargs="+", help="manifest, feature <identifier>, at <lat> <lon>, or <lat> <lon>")
+    ts = sub.add_parser("tune-scales", help="time the drawing at every scale from 2.5 to 1,000 km over chosen "
+                                            "places, and say which layers took the time (P5-T10a)")
+    ts.add_argument("pack", help="the pack file, or the name of a pack in the output folder")
+    ts.add_argument("--with", dest="others", action="append", default=None, metavar="PACK",
+                    help="another pack drawn with it, file or name; give it more than once (default: the world "
+                         "pack from the output folder, if there is one)")
+    ts.add_argument("--alone", action="store_true", help="draw the pack without the world pack")
+    ts.add_argument("--at", action="append", metavar="LAT,LON",
+                    help="a place of your own, instead of the places file's; give it more than once")
+    ts.add_argument("--scales", help="the scales in km, such as 2.5,25,250 (default: 2.5 to 1,000)")
+    ts.add_argument("--layers", help="only these layers, by id, such as streets,paths (the whole drawing is "
+                                     "still timed)")
+    ts.add_argument("--no-paint", action="store_true", help="time the core's part only, without painting")
+    ts.add_argument("--out", help="the folder for the two files (default: the pack's output folder)")
     return parser
 
 
@@ -267,6 +281,51 @@ def inspect_point(pack, lat: float, lon: float) -> int:
     return 0
 
 
+def cmd_tune_scales(args: argparse.Namespace) -> int:
+    """Time the drawing at every scale over chosen places, layer by layer (P5-T10a, DP246)."""
+    from mapdata.pipeline import tune_scales as ts
+
+    path = _pack_path(args)
+    if path is None:
+        return 1
+    name = path.stem
+    folders = None
+    try:
+        folders = resolve_data_folder(args.data)
+    except DataFolderNotSet:
+        pass
+    others = []
+    for other in args.others or []:
+        found = _pack_path(argparse.Namespace(pack=other, data=args.data))
+        if found is None:
+            return 1
+        others.append(found)
+    if args.others is None and not args.alone and name != "world" and folders is not None:
+        world = folders.output / "world" / "world.pack"
+        if world.is_file():
+            others.append(world)
+    try:
+        places = [ts.parse_at(a) for a in args.at] if args.at else ts.load_places(name)
+        scales = tuple(float(v) for v in args.scales.split(",")) if args.scales else ts.SCALES_KM
+    except ValueError:
+        print("A place is given as latitude and longitude, such as 50.9,-1.4, and scales as kilometres, "
+              "such as 2.5,25,250.")
+        return 2
+    if not places:
+        places = [ts.middle_of(path)]
+        print(f"The places file has no places for {name}, so it is timed at {places[0].name.lower()}.")
+    layer_ids = {v.strip() for v in args.layers.split(",")} if args.layers else None
+    if args.out:
+        out = Path(args.out)
+    else:
+        out = folders.output / name if folders is not None else None
+        if out is not None and not out.is_dir():
+            out = None
+    if out is None:
+        print("The timings are only said, not written: give --out to write them.")
+    return ts.tune_scales(path, others, places, out, scales, layer_ids, not args.no_paint)
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     try:
         folders = resolve_data_folder(args.data)
@@ -353,6 +412,8 @@ def main(argv: list[str] | None = None) -> int:
         return osm_source.main(Path(args.folder))
     if args.command == "inspect":
         return cmd_inspect(args)
+    if args.command == "tune-scales":
+        return cmd_tune_scales(args)
     if args.command == "tier-names":
         from mapdata.stages import tier_names, write
         folders = _folders(args)

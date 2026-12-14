@@ -605,6 +605,7 @@ class SceneBuilder:
             size_km = np.fromiter(((f[4] or 0.0) for f in feats), float, len(feats))
             order = np.lexsort((-size_km[idx], plan["order"][idx]))
             parts, idx = parts[order], idx[order]
+        if len(parts):   # none left when every area in view is neither filled nor outlined (P5-T10a)
             yield
             _t, xy, (ring_off, poly_off) = shapely.to_ragged_array(parts)
             ring_off = np.asarray(ring_off, np.intp)

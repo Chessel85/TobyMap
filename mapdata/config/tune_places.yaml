@@ -1,0 +1,29 @@
+# The places mapdata tune-scales walks over, by pack (P5-T10a, DP246): a city, the countryside, a coast and a
+# border, so each kind of drawing is timed. At each place every scale from 2.5 to 1,000 kilometres is drawn.
+# A pack not listed here is timed at the middle of its coverage; --at lat,lon names a place of your own.
+#
+# Each place: name, kind (said after the name), lat and lon in degrees.
+
+world:
+  - {name: Paris, kind: a city, lat: 48.857, lon: 2.352}
+  - {name: The Sahara, kind: countryside, lat: 23.0, lon: 12.0}
+  - {name: The coast of Norway at Bergen, kind: a coast, lat: 60.39, lon: 5.32}
+  - {name: The border of France and Germany at Strasbourg, kind: a border, lat: 48.58, lon: 7.80}
+
+england:
+  - {name: London, kind: a city, lat: 51.507, lon: -0.128}
+  - {name: The Yorkshire Dales, kind: countryside, lat: 54.25, lon: -2.10}
+  - {name: The coast at Dover, kind: a coast, lat: 51.13, lon: 1.31}
+  - {name: The border of England and Wales at Chepstow, kind: a border, lat: 51.64, lon: -2.67}
+
+great-britain:
+  - {name: London, kind: a city, lat: 51.507, lon: -0.128}
+  - {name: The Yorkshire Dales, kind: countryside, lat: 54.25, lon: -2.10}
+  - {name: The coast at Dover, kind: a coast, lat: 51.13, lon: 1.31}
+  - {name: The border of England and Wales at Chepstow, kind: a border, lat: 51.64, lon: -2.67}
+
+hampshire-isle-of-wight:
+  - {name: Southampton, kind: a city, lat: 50.904, lon: -1.404}
+  - {name: The New Forest, kind: countryside, lat: 50.87, lon: -1.60}
+  - {name: The coast at Lee-on-the-Solent, kind: a coast, lat: 50.80, lon: -1.20}
+  - {name: The border of Hampshire and Surrey at Farnborough, kind: a border, lat: 51.28, lon: -0.77}

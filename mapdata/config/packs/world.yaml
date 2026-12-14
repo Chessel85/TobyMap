@@ -226,7 +226,12 @@ stages:
     network:
       roads: {classes: {road: [motorway, motorway_link, trunk, trunk_link]}, left_out: {}}
       railways: {kinds: [rail], usage: [main]}
-      waterways: {kinds: [river], listed_ends: []}
+      waterways: {kinds: [river], listed_ends: [], only_with_feature: true}
+      # DP289: at world scale a step is kilometres long, so the shapes are simplified to 50 metres, not 2, and only
+      # the rivers of the rivers layer are kept. The roads, railways and rivers layers are simplified to 100 metres
+      # (osm-lines, osm-rivers), so a link finds its feature by name within 150 metres of its middle, not 5.
+      tolerance_m: 50
+      feature_m: 150
       borders: {layers: [countries, regions]}
       points_query: "n[railway=station]"
   # Each point and line given the widest scale at which it is shown, so a view holds about per_view features of one

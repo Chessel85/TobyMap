@@ -1485,3 +1485,31 @@ def test_the_stage_writes_the_borders(test_region_pack):
     parishes = nw.load_network(folder, "borders-parishes")
     assert report["borders-parishes"]["km"]["land"] > 1
     assert np.count_nonzero(parishes.junction_kind == nw.TRIPOINT) == report["borders-parishes"]["tripoints"] > 0
+
+
+def test_only_the_rivers_with_a_feature_are_kept_and_the_river_is_one_link_where_a_stream_left_out_joined():
+    """The world pack's rivers (DP289): with only_with_feature, a waterway with no feature of the pack is left out,
+    and the network is made again, so the river runs on through the place the stream joined it."""
+    ways = [_of(1, [(0, 0), (500, 0)], "waterways", waterway="river", name="River Test"),
+            _of(2, [(500, 0), (1000, 0)], "waterways", waterway="river", name="River Test"),
+            _of(3, [(500, 300), (500, 0)], "waterways", waterway="river", name="Bourne Rivulet")]
+    w = nw.ways_from([r for r, _g in ways], [g for _r, g in ways])
+    rules = {**CFG["waterways"], "only_with_feature": True}
+    net = nw.build_network(w, rules, CFG, None, "waterways")
+    assert net.links == 3
+    records = [{"id": "osm:r1", "layer": "rivers", "name": "River Test"}]
+    lines = [shapely.LineString([(-1.3, 51.0 + 50 * M), (-1.3 + 1000 * M / 0.63, 51.0 + 50 * M)])]
+    net, kept, by_near, dropped = nw.only_featured(net, w, rules, CFG, None, "waterways", records, lines, 150)
+    assert dropped == 1 and kept.ids.tolist() == [1, 2]
+    assert net.links == 1 and by_near == 1 and net.feature_ids == ["osm:r1"]
+    assert net.link_length_dm[0] / 10 == pytest.approx(1000, abs=1)
+    assert len(kept.x) == kept.offsets[-1] == 4
+
+
+def test_without_only_with_feature_every_waterway_is_kept():
+    ways = [_of(1, [(0, 0), (500, 0)], "waterways", waterway="river", name="River Test"),
+            _of(3, [(500, 300), (500, 0)], "waterways", waterway="river", name="Bourne Rivulet")]
+    w = nw.ways_from([r for r, _g in ways], [g for _r, g in ways])
+    net = nw.build_network(w, CFG["waterways"], CFG, None, "waterways")
+    got, kept, _n, dropped = nw.only_featured(net, w, CFG["waterways"], CFG, None, "waterways", [], [], 5)
+    assert got is net and kept is w and dropped == 0

@@ -43,6 +43,9 @@ railways:
 # failing that, one within lake_m of the water of lake_layers records the smallest of them. The downstream ends of
 # the kinds of listed_ends that are neither are listed in network.json, as a river drawn against its flow shows there.
 # A link with no way numbers (the osm-rivers stage's rivers) takes the feature of feature_layers by name.
+# An optional setting, only_with_feature, keeps only the waterways that have a feature of the pack, by their ways or
+# by nearness, and makes the network again from them; the world pack sets it, so its rivers are those of its rivers
+# layer, the ones network mode can name (DP289).
 waterways:
   kinds: [river, canal, stream, ditch, drain]
   no_flow: [canal]

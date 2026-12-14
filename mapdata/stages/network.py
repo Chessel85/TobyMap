@@ -1016,6 +1016,37 @@ def features_by_nearness(net: Network, records: list[dict], geoms: list, within_
     return found
 
 
+def ways_with(ways: Ways, keep_ids: np.ndarray) -> Ways:
+    """Only the ways whose numbers are in keep_ids, in the same order, each with its points."""
+    keep = np.isin(ways.ids, keep_ids)
+    counts = np.diff(ways.offsets)
+    offsets = np.zeros(int(keep.sum()) + 1, dtype=np.intp)
+    np.cumsum(counts[keep], out=offsets[1:])
+    points = np.repeat(keep, counts.astype(np.intp))
+    return Ways(ways.ids[keep], [t for t, k in zip(ways.tags, keep.tolist()) if k], offsets,
+                ways.x[points], ways.y[points])
+
+
+def only_featured(net: Network, ways: Ways, rules: dict, settings: dict, way_feature, network_type: str,
+                  records: list[dict], geoms: list, within_m: float) -> tuple[Network, Ways, int, int]:
+    """With the setting only_with_feature (the world pack's rivers, DP289): only the ways of links that have a feature
+    of the pack, by their ways or by nearness, the network built again from them, so a junction where a dropped
+    stream joined is no junction now and the river is one link through it. Returns the network, the ways kept, the
+    links given a feature by nearness and the links dropped."""
+    by_near = features_by_nearness(net, records, geoms, within_m)
+    if not rules.get("only_with_feature"):
+        return net, ways, by_near, 0
+    featured = net.link_feature >= 0
+    dropped = int(net.links - np.count_nonzero(featured))
+    if not dropped:
+        return net, ways, by_near, 0
+    kept_ways = net.way_ids[np.repeat(featured, net.way_count.astype(np.intp))]
+    ways = ways_with(ways, kept_ways)
+    net = build_network(ways, rules, settings, way_feature, network_type)
+    by_near = features_by_nearness(net, records, geoms, within_m)
+    return net, ways, by_near, dropped
+
+
 def _metres_between(point, geom) -> float:
     c = math.cos(math.radians(point.y))
     near = shapely.shortest_line(point, geom).coords
@@ -3005,7 +3036,8 @@ def build_one(ctx, cfg: dict, network_type: str, ways: Ways, point_r: list, way_
     rules = cfg[network_type]
     net = build_network(ways, rules, cfg, way_feature, network_type)
     rec, geo = load_layers(Path(ctx.previous), set(rules.get("feature_layers") or []))
-    by_near = features_by_nearness(net, rec, geo, float(cfg.get("feature_m", 5)))
+    net, ways, by_near, unfeatured = only_featured(net, ways, rules, cfg, way_feature, network_type, rec, geo,
+                                                   float(cfg.get("feature_m", 5)))
     del rec, geo
     places: dict = {}
     if network_type == "waterways":
@@ -3025,6 +3057,8 @@ def build_one(ctx, cfg: dict, network_type: str, ways: Ways, point_r: list, way_
     c = counts(net)
     c.update(edges)
     c["links_given_a_feature_by_nearness"] = by_near
+    if rules.get("only_with_feature"):
+        c["links_left_out_with_no_feature"] = unfeatured
     c["dead_ends_near_a_link"] = len(near)
     c["tagged_points"] = sum(1 for _r, g in point_r if g.geom_type == "Point")
     c.update({k: len(v) if isinstance(v, list) else v for k, v in places.items() if not isinstance(v, dict)})

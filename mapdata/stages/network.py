@@ -82,6 +82,12 @@ planet file is read in reading boxes, nothing is cut, and the dead ends on the 1
 pack's own setting network is put over network.yaml (settings_for), so the world reads only its main roads, main
 lines and rivers (DP287).
 
+Memory (P5-T1la, docs/plan/p5-t1la-network-memory-report.md): England's roads and paths are 5.5 million ways with
+40 million points, so the ways are held as columns, a reading box at a time (load_read), the network is made a step at
+a time with each column let go when used, the shapes are simplified a block of links at a time, and features.json,
+the ways' features and the crossings are read a record at a time, keeping only what the stage looks up. England's
+stage peaks at about 9 GB; the networks are the same, byte for byte, as when everything was held at once.
+
 The stage writes, beside the features of the stage before (kept unchanged):
 
 * network-roads, network-railways, network-waterways, network-coast and network-borders-<layer>, each a .json
@@ -307,6 +313,59 @@ def ways_from(records: list[dict], geoms: list) -> Ways:
                 np.rint(coords[:, 1] * SCALE).astype(np.int64))
 
 
+def load_read(out: Path) -> tuple[dict[str, Ways], list]:
+    """The reading boxes' ways as columns for each network type, and the tagged points as (record, shape), a box at a
+    time, so the ways are never all held as records and shapes (P5-T1la). The same as ways_from on all the records:
+    the ways in order of their numbers, positions in whole ten-millionths of a degree (here as 32-bit numbers, which
+    hold any longitude), and ways with the same tags sharing one dictionary of them, without the way's number."""
+    shared: dict[tuple, dict] = {}
+    parts: dict[str, list] = {t: [] for t in NETWORK_TYPES}
+    point_r = []
+    for folder in sorted(Path(out).glob("box-*")):
+        recs, geoms = features.load(folder)
+        by: dict[str, tuple[list, list, list]] = {t: ([], [], []) for t in NETWORK_TYPES}
+        for r, g in zip(recs, geoms):
+            net = r.get("net")
+            if net == "points":
+                point_r.append((r, g))
+            elif net in by:
+                tags = {k: v for k, v in r.items() if k != "id"}
+                key = tuple(sorted(tags.items()))
+                by[net][0].append(int(str(r["id"]).rpartition("w")[2]))
+                by[net][1].append(shared.setdefault(key, tags))
+                by[net][2].append(g)
+        del recs, geoms
+        for t, (ids, tags, gs) in by.items():
+            if not ids:
+                continue
+            coords, which = shapely.get_coordinates(np.array(gs, dtype=object), return_index=True)
+            parts[t].append((np.array(ids, dtype=np.int64), tags, np.bincount(which, minlength=len(ids)),
+                             np.rint(coords[:, 0] * SCALE).astype(np.int32),
+                             np.rint(coords[:, 1] * SCALE).astype(np.int32)))
+            del coords, which, gs
+    out_ways: dict[str, Ways] = {}
+    for t in NETWORK_TYPES:
+        got = parts.pop(t)
+        if not got:
+            e = np.zeros(0, dtype=np.int32)
+            out_ways[t] = Ways(np.zeros(0, dtype=np.int64), [], np.zeros(1, dtype=np.intp), e, e)
+            continue
+        ids = np.concatenate([p[0] for p in got])
+        tags = [d for p in got for d in p[1]]
+        counts = np.concatenate([p[2] for p in got]).astype(np.intp)
+        x = np.concatenate([p[3] for p in got])
+        y = np.concatenate([p[4] for p in got])
+        del got
+        order = np.argsort(ids, kind="stable")
+        old = _offsets(counts)
+        counts = counts[order]
+        offsets = _offsets(counts)
+        src = np.repeat(old[:-1][order] - offsets[:-1], counts) + np.arange(int(offsets[-1]), dtype=np.intp)
+        out_ways[t] = Ways(ids[order], [tags[i] for i in order.tolist()], offsets, x[src], y[src])
+        del ids, tags, x, y, src, old
+    return out_ways, point_r
+
+
 def point_key(x: np.ndarray, y: np.ndarray) -> np.ndarray:
     """A point's identifier, its position packed into one 64-bit number (design 3.1)."""
     return ((y.astype(np.int64) + 900_000_000) << 32) | (x.astype(np.int64) + 1_800_000_000)
@@ -439,44 +498,134 @@ STOP_CATEGORIES = ("bus stop", "pedestrian crossing", "level crossing", "station
 BUS_STOP, CROSSING, LEVEL_CROSSING, STATION, BRIDGE, TUNNEL, CULVERT = range(7)
 
 
-def _chains(n_seg: int, joined: dict) -> list[tuple[list[tuple[int, bool]], bool]]:
-    """The segments joined into chains: each a list of (segment, reversed) in order, and whether it is a ring. A
-    segment's side 0 is its start and side 1 its end; joined maps (segment, side) to the (segment, side) it is
-    joined to. A chain that is not a ring runs so its lowest segment goes forwards."""
-    seen = np.zeros(n_seg, dtype=bool)
-    out = []
+def _chains(n_seg: int, joined: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """The segments joined into chains. A segment's side 0 is its start and side 1 its end; joined[2 * segment +
+    side] is 2 * segment + side of the segment end it is joined to, -1 for none. Returns, for each place in the
+    chains in order, its segment and whether it runs reversed, and for each chain where it starts in those and
+    whether it is a ring. The chains are in order of their lowest segment, and each runs so its lowest segment goes
+    forwards, a ring starting from it. Held as compact arrays, not as Python tuples, so England's 15 million or so
+    segments fit in memory (P5-T1la)."""
+    from array import array
+
+    nxt = array("q", joined.astype(np.int64).tobytes())
+    seen = bytearray(n_seg)
+    seq_seg = array("q")
+    seq_rev = array("b")
+    starts = array("q")
+    ring_of = bytearray()
     for s in range(n_seg):
         if seen[s]:
             continue
         seg, side, ring = s, 0, False
-        while (seg, side) in joined:          # back to the chain's free end, or round to where it began
-            t, ts = joined[(seg, side)]
-            seg, side = t, 1 - ts
+        while True:                           # back to the chain's free end, or round to where it began
+            t = nxt[2 * seg + side]
+            if t < 0:
+                break
+            seg, side = t >> 1, 1 - (t & 1)
             if seg == s and side == 0:
                 ring = True
                 break
         seg, enter = (s, 0) if ring else (seg, side)
-        seq = []
+        begin = len(seq_seg)
+        lowest_rev = False
         while True:
-            seq.append((seg, enter == 1))
-            seen[seg] = True
-            nxt = joined.get((seg, 1 - enter))
-            if nxt is None:
+            seq_seg.append(seg)
+            seq_rev.append(enter)
+            seen[seg] = 1
+            if seg == s:
+                lowest_rev = enter == 1
+            t = nxt[2 * seg + 1 - enter]
+            if t < 0:
                 break
-            seg, enter = nxt
+            seg, enter = t >> 1, t & 1
             if ring and seg == s:
                 break
-        if not ring and min(seq)[1]:
-            seq = [(g, not r) for g, r in reversed(seq)]
-        out.append((seq, ring))
+        if not ring and lowest_rev:
+            part = seq_seg[begin:]
+            part.reverse()
+            seq_seg[begin:] = part
+            flipped = array("b", (1 - r for r in reversed(seq_rev[begin:])))
+            seq_rev[begin:] = flipped
+        starts.append(begin)
+        ring_of.append(1 if ring else 0)
+    return (np.frombuffer(seq_seg, dtype=np.int64).astype(np.intp),
+            np.frombuffer(seq_rev, dtype=np.int8).astype(bool),
+            np.frombuffer(starts, dtype=np.int64).astype(np.intp),
+            np.frombuffer(bytes(ring_of), dtype=np.uint8).astype(bool))
+
+
+def _first_seen(tokens: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Tokens (whole numbers, -1 for none) numbered in the order each is first seen, as dict.setdefault numbers
+    them in a loop: the numbers (-1 kept), and the tokens in that order."""
+    out = np.full(len(tokens), -1, dtype=np.int32)
+    have = np.flatnonzero(tokens >= 0)
+    if not len(have):
+        return out, np.zeros(0, dtype=np.int64)
+    u, first, inv = np.unique(tokens[have], return_index=True, return_inverse=True)
+    order = np.argsort(first, kind="stable")
+    rank = np.empty(len(u), dtype=np.int32)
+    rank[order] = np.arange(len(u), dtype=np.int32)
+    out[have] = rank[inv.reshape(-1)]
+    return out, u[order]
+
+
+class WayFeatures:
+    """The feature of each way number, as two sorted columns and the features' identifiers, not as a dictionary of
+    millions of entries (P5-T1la). Where a way was given two features, the last given is kept, as a dictionary
+    would."""
+
+    def __init__(self, way_ids=(), feature=(), feature_ids=()):
+        ids = np.asarray(way_ids, dtype=np.int64)
+        feat = np.asarray(feature, dtype=np.int32)
+        if len(ids):
+            last = len(ids) - 1 - np.unique(ids[::-1], return_index=True)[1]   # the last of each way number
+            ids, feat = ids[last], feat[last]
+        self.ids, self.feature, self.feature_ids = ids, feat, list(feature_ids)
+
+    @classmethod
+    def of(cls, way_feature) -> "WayFeatures":
+        if isinstance(way_feature, WayFeatures):
+            return way_feature
+        way_feature = way_feature or {}
+        fids: dict[str, int] = {}
+        feat = [fids.setdefault(f, len(fids)) for f in way_feature.values()]
+        return cls(list(way_feature.keys()), feat, list(fids))
+
+    def __len__(self) -> int:
+        return len(self.ids)
+
+    def get(self, way_id: int) -> str | None:
+        i = int(np.searchsorted(self.ids, way_id))
+        return self.feature_ids[self.feature[i]] if i < len(self.ids) and self.ids[i] == way_id else None
+
+    def of_ways(self, way_ids: np.ndarray) -> np.ndarray:
+        """The feature number of each way number, -1 for none."""
+        if not len(self.ids):
+            return np.full(len(way_ids), -1, dtype=np.int32)
+        i = np.minimum(np.searchsorted(self.ids, way_ids), len(self.ids) - 1)
+        return np.where(self.ids[i] == way_ids, self.feature[i], -1).astype(np.int32)
+
+
+CHUNK = 1 << 20   # points worked on at once where a whole column of temporary numbers is not needed (P5-T1la)
+
+
+def _steps(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """The metres of each step from a point to the next (_step_metres), a chunk of points at a time."""
+    n = len(x)
+    out = np.zeros(max(n - 1, 0))
+    for a in range(0, n - 1, CHUNK):
+        b = min(a + CHUNK, n - 1)
+        dx, dy = _step_metres(x[a:b + 1], y[a:b + 1])
+        out[a:b] = np.hypot(dx, dy)
     return out
 
 
-def build_network(ways: Ways, roads: dict, settings: dict, way_feature: dict[int, str] | None = None,
+def build_network(ways: Ways, roads: dict, settings: dict, way_feature=None,
                   network_type: str = "roads", cut_at: np.ndarray | None = None) -> Network:
     """The network of these ways (design 4): junctions, links and name change points, each link's attributes and
     bearings, and each junction's links in clockwise order. way_feature gives the feature of each way number, where
-    known. roads: the settings of the network type, network.yaml's roads, railways or waterways.
+    known, as a dictionary or WayFeatures. roads: the settings of the network type, network.yaml's roads, railways or
+    waterways.
 
     A road's one-way tags make its link one way. A waterway's link runs the way its ways are drawn, downstream, and
     flows, unless its kind has no flow, a canal (design 5.5): its pieces are joined only where they are drawn the same
@@ -486,57 +635,74 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature: dict[int
     and have no flags. A way whose tags have sides, (left, right) as feature identifiers, gives its link link_left and
     link_right, and pieces join only where their sides agree. cut_at: point identifiers (point_key) where links are
     always cut, though only two pieces meet there, as at a river's mouth on the coast; each is a name change point
-    for the caller to make what it is."""
-    way_feature = way_feature or {}
+    for the caller to make what it is.
+
+    Each column is let go as soon as it is used, and the Python objects are one for each different set of tags, not
+    one for each way, so England's roads fit in memory (P5-T1la)."""
+    wf = WayFeatures.of(way_feature)
     bearing_m = float(settings.get("bearing_m", 15))
     tol_m = float(settings.get("tolerance_m", 2))
 
-    # Each way's attributes, and the key that must match for two of its pieces to be one link.
+    # Each different set of tags's attributes, and the key that must match for two pieces to be one link. Ways that
+    # share a tags dictionary share its attributes.
     n_way = len(ways.ids)
-    kind_s, cls_s, name_s, ref_s, ow, ring_f = [], [], [], [], [], []
-    sides = [tuple(t.get("sides") or ()) for t in ways.tags]
+    tag_no: dict[int, int] = {}
+    tag_list: list[dict] = []
+    from array import array
+    tidx_a = array("i")
     for t in ways.tags:
-        kind_s.append(t["kind"])
-        cls_s.append(t["class"])
-        name_s.append(name_of(t))
-        ref_s.append((t.get("ref") or "").strip())
-        if network_type == "roads":
-            ow.append(one_way(t, t["kind"], roads))
-            ring_f.append((t.get("junction") or "") in roads.get("roundabout", ()))
-        elif _sided(network_type):
-            ow.append(1)   # joined only where drawn the same way, so the land stays on the left
-            ring_f.append(False)
-        else:
-            ow.append(int(network_type == "waterways" and t["kind"] not in roads.get("no_flow", ())))
-            ring_f.append(False)
+        j = tag_no.get(id(t))
+        if j is None:
+            j = tag_no[id(t)] = len(tag_list)
+            tag_list.append(t)
+        tidx_a.append(j)
+    tidx = np.frombuffer(tidx_a, dtype=np.int32).astype(np.intp) if n_way else np.zeros(0, dtype=np.intp)
+    del tidx_a, tag_no
+    n_tag = len(tag_list)
+    t_kind = [t["kind"] for t in tag_list]
+    t_cls = np.array([CLASSES.index(t["class"]) for t in tag_list], dtype=np.uint8)
+    t_name = [name_of(t) for t in tag_list]
+    t_ref = [(t.get("ref") or "").strip() for t in tag_list]
+    t_sides = [tuple(t.get("sides") or ()) for t in tag_list]
+    if network_type == "roads":
+        t_ow = [one_way(t, t["kind"], roads) for t in tag_list]
+        t_ring = [(t.get("junction") or "") in roads.get("roundabout", ()) for t in tag_list]
+    elif _sided(network_type):
+        t_ow, t_ring = [1] * n_tag, [False] * n_tag   # joined only where drawn the same way: land stays on the left
+    else:
+        t_ow = [int(network_type == "waterways" and t["kind"] not in roads.get("no_flow", ())) for t in tag_list]
+        t_ring = [False] * n_tag
     codes: dict[tuple, int] = {}
-    key = np.array([codes.setdefault((name_s[i], ref_s[i], kind_s[i], cls_s[i], ring_f[i], sides[i]), len(codes))
-                    for i in range(n_way)], dtype=np.int64)
-    oneway = np.array(ow, dtype=np.int8)
+    t_key = np.array([codes.setdefault((t_name[i], t_ref[i], t_kind[i], t_cls[i], t_ring[i], t_sides[i]), len(codes))
+                      for i in range(n_tag)], dtype=np.int64)
+    t_oneway = np.array(t_ow, dtype=np.int8)
+    del codes
 
     # The points, with repeated points of a way dropped, and ways of fewer than two points left out.
-    way_of = np.repeat(np.arange(n_way, dtype=np.intp), np.diff(ways.offsets))
-    x, y = ways.x, ways.y
-    dup = np.zeros(len(x), dtype=bool)
-    if len(x):
-        dup[1:] = (x[1:] == x[:-1]) & (y[1:] == y[:-1]) & (way_of[1:] == way_of[:-1])
-    x, y, way_of = x[~dup], y[~dup], way_of[~dup]
-    counts = np.bincount(way_of, minlength=n_way)
+    way_of = np.repeat(np.arange(n_way, dtype=np.int32), np.diff(ways.offsets))
+    keep = np.ones(len(ways.x), dtype=bool)
+    if len(ways.x):
+        keep[1:] = ~((ways.x[1:] == ways.x[:-1]) & (ways.y[1:] == ways.y[:-1]) & (way_of[1:] == way_of[:-1]))
+    counts = np.bincount(way_of[keep], minlength=n_way)
     live = counts >= 2
-    pts = live[way_of]
-    x, y, way_of = x[pts], y[pts], way_of[pts]
+    keep &= live[way_of]
+    x, y, way_of = ways.x[keep], ways.y[keep], way_of[keep]
+    del keep
     counts = counts * live
     offsets = np.zeros(n_way + 1, dtype=np.intp)
     np.cumsum(counts, out=offsets[1:])
     firsts, lasts = offsets[:-1][live], offsets[1:][live] - 1
+    del counts, live, offsets
 
     # Each point counted, 1 at a way's end and 2 in its middle (design 4.1).
     is_end = np.zeros(len(x), dtype=bool)
     is_end[firsts] = True
     is_end[lasts] = True
+    del firsts, lasts
     keys = point_key(x, y)
     uniq, uid = np.unique(keys, return_inverse=True)
-    uid = uid.astype(np.intp).reshape(-1)
+    del keys
+    uid = uid.astype(np.int32 if len(uniq) < 2 ** 31 else np.intp).reshape(-1)
     weight = np.bincount(uid, weights=np.where(is_end, 1, 2), minlength=len(uniq)).astype(np.int64)
     forced = np.zeros(len(uniq), dtype=bool)
     if cut_at is not None and len(cut_at):
@@ -544,57 +710,78 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature: dict[int
 
     # The ways cut at every way end, dead end and junction, and the points of cut_at, into segments.
     cut = np.flatnonzero(is_end | (weight[uid] != 2) | forced[uid])
-    a, b = cut[:-1], cut[1:]
-    inside = way_of[a] == way_of[b]   # a way's first and last points are cuts, so a pair across two ways is not
-    sa, sb = a[inside], b[inside]
-    seg_way = way_of[sa]
+    del is_end
+    inside = way_of[cut[:-1]] == way_of[cut[1:]]   # a way's first and last points are cuts, so a pair across two
+    sa, sb = cut[:-1][inside], cut[1:][inside]     # ways is not
+    del cut, inside
+    seg_way = way_of[sa].astype(np.intp)
+    del way_of
     n_seg = len(sa)
 
     # Segments joined end to end at a point counted 2, when they are of one road (design 4.2).
     inc_uid = np.concatenate([uid[sa], uid[sb]])
-    inc_seg = np.concatenate([np.arange(n_seg), np.arange(n_seg)])
-    inc_side = np.concatenate([np.zeros(n_seg, dtype=np.int8), np.ones(n_seg, dtype=np.int8)])
     ends_at = np.bincount(inc_uid, minlength=len(uniq))
     two = np.flatnonzero((weight[inc_uid] == 2) & (ends_at[inc_uid] == 2) & ~forced[inc_uid])
     two = two[np.argsort(inc_uid[two], kind="stable")]
+    del inc_uid, ends_at
     pa, pb = two[0::2], two[1::2]
-    ga, da, gb, db = inc_seg[pa], inc_side[pa], inc_seg[pb], inc_side[pb]
-    wa, wb = seg_way[ga], seg_way[gb]
+    del two
+    ga, da, gb, db = pa % n_seg if n_seg else pa, pa // max(n_seg, 1), pb % n_seg if n_seg else pb, pb // max(n_seg, 1)
+    wa, wb = tidx[seg_way[ga]], tidx[seg_way[gb]]
     same_dir = da != db
-    ok = (key[wa] == key[wb]) & np.where(same_dir, oneway[wa] == oneway[wb], oneway[wa] == -oneway[wb])
-    joined: dict = {}
-    for i in np.flatnonzero(ok).tolist():
-        joined[(int(ga[i]), int(da[i]))] = (int(gb[i]), int(db[i]))
-        joined[(int(gb[i]), int(db[i]))] = (int(ga[i]), int(da[i]))
-    chains = _chains(n_seg, joined)
+    ok = (t_key[wa] == t_key[wb]) & np.where(same_dir, t_oneway[wa] == t_oneway[wb], t_oneway[wa] == -t_oneway[wb])
+    joined = np.full(2 * n_seg, -1, dtype=np.int64)
+    joined[2 * ga[ok] + da[ok]] = 2 * gb[ok] + db[ok]
+    joined[2 * gb[ok] + db[ok]] = 2 * ga[ok] + da[ok]
+    del pa, pb, ga, da, gb, db, wa, wb, same_dir, ok
+    S, R, chain_at, ring_flag = _chains(n_seg, joined)
+    del joined
+    n_link = len(chain_at)
+    per_chain = np.diff(np.append(chain_at, len(S)))
+    C = np.repeat(np.arange(n_link, dtype=np.intp), per_chain)
+    F = np.zeros(len(S), dtype=bool)
+    F[chain_at] = True
 
     # Each chain's points, in order: a segment's first point is left out after the first, as it is the last
-    # segment's last.
-    S = np.array([g for seq, _r in chains for g, _rev in seq], dtype=np.intp)
-    R = np.array([rev for seq, _r in chains for _g, rev in seq], dtype=bool)
-    F = np.array([k == 0 for seq, _r in chains for k in range(len(seq))], dtype=bool)
-    C = np.repeat(np.arange(len(chains), dtype=np.intp), [len(seq) for seq, _r in chains])
+    # segment's last. Worked out a block of segments at a time.
     skip = (~F).astype(np.intp)
     cnt = sb[S] - sa[S] + 1 - skip
-    base = np.repeat(np.cumsum(cnt) - cnt, cnt)
-    off = np.arange(int(cnt.sum()), dtype=np.intp) - base
-    idx = np.where(np.repeat(R, cnt), np.repeat(sb[S] - skip, cnt) - off, np.repeat(sa[S] + skip, cnt) + off)
-    link_pts = np.bincount(C, weights=cnt, minlength=len(chains)).astype(np.intp)
-    lx, ly, luid = x[idx], y[idx], uid[idx]
+    link_pts = np.bincount(C, weights=cnt, minlength=n_link).astype(np.intp)
+    total = int(cnt.sum())
+    lx = np.empty(total, dtype=x.dtype)
+    ly = np.empty(total, dtype=y.dtype)
+    luid = np.empty(total, dtype=uid.dtype)
+    at_pt = 0
+    block = max(CHUNK // 8, 1)
+    for a in range(0, len(S), block):
+        s_, r_, k_, c_ = S[a:a + block], R[a:a + block], skip[a:a + block], cnt[a:a + block]
+        n_ = int(c_.sum())
+        base = np.repeat(np.cumsum(c_) - c_, c_)
+        off = np.arange(n_, dtype=np.intp) - base
+        del base
+        idx = np.where(np.repeat(r_, c_), np.repeat(sb[s_] - k_, c_) - off, np.repeat(sa[s_] + k_, c_) + off)
+        del off
+        lx[at_pt:at_pt + n_] = x[idx]
+        ly[at_pt:at_pt + n_] = y[idx]
+        luid[at_pt:at_pt + n_] = uid[idx]
+        at_pt += n_
+        del idx
+    del x, y, uid, skip, cnt, sa, sb
 
     # A ring with no junction starts and ends at its most northerly point, a name change point.
-    rings = [k for k, (_seq, r) in enumerate(chains) if r]   # joined only at points counted 2, so no junction
+    rings = np.flatnonzero(ring_flag).tolist()   # joined only at points counted 2, so no junction
     if rings:
         lo = _offsets(link_pts)
         for k in rings:
             s, e = lo[k], lo[k + 1]
             px, py, pu = lx[s:e - 1], ly[s:e - 1], luid[s:e - 1]
-            top = int(np.lexsort((px, -py))[0])
+            top = int(np.lexsort((px, -py.astype(np.int64)))[0])
             lx[s:e] = np.append(np.roll(px, -top), px[top])
             ly[s:e] = np.append(np.roll(py, -top), py[top])
             luid[s:e] = np.append(np.roll(pu, -top), pu[top])
     lo = _offsets(link_pts)
-    start_uid, end_uid = luid[lo[:-1]], luid[lo[1:] - 1]
+    start_uid, end_uid = luid[lo[:-1]].astype(np.intp), luid[lo[1:] - 1].astype(np.intp)
+    del luid
 
     # Junctions: every link end, numbered from 1 in order of position.
     ends = np.unique(np.concatenate([start_uid, end_uid]))
@@ -605,75 +792,108 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature: dict[int
     ju = uniq[ends]
     jy = ((ju >> 32) - 900_000_000).astype(np.int32)
     jx = ((ju & 0xFFFFFFFF) - 1_800_000_000).astype(np.int32)
+    del uniq, weight, w, ju
+    link_start, link_end = number[start_uid].astype(np.int32), number[end_uid].astype(np.int32)
+    del number, start_uid, end_uid
 
     # Lengths and bearings, from the unsimplified points.
-    dx, dy = _step_metres(lx, ly)
-    step = np.hypot(dx, dy)
-    same_link = np.ones(len(lx) - 1, dtype=bool) if len(lx) else np.zeros(0, dtype=bool)
-    same_link[lo[1:-1] - 1] = False
-    step = np.where(same_link, step, 0.0)
+    step = _steps(lx, ly)
+    if len(lo) > 2:
+        step[lo[1:-1] - 1] = 0.0   # no step from one link's last point to the next link's first
     along = np.zeros(len(lx))
     np.cumsum(step, out=along[1:])
+    del step
     first_at, last_at = along[lo[:-1]], along[lo[1:] - 1]
     length = last_at - first_at
     reach = np.minimum(bearing_m, length)
     leave_pt = _point_at(along, lx, ly, first_at + reach, lo)
     arrive_pt = _point_at(along, lx, ly, last_at - reach, lo)
+    del along, first_at, last_at, reach
     sx, sy = lx[lo[:-1]], ly[lo[:-1]]
     ex, ey = lx[lo[1:] - 1], ly[lo[1:] - 1]
     leave = _bearing_between(sx, sy, *leave_pt)
     arrive = _bearing_between(*arrive_pt, ex, ey)
+    del sx, sy, ex, ey, leave_pt, arrive_pt
 
     # Each link's words and flags, from its first segment's way; its ways and its feature.
-    names: dict[str, int] = {}
-    kinds: dict[str, int] = {}
-    features_used: dict[str, int] = {}
-    n_link = len(chains)
-    l_name = np.full(n_link, -1, dtype=np.int32)
-    l_ref = np.full(n_link, -1, dtype=np.int32)
-    l_kind = np.zeros(n_link, dtype=np.uint8)
-    l_class = np.zeros(n_link, dtype=np.uint8)
-    l_flags = np.zeros(n_link, dtype=np.uint8)
-    l_feature = np.full(n_link, -1, dtype=np.int32)
-    l_left = np.full(n_link, -1, dtype=np.int32)
-    l_right = np.full(n_link, -1, dtype=np.int32)
-    way_lists: list[list[int]] = []
-    for k, (seq, _ring) in enumerate(chains):
-        g0, r0 = seq[0]
-        wi = int(seg_way[g0])
-        if name_s[wi]:
-            l_name[k] = names.setdefault(name_s[wi], len(names))
-        if ref_s[wi]:
-            l_ref[k] = names.setdefault(ref_s[wi], len(names))
-        l_kind[k] = kinds.setdefault(kind_s[wi], len(kinds))
-        l_class[k] = CLASSES.index(cls_s[wi])
-        o = int(oneway[wi]) * (-1 if r0 else 1)
-        if network_type == "waterways":
-            # A chain of flowing pieces is drawn one way throughout, and runs so its lowest piece goes forwards.
-            l_flags[k] = FLOWS if o else 0
-        elif _sided(network_type):
-            l_flags[k] = 0
-        else:
-            l_flags[k] = (ONE_WAY_FORWARDS if o > 0 else ONE_WAY_BACKWARDS if o < 0 else 0) | \
-                         (ROUNDABOUT if ring_f[wi] else 0)
-        wids = list(dict.fromkeys(int(ways.ids[seg_way[g]]) for g, _r in seq))
-        way_lists.append(wids)
-        fid = next((way_feature[w] for w in wids if w in way_feature), None)
-        if fid is not None:
-            l_feature[k] = features_used.setdefault(fid, len(features_used))
-        if sides[wi]:
-            left, right = sides[wi] if not r0 else sides[wi][::-1]
-            if left:
-                l_left[k] = features_used.setdefault(left, len(features_used))
-            if right:
-                l_right[k] = features_used.setdefault(right, len(features_used))
+    first_seg = S[chain_at]
+    wi = seg_way[first_seg]
+    ti = tidx[wi]
+    r0 = R[chain_at]
+    word_no: dict[str, int] = {}
+    t_name_no = np.array([word_no.setdefault(n, len(word_no)) if n else -1 for n in t_name], dtype=np.int64)
+    t_ref_no = np.array([word_no.setdefault(n, len(word_no)) if n else -1 for n in t_ref], dtype=np.int64)
+    words = list(word_no)
+    del word_no
+    got, order = _first_seen(np.stack([t_name_no[ti], t_ref_no[ti]], axis=1).reshape(-1)) if n_link else \
+        (np.zeros(0, dtype=np.int32), np.zeros(0, dtype=np.int64))
+    l_name, l_ref = got[0::2].copy(), got[1::2].copy()
+    names = [words[i] for i in order.tolist()]
+    kind_no: dict[str, int] = {}
+    t_kind_no = np.array([kind_no.setdefault(k, len(kind_no)) for k in t_kind], dtype=np.int64)
+    kind_words = list(kind_no)
+    got, order = _first_seen(t_kind_no[ti])
+    l_kind = got.astype(np.uint8)
+    kinds = [kind_words[i] for i in order.tolist()]
+    l_class = t_cls[ti]
+    o = t_oneway[ti].astype(np.int64) * np.where(r0, -1, 1)
+    if network_type == "waterways":
+        # A chain of flowing pieces is drawn one way throughout, and runs so its lowest piece goes forwards.
+        l_flags = np.where(o != 0, FLOWS, 0).astype(np.uint8)
+    elif _sided(network_type):
+        l_flags = np.zeros(n_link, dtype=np.uint8)
+    else:
+        t_round = np.array(t_ring, dtype=bool)
+        l_flags = (np.where(o > 0, ONE_WAY_FORWARDS, np.where(o < 0, ONE_WAY_BACKWARDS, 0)) |
+                   np.where(t_round[ti], ROUNDABOUT, 0)).astype(np.uint8)
+
+    # Each link's ways, each once, in the order the link meets them.
+    cw = seg_way[S]
+    pos = np.lexsort((np.arange(len(S), dtype=np.intp), cw, C))
+    first = np.ones(len(pos), dtype=bool)
+    first[1:] = (C[pos][1:] != C[pos][:-1]) | (cw[pos][1:] != cw[pos][:-1])
+    kept = np.sort(pos[first])
+    del pos, first
+    link_of_way = C[kept]
+    way_ids = ways.ids[cw[kept]].astype(np.int64)
+    way_count = np.bincount(link_of_way, minlength=n_link).astype(np.int32)
+    del cw, kept
+
+    # A link's feature: that of the first of its ways with one. Its areas either side from its tags' sides.
+    f_of = wf.of_ways(way_ids)
+    has = np.flatnonzero(f_of >= 0)
+    l_wayf = np.full(n_link, -1, dtype=np.int64)
+    if len(has):
+        lk, at_first = np.unique(link_of_way[has], return_index=True)
+        l_wayf[lk] = f_of[has[at_first]]
+    del f_of, has, link_of_way
+    token_words = list(wf.feature_ids)
+    side_no: dict[str, int] = {f: i for i, f in enumerate(token_words)} if any(t_sides) else {}
+    t_left = np.full(n_tag, -1, dtype=np.int64)
+    t_right = np.full(n_tag, -1, dtype=np.int64)
+    for i, sd in enumerate(t_sides):
+        if sd:
+            for side, col in zip(sd, (t_left, t_right)):
+                if side:
+                    if side not in side_no:
+                        side_no[side] = len(token_words)
+                        token_words.append(side)
+                    col[i] = side_no[side]
+    left_t, right_t = t_left[ti], t_right[ti]
+    left_t, right_t = np.where(r0, right_t, left_t), np.where(r0, left_t, right_t)
+    got, order = _first_seen(np.stack([l_wayf, left_t, right_t], axis=1).reshape(-1)) if n_link else \
+        (np.zeros(0, dtype=np.int32), np.zeros(0, dtype=np.int64))
+    l_feature, l_left, l_right = got[0::3].copy(), got[1::3].copy(), got[2::3].copy()
+    features_used = [token_words[i] for i in order.tolist()]
+    del got, order, l_wayf, left_t, right_t
 
     # The shapes, simplified to tol_m with both ends exact.
     shape_count, shape_x, shape_y = _simplify(lx, ly, link_pts, tol_m)
+    del lx, ly
 
     # Each junction's links in clockwise order of their bearing leaving it (design 4.4).
     nums = np.arange(1, n_link + 1, dtype=np.int64)
-    at = np.concatenate([number[start_uid], number[end_uid]])
+    at = np.concatenate([link_start, link_end]).astype(np.int64)
     signed = np.concatenate([nums, -nums])
     out_b = np.concatenate([np.round(leave * 10) % 3600, np.round((arrive + 180) % 360 * 10) % 3600])
     order = np.lexsort((np.abs(signed), signed < 0, out_b, at))
@@ -682,15 +902,14 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature: dict[int
 
     return Network(
         junction_x=jx, junction_y=jy, junction_kind=jkind, junction_count=j_count, junction_links=j_links,
-        link_start=number[start_uid].astype(np.int32), link_end=number[end_uid].astype(np.int32),
+        link_start=link_start, link_end=link_end,
         link_name=l_name, link_ref=l_ref, link_kind=l_kind, link_class=l_class, link_flags=l_flags,
         link_feature=l_feature, link_length_dm=np.round(length * 10).astype(np.uint32),
         link_leave=(np.round(leave * 10) % 3600).astype(np.uint16),
         link_arrive=(np.round(arrive * 10) % 3600).astype(np.uint16), link_partner=np.zeros(n_link, dtype=np.int32),
         shape_count=shape_count, shape_x=shape_x, shape_y=shape_y,
-        way_count=np.array([len(w) for w in way_lists], dtype=np.int32),
-        way_ids=np.array([w for ws in way_lists for w in ws], dtype=np.int64),
-        names=list(names), kinds=list(kinds), feature_ids=list(features_used), rings=len(rings),
+        way_count=way_count, way_ids=way_ids,
+        names=names, kinds=kinds, feature_ids=features_used, rings=len(rings),
         link_left=l_left, link_right=l_right)
 
 
@@ -735,6 +954,15 @@ def _simplify(x: np.ndarray, y: np.ndarray, counts: np.ndarray, tol_m: float):
     if not n:
         z = np.zeros(0, dtype=np.int32)
         return z, z, z
+    off = _offsets(counts)
+    if off[-1] > CHUNK // 4 and n > 1:   # a block of links at a time, as each line's shape is made twice over (P5-T1la)
+        parts = []
+        a = 0
+        while a < n:
+            b = max(int(np.searchsorted(off, off[a] + CHUNK // 4, side="right")) - 1, a + 1)
+            parts.append(_simplify(x[off[a]:off[b]], y[off[a]:off[b]], counts[a:b], tol_m))
+            a = b
+        return tuple(np.concatenate([p[i] for p in parts]) for i in range(3))
     c = np.cos(np.radians(y / SCALE))
     fx = x * c / SCALE * METRES_PER_DEGREE
     fy = y / SCALE * METRES_PER_DEGREE
@@ -759,7 +987,9 @@ def features_by_nearness(net: Network, records: list[dict], geoms: list, within_
     if not len(missing) or not records:
         return 0
     words = {i: w for i, w in enumerate(net.names)}
-    lines = [shapely.LineString(net.shape(int(k) + 1)) for k in missing]
+    off = net.offsets(net.shape_count)   # once, not for every link: England has millions (P5-T1la)
+    lines = [shapely.LineString(np.stack([net.shape_x[off[k]:off[k + 1]], net.shape_y[off[k]:off[k + 1]]],
+                                         axis=1) / SCALE) for k in missing.tolist()]
     mids = shapely.line_interpolate_point(np.array(lines, dtype=object), 0.5, normalized=True)
     tree = shapely.STRtree(np.array(geoms, dtype=object))
     near_deg = within_m / METRES_PER_DEGREE
@@ -1155,6 +1385,7 @@ def tidy(net: Network, settings: dict, minis: list[tuple[int, int, bool]] = (),
     look = _looker(net)
     places, dropped = _roundabouts(net, settings, lines_m, look, report)
     partner = _pairs(net, settings, lines_m, report, one_way_test=network_type == "roads")
+    del lines_m   # every link's line: about 2.5 GB on England, not needed by the merges and the rebuild (P5-T1la)
     merged, more = _merges(net, settings, partner, places, look, report)
     places.update(merged)
     dropped |= more
@@ -1240,9 +1471,7 @@ def _rebuild(net: Network, places: dict[int, _Place], dropped: set[int], partner
 
     p_old = partner[kept]
     p_new = np.where(p_old >= 0, new_link[np.maximum(p_old, 0) + 1], 0).astype(np.int32)
-    w_off = net.offsets(net.way_count)
-    way_ids = np.concatenate([net.way_ids[w_off[k]:w_off[k + 1]] for k in kept.tolist()]) if len(kept) else \
-        np.zeros(0, dtype=np.int64)
+    way_ids = net.way_ids[np.repeat(keep, net.way_count.astype(np.intp))]   # the kept links' ways, in order
     return Network(
         junction_x=px[used - 1].astype(np.int32), junction_y=py[used - 1].astype(np.int32),
         junction_kind=pkind[used - 1].astype(np.uint8), junction_count=j_count, junction_links=j_links,
@@ -1262,7 +1491,7 @@ def mini_roundabouts(point_r: list, previous: Path, cfg: dict) -> list[tuple[int
     if not found:
         return []
     left = set(cfg.get("keep_left") or [])
-    rec, geo = features.load_layers(Path(previous), {"countries"})
+    rec, geo = load_layers(Path(previous), {"countries"})
     mine = [g for r, g in zip(rec, geo) if (r.get("iso") or "") in left]
     tree = shapely.STRtree(np.array(mine, dtype=object)) if mine else None
     out = []
@@ -2452,6 +2681,7 @@ def dead_ends_near_a_link(net: Network, within_m: float) -> list[dict]:
     pts = shapely.points(np.stack([net.junction_x[dead] * jc, net.junction_y[dead]], axis=1) / SCALE
                          * METRES_PER_DEGREE)
     left, right = shapely.STRtree(lines).query(pts, predicate="dwithin", distance=within_m)
+    look = _looker(net)
     out = []
     seen = set()
     for p, ln in zip(left.tolist(), right.tolist()):
@@ -2459,7 +2689,7 @@ def dead_ends_near_a_link(net: Network, within_m: float) -> list[dict]:
         if j in seen or net.link_start[ln] == j or net.link_end[ln] == j:
             continue
         seen.add(j)
-        mine = [abs(s) for s in net.links_at(j)]
+        mine = [abs(s) for s in look(j)]
         out.append({"at": [int(net.junction_x[j - 1]) / SCALE, int(net.junction_y[j - 1]) / SCALE],
                     "name": _link_words(net, mine[0]), "near": _link_words(net, ln + 1),
                     "metres": round(float(shapely.distance(pts[p], lines[ln])), 1)})
@@ -2550,33 +2780,206 @@ def load_network(folder: Path, kind: str) -> Network:
 
 # The stage ------------------------------------------------------------------------------------------------------
 
-def feature_lists(previous: Path) -> tuple[dict[str, str], dict[str, str]]:
-    """Each identifier of the stage before's features, its aliases from the match stage too, to the feature's own;
-    and each feature's name."""
-    data = json.loads((Path(previous) / "features.json").read_text(encoding="utf-8"))
-    feature_of = {a: r["id"] for r in data["records"] for a in r.get("aliases") or []}
-    feature_of.update({r["id"]: r["id"] for r in data["records"]})
-    return feature_of, {r["id"]: r.get("name") or "" for r in data["records"]}
+class _JsonStream:
+    """A JSON file read a chunk at a time, its top-level object's values taken one by one, and the items of a large
+    array or object among them one by one, so England's 1 GB features.json or 550 MB crossings.json is never held
+    whole, as text or as Python objects (P5-T1la)."""
+
+    CHARS = 1 << 24
+
+    def __init__(self, path: Path):
+        self.f = open(path, encoding="utf-8")
+        self.buf, self.pos, self.eof = "", 0, False
+        self.dec = json.JSONDecoder()
+
+    def close(self) -> None:
+        self.f.close()
+
+    def _more(self) -> bool:
+        if self.eof:
+            return False
+        got = self.f.read(self.CHARS)
+        if not got:
+            self.eof = True
+            return False
+        self.buf = self.buf[self.pos:] + got
+        self.pos = 0
+        return True
+
+    def peek(self) -> str:
+        while True:
+            while self.pos < len(self.buf) and self.buf[self.pos] in " \t\r\n":
+                self.pos += 1
+            if self.pos < len(self.buf):
+                return self.buf[self.pos]
+            if not self._more():
+                return ""
+
+    def take(self, ch: str) -> None:
+        if self.peek() != ch:
+            raise ValueError(f"{self.f.name}: expected {ch!r} at {self.pos}.")
+        self.pos += 1
+
+    def value(self):
+        """The next value: an object, array or string, which end where they say, so a chunk's end is never taken for
+        the value's."""
+        self.peek()
+        while True:
+            try:
+                v, end = self.dec.raw_decode(self.buf, self.pos)
+                self.pos = end
+                return v
+            except json.JSONDecodeError:
+                if not self._more():
+                    raise
+
+    def items(self):
+        """The items of the array or object that comes next: for an array each item, for an object each (key,
+        value)."""
+        opening = self.peek()
+        closing = {"[": "]", "{": "}"}[opening]
+        self.take(opening)
+        if self.peek() == closing:
+            self.pos += 1
+            return
+        while True:
+            if opening == "{":
+                key = self.value()
+                self.take(":")
+                yield key, self.value()
+            else:
+                yield self.value()
+            if self.peek() == ",":
+                self.pos += 1
+                continue
+            self.take(closing)
+            return
+
+    def top(self, wanted: set[str]):
+        """(key, items) for each of the top-level object's keys in wanted, items being an iterator to take before
+        the next; every other key's value read whole and passed over."""
+        self.take("{")
+        if self.peek() == "}":
+            return
+        while True:
+            key = self.value()
+            self.take(":")
+            if key in wanted:
+                yield key, self.items()
+            else:
+                self.value()
+            if self.peek() == ",":
+                self.pos += 1
+                continue
+            self.take("}")
+            return
 
 
-def way_features(ctx_earlier: dict, previous: Path, feature_of: dict[str, str] | None = None) -> dict[int, str]:
-    """The feature of each way number, from the ways.json the osm-streets and osm-waterways stages kept, each
-    identifier taken through the match stage's aliases to the one the stage before has (design 3.3)."""
-    if feature_of is None:
-        feature_of = feature_lists(previous)[0]
-    out: dict[int, str] = {}
+def json_items(path: Path, key: str):
+    """Each item of the top-level object's array or object key, one at a time (_JsonStream)."""
+    stream = _JsonStream(Path(path))
+    try:
+        for _key, items in stream.top({key}):
+            yield from items
+    finally:
+        stream.close()
+
+
+def load_layers(folder: Path, layers: set[str]) -> tuple[list[dict], list]:
+    """features.load_layers's records and shapes of the named layers, the same, without features.json ever held
+    whole (P5-T1la)."""
+    keep: dict[int, dict] = {}
+    stream = _JsonStream(Path(folder) / "features.json")
+    records, geoms = [], []
+    try:
+        for key, items in stream.top({"records", "shapes"}):
+            if key == "records":
+                for i, r in enumerate(items):
+                    if r.get("layer") in layers:
+                        keep[i] = r
+            else:
+                with open(Path(folder) / "shapes.wkb", "rb") as f:
+                    for i, (a, n) in enumerate(items):
+                        r = keep.get(i)
+                        if r is not None:
+                            f.seek(a)
+                            records.append(r)
+                            geoms.append(shapely.from_wkb(f.read(n)))
+    finally:
+        stream.close()
+    return records, geoms
+
+
+CROSSING_KINDS = ("bridge", "tunnel", "culvert", "level crossing")
+
+
+def crossings_used(folder: Path) -> list[dict]:
+    """The line-crossings stage's crossings that name stop points, those _Crossings reads: bridges, tunnels, culverts
+    and level crossings where one line crosses another. A pass over the file, keeping only those (P5-T1la)."""
+    return [c for c in json_items(Path(folder) / CROSSINGS, "crossings")
+            if c.get("kind") in CROSSING_KINDS and c.get("relation") == "crosses"]
+
+
+def _ways_files(ctx_earlier: dict) -> list[Path]:
+    out = []
     for stage in ("osm-streets", "osm-waterways"):
         folder = ctx_earlier.get(stage)
-        if folder is None or not (Path(folder) / "ways.json").is_file():
-            continue
-        for fid, wids in json.loads((Path(folder) / "ways.json").read_text(encoding="utf-8"))["ways"].items():
+        if folder is not None and (Path(folder) / "ways.json").is_file():
+            out.append(Path(folder) / "ways.json")
+    return out
+
+
+def feature_lists(previous: Path, wanted: set[str] | None = None) -> tuple[dict[str, str], dict[str, str]]:
+    """Each identifier of the stage before's features, its aliases from the match stage too, to the feature's own;
+    and each feature's name. With wanted, only the identifiers in it, and the names of their features (and maybe a
+    few more): England has millions of features, and the stage looks up only its points', crossings' and ways'
+    (P5-T1la). features.json is read a record at a time."""
+    alias_of: dict[str, str] = {}
+    own: dict[str, str] = {}
+    names: dict[str, str] = {}
+    for r in json_items(Path(previous) / "features.json", "records"):
+        fid = r["id"]
+        hit = wanted is None or fid in wanted
+        for a in r.get("aliases") or []:
+            if wanted is None or a in wanted:
+                alias_of[a] = fid
+                hit = True
+        if wanted is None or fid in wanted:
+            own[fid] = fid
+        if hit or fid in names:
+            names[fid] = r.get("name") or ""
+    alias_of.update(own)
+    return alias_of, names
+
+
+def way_feature_ids(ctx_earlier: dict) -> set[str]:
+    """The feature identifiers of the ways.json files way_features reads."""
+    out: set[str] = set()
+    for path in _ways_files(ctx_earlier):
+        out.update(fid for fid, _wids in json_items(path, "ways"))
+    return out
+
+
+def way_features(ctx_earlier: dict, previous: Path, feature_of: dict[str, str] | None = None) -> WayFeatures:
+    """The feature of each way number, from the ways.json the osm-streets and osm-waterways stages kept, each
+    identifier taken through the match stage's aliases to the one the stage before has (design 3.3). As WayFeatures,
+    columns of numbers, as England has millions of ways (P5-T1la)."""
+    if feature_of is None:
+        feature_of = feature_lists(previous)[0]
+    from array import array
+
+    ids, feat = array("q"), array("i")
+    fids: dict[str, int] = {}
+    for path in _ways_files(ctx_earlier):
+        for fid, wids in json_items(path, "ways"):
             now = feature_of.get(fid)
             if now is None:
                 continue
+            n = fids.setdefault(now, len(fids))
             for w in wids:
-                out[int(w)] = now
-    return out
-
+                ids.append(int(w))
+                feat.append(n)
+    return WayFeatures(np.frombuffer(ids, dtype=np.int64), np.frombuffer(feat, dtype=np.int32), list(fids))
 
 
 WORDS = {"roads": "roads and paths", "railways": "railways", "waterways": "waterways", "coast": "coastline"}
@@ -2586,7 +2989,7 @@ def waters_for_mouths(previous: Path, rules: dict, ranks: dict[str, int]) -> tup
     """The seas (record, shape, layer rank) and lakes (record, shape) of the stage before, for the mouths."""
     sea_layers = [k for k in rules.get("sea_layers") or () if k in ranks]
     lake_layers = [k for k in rules.get("lake_layers") or () if k in ranks]
-    rec, geo = features.load_layers(Path(previous), set(sea_layers) | set(lake_layers))
+    rec, geo = load_layers(Path(previous), set(sea_layers) | set(lake_layers))
     seas = [(r, g, ranks[r["layer"]]) for r, g in zip(rec, geo) if r["layer"] in sea_layers]
     lakes = [(r, g) for r, g in zip(rec, geo) if r["layer"] in lake_layers]
     return seas, lakes
@@ -2601,7 +3004,7 @@ def build_one(ctx, cfg: dict, network_type: str, ways: Ways, point_r: list, way_
     beside it tidies it."""
     rules = cfg[network_type]
     net = build_network(ways, rules, cfg, way_feature, network_type)
-    rec, geo = features.load_layers(Path(ctx.previous), set(rules.get("feature_layers") or []))
+    rec, geo = load_layers(Path(ctx.previous), set(rules.get("feature_layers") or []))
     by_near = features_by_nearness(net, rec, geo, float(cfg.get("feature_m", 5)))
     del rec, geo
     places: dict = {}
@@ -2639,36 +3042,31 @@ def run(ctx) -> None:
                       f"{4 ** WORLD_READING_LEVEL} reading boxes, with the points that mark stations.")
     out = osm_source.run_reading(ctx, "network", {"network": cfg},
                                  world_level=WORLD_READING_LEVEL)
-    raw_r, raw_g = osm_source.load_boxes(out)
-    by_type: dict[str, tuple[list, list]] = {t: ([], []) for t in NETWORK_TYPES}
-    point_r = []
-    for r, g in zip(raw_r, raw_g):
-        if r.get("net") == "points":
-            point_r.append((r, g))
-        elif r.get("net") in by_type:
-            by_type[r["net"]][0].append(r)
-            by_type[r["net"]][1].append(g)
-    del raw_r, raw_g
-    ctx.progress.line(f"Read {len(by_type['roads'][0]):,} roads, streets and paths, {len(by_type['railways'][0]):,} "
-                      f"railway lines, {len(by_type['waterways'][0]):,} rivers, canals and streams, and "
-                      f"{len(point_r):,} tagged points.")
+    by_type, point_r = load_read(out)
+    ctx.progress.line(f"Read {len(by_type['roads'].ids):,} roads, streets and paths, "
+                      f"{len(by_type['railways'].ids):,} railway lines, {len(by_type['waterways'].ids):,} rivers, "
+                      f"canals and streams, and {len(point_r):,} tagged points.")
 
-    feature_of, feature_names = feature_lists(Path(ctx.previous))
-    way_feature = way_features(ctx.earlier, Path(ctx.previous), feature_of)
+    # Only the features the stage looks up: its points', its crossings' and its ways' (P5-T1la).
     crossings = []
     folder = ctx.earlier.get("line-crossings")
     if folder is not None and (Path(folder) / CROSSINGS).is_file():
-        crossings = json.loads((Path(folder) / CROSSINGS).read_text(encoding="utf-8"))["crossings"]
+        crossings = crossings_used(Path(folder))
     if not crossings:
         ctx.progress.line("With no line-crossings stage before, bridges are not named by what they go over.")
+    looked_up = {r["id"] for r, _g in point_r}
+    looked_up.update(c[k] for c in crossings for k in ("a", "b", "by") if c.get(k))
+    way_fids = way_feature_ids(ctx.earlier)
+    feature_of, feature_names = feature_lists(Path(ctx.previous), looked_up | way_fids)
+    way_feature = way_features(ctx.earlier, Path(ctx.previous), feature_of)
+    feature_of = {k: v for k, v in feature_of.items() if k in looked_up}
+    del way_fids, looked_up
 
     report: dict = {}
     nets: dict[str, Network] = {}
     for network_type in NETWORK_TYPES:
         ctx.check_switch(f"the {WORDS[network_type]} network")
-        recs, geoms = by_type.pop(network_type)
-        ways = ways_from(recs, geoms)
-        del recs, geoms
+        ways = by_type.pop(network_type)
         ctx.progress.line(f"The {WORDS[network_type]}: {len(ways.ids):,} ways with {len(ways.x):,} points. Finding "
                           "the junctions where they share points, tidying the awkward places, and putting the stop "
                           "points on their links.")
@@ -2740,14 +3138,14 @@ def borders_of_pack(ctx, cfg: dict):
         ctx.progress.line("No borders networks: the pack has no countries, regions, counties, districts or parishes.")
         return
     sea_layers = [k for k in rules.get("sea_layers") or () if k in layers]
-    rec, geo = features.load_layers(Path(ctx.previous), set(sea_layers))
+    rec, geo = load_layers(Path(ctx.previous), set(sea_layers))
     seas = [(r, g, layers[r["layer"]].rank) for r, g in zip(rec, geo)]
     del rec, geo
     near, coverage = _near(ctx), _coverage(ctx)
     for layer in mine:
         network_type = f"borders-{layer}"
         ctx.check_switch(f"the borders of the {layers[layer].name}")
-        rec, geo = features.load_layers(Path(ctx.previous), {layer})
+        rec, geo = load_layers(Path(ctx.previous), {layer})
         areas = [(r, g) for r, g in zip(rec, geo) if g is not None and not g.is_empty]
         del rec, geo
         ctx.progress.line(f"The borders of the {layers[layer].name}: {len(areas):,} areas, joined where they share "
@@ -2782,7 +3180,7 @@ def coast_of_pack(ctx, cfg: dict, waterways: Network | None) -> tuple[Network, d
     sea_layers = [k for k in (cfg.get("waterways") or {}).get("sea_layers") or () if k in layers]
     ctx.progress.line(f"The coastline: the coast of the {', '.join(layers[k].name for k in land_layers)}, "
                       "where it meets the sea, cut where a border reaches it and at each river's mouth.")
-    rec, geo = features.load_layers(Path(ctx.previous), set(land_layers) | set(outline_layers) | set(sea_layers))
+    rec, geo = load_layers(Path(ctx.previous), set(land_layers) | set(outline_layers) | set(sea_layers))
     lands = [(r, g) for r, g in zip(rec, geo) if r["layer"] in land_layers]
     outline = [g for r, g in zip(rec, geo) if r["layer"] in outline_layers]
     seas = [(r, g, layers[r["layer"]].rank) for r, g in zip(rec, geo) if r["layer"] in sea_layers]

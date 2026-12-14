@@ -1,7 +1,7 @@
 """mapdata tune-scales: where the drawing time goes at each scale (P5-T10a, DP246; DMT-5, VIS-1, NFR-1).
 
 For the data manager, after a pack is built. Over chosen places (a city, the countryside, a coast, a border:
-mapdata/config/tune_places.yaml), every scale from 2.5 to 1,000 kilometres is drawn as the application draws it,
+mapdata/config/tune_places.yaml), every scale from 250 metres to 1,000 kilometres is drawn as the application draws it,
 and timed. Then each layer is drawn alone at each scale, whether or not the scale is in its scale range now, so it
 shows which layers took the time, and which would cost little or much if their scale range changed.
 
@@ -26,7 +26,7 @@ import yaml
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
 PLACES_FILE = CONFIG_DIR / "tune_places.yaml"
-SCALES_KM = (2.5, 5.0, 10.0, 25.0, 50.0, 100.0, 250.0, 500.0, 1000.0)
+SCALES_KM = (0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 25.0, 50.0, 100.0, 250.0, 500.0, 1000.0)
 SIZE = (900, 760)        # the desktop map at the window's usual size, as tools/time_drawing.py
 SLOW_MS = 5000.0         # a layer alone slower than this is not drawn at the wider scales after it
 TOP = 3                  # the layers named for each scale
@@ -73,7 +73,8 @@ def parse_at(text: str) -> Place:
 
 
 def scale_words(km: float) -> str:
-    return f"{km:g} km"
+    """A scale as the report says it: metres below 1 km, such as "250 m"; kilometres from 1 km, such as "2.5 km"."""
+    return f"{km * 1000:g} m" if km < 1 else f"{km:,g} km"
 
 
 def ms(value: float) -> str:

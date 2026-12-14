@@ -1,5 +1,5 @@
 # The places mapdata tune-scales walks over, by pack (P5-T10a, DP246): a city, the countryside, a coast and a
-# border, so each kind of drawing is timed. At each place every scale from 2.5 to 1,000 kilometres is drawn.
+# border, so each kind of drawing is timed. At each place every scale from 250 metres to 1,000 kilometres is drawn.
 # A pack not listed here is timed at the middle of its coverage; --at lat,lon names a place of your own.
 #
 # Each place: name, kind (said after the name), lat and lon in degrees.

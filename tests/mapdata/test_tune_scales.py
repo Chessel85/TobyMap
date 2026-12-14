@@ -15,6 +15,12 @@ def test_each_pack_built_today_has_a_city_countryside_a_coast_and_a_border(pack)
     assert all(-90 <= p.lat <= 90 and -180 <= p.lon <= 180 for p in places)
 
 
+def test_the_scales_run_from_250_metres_to_1000_km_and_are_said_in_metres_below_1_km():
+    assert ts.SCALES_KM[0] == 0.25 and ts.SCALES_KM[-1] == 1000.0
+    assert [ts.scale_words(k) for k in (0.25, 0.5, 1.0, 2.5, 1000.0)] == ["250 m", "500 m", "1 km", "2.5 km",
+                                                                          "1,000 km"]
+
+
 def test_a_pack_not_in_the_places_file_has_no_places():
     assert ts.load_places("no-such-pack") == []
 

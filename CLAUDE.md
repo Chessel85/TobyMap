@@ -80,7 +80,7 @@ Windows, Python 3.14 (the version the current Pyodide runs), in `.venv`:
 .venv\Scripts\python.exe -m mapdata spike-s2 3 --away                  # spike S2 stage 2, 3 or 4; 3 workers, or 6 with --away (DP103)
 .venv\Scripts\python.exe -m mapdata report <pack>                        # the quality report again, from the kept stage folders (P4-T11a); every build writes it
 .venv\Scripts\python.exe -m mapdata inspect <pack> <lat> <lon>         # what is at a point; or: manifest, feature <id>
-.venv\Scripts\python.exe -m mapdata tune-scales <pack>                  # each scale from 2.5 to 1,000 km timed over the places in mapdata/config/tune_places.yaml, layer by layer (P5-T10a; --at lat,lon, --scales, --layers, --with, --alone, --no-paint, --out)
+.venv\Scripts\python.exe -m mapdata tune-scales <pack>                  # each scale from 250 metres to 1,000 km timed over the places in mapdata/config/tune_places.yaml, layer by layer (P5-T10a; --at lat,lon, --scales, --layers, --with, --alone, --no-paint, --out)
 .venv\Scripts\python.exe tools\spikes\s1\demo.py                       # spike S1 sound demo (requirements-spikes.txt)
 .venv\Scripts\python.exe tools\spikes\s6\demo.py                       # spike S6 voice demo (requirements-spikes.txt)
 .venv\Scripts\python.exe tools\spikes\s6\web_run.py                    # spike S6 Piper in Chromium and Firefox (--serve to listen, --isolated for 4 threads; needs fetch_vendor.py --piper)

@@ -77,7 +77,7 @@ def build_parser() -> argparse.ArgumentParser:
                                      "inspect test at 50.7 -1.3; inspect test 50.7 -1.3.")
     ins.add_argument("pack", help="the pack file, or the name of a pack in the output folder")
     ins.add_argument("question", nargs="+", help="manifest, feature <identifier>, at <lat> <lon>, or <lat> <lon>")
-    ts = sub.add_parser("tune-scales", help="time the drawing at every scale from 2.5 to 1,000 km over chosen "
+    ts = sub.add_parser("tune-scales", help="time the drawing at every scale from 250 metres to 1,000 km over "
                                             "places, and say which layers took the time (P5-T10a)")
     ts.add_argument("pack", help="the pack file, or the name of a pack in the output folder")
     ts.add_argument("--with", dest="others", action="append", default=None, metavar="PACK",
@@ -86,7 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
     ts.add_argument("--alone", action="store_true", help="draw the pack without the world pack")
     ts.add_argument("--at", action="append", metavar="LAT,LON",
                     help="a place of your own, instead of the places file's; give it more than once")
-    ts.add_argument("--scales", help="the scales in km, such as 2.5,25,250 (default: 2.5 to 1,000)")
+    ts.add_argument("--scales", help="the scales in km, such as 0.25,2.5,25,250 (default: 0.25 to 1,000)")
     ts.add_argument("--layers", help="only these layers, by id, such as streets,paths (the whole drawing is "
                                      "still timed)")
     ts.add_argument("--no-paint", action="store_true", help="time the core's part only, without painting")

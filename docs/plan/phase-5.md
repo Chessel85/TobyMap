@@ -340,9 +340,9 @@ Needs first: nothing.
 
 Work items:
 
-* [ ] P5-T9a explanation.md rewritten as a description of how TobyMap works now, for any reader: no history, no tasks, no discussion points, nothing personal; with the two stretches of French waters, and the distortion being in the equal-area map the build uses to find a centre, not in the globe (DP258). Sonnet.
-* [ ] P5-T9b P4-T17ba6: the documents brought into line with Run report and the report dialog. Sonnet.
-* [ ] P5-T9c The Phase 4 web checklist's own mistakes put right in the Phase 5 web checklist: step 3.6 (be at 25 kilometres first), step 4.4 (Guernsey's wording), step 3.10 (why it repeats 3.9, and Firefox's two Escapes). Sonnet.
+* [x] P5-T9a explanation.md rewritten as a description of how TobyMap works now, for any reader: no history, no tasks, no discussion points, nothing personal; with the two stretches of French waters, and the distortion being in the equal-area map the build uses to find a centre, not in the globe (DP258). Sonnet.
+* [x] P5-T9b P4-T17ba6: the documents brought into line with Run report and the report dialog. Sonnet.
+* [x] P5-T9c The Phase 4 web checklist's own mistakes put right in the Phase 5 web checklist: step 3.6 (be at 25 kilometres first), step 4.4 (Guernsey's wording), step 3.10 (why it repeats 3.9, and Firefox's two Escapes). Sonnet.
 
 ## P5-T10 The data manager's drawing tool
 
@@ -375,7 +375,7 @@ Needs first: everything else.
 Work items:
 
 * [ ] P5-T12a The Phase 5 desktop checklist: one check per step, Ctrl+G for going to a place, Reset all settings from the Map menu; walking familiar streets junction to junction, a roundabout, a staggered crossroads, a dual carriageway, a scratch journey, Alt+Comma's facing, a river to the sea, a coast to a border, round a county, the edge of the street detail, stopping at a bus stop, distance along a road, driving with the beacon on, and a step for each fix of P5-T8. Sonnet.
-* [ ] P5-T12b The Phase 5 web checklist, in Firefox, with P5-T7's three steps, P5-T9c's corrections, Phase 4's step 9.9, and section 13 in Chrome or Edge. Sonnet.
+* [ ] P5-T12b The Phase 5 web checklist, in Firefox, with P5-T7's three steps, P5-T9c's corrections (docs/plan/p5-t9c-checklist-corrections.md), Phase 4's step 9.9, and section 13 in Chrome or Edge. Sonnet.
 * [ ] P5-T12c The sighted checklist, short: the map shows the junction and the chosen link. Sonnet.
 * [ ] P5-T12d Continuous integration green on all targets, and the phase report, docs/plan/phase-5-report.md. Sonnet.
 

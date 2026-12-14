@@ -446,7 +446,7 @@ As built in P3-T6a:
 * Each move is a jump to the feature's own point, scaled to fit it, and says the feature and the scale: "England. Scale 250 kilometres." A place, such as a station, keeps the scale. Alt+comma comes back with the scale as it was, and to the feature you were on.
 * At the top, Up plays the blocked sound and says "Nothing holds Europe." There is no World step above the continents and oceans (DP189).
 * When Up is ambiguous, the list offers each area with its type, smallest first, such as "New Forest National Park, national park" and "Hampshire, county of England", with Cancel.
-* Down offers the kinds, such as "Railway stations 1", then a kind's features, each with its direction, with Cancel. Down, and Contains, list a layer even outside its scale range, so Down from England, fitted at 250 kilometres, still lists its counties; the size rule still leaves out what is too small to see at that scale (DP188). The map and the speech keep the scale ranges.
+* Down offers the kinds, such as "Railway stations 1", then a kind's features, each with its direction, with Cancel. Down, and Contained by, list a layer even outside its scale range, so Down from England, fitted at 250 kilometres, still lists its counties; the size rule still leaves out what is too small to see at that scale (DP188). The map and the speech keep the scale ranges.
 * Left and Right go round the neighbours of the feature you started from, clockwise from ahead, each said as the Bordering group says it, then the scale: "Spain, south-west, shared border 450 kilometres. Scale 1,000 kilometres." Right after the last goes back to the first. The neighbours that only nearly touch come in the same round.
 * The current feature is outlined on the map, and Details is about it.
 
@@ -461,9 +461,9 @@ Down goes into the current feature in two stages:
 1. First, a list of the types of visible feature it contains, each with a count. For example, in the United Kingdom scaled to fit: "Countries 4, Second-level divisions 92, National parks 15, Cities 76, …". Only types with something visible inside the feature are listed. If Kent contains no national park, "National parks" does not appear under Kent. Bus stops do not appear under the United Kingdom, because they are not visible at that scale.
 2. Choosing a type lists its features. Choosing a feature moves into it.
 
-These lists are the Contains group of the Information panel, so Down and the I key reach the same place.
+These lists are the Contained by group of the Information panel, so Down and the I key reach the same place.
 
-A feature partly inside counts as inside, with no "partly" label (DP70). The New Forest National Park is listed under Hampshire and under Wiltshire.
+Only a feature wholly inside is listed. A feature partly inside is in Overlapping instead: the New Forest National Park is in Overlapping for Hampshire and for Wiltshire.
 
 Every list can be sorted by name, distance or bearing, and typing the start of a name jumps to it (section 6.1).
 
@@ -649,7 +649,7 @@ Each group heading says how many items it holds: "Nearby, 5 items", "Within, 1 i
 
 A group of more than 25 items shows its first 25, then a last line, Run report. Enter on it opens a report of everything the group holds, with no scale or window limit: Contained by, Bordering, Overlapping and Passed over under each heading, Search (a search's best 500, or all of a browse or query), and Bookmarks under each list. The report shows only the rows in view and says where you are, such as "1 of 30,285"; it sorts, filters by typing, and has Go to and Close (P4-T17ba, DP227, DP233, DP235, DP236).
 
-Contained by, Nearby, Overlapping and Passed over show only visible features (section 4.4); Contained by, Nearby and Overlapping only those with some part in the map window (P4-T17az, P4-T17bd). One exception: Contained by, and hierarchy mode's Down, always list the areas the World tree puts under the current area and wholly inside it, at any scale, from anywhere, however small, so Asia's Contains lists Malaysia even from Xinjiang at 2,500 kilometres (P4-T17i). A country only partly in a continent, such as Russia, is in Overlapping instead. Within follows the layers' scale ranges, as the place does (DP160). The other groups are not limited by scale (DP80).
+Contained by, Nearby, Overlapping and Passed over show only visible features (section 4.4); Contained by, Nearby and Overlapping only those with some part in the map window (P4-T17az, P4-T17bd). One exception: Contained by, and hierarchy mode's Down, always list the areas the World tree puts under the current area and wholly inside it, at any scale, from anywhere, however small, so Asia's Contained by lists Malaysia even from Xinjiang at 2,500 kilometres (P4-T17i). A country only partly in a continent, such as Russia, is in Overlapping instead. Within follows the layers' scale ranges, as the place does (DP160). The other groups are not limited by scale (DP80).
 
 Each group is filled when it is opened, so it never slows down movement. After a move, the groups are refreshed the next time the user goes to the panel.
 
@@ -685,7 +685,7 @@ There is no menu of actions on an item (INF-10, DP170). The keys on any item are
 * Ctrl+S and Ctrl+Shift+S: sort the group by name, distance or bearing, and say which
 * Ctrl+Down and Ctrl+Up: go to the next or previous group's heading (Option+Down and Option+Up on a Mac), from an item or a heading; at the last or first group the focus stays and the heading is said again (P4-T17ak)
 
-Its details show in Details as it is selected. The groups of the current feature, Bordering, Contains and the rest, are reached with Shift and a number.
+Its details show in Details as it is selected. The groups of the current feature, Bordering, Contained by and the rest, are reached with Shift and a number.
 
 D speaks and shows the details of the current feature (INF-1). Facts give their source and date, for example "Population 67 million (Wikidata, 2024)".
 
@@ -869,7 +869,7 @@ Enter on a bookmark, in the Bookmarks group, goes there and makes it the current
 * Ctrl+Enter, on the map or in the Information panel, opens the bookmark dialog, titled "Rename bookmark": the Name box has its name, and the Bookmark list box is on its list. Change the name, or choose another list, or make one with New list, to move it there. OK says what changed: "Renamed Rome to Roma.", "Moved Rome to Holidays." or both. Cancel changes nothing. On an item that is not the current bookmark, Ctrl+Enter still bookmarks that item.
 * Ctrl+C copies it: "Copied Rome." Ctrl+X marks it to move: "Cut." In the Bookmarks group, Delete, Ctrl+X and Ctrl+C act on the bookmark the focus is on, even if it is not the current one; from the map they act on the current bookmark. The copy is kept in TobyMap, not on the clipboard. Ctrl+V, with the focus in the Bookmarks group on a list's heading or on a bookmark in a list, pastes into that list: "Pasted Rome into Castles." A copy is a new bookmark, numbered if its name is used (Rome_1), and can be pasted again; a cut bookmark moves, once. Ctrl+V anywhere else says where to paste.
 * Space starts with it: "Rome, here. Near ...". Details shows its name, "Type: bookmark", its list, its coordinates, the feature it was made at and its note. Shift+M with no item says "Rome, here".
-* Bordering, Contains and Overlapping are about features, and a bookmark is only a point, so they are empty and say "The current feature is the bookmark Rome, which is only a point." Hierarchy mode, search inside, browse, Q and Wikipedia use the smallest area here, as they would with no bookmark.
+* Bordering, Contained by and Overlapping are about features, and a bookmark is only a point, so they are empty and say "The current feature is the bookmark Rome, which is only a point." Hierarchy mode, search inside, browse, Q and Wikipedia use the smallest area here, as they would with no bookmark.
 * A step or a jump away from the bookmark ends it, as does Enter on another item or Shift+Enter. A scale does not, as you are still at the bookmark.
 * These keys work only with the focus on the map or in the Information panel. In a text box, such as the search box or the bookmark dialog's Name box, and in Details, Delete, Ctrl+X, Ctrl+C and Ctrl+V edit or copy text, as usual. With no bookmark current, they say "No bookmark is the current feature. Enter on a bookmark in the Bookmarks group makes it current."
 
@@ -1012,7 +1012,7 @@ Keys changed since version 0.3 (agreed, DP79):
 * Ctrl+Shift+Space: the location history, the places Alt+Comma and Alt+Full stop go through, newest first. Enter goes to a place (DP158).
 
 ### Information panel
-* I: Contains.
+* I: Contained by.
 * N: Bordering.
 * O: Overlapping.
 * X: Crossing.

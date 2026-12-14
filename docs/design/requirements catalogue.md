@@ -135,7 +135,7 @@ These changes come from "architecture thoughts.txt" and your answers to DP81 to 
 
 These changes come from your answer to DP80 (DP78 asked again), and your agreement that look around plays the Nearby list. All discussion points are now answered.
 
-* ANN-7, INF-10: lists that gather many features (Contains, Nearby, look around, Crossed and passed) show only visible features. Lists about one feature's own relationships, or about a search (Within, Bordering, Overlapping, Crossing, Search), always show everything from the layers that are switched on. Now Agreed.
+* ANN-7, INF-10: lists that gather many features (Contained by, Nearby, look around, Passed over) show only visible features. Lists about one feature's own relationships, or about a search (Within, Bordering, Overlapping, Crossing, Search), always show everything from the layers that are switched on. Now Agreed.
 * NAV-13, SCP-7: "visible" now also has a size rule for areas, as well as the zoom range for point and line layers (DP80). A small area, such as a field, is left out of these lists when zoomed out too far to see it. "Where am I" is still never limited.
 * SON-4: look around plays the Nearby list in bearing order, so both always cover the same features.
 * SON-9: a feature from a Kind 2 list that is beyond the view, such as a bordering country, plays from its true direction at the "beyond range" level (DP80). This is to be tried in the Phase 1 listening test.
@@ -156,8 +156,8 @@ These changes come from your answers to DP63 to DP75, and your confirmation that
   * Step controls: how far a step moves, where network travel stops, driving speed, and the passed nearby distance.
   * Zoom controls: the map zoom, the hearing range, the Nearby radius, and which layers are visible.
 * New term, "visible": a feature is visible when its layer is switched on, the zoom is inside the layer's zoom range, and at least part of the feature is in view. Defined in NAV-13.
-* ANN-7 is rewritten (DP66). The location announcement is never filtered by zoom or step: if you are in a field, you hear "Field". Zoom only filters lists, such as Contains, Nearby, and Crossed and passed.
-* INF-4: Contains lists only visible features. A feature partly inside counts, with no "partly" label (DP70). The "regroup by county" command is dropped.
+* ANN-7 is rewritten (DP66). The location announcement is never filtered by zoom or step: if you are in a field, you hear "Field". Zoom only filters lists, such as Contained by, Nearby, and Passed over.
+* INF-4: Contained by lists only visible features. A feature partly inside counts, with no "partly" label (DP70). The "regroup by county" command is dropped.
 * INF-10: every list in the Information panel can be sorted by name, distance or bearing (DP70). Agreed, and open to change after testing (DP64).
 * New SCP-7: a layer definition includes its sounds, its zoom range and its role in network mode (DP74).
 * SCP-6 is now Agreed: a layer that is off is gone from sight and sound.
@@ -565,7 +565,7 @@ The high level requirements document stays the product owner's own statement of 
   * Down first lists the types of visible feature inside the current feature (NAV-13), each with a count, for example "Counties 92, National parks 15". Points, lines and areas are all included.
   * Only types that are actually present and visible are listed. If Kent contains no national park, "National parks" is not listed under Kent.
   * Choosing a type lists its features. Choosing a feature moves into it.
-  * This is the same list as the Contains group (INF-4).
+  * This is the same list as the Contained by group (INF-4).
 * Zoom (DP77): moving to a feature in hierarchy mode zooms the view to fit that feature. Without this, "down" from the United Kingdom at a 1 km zoom would list only what is within 1 km.
 * Acceptance criteria:
   * From Hampshire, "up" goes to England, then the United Kingdom, then Europe, with no menu, when only administrative layers are active. Europe is the top: there is no World step (DP189).
@@ -705,15 +705,15 @@ The high level requirements document stays the product owner's own statement of 
 * The zoom sets:
   * the zoom of the visual map
   * the hearing range (SON-9)
-  * with the window's size, how far Nearby (INF-7), look around (SON-4) and Contains reach: what is in the map window (P4-T17az)
-  * which features are visible, and so which appear in Contains, Nearby, and Crossed and passed (ANN-7)
-* The zoom is given as a distance, the view radius. "Zoom 5 kilometres" means that everything within 5 km of the location is in view and in hearing range. Changing the size of the window never changes what is in hearing range (DP76). Nearby, look around and Contains follow the map window instead, so a larger window lists more (the PO, 1 December 2026; P4-T17az, DP230).
+  * with the window's size, how far Nearby (INF-7), look around (SON-4) and Contained by reach: what is in the map window (P4-T17az)
+  * which features are visible, and so which appear in Contained by, Nearby, and Passed over (ANN-7)
+* The zoom is given as a distance, the view radius. "Zoom 5 kilometres" means that everything within 5 km of the location is in view and in hearing range. Changing the size of the window never changes what is in hearing range (DP76). Nearby, look around and Contained by follow the map window instead, so a larger window lists more (the PO, 1 December 2026; P4-T17az, DP230).
 * The visual map has a fixed scale for each zoom, as on paper: the zoom distance is always drawn the same distance from the centre, so a bigger window shows more map round the edges, beyond the view radius (DP138). V says how much map the window shows.
 * In imperial units the zoom and step lists have their own round sizes, in yards and miles. Switching units moves to the nearest size in the other list (DP136).
 * A feature is visible when all of these are true:
   * its layer is switched on (SCP-6)
   * the zoom is inside its layer's zoom range (SCP-7)
-  * at least part of it is in view: for Nearby, look around and Contains, in the map window, tested on the map's own projection (P4-T17az); otherwise within the view radius
+  * at least part of it is in view: for Nearby, look around and Contained by, in the map window, tested on the map's own projection (P4-T17az); otherwise within the view radius
   * for an area, it is large enough to see at this zoom: its width is at least its layer's minimum size, by default 2% of the zoom distance (proposed, DP80). At a 5 km zoom, a 50 m pond is not visible, but a 200 m lake is.
   * for a point or a line, the zoom is no wider than its shown from scale, where the pack gives it one (DP237, P4-T17bh): the widest scale at which it is shown, worked out when the pack is built so a view holds about 25 features of one layer, the most important first. Search, Bookmarks, the Run report dialog and "where am I" are never limited by it, and Contained by's report holds the features it leaves out.
 * Acceptance criteria:
@@ -870,14 +870,14 @@ The high level requirements document stays the product owner's own statement of 
 * Source: HLR, UXReview, DP70
 * Priority: Must. Status: Agreed.
 * Acceptance criteria:
-  * "Contains" for Wales, zoomed to fit Wales, gives counts by type, such as "National parks 3, Principal areas 22, …", and each type opens as a list.
+  * "Contained by" for Wales, zoomed to fit Wales, gives counts by type, such as "National parks 3, Principal areas 22, …", and each type opens as a list.
   * Only features that are visible (NAV-13) are listed and counted. Only types with at least one visible feature are listed.
   * Points, lines and areas are all included, for example railway stations and rivers.
-  * A feature partly inside counts as inside, and is not marked as partly inside. The New Forest National Park is listed under Hampshire.
+  * Only a feature wholly inside is listed. A feature partly inside is in Overlapping instead: the New Forest National Park is in Overlapping for Hampshire and for Wiltshire, not in Contained by.
   * Each list can be sorted by name, distance or bearing (INF-10). Typing the start of a name jumps to it.
   * With the zoom at 5 km, the railway stations listed for the United Kingdom are only those within 5 km of the location.
   * The group is called "Contained by" everywhere, in its heading ("Contained by Somerset"), menus and help, so it is not heard as what holds the feature (the PO, 2 December 2026).
-  * Under each layer's heading the group shows the first 25, then a line "Run report" whose report holds every feature, with no scale or window limit (DP227, P4-T17ba1).
+  * Under each layer's heading the group shows the first 25, then a line "Run report" whose report holds every feature, with no scale or window limit (DP227, P4-T17ba1). The report is a dialog that fills only the rows in view and says the position, such as "1 of 30,285" (INF-10).
 
 ### INF-5 Overlapping areas
 * Outcome: A user can find areas that overlap the current area, and how much of it each one covers.
@@ -931,9 +931,9 @@ The high level requirements document stays the product owner's own statement of 
   * Within (LOC-3), on Shift+1
   * Nearby (INF-7), on Shift+2
   * Bordering (INF-2), on Shift+3
-  * Contained by (INF-4), on Shift+4; it was called Contains
+  * Contained by (INF-4), on Shift+4
   * Overlapping (INF-5, INF-6), on Shift+5
-  * Passed over (ANN-2), on Shift+6; it was called Crossed and passed
+  * Passed over (ANN-2), on Shift+6
   * Search (SRB-1, INF-9), on Shift+7
   * Bookmarks (USR-3), on Shift+8
 * There is no menu of actions on an item (DP170). The keys on every item are:
@@ -941,7 +941,7 @@ The high level requirements document stays the product owner's own statement of 
   * Space: play its direction as sound
   * Ctrl+Enter: bookmark it (from Phase 4; until then it says "Bookmarks come in Phase 4.")
   * Ctrl+S and Ctrl+Shift+S: sort the group by name, distance or bearing
-  * Its details show in Details as the item is selected, and its own groups, such as Bordering or Contains, are the groups of the current feature (LOC-4).
+  * Its details show in Details as the item is selected, and its own groups, such as Bordering or Contained by, are the groups of the current feature (LOC-4).
 * Acceptance criteria:
   * The panel is an accessible tree view, with level and position announced.
   * F3 goes to the panel from any region, back to the item last focused there, or to the first item of Within the first time (DP106).

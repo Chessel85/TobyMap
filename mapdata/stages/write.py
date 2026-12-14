@@ -590,17 +590,19 @@ CROSSINGS_FILE = "crossings.json"   # the line-crossings stage's points (P4-T17b
 
 
 def load_crossings(folder, index_of: dict[str, int]) -> tuple[dict[str, list], int]:
-    """The lines crossing each line, for the pack (P4-T17au, DP240), from the line-crossings stage's folder: only
-    the points where two lines cross ("crosses"), each kept under both lines as [the other line, longitude,
-    latitude, kind or None, by] (Pack.add_crossing_groups); the joinings are left for Phase 5's driving. With the
-    number of points left out as one of their lines is not in the pack."""
+    """The lines crossing or joining each line, for the pack (P4-T17au, DP240), from the line-crossings stage's
+    folder: the points where two lines cross ("crosses") or join ("joins": a junction, flowing into, or one line
+    ending on the other, kept as "meets"; the PO, 11 December 2026), each kept under both lines as [the other line,
+    longitude, latitude, kind or None, by] (Pack.add_crossing_groups). A stretch two lines share ("along") is left
+    out. With the number of points left out as one of their lines is not in the pack."""
     import json
 
     found = json.loads((Path(folder) / CROSSINGS_FILE).read_text(encoding="utf-8"))["crossings"]
     out: dict[str, list] = {}
     left_out = 0
     for c in found:
-        if c.get("relation") != "crosses":
+        relation = c.get("relation")
+        if relation not in ("crosses", "joins"):
             continue
         a, b = c["a"], c["b"]
         if a not in index_of or b not in index_of:
@@ -608,7 +610,9 @@ def load_crossings(folder, index_of: dict[str, int]) -> tuple[dict[str, list], i
             continue
         lon, lat = (round(float(v), 7) for v in c["at"])
         by = c.get("by")
-        kind = c.get("kind")
+        kind = c.get("kind") or None
+        if relation == "joins" and kind is None:
+            kind = "meets"
         out.setdefault(a, []).append([b, lon, lat, kind, 1 if by == a else 2 if by == b else 0])
         out.setdefault(b, []).append([a, lon, lat, kind, 1 if by == b else 2 if by == a else 0])
     return out, left_out
@@ -686,7 +690,7 @@ def write_with(ctx, records, geoms, sources, executor, tiers: list[str] | None =
     if folder is not None and (Path(folder) / CROSSINGS_FILE).is_file():
         crossings, left_out = load_crossings(folder, index_of if index_of is not None
                                              else {r["id"]: i for i, r in enumerate(records)})
-        ctx.progress.line(f"Read where lines cross: {sum(len(v) for v in crossings.values()) // 2:,} crossings"
+        ctx.progress.line(f"Read where lines cross or join: {sum(len(v) for v in crossings.values()) // 2:,} points"
                           + (f"; {left_out:,} left out, as a line of each is not in the pack." if left_out else "."))
     network = network_records(ctx, index_of if index_of is not None else {r["id"]: i for i, r in enumerate(records)})
     path = ctx.folder / pack_file_name(data["name"])

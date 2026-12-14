@@ -953,6 +953,9 @@ within:
   # The current feature, when it is a line or a place: first in the group, to its nearest point (P3-T29h).
   current_item: "{name}, {distance} {direction}"
   current_here: "{name}, here"
+  # A line you are standing on, not the current feature: after it, before the areas; Enter makes it current, so N
+  # can enter network mode on it (the PO, 11 December 2026).
+  "on": "On {name}"
   # An area whose name another in the group has too, said with its kind: "Malta, island", "Malta, country" (DP242).
   name_kind: "{name}, {kind}"
 
@@ -1263,18 +1266,29 @@ overlapping:
   # (P4-T17au, DP240). "over" when the other line is on the bridge, or this one in the tunnel or culvert; "under"
   # the other way round.
   crossed_heading: "Crossed by {count}"
-  crossed: "{name}, crosses it, {distance} {direction}"
-  crossed_bridge_over: "{name}, on a bridge over it, {distance} {direction}"
-  crossed_bridge_under: "{name}, under its bridge, {distance} {direction}"
-  crossed_bridge: "{name}, bridge, {distance} {direction}"
-  crossed_tunnel_under: "{name}, in a tunnel under it, {distance} {direction}"
-  crossed_tunnel_over: "{name}, over its tunnel, {distance} {direction}"
-  crossed_tunnel: "{name}, tunnel, {distance} {direction}"
-  crossed_culvert_under: "{name}, in a culvert under it, {distance} {direction}"
-  crossed_culvert_over: "{name}, over its culvert, {distance} {direction}"
-  crossed_culvert: "{name}, culvert, {distance} {direction}"
-  crossed_ford: "{name}, ford, {distance} {direction}"
-  crossed_level_crossing: "{name}, level crossing, {distance} {direction}"
+  # Each item: the other line, the kind's words, and where it is; "here" where you are at it, within 3 metres, as
+  # at a junction in network mode (the PO, 11 December 2026).
+  crossed_item: "{name}, {what}, {distance} {direction}"
+  crossed_here: "{name}, {what}, here"
+  crossed_kinds:
+    crossed: crosses it
+    bridge_over: on a bridge over it
+    bridge_under: under its bridge
+    bridge: bridge
+    tunnel_under: in a tunnel under it
+    tunnel_over: over its tunnel
+    tunnel: tunnel
+    culvert_under: in a culvert under it
+    culvert_over: over its culvert
+    culvert: culvert
+    ford: ford
+    level_crossing: level crossing
+    # Where another line joins it (the PO, 11 December 2026): a junction; a waterway flowing into it, or the one it
+    # flows into; a line that ends on it, or that it ends on, with no kind given.
+    junction: junction
+    flows_in: flows into it
+    flows_into: which it flows into
+    meets: meets it
 search:
   none: "No search yet."
   # A search result (P3-T8b, SRB-1): the description that tells it apart, such as "Paris, Île-de-France,

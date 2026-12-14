@@ -341,6 +341,13 @@ def test_within_says_a_current_line_or_place_first_as_here_or_by_distance_and_di
         == "River Itchen, 300 metres north"
 
 
+def test_within_says_a_line_you_are_on():
+    """The approved wording of a line you are standing on, in Within (the PO, 11 December 2026: "You are on the
+    A2")."""
+    from mapcore.describe import say
+    assert say("within.on", name="A2") == "On A2"
+
+
 def test_where_am_i_names_a_town_you_are_near():
     """The approved wording of Space with a town near (P3-T28p, Q6, LOC-5)."""
     from mapcore.describe import say

@@ -206,7 +206,7 @@ From 17 November 2026, in format 4 (P3-T20c, DP194): what is inside each area, s
 
 From 4 December 2026 (P4-T17au, DP240): where each line is crossed by another, for Crossed by. Optional, so the format number did not change; a pack without it lists no Crossed by. Written by the writing stage from the line-crossings stage's points, the crossings only, not the joinings.
 
-* Record crossings/G: in the feature records' groups, a JSON object by the identifier of a line, of a list of crossings, each `[the other line's identifier, longitude, latitude, kind, by]`. kind is "bridge", "tunnel", "culvert", "ford", "level crossing" or null where OpenStreetMap gives none. by is 1 when this line is the one on the bridge or in the tunnel or culvert, 2 when the other line is, else 0. Each crossing is stored under both its lines. A group with no such lines has no record.
+* Record crossings/G: in the feature records' groups, a JSON object by the identifier of a line, of a list of crossings, each `[the other line's identifier, longitude, latitude, kind, by]`. kind is "bridge", "tunnel", "culvert", "ford", "level crossing" or null where OpenStreetMap gives none, for a crossing; or, for a joining, "junction", "flows into", or "meets" where one line ends on the other with no kind given (the PO, 11 December 2026; a pack written before holds no joinings). by is 1 when this line is the one on the bridge, in the tunnel or culvert, or flowing into the other, 2 when the other line is, else 0. Each crossing is stored under both its lines. A group with no such lines has no record.
 
 `Pack.crossings(identifier)` gives a line's list, empty for one with none.
 

@@ -10,6 +10,10 @@ from mapcore.describe import words
 from mapcore.geo import formats
 
 HERE_M = 1.0   # closer than this, an item is "here", with no distance or direction (P2-T18e)
+# A line closer than this is one you are on: listed in Within, "On A2", not in Nearby. Wider than HERE_M, as a
+# point on the network's own line can be up to the stored line's 2 metre simplification off it (the PO, 11 December
+# 2026).
+ON_LINE_M = 3.0
 # The layer whose area is "its country" in the normal preset's place when nothing changed (DP162).
 # Named here so the continents of Phase 3 (P3-T1e), larger than a country, are not taken for it.
 COUNTRY_LAYER = "countries"

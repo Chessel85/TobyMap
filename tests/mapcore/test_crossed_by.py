@@ -1,7 +1,8 @@
 """Crossed by, under "Crossings of River Itchen" (P4-T17au, DP231, DP240; INF-6).
 
 The build stores where each line is crossed by another (the line-crossings stage, written by the writing stage),
-each point with its kind: bridge, tunnel, culvert, ford or level crossing. A line's Overlapping group lists them
+each point with its kind: bridge, tunnel, culvert, ford or level crossing, and where it joins another: junction,
+flows into, or meets (the PO, 11 December 2026). A line's Overlapping group lists them
 under "Crossed by", nearest first, said with the kind: "B3330, on a bridge over it, 40 metres north". Only those
 in the map window, of lines shown at this scale; the Run report holds every line crossing it. The test pack has
 only two lines, the River Itchen and the Rhine, so the stored crossings are made up here.
@@ -50,11 +51,38 @@ def test_each_crossing_in_the_window_is_listed_nearest_first_with_its_kind(test_
 @pytest.mark.parametrize("kind, by, words", [
     ("bridge", 1, "under its bridge"), ("bridge", 0, "bridge"), ("tunnel", 2, "in a tunnel under it"),
     ("culvert", 2, "in a culvert under it"), ("culvert", 1, "over its culvert"), ("ford", 0, "ford"),
-    ("level crossing", 0, "level crossing"), (None, 0, "crosses it")])
+    ("level crossing", 0, "level crossing"), (None, 0, "crosses it"),
+    # The joinings (the PO, 11 December 2026): a junction, a waterway flowing in or flowed into, a line ending on it.
+    ("junction", 0, "junction"), ("flows into", 2, "flows into it"), ("flows into", 1, "which it flows into"),
+    ("meets", 0, "meets it")])
 def test_each_kind_is_said(test_pack, monkeypatch, kind, by, words):
     s = _session(test_pack, [[RHINE, NEAR[1], NEAR[0], kind, by]], monkeypatch)
     heading, _g = _crossed(s)
     assert heading["children"][0]["label"].startswith(f"Rhine, {words}, ")
+    s.store.close()
+
+
+def test_a_junction_where_you_are_is_said_here(test_pack, monkeypatch):
+    """At a junction in network mode, Crossed by says the road joining there "here", not "0 metres north" (the PO,
+    11 December 2026)."""
+    s = _session(test_pack, [[RHINE, IN_SOUTHAMPTON["lon"], IN_SOUTHAMPTON["lat"], "junction", 0],
+                             [RHINE, NEAR[1], NEAR[0], "junction", 0]], monkeypatch)
+    heading, _g = _crossed(s)
+    assert [c["label"] for c in heading["children"]][0] == "Rhine, junction, here"
+    assert heading["children"][1]["label"].startswith("Rhine, junction, ") and \
+        heading["children"][1]["label"].endswith(" north")
+    s.store.close()
+
+
+def test_a_junction_where_you_are_is_listed_at_a_scale_where_its_line_is_not_shown(test_pack, monkeypatch):
+    """The PO, 11 December 2026: at 1 kilometre, where streets are not drawn, the junction you are at is still listed;
+    one further away is not."""
+    s = _session(test_pack, [[RHINE, IN_SOUTHAMPTON["lon"], IN_SOUTHAMPTON["lat"], "junction", 0],
+                             [RHINE, NEAR[1], NEAR[0], "junction", 0]], monkeypatch)
+    monkeypatch.setattr(s, "_shown_at_scale", lambda feature: False)
+    heading, _g = _crossed(s)
+    assert [c["label"] for c in heading["children"] if not c["label"].startswith("Run report")] \
+        == ["Rhine, junction, here"]
     s.store.close()
 
 

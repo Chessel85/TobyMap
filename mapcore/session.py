@@ -37,7 +37,7 @@ from mapcore import settings as settings_mod
 from mapcore.commands import keys as keymaps
 from mapcore.commands import registry
 from mapcore.describe import describer, say, templates, words
-from mapcore.describe.describer import HERE_M
+from mapcore.describe.describer import HERE_M, ON_LINE_M
 from mapcore.geo import formats, geodesy, parse
 from mapcore import panel as panel_table
 from mapcore.layers import LayerCatalogue
@@ -2273,16 +2273,19 @@ class MapSession:
         return [panel_table.heading("overlapping:passes", say("overlapping.passes_heading", count=f"{count:,}"),
                                     out)] + crossed
 
-    CROSSED_KEYS = {("bridge", 2): "crossed_bridge_over", ("bridge", 1): "crossed_bridge_under",
-                    ("bridge", 0): "crossed_bridge", ("tunnel", 2): "crossed_tunnel_under",
-                    ("tunnel", 1): "crossed_tunnel_over", ("tunnel", 0): "crossed_tunnel",
-                    ("culvert", 2): "crossed_culvert_under", ("culvert", 1): "crossed_culvert_over",
-                    ("culvert", 0): "crossed_culvert"}
+    # The words of each kind of crossing, by (kind, by), in templates overlapping.crossed_kinds; a kind with no
+    # "by" is the same at each.
+    CROSSED_KEYS = {("bridge", 2): "bridge_over", ("bridge", 1): "bridge_under", ("bridge", 0): "bridge",
+                    ("tunnel", 2): "tunnel_under", ("tunnel", 1): "tunnel_over", ("tunnel", 0): "tunnel",
+                    ("culvert", 2): "culvert_under", ("culvert", 1): "culvert_over", ("culvert", 0): "culvert",
+                    # The joinings (the PO, 11 December 2026): by 2, the other flows into this line; 1, this into it.
+                    ("flows into", 2): "flows_in", ("flows into", 1): "flows_into", ("flows into", 0): "flows_in"}
+    CROSSED_PLAIN = {"ford": "ford", "level crossing": "level_crossing", "junction": "junction", "meets": "meets"}
 
     def _crossed_by(self, line, heading) -> list[dict]:
         """"Crossed by" under "Crossings of River Itchen" (P4-T17au, DP231, DP240): each point where another line
-        crosses it, as the build stored them (Store.crossings), said with its kind, such as "B3330, on a bridge
-        over it, 40 metres north", nearest first. Only crossings in the map window, of lines whose layer is on and
+        crosses or joins it, as the build stored them (Store.crossings), said with its kind, such as "B3330, on a
+        bridge over it, 40 metres north" or "Musgrove Road, junction, here" (the PO, 11 December 2026), nearest first. Only crossings in the map window, of lines whose layer is on and
         in its scale range and which pass the size rule and their shown from scale, are listed; Enter goes to the
         crossing. The Run report holds every line crossing it, of layers that are on, with no window or scale
         limit. Empty for a line with none stored."""
@@ -2290,6 +2293,7 @@ class MapSession:
         if not stored:
             return []
         window = self._window()
+        kinds = templates()["overlapping"]["crossed_kinds"]
         every: list[str] = []
         shown: dict[str, bool] = {}
         features: dict = {}
@@ -2303,16 +2307,15 @@ class MapSession:
                 if other is not None:
                     every.append(other_id)
             of_lines_on += features[other_id] is not None
-            if not shown[other_id] or not window.contains(lat, lon):
+            # One where you are is listed whatever the scale, as the line you are on is in Within, if its layer is
+            # on: a junction at 1 kilometre, where streets are not drawn (the PO, 11 December 2026).
+            here = geodesy.inverse(self.world.lat, self.world.lon, lat, lon)[0] < ON_LINE_M
+            if not (here and features[other_id] is not None) and (not shown[other_id] or not window.contains(lat, lon)):
                 continue
-            if kind == "ford":
-                key = "crossed_ford"
-            elif kind == "level crossing":
-                key = "crossed_level_crossing"
-            else:
-                key = self.CROSSED_KEYS.get((kind, int(by or 0)), "crossed")
+            key = self.CROSSED_PLAIN.get(kind) or self.CROSSED_KEYS.get((kind, int(by or 0)), "crossed")
             out.append(self._point_item("overlapping", features[other_id], f"crossedby:{line.id}:{k}",
-                                        "overlapping." + key, lat, lon, heading))
+                                        "overlapping.crossed_here" if here else "overlapping.crossed_item",
+                                        lat, lon, heading, what=kinds[key]))
         if not every:
             return []
         if not out:
@@ -3180,9 +3183,10 @@ class MapSession:
                 continue   # the same land under the same name, listed once, as Space says it (P4-T14k, DP198)
             listed.append(a)
         named = self._named_apart(listed)
+        area_items = []
         for a in listed:   # the distance and direction to its centre, as Nearby has (P2-T17k, DP155)
             distance, bearing, _ = geodesy.inverse(self.world.lat, self.world.lon, *centre_of(a.record))
-            within.append(panel_table.item(a.id, say(
+            area_items.append(panel_table.item(a.id, say(
                 "within.here" if distance < HERE_M else "within.item", name=named[a.id],
                 distance=words.distance_text(distance, units),
                 direction=words.direction_text(bearing, self.settings["bearing"], heading)),
@@ -3199,13 +3203,32 @@ class MapSession:
                                      layers=shown, zoom_km=zoom / 1000.0, accept=lambda a: self.visible.big_enough(self.layers.get(a.layer), a.record, zoom)
                                      and self._interval_ok(a.record))
             # A line you are on, such as the graticule's 100 degrees west at 100 degrees west, is not
-            # nearby, as an area you are in is not: it was listed as "0 metres north" (P2-T18e). Nor is a
-            # place you are at, such as Winchester on its point (P3-T29b, INF-7).
+            # nearby, as an area you are in is not: it was listed as "0 metres north" (P2-T18e); Within lists it,
+            # "On A2" (the PO, 11 December 2026). Nor is a place you are at, such as Winchester on its point
+            # (P3-T29b, INF-7).
             found = len(near)
-            near = [n for n in near if n.distance_m >= HERE_M or self._geometry(n.area) == "area"]
+            near = [n for n in near if self._geometry(n.area) == "area"
+                    or n.distance_m >= (ON_LINE_M if self._geometry(n.area) == "line" else HERE_M)]
             if len(near) >= count or found < limit:   # enough, or there are no more to ask for
                 break
             limit += count   # some were left out: ask for more so that Nearby still has its count
+        # The lines you are on, after the current feature and before the areas; Enter on one makes it current, so N
+        # can enter network mode on it. The current feature is not listed again. As the areas you are in, they are
+        # not limited by the scale (ANN-7): a street you are on at 1 kilometres, where streets are not drawn, is
+        # listed, but only from layers that are on (the PO, 11 December 2026).
+        line_layers = {layer.id for layer in self.layers.layers() if layer.on and layer.geometry == "line"}
+        on_lines = [n for n in self.store.nearby(self.world.lat, self.world.lon, ON_LINE_M, limit=20,
+                                                 layers=line_layers, exclude=inside,
+                                                 accept=lambda a: self._interval_ok(a.record))
+                    if self._geometry(n.area) == "line" and n.distance_m < ON_LINE_M]
+        on_items = []
+        for n in on_lines:
+            if current is not None and n.area.id == current.id:
+                continue
+            on_items.append(panel_table.item(n.area.id, say("within.on", name=n.area.name), n.area.name,
+                                             n.distance_m, n.bearing_deg - (describer.facing(self.world) or 0.0)))
+            within_spots[("within", n.area.id)] = (n.area, n.lat, n.lon)
+        within += on_items + area_items
         # Within: you are inside, so its place is the centre of the area (the PO's answer, 8 November 2026): the
         # centre the build stored, where Enter in hierarchy mode and search go too (P4-T17ad).
         self._spots = {("within", a.id): (a, *centre_of(a.record)) for a in self.areas}

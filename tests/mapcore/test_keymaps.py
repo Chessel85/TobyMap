@@ -54,8 +54,9 @@ def test_the_windows_keys_are_as_they_were():
     assert desktop["panel.within"] == "Shift+1" and desktop["panel.search"] == "Shift+7"
     browser = keymaps.resolve("windows-browser", "web", "windows")
     assert browser["wikipedia.open"] == "Alt+Shift+W" and browser["focus.menu"] == "Ctrl+Alt+M"
-    assert {c: k for c, k in browser.items() if c not in ("wikipedia.open", "focus.menu")} == \
-        {c: k for c, k in desktop.items() if c != "wikipedia.open"}
+    assert browser["drive.faster"] == "Alt+Page Up" and browser["drive.slower"] == "Alt+Page Down"   # P5-T6d
+    own = ("wikipedia.open", "focus.menu", "drive.faster", "drive.slower")
+    assert {c: k for c, k in browser.items() if c not in own} == {c: k for c, k in desktop.items() if c not in own}
 
 
 def test_every_panel_group_has_its_shift_and_number_key():

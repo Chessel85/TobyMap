@@ -211,6 +211,29 @@ function handle(result, keyAt, held = false, named = false) {
   }
   if (r.save_file) saveFile(r.save_file);
   if (r.background) crossedMore();
+  if (result.drive_ms !== undefined) armDrive(result.drive_ms);
+}
+
+// Driving (P5-T6d, NAV-14, architecture 7.7). Every answer says when the next move of a drive is due, or -1 when
+// not driving. At that time the move is asked for when the worker is free, and only one at a time, so a slow move
+// never piles up behind another: the core keeps the beat, and a move made late is followed by the next half an
+// interval on, as on the desktop. Its answer sets the time of the one after.
+const drive = { timer: null, asked: false, on: false };
+window.tobymap.drives = 0;   // the moves asked for, for the browser tests
+function armDrive(ms) {
+  clearTimeout(drive.timer);
+  drive.timer = null;
+  drive.on = ms >= 0;
+  if (drive.on) drive.timer = setTimeout(driveStep, ms);
+}
+function driveStep() {
+  drive.timer = null;
+  if (drive.asked) return;   // the move asked for has not come back: its answer sets the next time
+  drive.asked = true;
+  window.tobymap.drives += 1;
+  const { width, height } = mapSize();
+  client.idle({ type: "drive_step", width, height }).then((r) => { drive.asked = false; handle(r); })
+    .catch((e) => { drive.asked = false; showError(e); });
 }
 
 // The Crossed and passed search (P2-T5), a part at a time when the worker is free, until the core says it is done
@@ -273,7 +296,7 @@ function regionsLater(ms) {
 }
 function regionsSettled() {
   regionsWait.timer = null;
-  if (heldKey !== null) { regionsWait.timer = setTimeout(regionsSettled, regionsWait.ms); return; }   // still moving
+  if (heldKey !== null || drive.on) { regionsWait.timer = setTimeout(regionsSettled, regionsWait.ms); return; }   // still moving
   regionsNow(true);
 }
 function regionsDone() {

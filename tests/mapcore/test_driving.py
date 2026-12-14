@@ -179,8 +179,25 @@ def test_no_driving_in_hierarchy_mode(session):
     assert session.drive_due() is None
 
 
-def test_driving_is_on_the_desktop_only_until_p5_t6d(test_pack):
+@pytest.mark.parametrize("system, start, faster, slower", [("windows", "Ctrl+Up", "Alt+Page Up", "Alt+Page Down"),
+                                                             ("mac", "Cmd+Up", "Alt+Page Up", "Alt+Page Down")])
+def test_driving_in_the_web_version_has_its_keys(test_pack, clock, system, start, faster, slower):
+    """P5-T6d: the browsers keep Ctrl+Page Up and Ctrl+Page Down for their tabs, so the speed is Alt with Page Up and
+    Page Down there (docs/plan/p5-t0e-keys.md); Ctrl+Up starts, as on the desktop. drive.step has no key: the page
+    sends it when the worker is free."""
     from mapcore.commands import registry
 
     web = {c.name for c in registry.for_platform("web")}
-    assert not {"drive.start", "drive.faster", "drive.slower", "drive.step"} & web
+    assert {"drive.start", "drive.faster", "drive.slower", "drive.step"} <= web
+    s = MapSession(packs=[test_pack], saved_state=dict(KENT), clock=clock, platform="web", system=system)
+    s.start()
+    try:
+        assert spoken(s.press(start)) == ["Driving north, 2 steps a second."]
+        assert spoken(s.press(faster)) == ["3 steps a second."]
+        assert spoken(s.press(slower)) == ["2 steps a second."]
+        assert s.drive_due() == pytest.approx(1 / 3)   # set when faster, and never made later by slower
+        clock.now += 1 / 3
+        before = s.world.lat
+        assert "tick" in s.run("drive.step").earcons and s.world.lat > before
+    finally:
+        s.store.close()

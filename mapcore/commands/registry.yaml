@@ -84,11 +84,12 @@ commands:
   - {name: network.scratch_end, label: Back to where a scratch journey began, region: global, pointer: true}
   # Driving (P5-T6a, NAV-14, docs/plan/p5-t0e-keys.md): Ctrl+Up starts, any movement key stops, Ctrl+Page Up and
   # Ctrl+Page Down change the speed. drive.step is each move, sent by the shell's own clock when the core says.
-  # On the desktop only until P5-T6d drives in the web version.
-  - {name: drive.start, label: Start driving, region: map, platforms: [desktop]}
-  - {name: drive.faster, label: Drive faster, region: map, platforms: [desktop]}
-  - {name: drive.slower, label: Drive slower, region: map, platforms: [desktop]}
-  - {name: drive.step, label: The next move while driving, region: map, pointer: true, platforms: [desktop]}
+  # In the web version the page sends drive.step when the worker is free (P5-T6d), and the speed keys are Alt+Page Up
+  # and Alt+Page Down, as the browsers keep Ctrl+Page Up and Ctrl+Page Down for their tabs.
+  - {name: drive.start, label: Start driving, region: map}
+  - {name: drive.faster, label: Drive faster, region: map}
+  - {name: drive.slower, label: Drive slower, region: map}
+  - {name: drive.step, label: The next move while driving, region: map, pointer: true}
   # Zoom and step (NAV-2, NAV-13).
   - {name: zoom.out, label: Scale out, region: map}
   - {name: zoom.in, label: Scale in, region: map}

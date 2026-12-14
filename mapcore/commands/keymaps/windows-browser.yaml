@@ -10,3 +10,7 @@ keys:
   wikipedia.open: Alt+Shift+W
   # Tab does not reach the menu bar (DP93), and browsers keep Alt for their own menus.
   focus.menu: Ctrl+Alt+M
+  # Driving's speed (P5-T6d, docs/plan/p5-t0e-keys.md): Chrome, Edge and Firefox move between tabs with Ctrl+Page Up and
+  # Ctrl+Page Down, and a page may not stop them. Alt with Page Up and Page Down does nothing in them or in NVDA.
+  drive.faster: Alt+Page Up
+  drive.slower: Alt+Page Down

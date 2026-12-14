@@ -136,6 +136,9 @@ def _extras(response, out: dict, width: int, height: int) -> dict:
     if response.settings_changed or response.menus_changed:   # menus_changed: the Navigation menu's words
         out["registry"] = _session.registry()
     out["hold"] = _session.hold_info()   # the held key's timing, for the page's clicks (DP140)
+    # Driving (P5-T6d): when the page asks for the next move, or -1 to stop asking (None would reach it as undefined).
+    due = _session.drive_due()
+    out["drive_ms"] = -1 if due is None else due * 1000
     out["toggles"] = _session.toggles()   # the ticks of the menu items
     out["save"] = json.dumps(_session.save())
     out["langs"] = _session.name_languages()   # last, after everything that says a name (P3-T12b)
@@ -226,6 +229,15 @@ def scratch_end(width: int, height: int):
     if not _session.scratch_open:
         return None
     return run(json.dumps([["network.scratch_end", {}]]), width, height)
+
+
+def drive_step(width: int, height: int):
+    """The next move of a drive (P5-T6d, NAV-14, architecture 7.7), which the page asks for when its time comes and
+    the worker is idle, one at a time, so a slow move never piles up behind another. None when the drive has
+    stopped meanwhile, so the page does nothing."""
+    if _session.drive_due() is None:
+        return None
+    return run(json.dumps([["drive.step", {}]]), width, height)
 
 
 def crossed(width: int, height: int):

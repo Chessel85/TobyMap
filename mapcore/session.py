@@ -1198,6 +1198,8 @@ class MapSession:
         out = []
         for a in areas:
             rec = getattr(a, "record", None) or {}
+            if str(a.id).startswith("unparished:"):
+                continue   # land in no parish is never said (P5-T8a, DP243)
             if a.layer == "exclaves":   # said as what it is, after the country: "exclave in France" (P3-T24g)
                 if rec.get("exclave"):
                     # Its name only if not said already: Kaliningrad's exclave is the same land as its region, and
@@ -3179,6 +3181,8 @@ class MapSession:
         # Smallest first by the area's size alone, whatever its layer: the Territorial waters of France, smaller
         # than the North Atlantic Ocean, come before it (P4-T17ac). "Where am I" keeps the view's layer order.
         for a in sorted(self.areas, key=lambda a: getattr(a, "area_km2", 0.0)):   # stable: ties and unsized keep their order
+            if str(a.id).startswith("unparished:"):
+                continue   # land in no parish is left out of Within (P5-T8a, DP243)
             if self._same_as_one_before(a, listed):
                 continue   # the same land under the same name, listed once, as Space says it (P4-T14k, DP198)
             listed.append(a)

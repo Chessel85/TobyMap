@@ -263,6 +263,9 @@ def _in_box(lat: float, lon: float, box) -> bool:
     return west <= lon <= east if west <= east else (lon >= west or lon <= east)
 
 
+UNPARISHED_PREFIX = "unparished:"   # the id of land in no parish: said and searched for nowhere (P5-T8a, DP243)
+
+
 def _within(row: list, near: tuple[float, float, float]) -> bool:
     """Whether a search row's point is within near's distance of near's point, on the mean sphere, which is
     close enough to narrow a search (SRB-2)."""
@@ -1566,6 +1569,8 @@ class Store:
                             continue
                         if wanted is not None and row[search.LAYER] not in wanted:
                             continue
+                        if row[search.ID].startswith(UNPARISHED_PREFIX):
+                            continue   # land in no parish is never searched for (P5-T8a, DP243)
                         name, text = row[search.NAME], row[search.DESCRIPTION]
                         got = query.match(key, text[len(name):] if text.startswith(name) else text)
                         if got is None:

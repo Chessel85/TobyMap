@@ -321,7 +321,7 @@ Needs first: nothing. Changes to the build are made in code here, and reach the 
 
 Work items:
 
-* [ ] P5-T8a "Unparished area" never said, left out of Within, and not found by search (DP243): in the core now, and out of the search index at the next build. Sonnet.
+* [x] P5-T8a "Unparished area" never said, left out of Within, and not found by search (DP243): in the core now, and out of the search index at the next build. Sonnet.
 * [ ] P5-T8b Malta and Guernsey said by one rule (DP249): find why they differ, then a name is said once in the place, however many areas have it, and Within keeps the kinds. Opus.
 * [ ] P5-T8c Two features of one name in one list each say their kind, such as "St Peter Port, town" and "St Peter Port, parish of Guernsey", for any two features, not only countries and islands (DP248, following DP242). Sonnet.
 * [ ] P5-T8d Physical features in the place said in order of size, as in Within, so the North European Plain comes before the British Isles in Jersey; and a check whether Jersey should be inside the North European Plain at all (DP250). Sonnet.

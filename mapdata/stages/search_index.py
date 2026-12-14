@@ -245,8 +245,8 @@ def rows(made, relationships: dict[str, dict] | None, sites: dict[str, int],
     describe = Describer(_Names(lookup), rel)
     by_key: dict[str, list[tuple[_Found, str]]] = defaultdict(list)
     for rec in made:
-        if rec["layer"] in leave_out:
-            continue
+        if rec["layer"] in leave_out or str(rec["id"]).startswith("unparished:"):
+            continue   # land in no parish is not searched for (P5-T8a, DP243)
         names = names_of(rec, skip)
         if not names:
             continue

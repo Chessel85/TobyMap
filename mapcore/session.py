@@ -1588,6 +1588,8 @@ class MapSession:
             items, empty = [], say("place.none")
         else:
             items, empty = getattr(self, f"_group_{gid}")(current, heading)
+        if gid != "search":
+            self._apart_items(items)
         label = self._count_label(name, items)
         if items and items[-1].get("report"):   # the first PANEL_FIRST, then Run report: the count is of them all
             label = self._count_label(name, self._reports.lists[items[-1]["id"]][3])
@@ -3242,7 +3244,9 @@ class MapSession:
         ahead = describer.facing(self.world) or 0.0
         nearby = [panel_table.item(n.area.id, describer.nearby_label(n, units, self.settings["bearing"], heading),
                                    n.area.name, n.distance_m, n.bearing_deg - ahead) for n in near[:count]]
+        self._apart_items(nearby)
         crossed = self._crossed_items(heading)
+        self._apart_items(crossed)
         groups = {g["id"]: dict(g, filled=True) for g in [
             {"id": "within", "label": self._group_label("within", within), "items": within, "empty": say("place.none")},
             {"id": "nearby", "label": self._group_label("nearby", nearby), "items": nearby, "empty": say("nearby.none")},
@@ -3467,6 +3471,33 @@ class MapSession:
         counts = Counter(str(a.name).casefold() for a in areas)
         return {a.id: say("within.name_kind", name=a.name, kind=self._type_text(a))
                 if counts[str(a.name).casefold()] > 1 else a.name for a in areas}
+
+    def _apart_items(self, items: list[dict]) -> None:
+        """In one list, two features of one name each say their kind, such as "St Peter Port, town" and "St Peter
+        Port, parish of Guernsey", for any two features (P5-T8c, DP248, following DP242). The kind goes after the name
+        at the start of the item's words; a heading's children count as part of the list. Items are changed in
+        place; an item that is not a feature, or the same feature twice, is left as it is."""
+        flat, stack = [], list(items)
+        while stack:   # an item's own children, such as a line's crossings, are not features of the list
+            i = stack.pop(0)
+            if panel_table.is_heading(i.get("id")):
+                stack = list(i.get("children") or []) + stack
+            elif i.get("name"):
+                flat.append(i)
+        features = {i["id"]: self.store.feature(i["id"]) for i in flat}
+        ids: dict[str, set] = {}
+        for i in flat:
+            f = features[i["id"]]
+            if f is not None and str(f.name) == str(i["name"]):
+                ids.setdefault(str(i["name"]).casefold(), set()).add(i["id"])
+        for i in flat:
+            if len(ids.get(str(i["name"]).casefold(), ())) < 2 or not str(i["label"]).startswith(str(i["name"])):
+                continue
+            feature = features[i["id"]]
+            if feature is None:
+                continue
+            named = say("within.name_kind", name=i["name"], kind=self._type_text(feature))
+            i["label"] = named + i["label"][len(str(i["name"])):]
 
     def _type_text(self, area) -> str:
         """What an area is, wherever its kind is said: Details, search's results, the World list and Up's choices.

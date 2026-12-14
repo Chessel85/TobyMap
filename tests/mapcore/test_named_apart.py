@@ -59,3 +59,28 @@ def test_the_same_land_twin_is_left_out_when_its_name_is_said_apart(session):
     region = area("osm:r2", "Malta", "region of Malta", "regions", 316.1, parent="osm:r365307")
     said = session._said_apart([ISLAND, region, COUNTRY])
     assert [a.name for a in said] == ["Malta the island", "Malta the region of Malta"]
+
+
+def test_any_list_says_the_kind_of_two_features_of_one_name(session, monkeypatch):
+    # St Peter Port, the town and the parish, in Nearby or any other list (P5-T8c, DP248).
+    from mapcore import panel as panel_table
+    town = area("osm:n1", "St Peter Port", "town", "towns", 3.0)
+    parish = area("osm:r9", "St Peter Port", "parish of Guernsey", "parishes", 9.0)
+    other = area("osm:r10", "Castel", "parish of Guernsey", "parishes", 9.0)
+    features = {a.id: a for a in (town, parish, other)}
+    monkeypatch.setattr(session.store, "feature", features.get)
+    items = [panel_table.item(a.id, f"{a.name}, 1 kilometre north", a.name, 1000.0, 0.0) for a in (town, parish, other)]
+    heading = panel_table.heading("x", "Places 3", items[:2], name="Places")
+    session._apart_items([heading, items[2]])
+    assert [i["label"] for i in items] == [
+        "St Peter Port, town, 1 kilometre north", "St Peter Port, parish of Guernsey, 1 kilometre north",
+        "Castel, 1 kilometre north"]
+
+
+def test_the_same_feature_twice_is_left_alone(session, monkeypatch):
+    from mapcore import panel as panel_table
+    river = area("osm:r5", "Itchen", "river", "rivers", 0.0)
+    monkeypatch.setattr(session.store, "feature", {river.id: river}.get)
+    items = [panel_table.item(river.id, "Itchen, crossed", "Itchen", 1.0, 0.0) for _ in range(2)]
+    session._apart_items(items)
+    assert [i["label"] for i in items] == ["Itchen, crossed", "Itchen, crossed"]

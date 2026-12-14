@@ -12,6 +12,14 @@ decoding its pack tiles, which is most of it. An untimed drawing first at each s
 read out of the figures. The whole drawing is also timed again straight after, with its pack tiles read. A layer's
 time is its drawing alone less the drawing with nothing shown, which every drawing costs.
 
+Each drawing also counts the features in view, each counted once however many shapes, lines or places it
+is drawn as. In view is what the shown-from stage calls a view, a square twice the scale across, centred where
+you are; the window shows more round it. A layer with more than about 25 features in view is cluttered (the PO, 14 December 2026: such as 25
+bins, 25 bus stops, 25 lakes or 25 minor roads), so the suggested scale ranges (P5-T10b) of area layers are held
+to that as well as to the time allowed (P5-T10d). Points and lines are already held to about 25 a view, feature
+by feature, by their shown from scale (the shown-from stage); a view that straddles its grid squares holds a few
+more, so their counts are said but do not narrow the whole layer.
+
 Output is plain lines (DMT-2): said as it goes, and written with the figures for P5-T10b into the pack's output
 folder, "<pack> scale timings.txt" and "<pack> scale timings.json".
 """
@@ -31,6 +39,7 @@ SIZE = (900, 760)        # the desktop map at the window's usual size, as tools/
 SLOW_MS = 5000.0         # a layer alone slower than this is not drawn at the wider scales after it
 TOP = 3                  # the layers named for each scale
 ALLOWED_MS = 500.0      # the time allowed for a layer drawn alone, from no pack tile read, at the slowest place
+MOST = 25               # the most features of one layer in view before it is cluttered (P5-T10d)
 ACCEPT_NOTE = "# Scale ranges accepted from mapdata tune-scales"
 
 
@@ -167,7 +176,49 @@ class Walker:
         return {"core_ms": round(frame["project_ms"], 1), "paint_ms": round(paint_ms, 1),
                 "ms": round(frame["project_ms"] + paint_ms, 1), "points": int(frame["points"]),
                 "markers": int(len(frame["marker_coords"]) // 2),
-                "trimmed": bool(frame.get("trimmed"))}
+                "features": features_in(frame), "trimmed": bool(frame.get("trimmed"))}
+
+
+def features_in(frame: dict) -> int:
+    """The features a drawing holds in view, each counted once, however many shapes, runs of a line or markers it
+    is drawn as (P5-T10d). In view is what the shown-from stage calls a view: a square twice the scale across,
+    centred where you are, so a layer held to 25 a view there counts about 25 here. The window round it shows
+    more. An area or line is in view when its box on the map meets the square; a place, when it is inside it. An
+    area drawn only as the current feature's outline is not counted."""
+    import numpy as np
+
+    from mapcore.render.scene import CLEAR_STYLE, ZOOM_RADIUS_PX
+
+    cx, cy, half = frame["width"] / 2, frame["height"] / 2, ZOOM_RADIUS_PX
+    found: set = set()
+
+    def meets(xy, starts, ends, ids, skip=None):
+        for i, ident in enumerate(ids):
+            if ident in found or (skip is not None and skip(i)) or ends[i] <= starts[i]:
+                continue
+            part = xy[starts[i]:ends[i]]
+            if (part[:, 0].min() <= cx + half and part[:, 0].max() >= cx - half
+                    and part[:, 1].min() <= cy + half and part[:, 1].max() >= cy - half):
+                found.add(ident)
+
+    areas = frame.get("shape_area") or []
+    if areas:
+        xy = np.asarray(frame["coords"], np.float64).reshape(-1, 2)
+        rings, shapes = np.asarray(frame["rings"], np.intp), np.asarray(frame["shapes"], np.intp)
+        styles = frame.get("shape_style")
+        meets(xy, rings[shapes[:-1]], rings[shapes[1:]], areas,
+              None if styles is None else (lambda i: int(styles[i]) == CLEAR_STYLE))
+    lines = frame.get("line_area") or []
+    if lines:
+        xy = np.asarray(frame["line_coords"], np.float64).reshape(-1, 2)
+        runs = np.asarray(frame["line_runs"], np.intp)
+        meets(xy, runs[:-1], runs[1:], lines)
+    marks = frame.get("marker_area") or []
+    if marks:
+        xy = np.asarray(frame["marker_coords"], np.float64).reshape(-1, 2)
+        inside = (np.abs(xy[:, 0] - cx) <= half) & (np.abs(xy[:, 1] - cy) <= half)
+        found.update(m for m, ok in zip(marks, inside.tolist()) if ok)
+    return len(found)
 
 
 def walk(packs: list[Path], places: list[Place], scales=SCALES_KM, layer_ids=None, paint: bool = True,
@@ -179,7 +230,7 @@ def walk(packs: list[Path], places: list[Place], scales=SCALES_KM, layer_ids=Non
     try:
         layers = [layer for layer in walker.layers() if layer_ids is None or layer.id in layer_ids]
         result = {"packs": [p.name for p in packs], "size": list(SIZE), "painted": painter is not None,
-                  "scales_km": list(scales), "slow_ms": SLOW_MS,
+                  "scales_km": list(scales), "slow_ms": SLOW_MS, "most": MOST,
                   "layers": {layer.id: {"name": layer.name, "geometry": layer.geometry,
                                         "min_zoom_m": layer.min_zoom_m, "max_zoom_m": layer.max_zoom_m}
                              for layer in layers},
@@ -272,8 +323,8 @@ def report(result: dict, pack_name: str) -> list[str]:
         lines.append("")
     lines.append("Layer by layer")
     lines.append("Each layer drawn alone, less the drawing with nothing shown: its slowest time at each scale over "
-                 "all the places. Out of range means the scale is outside the layer's scale range now. Nothing "
-                 "means it drew nothing in view.")
+                 "all the places, and the most of its features in view at any place. Out of range means the scale "
+                 "is outside the layer's scale range now. Nothing means it drew nothing in view.")
     for layer_id, info in result["layers"].items():
         parts = []
         for k, km in enumerate(result["scales_km"]):
@@ -288,8 +339,10 @@ def report(result: dict, pack_name: str) -> list[str]:
                 parts.append(f"{scale_words(km)} nothing")
                 continue
             worst = max(extra(r, layer_id) for r in got)
+            counts = [r["layers"][layer_id]["features"] for r in got if "features" in r["layers"][layer_id]]
+            seen = f", {max(counts):,} in view" if counts else ""
             out = "" if got[0]["layers"][layer_id]["in_range"] else " out of range"
-            parts.append(f"{scale_words(km)} {ms(worst)}{out}")
+            parts.append(f"{scale_words(km)} {ms(worst)}{seen}{out}")
         lines.append(f"{info['name']} ({layer_id}), {_range_words(info)}: {'; '.join(parts)}.")
     return lines
 
@@ -310,7 +363,7 @@ def config_ranges(pack_name: str, config_dir: Path = CONFIG_DIR) -> dict | None:
 
 def tune_scales(pack_path: Path, others: list[Path], places: list[Place], out_folder: Path | None,
                 scales=SCALES_KM, layer_ids=None, paint: bool = True, say=print, allowed_ms: float = ALLOWED_MS,
-                widen: bool = False) -> int:
+                widen: bool = False, most: int = MOST) -> int:
     """Walk, report with the suggested scale ranges, and write the two files into out_folder (when given).
     Returns the exit code."""
     name = pack_path.stem
@@ -318,8 +371,8 @@ def tune_scales(pack_path: Path, others: list[Path], places: list[Place], out_fo
     result = walk([pack_path, *others], places, scales, layer_ids, paint, say)
     result["pack"] = name
     lines = report(result, name)
-    lines += ["", *suggestion_lines(suggest(result, config_ranges(name), allowed_ms, widen), name, allowed_ms,
-                                    widen)]
+    lines += ["", *suggestion_lines(suggest(result, config_ranges(name), allowed_ms, widen, most), name, allowed_ms,
+                                    widen, most)]
     say("")
     for line in lines:
         say(line)
@@ -365,6 +418,21 @@ def _cost(result: dict, layer_id: str, k: int) -> tuple[float, bool, str]:
     return worst, drew_any, where
 
 
+def _count(result: dict, layer_id: str, k: int) -> tuple[int | None, str]:
+    """The most features of a layer in view at the k-th scale over the places, and the place; None when the
+    timings were made before features were counted, or the layer was not drawn there (P5-T10d)."""
+    most, where = None, ""
+    for place in result["places"]:
+        got = place["scales"][k]["layers"].get(layer_id)
+        if got is not None and "features" in got and (most is None or got["features"] > most):
+            most, where = got["features"], place["name"]
+    return most, where
+
+
+def _showed(n: int, km: float, where: str) -> str:
+    return f"at {scale_words(km)} it showed {n:,} features in view" + (f" at {where}" if where else "")
+
+
 def _took(cost: float, km: float, where: str) -> str:
     if cost == float("inf"):
         return f"at {scale_words(km)} it was not drawn, as it took over {SLOW_MS / 1000:g} seconds closer in"
@@ -372,11 +440,13 @@ def _took(cost: float, km: float, where: str) -> str:
 
 
 def suggest(result: dict, ranges: dict | None = None, allowed_ms: float = ALLOWED_MS,
-            widen: bool = False) -> list[Suggestion]:
+            widen: bool = False, most: int = MOST) -> list[Suggestion]:
     """For each layer, the widest of the scales timed at which it, and every scale closer in, took no more than
-    allowed_ms alone at the slowest place. Narrower when the layer took longer inside its scale range now; wider,
-    only with widen, when it drew something farther out within the time allowed. ranges is each layer's
-    (min_zoom_m, max_zoom_m) now, from the pack's settings; the timings' own when not given."""
+    allowed_ms alone at the slowest place, and, for an area layer, had no more than most of its features in view
+    at the place with the most (P5-T10d). Narrower when the layer took longer, or showed more, inside its scale range now, even when
+    it drew fast; wider, only with widen, when it drew something farther out within both. ranges is each layer's
+    (min_zoom_m, max_zoom_m) now, from the pack's settings; the timings' own when not given. Timings made before
+    features were counted are held to the time alone."""
     ranges = ranges or {k: (v.get("min_zoom_m") or 0.0, v.get("max_zoom_m")) for k, v in result["layers"].items()}
     out = []
     for layer_id, info in result["layers"].items():
@@ -384,23 +454,34 @@ def suggest(result: dict, ranges: dict | None = None, allowed_ms: float = ALLOWE
             continue
         low, high = ranges[layer_id]
         top = float("inf") if high is None else high
+        counted = info.get("geometry", "area") == "area"   # points and lines: see the module's notes
         scales = [(k, km) for k, km in enumerate(result["scales_km"]) if km * 1000.0 >= (low or 0.0)]
         inside = [(k, km) for k, km in scales if km * 1000.0 <= top]
-        last_fit, over = None, None
+        last_fit, why = None, None
         for k, km in inside:
             cost, _, where = _cost(result, layer_id, k)
-            if cost > allowed_ms:
-                over = (cost, km, where)
+            n, at = _count(result, layer_id, k) if counted else (None, "")
+            slow, many = cost > allowed_ms, n is not None and n > most
+            if slow and many:
+                why = ("both", f"{_took(cost, km, where)}, and showed {n:,} features in view"
+                       + (f" at {at}" if at else ""))
+            elif slow:
+                why = ("slow", _took(cost, km, where))
+            elif many:
+                why = ("many", _showed(n, km, at))
+            if why is not None:
                 break
             last_fit = km
-        if over is not None:
+        if why is not None:
+            kind, words = why
             if last_fit is None:
-                why = (f"over the time allowed even at the closest scale timed in its range: "
-                       f"{_took(*over)}; no suggestion")
-                out.append(Suggestion(layer_id, info["name"], high, None, why))
+                over = {"slow": "over the time allowed", "many": f"over {most} features in view",
+                        "both": f"over the time allowed and over {most} features in view"}[kind]
+                out.append(Suggestion(layer_id, info["name"], high, None,
+                                      f"{over} even at the closest scale timed in its range: {words}; no suggestion"))
             else:
-                out.append(Suggestion(layer_id, info["name"], high, last_fit * 1000.0,
-                                      f"narrower, as {_took(*over)}"))
+                lead = "narrower for clarity" if kind == "many" else "narrower"
+                out.append(Suggestion(layer_id, info["name"], high, last_fit * 1000.0, f"{lead}, as {words}"))
             continue
         if not widen or high is None:
             continue
@@ -409,16 +490,21 @@ def suggest(result: dict, ranges: dict | None = None, allowed_ms: float = ALLOWE
             if km * 1000.0 <= top:
                 continue
             cost, drew_any, where = _cost(result, layer_id, k)
+            n, at = _count(result, layer_id, k) if counted else (None, "")
             if cost > allowed_ms:
                 stop = f"; {_took(cost, km, where)}"
                 break
+            if n is not None and n > most:
+                stop = f"; {_showed(n, km, at)}"
+                break
             if not drew_any:
                 break
-            farther = (km, cost, where)
+            farther = (km, cost, where, n)
         if farther is not None:
-            km, cost, where = farther
+            km, cost, where, n = farther
+            seen = f" and showed at most {n:,} features in view" if n is not None else ""
             out.append(Suggestion(layer_id, info["name"], high, km * 1000.0,
-                                  f"wider, as {_took(cost, km, where)}{stop}"))
+                                  f"wider, as {_took(cost, km, where)}{seen}{stop}"))
     return out
 
 
@@ -426,17 +512,22 @@ def _up_to(m: float | None) -> str:
     return "at every scale" if m is None else f"up to {scale_words(m / 1000.0)}"
 
 
-def suggestion_lines(suggestions: list[Suggestion], pack_name: str, allowed_ms: float, widen: bool) -> list[str]:
+def suggestion_lines(suggestions: list[Suggestion], pack_name: str, allowed_ms: float, widen: bool,
+                     most: int = MOST) -> list[str]:
     """The suggestions in plain lines (DMT-2)."""
     lines = [f"Suggested scale ranges for {pack_name}",
-             f"The time allowed for each layer drawn alone is {ms(allowed_ms)}, starting with no pack tile read, at "
-             "the slowest place. A layer that took longer inside its scale range now is suggested a narrower one: "
-             "the widest scale timed at which it, and every scale closer in, kept within the time allowed. "
-             + ("A layer that kept within it farther out, and drew something there, is suggested a wider one."
+             f"Each layer drawn alone is allowed {ms(allowed_ms)}, starting with no pack tile read, at the slowest "
+             f"place, and an area layer no more than {most} features of it in view at the place with the most, as "
+             "more is cluttered. A layer that took longer, or showed more, inside its scale range now is suggested "
+             "a narrower one, even when it drew fast: the widest scale timed at which it, and every scale closer "
+             "in, kept within both. Points and lines are held to about 25 a view already, feature by feature, by "
+             "their shown from scale, so their features in view are said above but do not narrow their ranges. "
+             + ("A layer that kept within both farther out, and drew something there, is suggested a wider one."
                 if widen else "Wider ranges are suggested only when asked for, with --widen.")]
     changes = [s for s in suggestions if s.suggested_m is not None]
     if not changes:
-        lines.append("No change is suggested: every layer kept within the time allowed in its scale range.")
+        lines.append("No change is suggested: every layer kept within the time allowed and the features in view "
+                     "in its scale range.")
     for s in changes:
         lines.append(f"{s.name} ({s.layer_id}): shown now {_up_to(s.now_m)}; suggested {_up_to(s.suggested_m)}. "
                      f"{s.why[0].upper()}{s.why[1:]}.")

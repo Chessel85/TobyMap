@@ -94,6 +94,9 @@ def build_parser() -> argparse.ArgumentParser:
     ts.add_argument("--allowed", type=float, default=None, metavar="MS",
                     help="the time allowed for each layer drawn alone, in ms, for the suggested scale ranges "
                          "(default 500)")
+    ts.add_argument("--most", type=int, default=None, metavar="N",
+                    help="the most features of one layer in view before it is cluttered, for the suggested scale "
+                         "ranges (default 25, P5-T10d)")
     ts.add_argument("--widen", action="store_true", help="suggest wider scale ranges too, where a layer kept "
                                                          "within the time allowed farther out")
     ts.add_argument("--suggest", action="store_true", help="say the suggested scale ranges again from the last "
@@ -296,8 +299,9 @@ def cmd_tune_scales(args: argparse.Namespace) -> int:
     from mapdata.pipeline import tune_scales as ts
 
     allowed = ts.ALLOWED_MS if args.allowed is None else args.allowed
+    most = ts.MOST if args.most is None else args.most
     if args.suggest or args.accept is not None:
-        return _tune_scales_suggest(args, allowed)
+        return _tune_scales_suggest(args, allowed, most)
     path = _pack_path(args)
     if path is None:
         return 1
@@ -337,10 +341,10 @@ def cmd_tune_scales(args: argparse.Namespace) -> int:
     if out is None:
         print("The timings are only said, not written: give --out to write them.")
     return ts.tune_scales(path, others, places, out, scales, layer_ids, not args.no_paint, allowed_ms=allowed,
-                          widen=args.widen)
+                          widen=args.widen, most=most)
 
 
-def _tune_scales_suggest(args: argparse.Namespace, allowed: float) -> int:
+def _tune_scales_suggest(args: argparse.Namespace, allowed: float, most: int) -> int:
     """The suggested scale ranges from the last timings, said, and written into the pack's settings with --accept
     (P5-T10b). Nothing is timed."""
     from mapdata.pipeline import tune_scales as ts
@@ -363,8 +367,8 @@ def _tune_scales_suggest(args: argparse.Namespace, allowed: float) -> int:
         print(f"There is no settings file for {name} in mapdata/config/packs, so there is nowhere to accept "
               "a scale range into.")
         return 1
-    suggestions = ts.suggest(ts.load_figures(figures), ranges, allowed, args.widen)
-    for line in ts.suggestion_lines(suggestions, name, allowed, args.widen):
+    suggestions = ts.suggest(ts.load_figures(figures), ranges, allowed, args.widen, most)
+    for line in ts.suggestion_lines(suggestions, name, allowed, args.widen, most):
         print(line)
     if args.accept is None:
         return 0

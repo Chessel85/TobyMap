@@ -32,8 +32,10 @@ def test_a_place_of_your_own():
         ts.parse_at("fifty")
 
 
-def _drawing(ms, points=0, markers=0, in_range=None, trimmed=False):
+def _drawing(ms, points=0, markers=0, in_range=None, trimmed=False, features=None):
     got = {"core_ms": ms, "paint_ms": 0.0, "ms": ms, "points": points, "markers": markers, "trimmed": trimmed}
+    if features is not None:
+        got["features"] = features
     if in_range is not None:
         got["in_range"] = in_range
     return got
@@ -151,10 +153,10 @@ def figures_for_suggestions():
     return {"scales_km": [1, 2.5, 5, 10, 25], "places": [
         {"name": "The city", "kind": "a city", "scales": city},
         {"name": "The country", "kind": "countryside", "scales": country}],
-        "layers": {"streets": {"name": "Streets", "min_zoom_m": 0.0, "max_zoom_m": 5000},
-                   "paths": {"name": "Paths", "min_zoom_m": 0.0, "max_zoom_m": 2500},
-                   "lakes": {"name": "Lakes", "min_zoom_m": 0.0, "max_zoom_m": None},
-                   "towns": {"name": "Towns", "min_zoom_m": 0.0, "max_zoom_m": 250000}}}
+        "layers": {"streets": {"name": "Streets", "geometry": "line", "min_zoom_m": 0.0, "max_zoom_m": 5000},
+                   "paths": {"name": "Paths", "geometry": "line", "min_zoom_m": 0.0, "max_zoom_m": 2500},
+                   "lakes": {"name": "Lakes", "geometry": "area", "min_zoom_m": 0.0, "max_zoom_m": None},
+                   "towns": {"name": "Towns", "geometry": "point", "min_zoom_m": 0.0, "max_zoom_m": 250000}}}
 
 
 def test_a_layer_slower_than_allowed_in_its_range_is_suggested_a_narrower_one():
@@ -269,3 +271,114 @@ def test_accepting_a_scale_range_builds_only_the_shown_from_and_write_stages_aga
     changed = [st["stage"] for st in before.stages
                if fingerprint(before, st, "", prints) != fingerprint(after, st, "", prints)]
     assert changed == ["shown-from", "write"]
+
+
+# Clutter as well as speed (P5-T10d) ----------------------------------------------------------------------------------
+
+def test_each_drawing_counts_the_features_in_view(test_pack, tmp_path):
+    ts.tune_scales(test_pack, [], [ts.Place("The test area", "a coast", 51.2, 1.2)], tmp_path, scales=(25.0,),
+                   layer_ids={"countries"}, paint=False, say=lambda line: None)
+    figures = json.loads((tmp_path / f"{test_pack.stem} scale timings.json").read_text(encoding="utf-8"))
+    row = figures["places"][0]["scales"][0]
+    assert row["empty"]["features"] == 0
+    assert row["layers"]["countries"]["features"] >= 1
+    assert row["first"]["features"] >= row["layers"]["countries"]["features"]
+    assert figures["most"] == ts.MOST
+
+
+def _counted(figures, layer_id, counts):
+    """Gives a layer a number of features in view at each scale, the same at every place."""
+    for place in figures["places"]:
+        for row, n in zip(place["scales"], counts):
+            if layer_id in row["layers"]:
+                row["layers"][layer_id]["features"] = n
+    return figures
+
+
+def test_a_layer_with_more_than_25_features_in_view_in_its_range_is_suggested_a_narrower_one_though_fast():
+    figures = _counted(figures_for_suggestions(), "lakes", [3, 10, 25, 26, 80])
+    got = {s.layer_id: s for s in ts.suggest(figures)}
+    assert got["lakes"].now_m is None and got["lakes"].suggested_m == 5000
+    assert got["lakes"].why == "narrower for clarity, as at 10 km it showed 26 features in view at The city"
+
+
+def test_both_too_slow_and_too_many_are_said_when_they_come_at_the_same_scale():
+    figures = _counted(figures_for_suggestions(), "streets", [5, 10, 30, 40, 50])
+    figures["layers"]["streets"]["geometry"] = "area"   # as if streets were areas, slow and many at 5 km
+    got = {s.layer_id: s for s in ts.suggest(figures)}
+    assert got["streets"].suggested_m == 2500
+    assert got["streets"].why == ("narrower, as at 5 km it took 600 ms at The city, and showed 30 features in "
+                                  "view at The city")
+
+
+def test_too_many_even_at_the_closest_scale_has_no_suggestion():
+    figures = _counted(figures_for_suggestions(), "lakes", [40, 40, 40, 40, 40])
+    got = {s.layer_id: s for s in ts.suggest(figures)}
+    assert got["lakes"].suggested_m is None
+    assert got["lakes"].why.startswith("over 25 features in view even at the closest scale timed in its range")
+
+
+def test_the_most_in_view_can_be_given():
+    figures = _counted(figures_for_suggestions(), "lakes", [3, 10, 25, 26, 80])
+    got = {s.layer_id: s for s in ts.suggest(figures, most=9)}
+    assert got["lakes"].suggested_m == 1000
+    assert "lakes" not in {s.layer_id for s in ts.suggest(figures, most=100)}
+
+
+def test_wider_only_while_within_both_the_time_and_the_most_in_view():
+    figures = _counted(figures_for_suggestions(), "paths", [2, 5, 10, 30, 0])
+    figures["layers"]["paths"]["geometry"] = "area"
+    got = {s.layer_id: s for s in ts.suggest(figures, widen=True)}
+    # Paths kept within 500 ms at 10 km, but showed 30 features there: wider only to 5 km.
+    assert got["paths"].suggested_m == 5000
+    assert got["paths"].why == ("wider, as at 5 km it took 100 ms at The country and showed at most 10 features "
+                                "in view; at 10 km it showed 30 features in view at The city")
+
+
+def test_timings_made_before_features_were_counted_are_held_to_the_time_alone():
+    got = {s.layer_id: s for s in ts.suggest(figures_for_suggestions())}
+    assert set(got) == {"streets", "towns"}
+
+
+def test_the_report_and_the_suggestions_say_the_features_in_view():
+    figures = _counted(made_up_result(), "towns", [3, 5, 5])
+    lines = ts.report(figures, "region")
+    assert "Towns (towns), shown at every scale now: 2.5 km 5 ms, 3 in view; 25 km 10 ms, 5 in view; 250 km 10 ms, " \
+           "5 in view." in lines
+    said = ts.suggestion_lines([], "region", 500, False, most=25)
+    assert "and an area layer no more than 25 features of it in view at the place with the most" in said[1]
+
+
+def test_in_view_is_the_square_twice_the_scale_across_centred_where_you_are():
+    import numpy as np
+
+    from mapcore.render.scene import CLEAR_STYLE
+
+    # A 900 by 760 map: the view is the square 300 pixels each way from the centre, 450, 380.
+    square = [(0, 0), (900, 0), (900, 760), (0, 760), (0, 0)]   # an area round the whole view
+    corner = [(0, 0), (100, 0), (100, 50), (0, 0)]               # an area in the window's corner only
+    frame = {"width": 900, "height": 760,
+             "coords": np.array(square + corner + square, np.float32).ravel(),
+             "rings": [0, 5, 9, 14], "shapes": [0, 1, 2, 3],
+             "shape_area": ["country", "corner", "current"], "shape_style": [0, 0, CLEAR_STYLE],
+             "line_coords": np.array([(400, 0), (400, 760), (10, 10), (20, 20), (400, 300), (500, 300)],
+                                     np.float32).ravel(),
+             "line_runs": [0, 2, 4, 6], "line_area": ["road", "lane", "road"],
+             "marker_coords": np.array([(450, 380), (880, 740)], np.float32).ravel(),
+             "marker_area": ["town", "far town"]}
+    # The country, the road (counted once for its two runs) and the town; not the corner, the lane, the far town
+    # or the current feature's outline alone.
+    assert ts.features_in(frame) == 3
+
+
+def test_points_and_lines_are_not_narrowed_for_their_features_in_view():
+    # Their shown from scale holds them to about 25 a view already; a view across its grid squares holds more.
+    figures = _counted(figures_for_suggestions(), "paths", [40, 40, 40, 40, 0])
+    figures = _counted(figures, "towns", [30, 30, 30, 30, 30])
+    got = {s.layer_id: s for s in ts.suggest(figures)}
+    assert "paths" not in got
+    assert got["towns"].why.startswith("narrower, as at 25 km")   # for its time, as before
+    got = {s.layer_id: s for s in ts.suggest(figures, widen=True)}
+    assert got["paths"].suggested_m == 10000
+    said = ts.suggestion_lines([], "region", 500, False)
+    assert "Points and lines are held to about 25 a view already" in said[1]

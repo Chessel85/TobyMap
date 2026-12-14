@@ -1139,7 +1139,7 @@ function openPackManager(d) {
   help.id = "pm-help";
   help.textContent = d.help;
   lines = bookmarkListBox("pm-list", words.list, { checks: false, onChange: (i) => { current = Math.max(i, 0); mark(i); } });
-  lines.el.setAttribute("aria-describedby", help.id);
+  lines.el.setAttribute("aria-describedby", "pm-help pm-space pm-note");   // P5-T7b: space left and the note heard too
   note = document.createElement("p");
   note.id = "pm-note";
   note.textContent = words.loading;
@@ -2410,7 +2410,21 @@ function earconsPage(page, tab, start, values, ownChanges) {
     const on = !!values[tab.earcons[i].on];
     options[i].setAttribute("aria-checked", String(on));
     marks[i].checked = on;
+    if (i === current) availability();
   };
+  // An earcon switched off leaves its volume and file controls in the Tab order, said "unavailable", doing
+  // nothing (P5-T7a, as on the desktop).
+  const availability = () => {
+    const off = !values[tab.earcons[current].on];
+    below.querySelectorAll("input[type=text], button").forEach((c) => {
+      if (off) c.setAttribute("aria-disabled", "true"); else c.removeAttribute("aria-disabled");
+      if (c.dataset.kind === "number") c.readOnly = off;
+    });
+  };
+  below.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("button");
+    if (b && b.getAttribute("aria-disabled") === "true") { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
   const show = (i, focus) => {
     current = i;
     options.forEach((o, k) => {
@@ -2436,6 +2450,7 @@ function earconsPage(page, tab, start, values, ownChanges) {
       if (control.extras) below.append(" ", ...control.extras);
       below.appendChild(document.createElement("br"));
     }
+    availability();
   };
   list.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey) return;

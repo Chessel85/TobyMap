@@ -307,8 +307,8 @@ Needs first: nothing.
 
 Work items:
 
-* [ ] P5-T7a Step 12.4: an earcon switched off leaves its volume and file controls in the Tab order, said "unavailable", doing nothing, as on the desktop (earconsPage in web/js/main.js). Sonnet.
-* [ ] P5-T7b Step 11.2: "Space left in this browser:" heard in the pack manager, by linking that line and the note under the list to the list with aria-describedby. Sonnet.
+* [x] P5-T7a Step 12.4: an earcon switched off leaves its volume and file controls in the Tab order, said "unavailable", doing nothing, as on the desktop (earconsPage in web/js/main.js). Sonnet.
+* [x] P5-T7b Step 11.2: "Space left in this browser:" heard in the pack manager, by linking that line and the note under the list to the list with aria-describedby. Sonnet.
 * [ ] P5-T7c Step 12.1: "Map not drawn." not heard in Firefox when Draw the map is switched off. Shown first with a browser test, then the cause found and fixed (most likely the focus going back to the map as the menu closes). Opus.
 
 Done when: the three steps pass in your Phase 5 web checklist.

@@ -356,7 +356,7 @@ Work items:
 * [x] P5-T10a A tool for the data manager, `mapdata tune-scales <pack>`: walks every scale from 250 metres to 1,000 kilometres over chosen places (a city, countryside, a coast, a border), times each drawing, and says which layers took the time. Opus.
 * [x] P5-T10b From those times, a suggested scale range for each layer, which the data manager can accept into the pack's configuration, so the next build uses it; nothing is changed without being accepted. Opus.
 * [x] P5-T10d Clutter as well as speed (the PO, 14 December 2026: about 25 features of one layer in a view is the upper limit, such as 25 bins, 25 bus stops, 25 lakes or 25 minor roads). tune-scales counts each layer's features in view at each scale and place; a wider range is suggested only if the layer stays within both the time allowed and 25 features in view; a layer with more than 25 in view inside its range now, most likely an area layer such as lakes, parks or land use, as points and lines are already held near 25 by their shown from scale, is suggested a narrower range for clarity, even when it draws fast. Opus.
-* [ ] P5-T10c The data manager's guide: how to run it and read it, for a screen reader. Sonnet.
+* [x] P5-T10c The data manager's guide: how to run it and read it, for a screen reader. Sonnet.
 
 ## P5-T11 The test release and publishing
 

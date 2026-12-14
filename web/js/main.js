@@ -327,6 +327,34 @@ function setMapLabel(label) {
 }
 mapEl.addEventListener("blur", () => { if (mapLabel) mapEl.setAttribute("aria-label", mapLabel); });
 
+// A command chosen from a menu (P5-T7c, web checklist 12.1). The menu stays open, with the focus
+// on its item, until the answer comes. Then the menu closes, and what the answer says becomes the
+// map's name as the focus comes back to the map, so it is read once, in full, as after a dialog
+// (closeWithAnswer). Focus moved to the map first, an answer that came at once, such as "Map not
+// drawn.", was cut off in Firefox by the screen reader reading the map's name.
+// An answer that opens a dialog or moves the focus elsewhere is handled as usual, the menu closed
+// first; so is one that comes after the focus has left the menu, as with Escape.
+function runFromMenu(name) {
+  const { width, height } = mapSize();
+  const args = name === "help.keys" ? { region: "map" } : {};
+  return client.send({ type: "run", commands: [[name, args]], width, height }).then((result) => {
+    const waiting = menubar.contains(document.activeElement) || document.activeElement === document.body;
+    menubar.closeAll(false);
+    const r = result && result.response;
+    if (!r || !waiting || r.dialog || (r.focus && r.focus.region !== "map")) {
+      if (waiting && !(r && (r.dialog || r.focus))) mapEl.focus();
+      return handle(result);
+    }
+    // A Braille-only message's words for the browser are part of the name too, not spoken over it.
+    const said = r.announcements.map((a) => (a.channel === "braille" ? a.fallback : a.text)).filter(Boolean);
+    r.announcements = [];   // all said as the map's name
+    if (result.map_label !== undefined) mapLabel = result.map_label;   // the name again once the map is left
+    mapEl.setAttribute("aria-label", said.join(" ") || mapLabel || "");
+    mapEl.focus();
+    handle(result, undefined, false, true);
+  }).catch((e) => { menubar.closeAll(false); mapEl.focus(); showError(e); });
+}
+
 function run(name, args = {}, keyAt) {
   const { width, height } = mapSize();
   return client.send({ type: "run", commands: [[name, args]], width, height }).then((r) => handle(r, keyAt)).catch(showError);
@@ -2667,8 +2695,7 @@ async function boot() {
     client.send({ type: "panel", open }).then((r) => { if (r) { learn(r.langs); refreshRegions(r); } }).catch(showError);
   };
   tree = new Tree(treeEl, (id, group) => run("panel.select", { item: id, group }), null, sendOpen, sendOpen);
-  menubar = new MenuBar($("menubar"), registry.menus, (name) => { mapEl.focus(); run(name, name === "help.keys" ? { region: "map" } : {}); },
-    moveRegion, () => mapEl.focus());
+  menubar = new MenuBar($("menubar"), registry.menus, runFromMenu, moveRegion, () => mapEl.focus());
   $("loading").remove();
   $("app").removeAttribute("aria-busy");
   // The start is not spoken: the screen reader reads the map's name as the focus arrives, which cut

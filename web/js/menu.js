@@ -106,8 +106,9 @@ export class MenuBar {
     if (focusFirstItem && items.length) items[0].focus();
   }
 
+  // The menu is left open, with the focus on the item: onCommand closes it when the answer comes,
+  // so the focus goes straight from the item to where the answer puts it (P5-T7c).
   _choose(li) {
-    this.closeAll(false);
     this.onCommand(li.dataset.command);
   }
 

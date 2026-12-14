@@ -293,9 +293,49 @@ def test_menu_bar_from_the_registry_with_toggles(app):
         app.keyboard.press("ArrowDown")
     assert app.evaluate("document.activeElement.textContent").startswith("Send a Braille-only message")
     app.keyboard.press("Enter")
-    wait_said(app, 1)
-    assert said(app)[-1].startswith("Braille-only messages are not possible in a web browser.")
-    assert region(app) == "map"
+    # The answer is the map's name as the focus comes back to it (P5-T7c).
+    app.wait_for_function("document.activeElement.id === 'map'")
+    assert app.get_attribute("#map", "aria-label").startswith("Braille-only messages are not possible in a web browser.")
+    assert app.locator(".menu:not([hidden])").count() == 0
+
+
+def choose_from_map_menu(app, starts):
+    """Open the Map menu and choose the item whose words start so, with Enter."""
+    go_to_menu_bar(app)
+    app.keyboard.press("Enter")
+    for _ in range(30):
+        if app.evaluate("document.activeElement.textContent").startswith(starts):
+            break
+        app.keyboard.press("ArrowDown")
+    app.keyboard.press("Enter")
+
+
+def test_draw_the_map_off_from_the_menu_is_heard(app):
+    # Web checklist 12.1 (P5-T7c): "Map not drawn." was not heard in Firefox. The focus went back to
+    # the map as the menu closed, before the answer came, and the screen reader reading the map's name
+    # cut the answer off. Now the answer is the map's name at the moment the focus arrives there.
+    app.evaluate("""() => {
+        window.tobymap.mapFocused = [];
+        const map = document.getElementById('map');
+        map.addEventListener('focus', () => window.tobymap.mapFocused.push(map.getAttribute('aria-label')));
+    }""")
+    choose_from_map_menu(app, "Draw the map")
+    app.wait_for_function("window.tobymap.mapFocused.length > 0")
+    assert app.evaluate("window.tobymap.mapFocused") == ["Map not drawn."]
+    assert region(app) == "map" and app.locator(".menu:not([hidden])").count() == 0
+    # Leaving the map names it after the place again.
+    app.keyboard.press("Tab")
+    assert app.get_attribute("#map", "aria-label").startswith("Kent")
+    app.keyboard.press("Shift+Tab")
+    choose_from_map_menu(app, "Draw the map")
+    app.wait_for_function("window.tobymap.mapFocused.length > 1")
+    assert app.evaluate("window.tobymap.mapFocused.at(-1)") == "Map drawn."
+
+
+def test_a_dialog_from_the_menu_returns_to_the_map(app):
+    choose_from_map_menu(app, "Map views")
+    app.wait_for_function("document.querySelector('dialog[open]') !== null")
+    assert app.locator(".menu:not([hidden])").count() == 0
 
 
 def test_tab_leaves_the_menu_bar_and_an_open_menu(app):

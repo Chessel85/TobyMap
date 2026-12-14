@@ -192,7 +192,9 @@ def resolve_sources(pack: PackSettings, folders: DataFolders | None) -> dict[str
 def fingerprint(pack: PackSettings, stage: dict, previous: str, source_prints: dict[str, str]) -> str:
     kind = STAGES[stage["stage"]]
     layers = pack.layers
-    settings = {k: v for k, v in pack.data.items() if k != "stages"}
+    # The pack's own scale ranges reach only the shown-from and write stages, through the layer definitions below,
+    # so accepting a range from tune-scales does not build the areas again (P5-T10b).
+    settings = {k: v for k, v in pack.data.items() if k not in ("stages", "scale_ranges")}
     if kind.areas_only:
         # Adding a layer of lines or points, such as the graticule (P2-T10), must not
         # make the countries and divisions again: hours of reading the planet file.

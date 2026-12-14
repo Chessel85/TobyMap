@@ -159,6 +159,7 @@ Older documents written before this glossary, such as architecture section 6 and
 * Light layer: a street-scale layer, such as streets, paths, land use or shops, whose features the relationships stage gives only the areas they are in or partly in, and for a line the boundaries it passes through, with no neighbours or overlaps, and which no area lists or counts (P4-T1k). The pack's settings name them.
 * Batch: a group of light layers' features near each other, about 400,000 points in all, that the relationships stage relates together in one worker, so no process holds every feature at once (P4-T1l).
 * Feature group: one of the groups a pack keeps its feature records in, each feature's group worked out from its identifier. The relationships and what each area holds are kept in the same groups.
+* Time allowed: in mapdata tune-scales, how long one layer drawn alone, starting with no pack tile read, may take at the slowest of the places timed, 500 milliseconds unless you give another. A layer that takes longer inside its scale range is given a suggested scale range: the widest scale timed at which it, and every scale closer in, kept within the time allowed. Nothing changes until the data manager accepts it into the pack's settings file (P5-T10b).
 * Peak memory: the most memory a stage used at any moment, said in the build log after each stage for the build's own process, its largest worker, and all of them together (P4-T1l).
 
 ## Testing

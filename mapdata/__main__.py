@@ -91,6 +91,16 @@ def build_parser() -> argparse.ArgumentParser:
                                      "still timed)")
     ts.add_argument("--no-paint", action="store_true", help="time the core's part only, without painting")
     ts.add_argument("--out", help="the folder for the two files (default: the pack's output folder)")
+    ts.add_argument("--allowed", type=float, default=None, metavar="MS",
+                    help="the time allowed for each layer drawn alone, in ms, for the suggested scale ranges "
+                         "(default 500)")
+    ts.add_argument("--widen", action="store_true", help="suggest wider scale ranges too, where a layer kept "
+                                                         "within the time allowed farther out")
+    ts.add_argument("--suggest", action="store_true", help="say the suggested scale ranges again from the last "
+                                                           "timings, without timing again (P5-T10b)")
+    ts.add_argument("--accept", nargs="?", const="", default=None, metavar="IDS",
+                    help="write the suggested scale ranges from the last timings into the pack's settings: all of "
+                         "them, or only the layers given by id, such as streets,paths (P5-T10b)")
     return parser
 
 
@@ -285,6 +295,9 @@ def cmd_tune_scales(args: argparse.Namespace) -> int:
     """Time the drawing at every scale over chosen places, layer by layer (P5-T10a, DP246)."""
     from mapdata.pipeline import tune_scales as ts
 
+    allowed = ts.ALLOWED_MS if args.allowed is None else args.allowed
+    if args.suggest or args.accept is not None:
+        return _tune_scales_suggest(args, allowed)
     path = _pack_path(args)
     if path is None:
         return 1
@@ -323,7 +336,43 @@ def cmd_tune_scales(args: argparse.Namespace) -> int:
             out = None
     if out is None:
         print("The timings are only said, not written: give --out to write them.")
-    return ts.tune_scales(path, others, places, out, scales, layer_ids, not args.no_paint)
+    return ts.tune_scales(path, others, places, out, scales, layer_ids, not args.no_paint, allowed_ms=allowed,
+                          widen=args.widen)
+
+
+def _tune_scales_suggest(args: argparse.Namespace, allowed: float) -> int:
+    """The suggested scale ranges from the last timings, said, and written into the pack's settings with --accept
+    (P5-T10b). Nothing is timed."""
+    from mapdata.pipeline import tune_scales as ts
+
+    name = Path(args.pack).stem
+    if args.out:
+        folder = Path(args.out)
+    else:
+        try:
+            folder = resolve_data_folder(args.data).output / name
+        except DataFolderNotSet:
+            print("The data folder is not set, so the timings cannot be found: give --out, the folder they are in.")
+            return 1
+    figures = folder / f"{name} scale timings.json"
+    if not figures.is_file():
+        print(f"There are no timings for {name} in {folder}. Time it first: python -m mapdata tune-scales {name}")
+        return 1
+    ranges = ts.config_ranges(name)
+    if ranges is None:
+        print(f"There is no settings file for {name} in mapdata/config/packs, so there is nowhere to accept "
+              "a scale range into.")
+        return 1
+    suggestions = ts.suggest(ts.load_figures(figures), ranges, allowed, args.widen)
+    for line in ts.suggestion_lines(suggestions, name, allowed, args.widen):
+        print(line)
+    if args.accept is None:
+        return 0
+    chosen = {v.strip() for v in args.accept.split(",") if v.strip()} or None
+    print("")
+    for line in ts.accept(name, suggestions, chosen):
+        print(line)
+    return 0
 
 
 def cmd_status(args: argparse.Namespace) -> int:

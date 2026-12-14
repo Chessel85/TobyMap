@@ -88,6 +88,7 @@ One file per pack, such as `packs\test.yaml`. The file name is the pack's name.
 * layer_groups: the layer files it uses, by name.
 * space_needed_mb: the least disk space a build that runs every stage is taken to need. The build also estimates each stage's space from the pack's area (the largest `box` in its stages, or the whole Earth for a world pack with no box), and uses whichever is larger. It stops before starting if there is less free.
 * stages: the stages, in order. Each starts with `stage:` and its kind, followed by its own settings.
+* scale_ranges: optional. The pack's own scale range for some layers, in place of the range in their layer file, for this pack only. Each line names a layer by its id and gives max_zoom_m, the farthest scale it is shown at, in metres, and may give min_zoom_m, the closest, such as `streets: {max_zoom_m: 2500}`. `mapdata tune-scales <pack> --accept` writes them, after you have read its suggested scale ranges, with a note on each saying when it was accepted and what the layer file's range is; you may also write or remove one by hand. Take a line out to go back to the layer file's range. A layer the pack does not have, a setting other than these two, or a closest scale farther out than the farthest, stops the build at once. Changing them builds again only the shown-from and write stages. In the regional packs each of these lines ends with `# region:`, as each pack's ranges are tuned on its own data.
 
 ### The stages
 

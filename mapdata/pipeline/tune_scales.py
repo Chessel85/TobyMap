@@ -30,6 +30,8 @@ SCALES_KM = (0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 25.0, 50.0, 100.0, 250.0, 500.0, 10
 SIZE = (900, 760)        # the desktop map at the window's usual size, as tools/time_drawing.py
 SLOW_MS = 5000.0         # a layer alone slower than this is not drawn at the wider scales after it
 TOP = 3                  # the layers named for each scale
+ALLOWED_MS = 500.0      # the time allowed for a layer drawn alone, from no pack tile read, at the slowest place
+ACCEPT_NOTE = "# Scale ranges accepted from mapdata tune-scales"
 
 
 @dataclass(frozen=True)
@@ -292,14 +294,32 @@ def report(result: dict, pack_name: str) -> list[str]:
     return lines
 
 
+def config_ranges(pack_name: str, config_dir: Path = CONFIG_DIR) -> dict | None:
+    """Each layer's scale range now in the pack's settings, as (min_zoom_m, max_zoom_m), with any accepted
+    before; None when there is no settings file for the pack."""
+    from mapdata.pipeline.errors import BuildStopped
+    from mapdata.pipeline.settings import load_pack
+
+    try:
+        pack = load_pack(pack_name, config_dir)
+    except BuildStopped:
+        return None
+    return {k: (dict(v.shown).get("min_zoom_m") or 0.0, dict(v.shown).get("max_zoom_m"))
+            for k, v in pack.layers.items()}
+
+
 def tune_scales(pack_path: Path, others: list[Path], places: list[Place], out_folder: Path | None,
-                scales=SCALES_KM, layer_ids=None, paint: bool = True, say=print) -> int:
-    """Walk, report, and write the two files into out_folder (when given). Returns the exit code."""
+                scales=SCALES_KM, layer_ids=None, paint: bool = True, say=print, allowed_ms: float = ALLOWED_MS,
+                widen: bool = False) -> int:
+    """Walk, report with the suggested scale ranges, and write the two files into out_folder (when given).
+    Returns the exit code."""
     name = pack_path.stem
     say(f"Timing the drawing of {name} at {len(scales)} scales over {len(places)} places.")
     result = walk([pack_path, *others], places, scales, layer_ids, paint, say)
     result["pack"] = name
     lines = report(result, name)
+    lines += ["", *suggestion_lines(suggest(result, config_ranges(name), allowed_ms, widen), name, allowed_ms,
+                                    widen)]
     say("")
     for line in lines:
         say(line)
@@ -313,3 +333,211 @@ def tune_scales(pack_path: Path, others: list[Path], places: list[Place], out_fo
         say(f"Written: {text}")
         say(f"Written: {figures}")
     return 0
+
+
+# Suggested scale ranges (P5-T10b) -----------------------------------------------------------------------------------
+
+
+
+@dataclass(frozen=True)
+class Suggestion:
+    layer_id: str
+    name: str
+    now_m: float | None       # the farthest scale the layer is shown at now, in metres; None for no limit
+    suggested_m: float | None  # the suggested farthest scale; None when there is no suggestion
+    why: str                   # the reason, in words
+
+
+def _cost(result: dict, layer_id: str, k: int) -> tuple[float, bool, str]:
+    """A layer's slowest time alone at the k-th scale over the places, whether it drew anything there, and the
+    place it was slowest at. Not drawn, as it was too slow at a closer scale, is taken as no end of time."""
+    worst, drew_any, where = 0.0, False, ""
+    for place in result["places"]:
+        row = place["scales"][k]
+        if layer_id in row.get("not_drawn", {}):
+            return float("inf"), True, place["name"]
+        if layer_id in row["layers"]:
+            got = row["layers"][layer_id]
+            drew_any = drew_any or drew(got)
+            t = extra(row, layer_id)
+            if drew(got) and t >= worst:
+                worst, where = t, place["name"]
+    return worst, drew_any, where
+
+
+def _took(cost: float, km: float, where: str) -> str:
+    if cost == float("inf"):
+        return f"at {scale_words(km)} it was not drawn, as it took over {SLOW_MS / 1000:g} seconds closer in"
+    return f"at {scale_words(km)} it took {ms(cost)}" + (f" at {where}" if where else "")
+
+
+def suggest(result: dict, ranges: dict | None = None, allowed_ms: float = ALLOWED_MS,
+            widen: bool = False) -> list[Suggestion]:
+    """For each layer, the widest of the scales timed at which it, and every scale closer in, took no more than
+    allowed_ms alone at the slowest place. Narrower when the layer took longer inside its scale range now; wider,
+    only with widen, when it drew something farther out within the time allowed. ranges is each layer's
+    (min_zoom_m, max_zoom_m) now, from the pack's settings; the timings' own when not given."""
+    ranges = ranges or {k: (v.get("min_zoom_m") or 0.0, v.get("max_zoom_m")) for k, v in result["layers"].items()}
+    out = []
+    for layer_id, info in result["layers"].items():
+        if layer_id not in ranges:
+            continue
+        low, high = ranges[layer_id]
+        top = float("inf") if high is None else high
+        scales = [(k, km) for k, km in enumerate(result["scales_km"]) if km * 1000.0 >= (low or 0.0)]
+        inside = [(k, km) for k, km in scales if km * 1000.0 <= top]
+        last_fit, over = None, None
+        for k, km in inside:
+            cost, _, where = _cost(result, layer_id, k)
+            if cost > allowed_ms:
+                over = (cost, km, where)
+                break
+            last_fit = km
+        if over is not None:
+            if last_fit is None:
+                why = (f"over the time allowed even at the closest scale timed in its range: "
+                       f"{_took(*over)}; no suggestion")
+                out.append(Suggestion(layer_id, info["name"], high, None, why))
+            else:
+                out.append(Suggestion(layer_id, info["name"], high, last_fit * 1000.0,
+                                      f"narrower, as {_took(*over)}"))
+            continue
+        if not widen or high is None:
+            continue
+        farther, stop = None, ""
+        for k, km in scales:
+            if km * 1000.0 <= top:
+                continue
+            cost, drew_any, where = _cost(result, layer_id, k)
+            if cost > allowed_ms:
+                stop = f"; {_took(cost, km, where)}"
+                break
+            if not drew_any:
+                break
+            farther = (km, cost, where)
+        if farther is not None:
+            km, cost, where = farther
+            out.append(Suggestion(layer_id, info["name"], high, km * 1000.0,
+                                  f"wider, as {_took(cost, km, where)}{stop}"))
+    return out
+
+
+def _up_to(m: float | None) -> str:
+    return "at every scale" if m is None else f"up to {scale_words(m / 1000.0)}"
+
+
+def suggestion_lines(suggestions: list[Suggestion], pack_name: str, allowed_ms: float, widen: bool) -> list[str]:
+    """The suggestions in plain lines (DMT-2)."""
+    lines = [f"Suggested scale ranges for {pack_name}",
+             f"The time allowed for each layer drawn alone is {ms(allowed_ms)}, starting with no pack tile read, at "
+             "the slowest place. A layer that took longer inside its scale range now is suggested a narrower one: "
+             "the widest scale timed at which it, and every scale closer in, kept within the time allowed. "
+             + ("A layer that kept within it farther out, and drew something there, is suggested a wider one."
+                if widen else "Wider ranges are suggested only when asked for, with --widen.")]
+    changes = [s for s in suggestions if s.suggested_m is not None]
+    if not changes:
+        lines.append("No change is suggested: every layer kept within the time allowed in its scale range.")
+    for s in changes:
+        lines.append(f"{s.name} ({s.layer_id}): shown now {_up_to(s.now_m)}; suggested {_up_to(s.suggested_m)}. "
+                     f"{s.why[0].upper()}{s.why[1:]}.")
+    for s in suggestions:
+        if s.suggested_m is None:
+            lines.append(f"{s.name} ({s.layer_id}): {s.why}.")
+    if changes:
+        lines.append(f"Nothing is changed until you accept. To accept them all into the pack's settings, "
+                     f"mapdata/config/packs/{pack_name}.yaml: python -m mapdata tune-scales {pack_name} --accept. "
+                     f"To accept some: --accept followed by their ids, such as --accept {changes[0].layer_id}. "
+                     "The next build then runs only its shown-from and write stages again.")
+    return lines
+
+
+def _metres(value: float) -> str:
+    return f"{value:g}" if value < 1e6 else f"{value:.0f}"
+
+
+def accept(pack_name: str, suggestions: list[Suggestion], chosen: set[str] | None, config_dir: Path = CONFIG_DIR,
+           today: str | None = None) -> list[str]:
+    """Write the suggestions chosen (all when chosen is None) into the pack's settings file as its scale_ranges,
+    keeping those accepted before for other layers. A range the same as the layer file's is taken out. The file
+    is checked by loading it, and put back as it was if it does not load. Returns the lines to say."""
+    import datetime as dt
+
+    from mapdata.pipeline.errors import BuildStopped
+    from mapdata.pipeline.settings import load_layers, load_pack
+
+    pack = load_pack(pack_name, config_dir)
+    own = load_layers(list(pack.data["layer_groups"]), config_dir)
+    changes = {s.layer_id: s for s in suggestions if s.suggested_m is not None}
+    if chosen is not None:
+        unknown = sorted(chosen - set(changes))
+        if unknown:
+            return [f"No suggestion to accept for {', '.join(unknown)}. The layers with one are: "
+                    f"{', '.join(changes) or 'none'}. Nothing was changed."]
+        changes = {k: v for k, v in changes.items() if k in chosen}
+    if not changes:
+        return ["There is no suggestion to accept. Nothing was changed."]
+    today = today or f"{dt.date.today():%d %B %Y}".lstrip("0")
+    ranges = {k: dict(v) for k, v in (pack.data.get("scale_ranges") or {}).items()}
+    notes = {}
+    said = []
+    for layer_id, s in changes.items():
+        file_low = dict(own[layer_id].shown).get("min_zoom_m") or 0.0
+        file_high = dict(own[layer_id].shown).get("max_zoom_m")
+        entry = {k: v for k, v in ranges.get(layer_id, {}).items() if k == "min_zoom_m"}
+        entry["max_zoom_m"] = s.suggested_m
+        if (entry.get("min_zoom_m") or 0.0) == file_low and s.suggested_m == file_high:
+            ranges.pop(layer_id, None)
+            said.append(f"{s.name} ({layer_id}): back to its layer file's range, {_up_to(file_high)}.")
+            continue
+        ranges[layer_id] = entry
+        notes[layer_id] = f"accepted {today}; the layer file's is {_up_to(file_high)}"
+        said.append(f"{s.name} ({layer_id}): now shown {_up_to(s.suggested_m)}.")
+    old = pack.path.read_bytes()
+    text = old.decode("utf-8")
+    eol = "\r\n" if "\r\n" in text else "\n"
+    lines = text.split(eol)
+    kept, n = [], 0   # the file without the block written before: the note, scale_ranges and its lines
+    while n < len(lines):
+        if lines[n].startswith(ACCEPT_NOTE):
+            n += 1
+            while n < len(lines) and lines[n].startswith("#"):
+                n += 1
+            continue
+        if lines[n].startswith("scale_ranges:"):
+            n += 1
+            while n < len(lines) and lines[n].startswith(" "):
+                n += 1
+            continue
+        kept.append(lines[n])
+        n += 1
+    block = []
+    if ranges:
+        block = [f"{ACCEPT_NOTE} (P5-T10b), in metres, in place of the layer files'   # region:",
+                 "# ranges for this pack only. Take a line out to go back to the layer file's range.   # region:",
+                 "scale_ranges:   # region: tuned on this pack's own data"]
+        for layer_id, entry in ranges.items():
+            fields = ", ".join(f"{k}: {'null' if v is None else _metres(float(v))}" for k, v in entry.items())
+            note = notes.get(layer_id) or _old_note(lines, layer_id)
+            block.append(f"  {layer_id}: {{{fields}}}   # region:" + (f" {note}" if note else ""))
+    at = next(i for i, line in enumerate(kept) if line.startswith("stages:"))
+    new = eol.join(kept[:at] + block + kept[at:])
+    pack.path.write_bytes(new.encode("utf-8"))
+    try:
+        load_pack(pack_name, config_dir)
+    except BuildStopped as exc:
+        pack.path.write_bytes(old)
+        return [f"The settings file would not load after the change, so it was put back as it was: {exc}"]
+    return [f"Written into {pack.path.name}:", *said,
+            "The next build of the pack runs its shown-from and write stages again, and keeps the rest."]
+
+
+def _old_note(lines: list[str], layer_id: str) -> str:
+    """The note on a range accepted before, kept when the file is written again."""
+    for line in lines:
+        if line.startswith(f"  {layer_id}: {{") and "# region:" in line:
+            return line.split("# region:", 1)[1].strip()
+    return ""
+
+
+def load_figures(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))

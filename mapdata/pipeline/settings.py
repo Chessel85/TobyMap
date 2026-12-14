@@ -268,6 +268,33 @@ class PackSettings:
 
 
 PACK_NEEDS = ("name", "title", "version", "app_versions", "coverage", "layer_groups", "stages")
+# scale_ranges: a pack's own scale range for a layer, in place of its layer file's, as mapdata tune-scales --accept
+# writes it (P5-T10b): {layer id: {min_zoom_m, max_zoom_m}}. Like the layer file's, it is used only by the
+# shown-from and write stages, through the layer definitions in their fingerprints.
+SCALE_RANGE_FIELDS = ("min_zoom_m", "max_zoom_m")
+
+
+def with_scale_ranges(layers: dict[str, Layer], ranges, path: Path) -> dict[str, Layer]:
+    """The layers with the pack's own scale ranges in place of their layer files' (P5-T10b)."""
+    if not ranges:
+        return layers
+    if not isinstance(ranges, dict):
+        raise BuildStopped(f"scale_ranges in {path.name} is not a list of layers, each with its scale range, "
+                           "such as streets: {max_zoom_m: 2500}.")
+    out = dict(layers)
+    for layer_id, given in ranges.items():
+        if layer_id not in layers:
+            raise BuildStopped(f"scale_ranges in {path.name} names the layer {layer_id}, which is not in the "
+                               f"pack's layer files. Remove its line, or correct the name, then build again.")
+        unknown = sorted(set(given or {}) - set(SCALE_RANGE_FIELDS)) if isinstance(given, dict) else ["?"]
+        if unknown:
+            raise BuildStopped(f"scale_ranges in {path.name} gives {layer_id} something other than min_zoom_m "
+                               "and max_zoom_m. Correct it, then build again.")
+        layer = layers[layer_id]
+        item = {"id": layer.id, "name": layer.name, **dict(layer.shown), **given}
+        out[layer_id] = Layer(layer.id, layer.name, layer.rank, layer.kind, _check_shown(item, path),
+                              layer.group_file, layer.made_by, layer.per_view)
+    return out
 
 
 def load_pack(name: str, config_dir: Path = CONFIG_DIR) -> PackSettings:
@@ -284,7 +311,8 @@ def load_pack(name: str, config_dir: Path = CONFIG_DIR) -> PackSettings:
         raise BuildStopped(f"The pack settings {path.name} give the name {data['name']}; it must match the file "
                            f"name, {name}.")
     all_sources = load_sources(config_dir)
-    layers = load_layers(list(data["layer_groups"]), config_dir)
+    layers = with_scale_ranges(load_layers(list(data["layer_groups"]), config_dir), data.get("scale_ranges"),
+                               path)
     used: dict[str, Source] = {}
     stages = []
     for n, stage in enumerate(data["stages"], 1):

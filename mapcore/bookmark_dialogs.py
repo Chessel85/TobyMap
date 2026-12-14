@@ -432,7 +432,7 @@ class BookmarkDialogs:
 
     def list_copy(self, list: int = -1, index: int = -1, target: int = -1, **_a):
         """A copy at the end of another list, numbered as the original's name is used (Rome_1), the original staying.
-        Nothing is said: the list you are on tells it (P4-T17w)."""
+        It says what it did (P5-T8i, DP256)."""
         li, bi, mark = self._mark(list, index)
         target = self._target(li, target) if mark is not None else None
         if target is None:
@@ -440,17 +440,19 @@ class BookmarkDialogs:
         name = self.s.bookmarks.unique_name(mark.name)
         place = self.s.bookmarks.copy_to(li, bi, target)
         self.s.bookmarks.rename(target, place, name)
-        return self._changed(self.Response(bookmark_list=self.list_listing(li, bi)))
+        return self._changed(self.Response(bookmark_list=self.list_listing(li, bi)).speak(
+            say("bookmark_list_dialog.copied", name=mark.name, list=self.lists[target].name), ASSERTIVE))
 
     def list_move_to(self, list: int = -1, index: int = -1, target: int = -1, **_a):
         """Out of this list onto the end of another, keeping its name unless a bookmark there has it (P4-T17w). The
-        focus goes to the next bookmark here, and nothing is said: the list you are on tells it."""
+        focus goes to the next bookmark here, and it says what it did (P5-T8i, DP256)."""
         li, bi, mark = self._mark(list, index)
         target = self._target(li, target) if mark is not None else None
         if target is None:
             return self.Response().earcon("blocked")
         self.s.bookmarks.move_to(li, bi, target)
-        return self._changed(self.Response(bookmark_list=self.list_listing(li, bi)))
+        return self._changed(self.Response(bookmark_list=self.list_listing(li, bi)).speak(
+            say("bookmark_list_dialog.moved", name=mark.name, list=self.lists[target].name), ASSERTIVE))
 
     def list_delete_ask(self, list: int = -1, index: int = -1, **_a):
         """Delete: the same question as Delete on a current bookmark asks (P4-T8d)."""

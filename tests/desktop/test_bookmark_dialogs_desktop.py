@@ -301,9 +301,13 @@ def test_the_list_dialogs_alt_keys_and_ok_is_the_default(window):
     _manager.cancel_button.click()
 
 
-def test_enter_in_the_manager_list_opens_the_list_dialog(window, qtbot):
+def test_enter_in_the_manager_list_is_ok_and_open_list_is_its_button(window, qtbot):   # P5-T8i, DP256
     dialog = manager(window)
     qtbot.keyClick(dialog.list, Qt.Key.Key_Return)
+    QApplication.processEvents()
+    assert not dialog.isVisible()
+    dialog = manager(window)
+    dialog.open_button.click()
     shown(window, BookmarkListDialog).cancel_button.click()
     dialog.cancel_button.click()
 
@@ -321,13 +325,14 @@ def test_move_up_and_down_in_the_list_are_unavailable_at_the_ends_and_say_nothin
     _manager.cancel_button.click()
 
 
-def test_copy_and_move_to_another_list_say_nothing_and_are_kept_by_both_oks(window, tmp_path):
+def test_copy_and_move_to_another_list_say_what_they_did_and_are_kept_by_both_oks(window, tmp_path):
     manager_box, box = list_dialog(window)
     box.list.setCurrentRow(1)
     box.copy_button.click()
     assert lines(box) == ["Winchester", "Alpha", "Corfe"]
     box.move_button.click()
-    assert lines(box) == ["Winchester", "Corfe"] and window.announcer.texts == []
+    assert lines(box) == ["Winchester", "Corfe"] 
+    assert window.announcer.texts[-2:] == ["Copied Alpha to Holidays", "Moved Alpha to Holidays"]
     assert [m.name for m in window.session.bookmarks.lists[1].bookmarks] == ["Rome", "Alpha_1", "Alpha"]
     box.ok_button.click()
     QApplication.processEvents()

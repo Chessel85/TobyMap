@@ -328,9 +328,9 @@ Work items:
 * [ ] P5-T8e Enter on British Isles in Within did nothing: find and fix, so Enter on every item of Within makes it the current feature (DP251). Opus.
 * [x] P5-T8f Group headings say how many are shown of how many: "Rivers, 2 of 23 shown", in every group that limits its list (DP253). Sonnet.
 * [ ] P5-T8g England's 11 lines along its border: each checked against OpenStreetMap, listed with how far it runs along the border, and the rule changed if some only touch it (DP254). A short report. Opus.
-* [ ] P5-T8h The Layers list: Countries, then First-level to Fourth-level divisions, together in that order (DP255). Sonnet.
-* [ ] P5-T8i The bookmark dialogs: Copy and Move say what they did ("Copied Buttercross to Spare"); in the manager, OK is the default button, so Enter means OK, and opening a list is Alt+O or its button (DP256). Sonnet.
-* [ ] P5-T8j The buttons for sighted users and the menu say "Zoom in" and "Zoom out", with a tooltip giving the scale each goes to; speech keeps "Scale" (DP245). Sonnet.
+* [x] P5-T8h The Layers list: Countries, then First-level to Fourth-level divisions, together in that order (DP255). Sonnet.
+* [x] P5-T8i The bookmark dialogs: Copy and Move say what they did ("Copied Buttercross to Spare"); in the manager, OK is the default button, so Enter means OK, and opening a list is Alt+O or its button (DP256). Sonnet.
+* [x] P5-T8j The buttons for sighted users and the menu say "Zoom in" and "Zoom out", with a tooltip giving the scale each goes to; speech keeps "Scale" (DP245). Sonnet.
 
 Done when: each has its test, and your Phase 5 desktop checklist has a step for each.
 

@@ -4757,7 +4757,18 @@ class MapSession:
         c = say("controls")
         state = {"cardinal": "facing", "free": "facing"}.get(self.moving_state(), self.moving_state())
         return {"show": bool(self.settings["show_controls"]), "status": self.status_text(), "group": c["group"],
-                "status_name": c["status"], "buttons": [{"name": n, "label": t} for n, t in c["labels"][state].items()]}
+                "status_name": c["status"], "buttons": [{"name": n, "label": t, "tooltip": self._button_tooltip(n, t, c)}
+                            for n, t in c["labels"][state].items()]}
+
+    def _button_tooltip(self, name: str, label: str, c: dict) -> str:
+        """The two zoom buttons say the scale each goes to (DP245); the others have no tooltip."""
+        if name not in ("zoom.in", "zoom.out"):
+            return ""
+        w = self.world
+        i = w.zoom_index + (-1 if name == "zoom.in" else 1)
+        if not 0 <= i < len(w.zoom_list):
+            return c["tooltip_zoom_end"].format(label=label, end=c["tooltip_end_in" if name == "zoom.in" else "tooltip_end_out"])
+        return c["tooltip_zoom"].format(label=label, scale=words.distance_text(w.zoom_list[i], self._units()))
 
     def _visible(self, **_a) -> Response:
         """The size of the visible map, across and up and down the window (DP99).

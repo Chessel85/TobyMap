@@ -1317,8 +1317,8 @@ function accessKeys(box, access, controls) {
   };
 }
 
-// The bookmark manager (Ctrl+Shift+B), in Tab order: the lists (a check box on each; Space switches it, Enter is Open
-// list), Open list, New list, Rename, Move up, Move down, Delete list, Zoom range, Save to a file, Load a file, OK and
+// The bookmark manager (Ctrl+Shift+B), in Tab order: the lists (a check box on each; Space switches it, Enter is OK;
+// Open list is Alt+O), Open list, New list, Rename, Move up, Move down, Delete list, Zoom range, Save to a file, Load a file, OK and
 // Cancel, each but OK and Cancel with an Alt key. Changes are held in the core until OK; Cancel or Escape drops them
 // (P4-T17w). It opens saying only its title, on the first list.
 function openBookmarkManager(d) {
@@ -1359,7 +1359,7 @@ function openBookmarkManager(d) {
     lines = bookmarkListBox("bm-list", words.list, {
       checks: true, onChange: mark,
       onCheck: (i, on) => command(commands.on, { index: i, on }),
-      onEnter: () => openList(),
+      onEnter: () => end("ok"),
     });
     const routeLabel = document.createElement("label");   // for the chosen list (P4-T17bg, DP236)
     routeBox = document.createElement("input");
@@ -2639,7 +2639,7 @@ function showControls(c) {
   $("status").textContent = c.status;
   $("status").setAttribute("aria-label", c.status_name);
   if (controlsBuilt) {   // named for what the key does now: North or Forward or Up
-    for (const b of c.buttons) $("control-" + b.name).textContent = b.label;
+    for (const b of c.buttons) { const el = $("control-" + b.name); el.textContent = b.label; el.title = b.tooltip; }
     return;
   }
   controlsBuilt = true;
@@ -2651,6 +2651,7 @@ function showControls(c) {
     el.id = "control-" + b.name;
     el.tabIndex = -1;
     el.textContent = b.label;
+    el.title = b.tooltip;
     el.addEventListener("mousedown", (e) => e.preventDefault());
     el.addEventListener("click", () => run(b.name));
     row.appendChild(el);

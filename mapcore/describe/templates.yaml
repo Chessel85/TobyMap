@@ -794,6 +794,11 @@ status:
 
 controls:
   group: "Move and scale"
+  # The two zoom buttons say Zoom in and Zoom out, and their tooltips the scale each goes to; speech keeps "Scale" (DP245).
+  tooltip_zoom: "{label}, to scale {scale}"
+  tooltip_zoom_end: "{label}: already at the {end} scale"
+  tooltip_end_in: "smallest"
+  tooltip_end_out: "largest"
   status: "Status"
   # Each button is named for what its key does now: the arrow keys mean different things in
   # north-fixed, in cardinal and free facing, and in hierarchy mode (NAV-3, NAV-4, NAV-11, NAV-12).
@@ -804,8 +809,8 @@ controls:
       move.south: "South"
       move.west: "West"
       move.east: "East"
-      zoom.in: "Scale in"
-      zoom.out: "Scale out"
+      zoom.in: "Zoom in"
+      zoom.out: "Zoom out"
       step.larger: "Larger step"
       step.smaller: "Smaller step"
     facing:
@@ -813,8 +818,8 @@ controls:
       move.south: "Back"
       move.west: "Turn left"
       move.east: "Turn right"
-      zoom.in: "Scale in"
-      zoom.out: "Scale out"
+      zoom.in: "Zoom in"
+      zoom.out: "Zoom out"
       step.larger: "Larger step"
       step.smaller: "Smaller step"
     hierarchy:
@@ -822,8 +827,8 @@ controls:
       move.south: "Down"
       move.west: "Previous neighbour"
       move.east: "Next neighbour"
-      zoom.in: "Scale in"
-      zoom.out: "Scale out"
+      zoom.in: "Zoom in"
+      zoom.out: "Zoom out"
       step.larger: "Larger step"
       step.smaller: "Smaller step"
 
@@ -1104,8 +1109,10 @@ bookmark_list_dialog:
   copy: "Copy to list"
   move: "Move to list"
   delete: "Delete"
-  # Access letters, pressed with Alt (P4-T17w): Other list, Copy to list, Move to list, Delete. Copy, Move and Delete
-  # say nothing: the list you are on tells it.
+  # Copy and Move say what they did (P5-T8i, DP256); Delete says nothing: the list you are on tells it.
+  copied: "Copied {name} to {list}"
+  moved: "Moved {name} to {list}"
+  # Access letters, pressed with Alt (P4-T17w): Other list, Copy to list, Move to list, Delete.
   access:
     target_label: "O"
     copy: "C"

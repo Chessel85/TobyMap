@@ -363,6 +363,7 @@ class MainWindow(QMainWindow):
         self.control_buttons: dict[str, QPushButton] = {}
         for b in self.session.controls()["buttons"]:
             button = QPushButton(b["label"])
+            button.setToolTip(b["tooltip"])
             button.setObjectName("control_" + b["name"])
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             button.clicked.connect(lambda _=False, n=b["name"]: self.dispatch(n))
@@ -877,6 +878,7 @@ class MainWindow(QMainWindow):
         self.status_line.setAccessibleName(c["status_name"])
         for b in c["buttons"]:   # named for what the key does now: North or Forward or Up (P3-T18b)
             self.control_buttons[b["name"]].setText(b["label"])
+            self.control_buttons[b["name"]].setToolTip(b["tooltip"])
 
     def _refresh_regions(self, response) -> None:
         """The panel and Details brought up to date, with what was waiting for the keys to stop (P4-T16b)."""

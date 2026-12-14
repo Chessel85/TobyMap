@@ -243,6 +243,14 @@ class LayerCatalogue:
         out: dict[str, list[Layer]] = {}
         for layer in self.layers():
             out.setdefault(layer.group, []).append(layer)
+        # Countries, then First-level to Fourth-level divisions, together in that order (P5-T8h, DP255); the rest keep
+        # their places after them.
+        for name, members in out.items():
+            ids = [m.id for m in members]
+            if "countries" in ids and any(i in ids for i in LEVEL_LAYERS):
+                first = ("countries",) + LEVEL_LAYERS
+                ordered = [m for i in first for m in members if m.id == i]
+                out[name] = ordered + [m for m in members if m.id not in first]
         items = list(out.items())
         # The Graticule group is listed just after Physical features (P4-T17ai); drawing order is not touched.
         names = [name for name, _ in items]

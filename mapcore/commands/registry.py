@@ -240,7 +240,7 @@ def menus(platform: str, keys: dict | None = None, system: str = "windows", stat
                 c = mine.get(name)
                 if c is None:
                     continue
-                label = move_words.get(name, c.label) if name.startswith("move.") else c.label
+                label = move_words.get(name, c.label) if name.startswith(("move.", "zoom.")) else c.label
                 items.append({"name": name, "label": label, "key": key_of(c, keys),
                               "key_text": key_text(key_of(c, keys), system), "toggle": c.toggle, "section": line})
                 line = False

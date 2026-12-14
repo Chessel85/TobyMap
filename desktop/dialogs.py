@@ -1059,7 +1059,7 @@ class _BookmarkListsDialog(QDialog):
 
 class BookmarkManagerDialog(_BookmarkListsDialog):
     """The bookmark manager (P4-T8e; USR-3, DP219 point 7), for the bookmark lists themselves. In Tab order: the lists
-    (a check box for each, Space switches it on or off, Enter is Open list), Open list, New list, Rename, Move up,
+    (a check box for each, Space switches it on or off, Enter is OK), Open list, New list, Rename, Move up,
     Move down, Delete list, Zoom range, Save to a file, Load a file, OK and Cancel; each but OK and Cancel has an Alt
     key (P4-T17w). It opens saying only its title, with the focus on the first list. Move up is unavailable on the
     first list and Move down on the last: they stay in the Tab order and NVDA says "unavailable"."""
@@ -1137,8 +1137,8 @@ class BookmarkManagerDialog(_BookmarkListsDialog):
         if 0 <= row < len(self.items) and on != self.items[row]["on"]:
             self._do(self._commands["on"], index=row, on=on)
 
-    def _enter(self) -> None:
-        self.open_list()
+    def _enter(self) -> None:   # OK is the default button; opening a list is Alt+O or its button (P5-T8i, DP256)
+        self.accept()
 
     def move(self, by: int) -> None:
         self._do(self._commands["move"], index=self.row, by=by)

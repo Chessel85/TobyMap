@@ -252,18 +252,19 @@ def test_move_up_and_down_in_the_list_say_nothing_and_are_unavailable_at_the_end
     assert s.run("bookmark.list_move", list=0, index=2, by=1).bookmarks is None   # the last cannot go down
 
 
-def test_copy_to_another_list_keeps_the_original_numbers_a_used_name_and_says_nothing(s):
+def test_copy_to_another_list_keeps_the_original_numbers_a_used_name_and_says_what_it_did(s):   # P5-T8i, DP256
     r = s.run("bookmark.list_copy", list=0, index=1, target=1)
+    assert said(r) == "Copied Alpha to Holidays"
     assert names(s, 0) == ["Winchester", "Alpha", "Corfe"] and names(s, 1) == ["Rome", "Alpha_1"]
     r = s.run("bookmark.list_copy", list=1, index=0, target=2)
-    assert said(r) == "" and names(s, 2) == ["Rome_1"]
+    assert said(r).startswith("Copied Rome to ") and names(s, 2) == ["Rome_1"]
     assert r.bookmark_list["current"] == 0
 
 
 def test_move_to_another_list_takes_it_out_and_the_focus_goes_to_the_next(s):
     r = s.run("bookmark.list_move_to", list=0, index=1, target=2)
     assert names(s, 0) == ["Winchester", "Corfe"] and names(s, 2) == ["Alpha"]
-    assert said(r) == "" and r.bookmark_list["current"] == 1
+    assert said(r) == "Moved Alpha to Empty" and r.bookmark_list["current"] == 1
     assert [i["label"] for i in r.bookmark_list["items"]] == ["Winchester", "Corfe"]
 
 

@@ -34,6 +34,16 @@ def test_each_button_is_a_command_in_the_registry(session):
     assert all(b["label"] for b in session.controls()["buttons"])
 
 
+def test_the_zoom_buttons_say_zoom_and_their_tooltips_the_scale_each_goes_to(session):   # P5-T8j, DP245
+    buttons = {b["name"]: b for b in session.controls()["buttons"]}
+    assert buttons["zoom.in"]["label"] == "Zoom in" and buttons["zoom.out"]["label"] == "Zoom out"
+    assert buttons["zoom.in"]["tooltip"].startswith("Zoom in, to scale ")
+    assert buttons["zoom.out"]["tooltip"].startswith("Zoom out, to scale ")
+    assert buttons["move.north"]["tooltip"] == ""
+    menu = [i["label"] for m in session.registry()["menus"] for i in m["items"]]
+    assert "Zoom in" in menu and "Zoom out" in menu and "Scale in" not in menu
+
+
 def test_a_button_sends_the_same_command_as_its_key(session):
     session.run("zoom.in")
     after_button = session.controls()["status"]

@@ -64,6 +64,15 @@ def test_the_graticule_group_is_listed_just_after_physical_features():
     assert [layer.id for layer in cat.layers()] == ["a", "g", "p", "t"]   # drawing order untouched
 
 
+def test_countries_and_the_levels_of_division_are_together_in_that_order():   # P5-T8h, DP255
+    defs = [{"id": "countries", "name": "C", "group": "Boundaries"}, {"id": "enclaves", "name": "E", "group": "Boundaries"},
+            {"id": "counties", "name": "2", "group": "Boundaries"}, {"id": "regions", "name": "1", "group": "Boundaries"},
+            {"id": "parishes", "name": "4", "group": "Boundaries"}, {"id": "districts", "name": "3", "group": "Boundaries"}]
+    cat = LayerCatalogue([_Pack(defs)], lambda: {})
+    assert [l.id for l in dict(cat.groups())["Boundaries"]] == [
+        "countries", "regions", "counties", "districts", "parishes", "enclaves"]
+
+
 def test_the_first_packs_definition_wins_and_off_by_default_is_kept():
     changes = {}
     cat = LayerCatalogue([_Pack([{"id": "graticule", "name": "Lines", "switched_on": False}]),

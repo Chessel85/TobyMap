@@ -1029,3 +1029,31 @@ The map draws the current junction as a ring and the link Up would travel along,
 ### Where the settings are
 
 Settings has a Network tab: "Network mode directions", "Respect step distance on networks", and the turn time in seconds. The earcon "Link's direction" is in the Earcons tab. F1 on the map lists every key, built from the command registry, and the key reference, docs/design/keymap.csv, has them for each platform.
+
+## How driving works
+
+### The short version
+
+Driving moves you along the map without a key press for each step. Press Ctrl+Up and TobyMap makes one move, then another, at a steady speed, until you press a movement key. It is for covering a long way, such as a road across a county, while you listen to the places go by.
+
+### What you hear
+
+* Ctrl+Up: "Driving ahead, 2 steps a second." In north-fixed it names the way: "Driving west, 2 steps a second."
+* Each move: a click, and the place whenever it changes, as after a step. If moves come too fast to say every change, you hear only the latest.
+* A ding for each point of interest you pass, such as a bus stop. It goes into Passed over.
+* Any movement key: "Stopped." and the place. If the place has not changed since it was last said, you hear only "Stopped."
+
+### The speed
+
+* Ctrl+Page Up and Ctrl+Page Down make it faster and slower, driving or not, and say the new speed, such as "3 steps a second." In the web version the keys are Alt+Page Up and Alt+Page Down, because browsers keep Ctrl+Page Up and Ctrl+Page Down for moving between tabs.
+* The speeds are 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15 and 20 steps a second. At either end you hear "Fastest speed" or "Slowest speed".
+* The speed is in steps, so it follows the step size: a longer step drives further each second.
+* Settings has the same speed in the Movement tab, "Driving speed, in steps a second".
+
+### In network mode
+
+Driving follows the chosen link, through bends and places where only the name changes, and stops at the next junction where you must choose. It then says the junction as Up does on arrival.
+
+### Where to find the keys
+
+F1 on the map lists the driving keys, built from the command registry, and docs/design/keymap.csv has them for every system. The Navigation menu has Start driving, Drive faster and Drive slower.

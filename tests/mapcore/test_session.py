@@ -286,6 +286,17 @@ def test_f1_lists_the_commands_for_the_focused_region_with_keys(session):
     assert "Network mode: N" in on_map and "Travel forward on a scratch journey in network mode: Shift+Up" in on_map   # P5-T2s
 
 
+def test_f1_lists_the_driving_keys_and_settings_has_the_speed(session):   # P5-T6e
+    on_map = session.press("F1", "map").dialog["text"]
+    assert "Start driving: Ctrl+Up" in on_map
+    assert "Drive faster: Ctrl+Page Up" in on_map and "Drive slower: Ctrl+Page Down" in on_map
+    assert "The next move while driving" not in on_map
+    from mapcore import settings as setting_schema
+    movement = next(t for t in setting_schema.schema()["tabs"] if t["id"] == "movement")
+    speed = next(f for f in movement["fields"] if f["id"] == "drive_speed")
+    assert speed["label"] == "Driving speed, in steps a second" and speed["default"] == 2
+
+
 def test_remapping_to_a_key_in_use_names_the_other_command(session):
     r = session.run("keys.remap", command="where.heading", key="C")
     assert spoken(r) == ["C is already used by Coordinates. Choose another key."]

@@ -292,7 +292,7 @@ Needs first: P5-T2h for driving in network mode.
 Work items:
 
 * [x] P5-T6a Done 14 December 2026: mapcore/session.py (drive_due, the drive commands), desktop/window.py (the driving clock), tests/mapcore/test_driving.py, tests/desktop/test_driving_desktop.py. Driving in stepping mode: Ctrl+Up starts, any movement key stops; straight ahead along the heading as a great circle, or in north-fixed in the direction of the last arrow key; speed in steps per second, Ctrl+Page Up and Ctrl+Page Down; the moves timed by a sleeping thread, as a held key is, not Qt's timers (15.6 milliseconds on Windows). On the desktop only until P5-T6d. Opus.
-* [ ] P5-T6b Driving in network mode: along the chosen link, through bends and name changes, carrying on along the road of the same name, and stopping at the next junction with a choice, saying it as on arrival. Opus.
+* [x] P5-T6b Done 14 December 2026: mapcore/session.py (_drive_network_step and its helpers), tests/mapcore/test_driving_network.py. Driving in network mode: along the chosen link, through bends and name changes, carrying on along the road of the same name, and stopping at the next junction with a choice, saying it as on arrival. Opus.
 * [ ] P5-T6c What you hear while driving: area changes as after a step, only the latest when they come too fast (ANN-3); a ding for each point of interest passed within the passed nearby distance, which goes into Passed over; the beacon swinging as the road bends. Opus.
 * [ ] P5-T6d Driving in the web version: the moves made when the worker is free, so a slow move never piles up. Opus.
 * [ ] P5-T6e The speed setting, Help and the user guide's driving section. Sonnet.

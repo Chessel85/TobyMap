@@ -103,6 +103,9 @@ DRIVE_SPEEDS = (0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20)
 DRIVE_STOPS = frozenset({"move.north", "move.south", "move.west", "move.east", "turn.left", "turn.right",
                          "turn.fine_left", "turn.fine_right", "network.scratch_north", "network.scratch_south",
                          "drive.start"})
+# A drive's move in network mode goes on through at most this many junctions where the road of the same name carries
+# on, so a record that loops can never hold it (P5-T6b).
+DRIVE_JUNCTIONS_PER_MOVE = 64
 
 
 @dataclass(frozen=True)
@@ -432,6 +435,7 @@ class MapSession:
         self.driving: str | None = None
         self._drive_due = 0.0
         self._last_arrow = "north"
+        self._drive_along: set = set()   # the features a network drive went along, left out of Passed over
         self._drawn_at = -math.inf         # when the map was last drawn for a held key
         self.paint_ms: float | None = None
         self.startup_ms: float | None = None
@@ -4399,15 +4403,19 @@ class MapSession:
         north-fixed the way of the last arrow key. The first move comes one interval later."""
         if self.world.movement_mode == "hierarchy":
             return Response().earcon("blocked").speak(say("driving.no_hierarchy"), ASSERTIVE)
-        if self.world.network is not None:   # P5-T6b
-            return Response().earcon("blocked").speak(say("driving.network_later"), ASSERTIVE)
+        if self.world.network is not None:
+            if self._scratch is not None:   # Shift was let go unheard: the journey goes back first (P5-T2k)
+                self._scratch_put_back()
+            if self._drive_network_from() is None:   # at a junction with no link chosen, as Up is (P5-T6b)
+                return Response().earcon("blocked")
         facing = self.world.orientation != "north-fixed"
-        self.driving = "north" if facing else self._last_arrow
+        self.driving = "network" if self.world.network is not None else "north" if facing else self._last_arrow
         self._drive_due = self.clock() + self._drive_interval()
         self._remember_place()   # a drive is one place to go back to, where it started (DP142)
         self.selected = None
         self.held_moves = 0
         self._held_path = []
+        self._drive_along = set()
         way = say("driving.ways.ahead" if facing else f"driving.ways.{self.driving}")
         return Response().speak(say("driving.started", way=way, speed=self._speed_words()), ASSERTIVE)
 
@@ -4421,6 +4429,8 @@ class MapSession:
         # Keep to the beat; if the clock was very late, start again from now rather than making two moves at once.
         interval = self._drive_interval()
         self._drive_due = max(self._drive_due + interval, now + interval / 2)
+        if self.driving == "network":
+            return self._drive_network_step(now)
         result = self.world.step(self.driving, turn_deg=self.settings["turn_deg"])
         if not result.moved:
             return self._drive_end(blocked=True)
@@ -4440,6 +4450,13 @@ class MapSession:
             return r.speak(say("driving.stopped"), ASSERTIVE)
         self.held_moves = 0
         self._drawn_at = self.clock()
+        if self.world.network is not None:   # where you are, as Space says it, then what changed (P5-T6b)
+            along, self._drive_along = frozenset(self._drive_along), set()
+            self._drive_network_feature(self._drive_network_link())
+            said, changed = self._network_here_said() or "", self._changes_said()
+            r.speak(say("driving.stopped_at", place=f"{said} {changed}".strip()), ASSERTIVE)
+            path, self._held_path = self._held_path, []
+            return self._crossed_after(r, path, along)
         r = self._no_tick(self._step_heading(self._arrived(r)))
         speech = [a for a in r.announcements if a["channel"] == SPEECH]
         if speech:   # one announcement, so the place does not cut "Stopped." off
@@ -4454,6 +4471,134 @@ class MapSession:
         self.driving = None
         self.held_moves = 0
         self._held_path = []
+        self._drive_along = set()
+
+    # Driving in network mode (P5-T6b, NAV-14, user experience description 5.6). Each move goes one step along the
+    # network, through bends and name changes as Up does, and on through a junction where the road of the same name
+    # carries on, as no choice is needed there. The drive stops at the next junction where a choice is needed, said
+    # as on arrival, or at a stop point of a chosen category, said as Up says it. One-way rules are not kept.
+
+    def _drive_network_from(self):
+        """Where the next move along the network starts: (link, metres along, forwards), or None where there is
+        no way on, as at a junction with no link chosen."""
+        state, nets = self.world.network, self.store.network
+        if state.at_junction:
+            junction = nets.junction(state.junction)
+            end = network_mode.end_of_way(junction, state.chosen) if junction is not None else None
+            if end is None:
+                return None
+            return end.link, (0.0 if end.at_start else end.link.length_m), end.at_start
+        link = nets.link(state.link)
+        return None if link is None else (link, state.along_m, state.towards_end)
+
+    def _drive_network_link(self):
+        """The link the drive is on or last came along, for the current feature when it stops."""
+        state, nets = self.world.network, self.store.network
+        if not state.at_junction:
+            return nets.link(state.link)
+        return nets.link(state.came.link) if state.came is not None else None
+
+    def _drive_carries_on(self, junction, came):
+        """The link a drive goes on along at a junction: the one road with the name of the road you came along
+        (DP282's first rule, without its "straight ahead" for an unnamed road). None where a choice is needed: a
+        roundabout, an unnamed road, no road of that name going on, or two; and on a border, every tripoint."""
+        state = self.world.network
+        if came is None or network_mode.is_roundabout(junction) or network_mode.is_border(state.network_type):
+            return None
+        name = came.link.name or came.link.ref
+        if not name:
+            return None
+        same = [e for e in network_mode.choices(junction, state.classes, came)
+                if e is not came and (e.link.name or e.link.ref) == name]
+        return same[0] if len(same) == 1 else None
+
+    def _drive_network_feature(self, link) -> None:
+        """The current feature after a drive, as after Up (P5-T2h): the road, railway or river travelled along, or
+        on a border the area you go round."""
+        state = self.world.network
+        if state.network_type in TRAVELLED_BY_FEATURE:
+            feature = link.feature if link is not None else None
+        elif network_mode.is_border(state.network_type):
+            feature = state.area
+        else:
+            feature = None
+        if feature is not None:
+            coast = self._coast_is_chosen()
+            self.set_current_feature(feature)
+            if coast:
+                self._coast_chosen = self._current
+
+    def _drive_network_step(self, now: float) -> Response:
+        """One move of a drive in network mode: one step along the network (see above)."""
+        w, state, nets = self.world, self.world.network, self.store.network
+        start = self._drive_network_from()
+        if start is None:
+            return self._drive_end(blocked=True)
+        link, along_m, forwards = start
+        border = network_mode.is_border(state.network_type)
+        area_before = state.area
+        left, moved, path, on = w.step_m, 0.0, [], None
+        stops = self.stop_categories()
+        for _ in range(DRIVE_JUNCTIONS_PER_MOVE):
+            went = network_mode.travel(nets, link, along_m, forwards, state.classes, limit_m=left, stops=stops)
+            path += list(went.path)[1:] if path else list(went.path)
+            self._drive_along |= went.features
+            left -= went.distance_m
+            moved += went.distance_m
+            if border:   # round the same area, or off round another along a third border (P5-T2l)
+                state.area, state.area_left = network_mode.kept(state.area, state.area_left, went.link,
+                                                                went.forwards)
+            on = self._drive_carries_on(went.junction, went.came) if went.junction is not None else None
+            if on is None or left <= 0.5:
+                break
+            link, forwards = on.link, on.at_start
+            along_m = 0.0 if forwards else link.length_m
+        if went.junction is None and moved < 0.5:   # nowhere to go, such as a damaged record ahead
+            return self._drive_end(blocked=True)
+        if went.junction is not None:
+            lat, lon = went.junction.lat, went.junction.lon
+        else:
+            lat, lon = went.link.point_at(went.along_m)
+        self._go_to(lat, lon, None, None)
+        self.held_moves += 1
+        self._hold_path(path)
+        along = frozenset(self._drive_along)
+        if went.junction is not None and on is not None:   # at a junction the drive goes on through
+            state.at(went.junction.id, went.heading,
+                     came=None if went.came is None else Way(went.came.link.id, went.came.at_start),
+                     chosen=Way(on.link.id, on.at_start))
+            w.face(went.heading)
+            self._panel_cache = None
+            r = Response(redraw=self._draw_due(now)).earcon("tick")
+            return self._crossing_sounds(r, path, along)
+        if went.junction is None and went.stop is None:   # part way along, the drive goes on
+            state.on(went.link.id, went.along_m, went.forwards, went.heading)
+            w.face(went.heading)
+            self._panel_cache = None
+            r = Response(redraw=self._draw_due(now)).earcon("tick")
+            return self._crossing_sounds(r, path, along)
+        # The drive stops: at a junction where a choice is needed, said as on arrival, or at a stop point.
+        self.driving = None
+        self.held_moves = 0
+        self._drive_along = set()
+        self._drive_network_feature(went.link)
+        if went.junction is not None:
+            said = self._network_arrive(went.junction, went.came, went.heading, area_before=area_before)
+        else:
+            state.on(went.link.id, went.along_m, went.forwards, went.heading)
+            w.face(went.heading)
+            self._panel_cache = None
+            state.stop = went.stop
+            if went.stop.feature and self.store.feature(went.stop.feature) is not None:
+                self.set_current_feature(went.stop.feature)   # a bus stop is the current feature (P5-T3c)
+            said = self._stop_said(went.link, went.stop)
+        self._drawn_at = now
+        r = self._moved()
+        changed = self._changes_said()
+        r.speak(f"{said} {changed}" if changed else said, ASSERTIVE)
+        r = self._crossing_sounds(r, path, along)
+        held, self._held_path = self._held_path, []
+        return self._crossed_after(r, held, along)
 
     def _speed_words(self, speed: float | None = None) -> str:
         speed = float(self.settings["drive_speed"]) if speed is None else float(speed)

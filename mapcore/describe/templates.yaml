@@ -640,8 +640,6 @@ driving:
   stopped: "Stopped."
   stopped_at: "Stopped. {place}"
   no_hierarchy: "No driving in hierarchy mode."
-  # Until P5-T6b drives along the network.
-  network_later: "Driving in network mode is not built yet."
 
 # Network mode (P5-T2, NAV-5, UX 5.5).
 network:

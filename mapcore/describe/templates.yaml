@@ -556,9 +556,6 @@ place:
   condominium: "{name}, shared by {owners}"
   list_separator: ", "
   and: " and "
-  # Two areas said with one name that are not the same land, each with its kind, so the list's commas do not part
-  # them: "Port Region, Malta the country, Malta the island" (DP242).
-  name_kind: "{name} the {kind}"
   none: "No area here"
   layers_off: "Every layer here is switched off"
   # Every layer here is on, but none is in its zoom range (DP160).

@@ -963,25 +963,25 @@ The Isle of Wight is an island and a county on the same land. The pack keeps two
 
 ### The short version
 
-Malta the country holds Malta the island, and they are not the same land: the country has Gozo and Comino too. Both keep the name people use. Where both are in one list, each is said with its kind (DP242).
+Malta the country holds Malta the island, and they are not the same land: the country has Gozo and Comino too. Both keep the name people use. In a list of the Information panel, such as Within, each is said with its kind. In the place said, the name is said once.
 
 ### What you hear
 
 * Within: "Malta, island" and "Malta, country", each with its distance and direction.
-* Space: "Malta the country, Malta the island". In Space the places are parted by commas, so "the" joins each name to its kind.
+* Space: "Port Region, Malta, Maltese Islands, Europe". The name is said once, as it is at St Peter Port for the three areas called Guernsey.
 * Details for the country: "Official name: Republic of Malta".
 
 ### How it works
 
-* TobyMap counts the names in the list. A name that comes twice or more is said with its kind; a name that comes once is said alone.
-* The same land under one name, such as the Isle of Wight the island and the county, is said once first (see the section before). Only then are the names counted, so a pair said once is never split again.
+* In a list of the Information panel, TobyMap counts the names. A name that comes twice or more is said with its kind; a name that comes once is said alone.
+* In the place said, the first area with a name is said, and any later area with the same name is left out, whether or not it is the same land. Guernsey and Malta are said by this one rule.
 * When the pack is built, the official-names stage finds each country, region or county that holds an island of its name, the island being at least half its land. For each, it reads OpenStreetMap's English official name and puts it in Details. The names themselves are not changed.
 
 ### Worked example
 
 * At Valletta, the Western Europe trial pack: Within lists "Port Region", "Malta, island", "Malta, country", "Maltese Islands" and "Europe".
 * A search for Malta finds the country first, as before.
-* At St Peter Port, Space says "St Peter Port, Guernsey, Channel Islands, British Isles, Europe": Guernsey the region is the same land as the island, and part of the country, so Guernsey is said once.
+* At St Peter Port, Space says "St Peter Port, Guernsey, Channel Islands, British Isles, Europe": the island, the region and the country are all called Guernsey, so Guernsey is said once. At Valletta, Space says "Port Region, Malta, Maltese Islands, Europe".
 
 ## How the build decides which places and lines a view shows
 

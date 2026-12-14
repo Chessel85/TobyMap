@@ -1220,24 +1220,18 @@ class MapSession:
             self._said_after(a, rec, areas, out)
         return self._said_apart(out)
 
-    def _said_apart(self, out: list) -> list:
-        """Two areas said with one name that are not the same land, as Malta the island and Malta the country, each
-        said with its kind: "Port Region, Malta the country, Malta the island, Maltese Islands" (DP242). The same land under
-        one name is first said once, as describer.said_once says it, so a renamed one cannot bring its twin back."""
-        kept = describer.said_once(out)
-        counts = Counter(str(a.name).casefold() for a in kept)
-        twice = {name for name, n in counts.items() if n > 1}
-        if not twice:
-            return out
-        kept_ids = {id(a) for a in kept}
-        apart = []
+    @staticmethod
+    def _said_apart(out: list) -> list:
+        """In the place said, a name is said once, however many areas have it, whether or not they are the same
+        land: "Port Region, Malta, Maltese Islands" at Valletta, as "St Peter Port, Guernsey, Channel Islands" at St
+        Peter Port (P5-T8b, DP249). The first said keeps it. Within still says each one's kind (DP242)."""
+        seen, kept = set(), []
         for a in out:
-            if str(a.name).casefold() not in twice or isinstance(a, _Said):
-                apart.append(a)
-            elif id(a) in kept_ids:
-                apart.append(_Said(a.id, say("place.name_kind", name=a.name, kind=self._type_text(a)), a.layer,
-                                   getattr(a, "record", None) or {}))
-        return apart
+            name = str(a.name).casefold()
+            if name not in seen:
+                seen.add(name)
+                kept.append(a)
+        return kept
 
     def _same_as_one_before(self, a, before: list) -> bool:
         """Whether an area has the name of one before it that the build found to be the same land (DP198), as

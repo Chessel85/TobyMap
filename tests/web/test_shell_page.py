@@ -327,8 +327,11 @@ def test_draw_the_map_off_from_the_menu_is_heard(app):
     app.keyboard.press("Tab")
     assert app.get_attribute("#map", "aria-label").startswith("Kent")
     app.keyboard.press("Shift+Tab")
+    # Coming back to the map with Shift+Tab is heard as the place, so count from here and wait for the
+    # menu's answer, not that.
+    heard = app.evaluate("window.tobymap.mapFocused.length")
     choose_from_map_menu(app, "Draw the map")
-    app.wait_for_function("window.tobymap.mapFocused.length > 1")
+    app.wait_for_function(f"window.tobymap.mapFocused.length > {heard}")
     assert app.evaluate("window.tobymap.mapFocused.at(-1)") == "Map drawn."
 
 

@@ -117,6 +117,11 @@ def test_install_update_and_remove_from_the_pack_manager(page, manager_site):
     assert _stored(app) == ["test.pack"]   # asking changes nothing
     app.click("#messagebox-ok")
     app.wait_for_function("document.querySelector('#pm-list li').textContent.includes('not installed')")
+    # The worker deletes the file after the line changes, so give it a moment (Firefox was once slower).
+    for _ in range(50):
+        if not _stored(app):
+            break
+        app.wait_for_timeout(100)
     assert _stored(app) == []
     assert "Test world is removed." in _texts(app)
     assert app.evaluate("window.tobymap.search('Hampshire')")["results"] == []

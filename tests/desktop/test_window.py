@@ -14,8 +14,8 @@ from desktop.dialogs import (HistoryDialog, InputDialog, KeyCaptureDialog, Layer
                              TextDialog)
 from desktop.map_widget import paint_scene
 from desktop.sounds import RecordingSounds
-from desktop.window import MainWindow
-from mapcore.session import MapSession
+from desktop.window import ITEM_ID, MainWindow
+from mapcore.session import MapSession, Response
 
 KENT = {"lat": 51.2, "lon": 1.2, "zoom_m": 25000, "step_m": 25000}
 
@@ -1332,6 +1332,22 @@ def test_enter_on_a_within_item_goes_to_its_point_and_stays_in_the_panel(window,
     assert window.session.current_feature.name == "England"
     assert region(window) == "panel"
     assert window.tree.currentItem() is window.tree.topLevelItem(0)   # the group's heading (P4-T14e)
+
+
+def test_an_item_whose_id_starts_as_a_headings_does_is_still_an_item(window, qtbot, monkeypatch):
+    # An island group's id starts "group:", as a heading's does: Enter on British Isles in Within did nothing, as it
+    # was taken for a heading (P5-T8e, DP251). A heading is known by its place at the top of the tree.
+    gone = []
+    monkeypatch.setitem(window.session._handlers, "panel.go", lambda **a: gone.append(a) or Response())
+    window.focus_region("panel")
+    item = window.tree.topLevelItem(0).child(1)
+    item.setData(0, ITEM_ID, "group:record:british-isles")
+    window.tree.setCurrentItem(item)
+    assert window.session.panel_on_item and window.session.panel_item == "group:record:british-isles"
+    press(qtbot, window.tree, Qt.Key.Key_Return)
+    assert gone and window.session.panel_item == "group:record:british-isles"
+    window.tree.setCurrentItem(window.tree.topLevelItem(1))
+    assert not window.session.panel_on_item   # a heading is still a heading
 
 
 def test_enter_on_a_group_heading_says_and_does_nothing(window, qtbot):

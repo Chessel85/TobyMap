@@ -78,3 +78,24 @@ def test_shift_8_goes_to_the_bookmarks_group(page, site_url):
                           " && document.activeElement.getAttribute('aria-level') === '1'"
                           " && document.activeElement.dataset.id === 'group:bookmarks'")
     assert app.evaluate("document.activeElement.getAttribute('aria-label')") == "Bookmarks, no items"
+
+
+def test_an_island_group_is_an_item_though_its_id_starts_as_a_headings_does(page, site_url):
+    """Enter on British Isles in Within did nothing: its id, "group:record:british-isles", starts as a heading's does,
+    so it was taken for one (P5-T8e, DP251). A heading is known by its level."""
+    app = open_app(page, site_url, state=SWITZERLAND)
+    chosen = app.evaluate("""async () => {
+        const { Tree } = await import('./js/tree.js');
+        const el = document.createElement('ul');
+        el.setAttribute('role', 'tree');
+        document.body.appendChild(el);
+        const out = [];
+        const t = new Tree(el, (item, group) => out.push([item, group]));
+        t.fill([{ id: 'within', label: 'Within, 2 items', filled: true, items: [
+            { id: 'osm:r1', label: 'Jersey' }, { id: 'group:record:british-isles', label: 'British Isles' }] }]);
+        t.focusItem('group:record:british-isles', 'within');
+        t.focusItem(null, 'within', true);
+        return out;
+    }""")
+    assert chosen[0] == ["group:record:british-isles", "within"]   # an item, not a heading
+    assert chosen[-1] == [None, "within"]   # the heading is still a heading

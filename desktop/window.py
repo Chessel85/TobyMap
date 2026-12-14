@@ -1270,7 +1270,9 @@ class MainWindow(QMainWindow):
 
     def _tree_item_changed(self, current, _previous):
         item_id = current.data(0, ITEM_ID) if current is not None else None
-        if item_id is not None and str(item_id).startswith("group:"):
+        if current is not None and current.parent() is None:
+            # A heading is known by its place at the top of the tree, not by its id: an island group's own id
+            # starts "group:" too, as "group:record:british-isles" (P5-T8e, DP251).
             item_id = None
         # A group heading is in its own group: Go to comes back to it (P2-T17k). An item under a
         # heading inside a group, as in Contains, is in the group at the top (P3-T4a).

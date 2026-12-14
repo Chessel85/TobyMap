@@ -32,6 +32,12 @@ function labelText(li) {
   return out;
 }
 
+// A group heading is a top-level item. Its id starts "group:", but so does an island group's, such as
+// "group:record:british-isles", so the id alone cannot tell them apart (P5-T8e, DP251).
+function isHeading(li) {
+  return li.getAttribute("aria-level") === "1";
+}
+
 // An item named with aria-label (a group, or an item that opens) cannot mark part of its name, so an item
 // whose words are a single name in another language gets that language itself, as world tree items do.
 // The items inside such an item would take its language too, so every other item says the page's own.
@@ -197,7 +203,7 @@ export class Tree {
     // named with aria-label, or its name would be all its items' words.
     // A name in another language is a span with its lang attribute, still inline (P3-T12b).
     li.append(...setText(document.createElement("span"), label).childNodes);
-    if (id.startsWith("group:")) li.setAttribute("aria-label", label);
+    if (level === 1) li.setAttribute("aria-label", label);
     wholeLang(li, label);
     return li;
   }
@@ -229,7 +235,8 @@ export class Tree {
       let group = item;
       for (let p = item.parentElement.closest('[role="treeitem"]'); p; p = p.parentElement.closest('[role="treeitem"]')) group = p;
       if (group === item && !item.hasAttribute("aria-expanded")) group = null;
-      this.onSelect(id && !id.startsWith("group:") ? id : null,
+      // A heading is known by its level, not its id: an island group's own id starts "group:" too (P5-T8e, DP251).
+      this.onSelect(id && !isHeading(item) ? id : null,
                     group ? group.dataset.id.replace(/^group:/, "") : null);
     }
   }
@@ -243,8 +250,8 @@ export class Tree {
   _expand(item, open) {
     if (!item.hasAttribute("aria-expanded")) return;
     item.setAttribute("aria-expanded", String(open));
-    const top = item.dataset.id.startsWith("group:");
-    const gid = item.dataset.id.replace(/^group:/, "");
+    const top = isHeading(item);
+    const gid = top ? item.dataset.id.replace(/^group:/, "") : item.dataset.id;
     const was = this.expanded.has(gid);
     if (open) this.expanded.add(gid); else this.expanded.delete(gid);
     if (top && was !== open && this.onOpen) this.onOpen(this.openGroups());

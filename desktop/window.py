@@ -16,6 +16,9 @@ its click, at the times the core gives; the system's key repeats only show that 
 still down. Speech is held back, and when the key is let go only the final
 place is spoken. The map is drawn in a thread of its own (map_widget.py), so a
 slow drawing never delays a click.
+
+Driving (P5-T6a, NAV-14, architecture 7.7): a second clock of the same kind sends each drive.step when the core's
+drive_due() says, so the moves keep their time as a held key's steps do. It is armed again after every response.
 """
 from __future__ import annotations
 
@@ -83,12 +86,12 @@ class _HoldClock(QObject):
 
     due = Signal()
 
-    def __init__(self, parent):
+    def __init__(self, parent, name: str = "held key clock"):
         super().__init__(parent)
         self._wake = threading.Condition()
         self._at: float | None = None
         self._stopped = False
-        self._thread = threading.Thread(target=self._run, name="held key clock", daemon=True)
+        self._thread = threading.Thread(target=self._run, name=name, daemon=True)
         self._thread.start()
 
     def arm(self, at: float) -> None:
@@ -306,6 +309,8 @@ class MainWindow(QMainWindow):
         QApplication.instance().focusChanged.connect(self._focus_moved)
         self._hold_clock = _HoldClock(self)
         self._hold_clock.due.connect(self._hold_step)
+        self._drive_clock = _HoldClock(self, "driving clock")   # P5-T6a
+        self._drive_clock.due.connect(self._drive_step)
         self._beacon = _Beacon(self)
         self._background = _Background(self, self.session)
         self._report_names = _ReportNames(self, self.session)
@@ -577,6 +582,7 @@ class MainWindow(QMainWindow):
             pass
         self._closed = True
         self._hold_clock.stop()
+        self._drive_clock.stop()
         self._beacon.stop()
         self.scan.stop()
         QApplication.instance().removeEventFilter(self._key_filter)
@@ -741,6 +747,22 @@ class MainWindow(QMainWindow):
         self.handle(self.session.run(self._held_key, held=True, repeat=True))
         self._arm_hold()
 
+    def _arm_drive(self) -> None:
+        """After every response: the driving clock is set for the next move, or cancelled when not driving."""
+        if self._closed:
+            return
+        due = self.session.drive_due()
+        if due is None:
+            self._drive_clock.cancel()
+        else:
+            self._drive_clock.arm(time.perf_counter() + due)
+
+    def _drive_step(self) -> None:
+        """The driving clock: the next move and its click, on time (P5-T6a)."""
+        if self._closed or self.session.drive_due() is None:
+            return
+        self.handle(self.session.run("drive.step"))
+
     def key_still_down(self) -> bool:
         """Whether the held key is down now, asked of the keyboard on Windows (P4-T16c). The release can be
         read late, behind slow work or the screen reader, and the hold's clock then stepped a second time for
@@ -864,6 +886,7 @@ class MainWindow(QMainWindow):
                     box.update_state(response.report)
         if response.report_names:
             self._report_names.start()
+        self._arm_drive()
 
     def drawing_shown(self) -> None:
         """A new drawing of the map is on the screen: the status line may now say some small areas are not

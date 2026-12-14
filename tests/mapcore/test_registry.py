@@ -224,12 +224,12 @@ def test_every_command_is_in_one_menu_at_most():
 
 def test_the_navigation_menu_follows_the_way_of_moving():
     nav = {s: _labels(registry.menus("desktop", state=s), "Navigation")[:8] for s in registry.MENU_STATES}
-    assert nav["fixed"][:5] == ["North", "East", "South", "West", "Larger step"]
-    assert nav["cardinal"][:5] == ["Forward", "Back", "Turn left", "Turn right", "Larger step"]
+    assert nav["fixed"][:6] == ["North", "East", "South", "West", "Start driving", "Drive faster"]   # P5-T6a
+    assert nav["cardinal"][:5] == ["Forward", "Back", "Turn left", "Turn right", "Start driving"]
     assert nav["free"][:4] == ["Forward", "Back", "Turn left", "Turn right"]
     assert nav["free"][4:8] == ["Large turn left in free facing", "Large turn right in free facing",
                                 "Fine turn left in free facing", "Fine turn right in free facing"]
-    assert nav["hierarchy"][:4] == ["Up", "Down", "Previous neighbour", "Next neighbour"]
+    assert nav["hierarchy"][:5] == ["Up", "Down", "Previous neighbour", "Next neighbour", "Drive faster"]   # no driving there
 
 
 def test_the_session_says_when_the_menus_change(session):

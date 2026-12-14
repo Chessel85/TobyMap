@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.23, 8 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.24, 14 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.24
+
+From your notes on the driving description, 14 December 2026 (task P5-T6a).
+
+* NAV-14: while driving, a low, quiet hum, like an electric car, whose pitch rises with the speed (P5-T6f).
 
 ## Changes in version 0.23
 
@@ -735,6 +741,7 @@ The high level requirements document stays the product owner's own statement of 
   * In stepping mode, driving goes ahead along the heading as a great circle, or in north-fixed in the direction of the last arrow key.
   * Area changes are announced as usual. Passing a point of interest within the passed nearby distance plays a ding and adds it to the crossed and passed list.
   * Speech never falls behind: if area changes come faster than they can be spoken, only the latest is spoken (ANN-3).
+  * While driving, a low, quiet hum, like an electric car, plays from straight ahead, and its pitch rises with the speed, so the speed can be heard without asking (the PO, 14 December 2026).
 
 ---
 

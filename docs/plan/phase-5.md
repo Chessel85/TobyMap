@@ -291,13 +291,14 @@ Needs first: P5-T2h for driving in network mode.
 
 Work items:
 
-* [ ] P5-T6a Driving in stepping mode: Ctrl+Up starts, any movement key stops; straight ahead along the heading as a great circle, or in north-fixed in the direction of the last arrow key; speed in steps per second, Ctrl+Page Up and Ctrl+Page Down; the moves timed by a sleeping thread, as a held key is, not Qt's timers (15.6 milliseconds on Windows). Opus.
+* [x] P5-T6a Done 14 December 2026: mapcore/session.py (drive_due, the drive commands), desktop/window.py (the driving clock), tests/mapcore/test_driving.py, tests/desktop/test_driving_desktop.py. Driving in stepping mode: Ctrl+Up starts, any movement key stops; straight ahead along the heading as a great circle, or in north-fixed in the direction of the last arrow key; speed in steps per second, Ctrl+Page Up and Ctrl+Page Down; the moves timed by a sleeping thread, as a held key is, not Qt's timers (15.6 milliseconds on Windows). On the desktop only until P5-T6d. Opus.
 * [ ] P5-T6b Driving in network mode: along the chosen link, through bends and name changes, carrying on along the road of the same name, and stopping at the next junction with a choice, saying it as on arrival. Opus.
 * [ ] P5-T6c What you hear while driving: area changes as after a step, only the latest when they come too fast (ANN-3); a ding for each point of interest passed within the passed nearby distance, which goes into Passed over; the beacon swinging as the road bends. Opus.
 * [ ] P5-T6d Driving in the web version: the moves made when the worker is free, so a slow move never piles up. Opus.
 * [ ] P5-T6e The speed setting, Help and the user guide's driving section. Sonnet.
+* [ ] P5-T6f The driving hum (the PO, 14 December 2026): while driving, a low, quiet hum like an electric car, from straight ahead, whose pitch rises with the speed in steps per second, so the speed can be heard without asking. It starts and stops with the drive, and changes pitch at once with Ctrl+Page Up and Ctrl+Page Down. The click of each move stays. A placeholder hum made by a tool, as the beacon's samples were, with a few to choose from; its own on and off and volume in the Earcons tab, and Ctrl+M silences it. On the desktop and in the web version. Opus.
 
-Done when: NAV-14's acceptance criteria pass, and a drive along a Hampshire road with the beacon on never falls behind.
+Done when: NAV-14's acceptance criteria pass, and a drive along a Hampshire road with the beacon and the hum on never falls behind.
 
 ## P5-T7 Faults from the Phase 4 web checklist
 

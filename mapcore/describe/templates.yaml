@@ -621,6 +621,28 @@ movement:
     network: "Network mode."
   heading: "{facing} {orientation} {mode} Scale {zoom}, step {step}."
 
+# Driving (P5-T6a, NAV-14, UX 5.6). Ctrl+Up starts: "Driving ahead, 2 steps a second." Any movement key stops:
+# "Stopped. Hampshire, England, United Kingdom", the place said as after a step.
+driving:
+  started: "Driving {way}, {speed}."
+  ways:
+    ahead: "ahead"
+    north: "north"
+    south: "south"
+    east: "east"
+    west: "west"
+  speed: "{speed} steps a second"
+  speed_one: "1 step a second"
+  # Ctrl+Page Up and Ctrl+Page Down, driving or not: "3 steps a second."
+  speed_said: "{speed}."
+  fastest: "Fastest speed, {speed}."
+  slowest: "Slowest speed, {speed}."
+  stopped: "Stopped."
+  stopped_at: "Stopped. {place}"
+  no_hierarchy: "No driving in hierarchy mode."
+  # Until P5-T6b drives along the network.
+  network_later: "Driving in network mode is not built yet."
+
 # Network mode (P5-T2, NAV-5, UX 5.5).
 network:
   # N where no open pack holds a network, such as a pack built before the network was stored (P5-T1i).

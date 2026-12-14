@@ -25,6 +25,10 @@ keys:
   network.toggle: N
   network.scratch_north: Shift+Up
   network.scratch_south: Shift+Down
+  # Driving (NAV-14, docs/plan/p5-t0e-keys.md).
+  drive.start: Ctrl+Up
+  drive.faster: Ctrl+Page Up
+  drive.slower: Ctrl+Page Down
   # Zoom and step (NAV-2, NAV-13).
   zoom.out: Page Up
   zoom.in: Page Down

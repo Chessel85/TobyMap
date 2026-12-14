@@ -69,6 +69,14 @@ tabs:
         default: 4
         min: 1
         max: 30
+      # Driving (P5-T6a, NAV-14, DP72): in steps a second, so it follows the step size, not the scale.
+      - id: drive_speed
+        label: "Driving speed, in steps a second"
+        kind: number
+        default: 2
+        min: 0.5
+        max: 20
+        step: 0.5
       - id: turn_deg
         label: "Free facing: degrees turned by Left and Right"
         kind: number

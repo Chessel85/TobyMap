@@ -195,6 +195,8 @@ Older documents written before this glossary, such as architecture section 6 and
 * Blocked sound: the earcon for a step that could not be taken, such as at a pole. Nothing is spoken with it.
 * Held key: an arrow key kept pressed so that it repeats. The steps are all made, but only the place where you let go is spoken (ANN-3).
 * Click: the tick each step makes while a key is held, so you can hear the steps being made (DP129). The clicks keep their own even time, and never wait for the map to be drawn (DP140).
+* Driving: moving on by itself, a step at a time, at a speed in steps a second, until a movement key stops it (NAV-14). Ctrl+Up starts it. Each move makes a click.
+* Driving hum: the low, quiet sound, like an electric car, heard while driving. Its pitch rises with the speed (P5-T6f).
 * Drawing: making one picture of the map. It has three parts: choosing the shapes in view and cutting them to it, projecting them onto the globe in screen pixels, and painting them. The first two are done by the core, the painting by the desktop or the web page.
 * Key describer: a mode, switched on and off with Shift+F1, in which each key you press is described and nothing is carried out.
 * Scale: how much of the map you see, said as a distance, such as "Scale 25 kilometres". Page Up makes the scale larger, so you see more; Page Down makes it smaller. It was called zoom until P4-T17an (R6), and the settings file still keeps the old name for it, so your settings survive.

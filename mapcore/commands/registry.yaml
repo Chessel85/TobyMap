@@ -36,6 +36,7 @@ menus:
             {command: move.east, when: [cardinal, free, hierarchy]},
             {command: turn.left, when: [free]}, {command: turn.right, when: [free]},
             {command: turn.fine_left, when: [free]}, {command: turn.fine_right, when: [free]},
+            "-", {command: drive.start, when: [fixed, cardinal, free]}, drive.faster, drive.slower,
             "-", step.larger, step.smaller, step.link,
             "-", orientation.cycle, orientation.previous, bearing.type, where.heading]
   - label: Jump
@@ -81,6 +82,13 @@ commands:
   - {name: network.scratch_north, label: Travel forward on a scratch journey in network mode, region: map}
   - {name: network.scratch_south, label: Travel back on a scratch journey in network mode, region: map}
   - {name: network.scratch_end, label: Back to where a scratch journey began, region: global, pointer: true}
+  # Driving (P5-T6a, NAV-14, docs/plan/p5-t0e-keys.md): Ctrl+Up starts, any movement key stops, Ctrl+Page Up and
+  # Ctrl+Page Down change the speed. drive.step is each move, sent by the shell's own clock when the core says.
+  # On the desktop only until P5-T6d drives in the web version.
+  - {name: drive.start, label: Start driving, region: map, platforms: [desktop]}
+  - {name: drive.faster, label: Drive faster, region: map, platforms: [desktop]}
+  - {name: drive.slower, label: Drive slower, region: map, platforms: [desktop]}
+  - {name: drive.step, label: The next move while driving, region: map, pointer: true, platforms: [desktop]}
   # Zoom and step (NAV-2, NAV-13).
   - {name: zoom.out, label: Scale out, region: map}
   - {name: zoom.in, label: Scale in, region: map}

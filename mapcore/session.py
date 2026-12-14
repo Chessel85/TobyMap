@@ -96,6 +96,13 @@ REGIONS = ("map", "panel", "details", "menu")
 PANEL_SETTLE_S = 0.5    # the panel and Details wait this long after the last move (P4-T16b)
 HOLD_SILENCE_S = 1.5     # no key repeat from the system for this long: the key was let go unseen
 HOLD_LOOKAHEAD_S = 2.0   # how far ahead the core says whether held steps will move (the web's clicks)
+# Driving (P5-T6a, NAV-14, UX 5.6): the speeds Ctrl+Page Up and Ctrl+Page Down go through, in steps a second. The
+# setting can hold any speed from the slowest to the fastest, in halves; the keys go to the next one in this list.
+DRIVE_SPEEDS = (0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20)
+# The movement keys: while driving, any of these only stops the drive, and does nothing else (NAV-14).
+DRIVE_STOPS = frozenset({"move.north", "move.south", "move.west", "move.east", "turn.left", "turn.right",
+                         "turn.fine_left", "turn.fine_right", "network.scratch_north", "network.scratch_south",
+                         "drive.start"})
 
 
 @dataclass(frozen=True)
@@ -419,6 +426,12 @@ class MapSession:
         self._place_said_before_zoom: tuple[list, str] | None = None   # the areas as said, and their words
         self.holding: str | None = None   # the movement command whose key is down (DP140)
         self._repeat_due = 0.0             # when the held key next steps (DP129)
+        # Driving (P5-T6a, NAV-14): the move each drive step makes ("north" is forward in a facing orientation), or
+        # None when not driving; when the next is due, by the session's clock; the last arrow key's way in
+        # north-fixed, which driving takes there.
+        self.driving: str | None = None
+        self._drive_due = 0.0
+        self._last_arrow = "north"
         self._drawn_at = -math.inf         # when the map was last drawn for a held key
         self.paint_ms: float | None = None
         self.startup_ms: float | None = None
@@ -472,6 +485,10 @@ class MapSession:
             "step.larger": lambda **a: self._step_size(+1),
             "step.smaller": lambda **a: self._step_size(-1),
             "step.link": self._link,
+            "drive.start": self._drive_start,
+            "drive.step": self._drive_step,
+            "drive.faster": lambda **a: self._drive_speed(+1),
+            "drive.slower": lambda **a: self._drive_speed(-1),
             "where.am_i": self._where_am_i,
             "where.coordinates": self._coordinates,
             "where.heading": self._heading,
@@ -688,8 +705,11 @@ class MapSession:
             return Response()   # the shells send it each time Shift is let go: with no scratch journey, nothing (P5-T2k)
         started = self.clock()
         handler = self._handlers[name]  # KeyError for an unknown command
+        if self.driving is not None and name in DRIVE_STOPS:
+            handler = self._drive_end   # while driving, a movement key only stops it (NAV-14)
         self._pressed_in = pressed_in or "map"
         moving = self.moving_state()
+        drive_from = (self.world.lat, self.world.lon, self.world.network is None)
         self.running = name   # for the problem log (P4-T17b): left set when the command fails
         self._network_left = False
         try:
@@ -701,6 +721,9 @@ class MapSession:
             self._pressed_in = "map"
         self.running = None
         r.menus_changed |= self.moving_state() != moving
+        if self.driving is not None and not name.startswith("drive.") and (
+                self.moving_state() != moving or (self.world.lat, self.world.lon, self.world.network is None) != drive_from):
+            self._drive_forget()   # a jump or a new way of moving ends the drive; the command said where you are
         return r
 
     def run_many(self, commands: list[tuple[str, dict]]) -> Response:
@@ -4319,6 +4342,8 @@ class MapSession:
             return self._hierarchy_key(direction, held or repeat)
         if self.world.network is not None:
             return self._network_key(direction, held or repeat)
+        if self.world.orientation == "north-fixed":
+            self._last_arrow = direction   # the way driving goes in north-fixed (NAV-14)
         now = self.clock()
         if repeat:
             interval = 1.0 / max(1, self.settings["repeat_rate"])
@@ -4356,6 +4381,105 @@ class MapSession:
         if not result.pole:   # over a pole the heading is said already
             self._step_heading(r)
         return self._crossed_after(self._crossing_sounds(r, result.path), result.path)
+
+    # Driving (P5-T6a, NAV-14, UX 5.6, architecture 7.7) -----------------------
+
+    def drive_due(self) -> float | None:
+        """Seconds until the next drive step, or None when not driving. The shell's own clock, a sleeping thread
+        on the desktop as for a held key, sends drive.step then."""
+        if self.driving is None:
+            return None
+        return max(0.0, self._drive_due - self.clock())
+
+    def _drive_interval(self) -> float:
+        return 1.0 / max(DRIVE_SPEEDS[0], float(self.settings["drive_speed"]))
+
+    def _drive_start(self, **_a) -> Response:
+        """Ctrl+Up: start driving. In stepping mode straight ahead along the heading, as a great circle, or in
+        north-fixed the way of the last arrow key. The first move comes one interval later."""
+        if self.world.movement_mode == "hierarchy":
+            return Response().earcon("blocked").speak(say("driving.no_hierarchy"), ASSERTIVE)
+        if self.world.network is not None:   # P5-T6b
+            return Response().earcon("blocked").speak(say("driving.network_later"), ASSERTIVE)
+        facing = self.world.orientation != "north-fixed"
+        self.driving = "north" if facing else self._last_arrow
+        self._drive_due = self.clock() + self._drive_interval()
+        self._remember_place()   # a drive is one place to go back to, where it started (DP142)
+        self.selected = None
+        self.held_moves = 0
+        self._held_path = []
+        way = say("driving.ways.ahead" if facing else f"driving.ways.{self.driving}")
+        return Response().speak(say("driving.started", way=way, speed=self._speed_words()), ASSERTIVE)
+
+    def _drive_step(self, **_a) -> Response:
+        """One move of the drive, when drive_due() says. Each is made as a held step is: it ticks, its crossing
+        sounds play, the map is drawn at most held_draw_rate times a second, and the place is said when the
+        drive stops. Blocked, as at a pole in north-fixed, the drive stops there."""
+        if self.driving is None:
+            return Response()
+        now = self.clock()
+        # Keep to the beat; if the clock was very late, start again from now rather than making two moves at once.
+        interval = self._drive_interval()
+        self._drive_due = max(self._drive_due + interval, now + interval / 2)
+        result = self.world.step(self.driving, turn_deg=self.settings["turn_deg"])
+        if not result.moved:
+            return self._drive_end(blocked=True)
+        self.selected = None
+        self.held_moves += 1
+        self._hold_path(result.path)
+        r = Response(redraw=self._draw_due(now)).earcon("tick")
+        return self._crossing_sounds(r, result.path)
+
+    def _drive_end(self, blocked: bool = False, **_a) -> Response:
+        """The drive stops: "Stopped.", with the place it stopped at said as after a step (ANN-3)."""
+        self.driving = None
+        r = Response(redraw=True, panel_later=True)
+        if blocked:
+            r.earcon("blocked")
+        if not self.held_moves:
+            return r.speak(say("driving.stopped"), ASSERTIVE)
+        self.held_moves = 0
+        self._drawn_at = self.clock()
+        r = self._no_tick(self._step_heading(self._arrived(r)))
+        speech = [a for a in r.announcements if a["channel"] == SPEECH]
+        if speech:   # one announcement, so the place does not cut "Stopped." off
+            speech[0]["text"] = say("driving.stopped_at", place=speech[0]["text"])
+        else:
+            r.speak(say("driving.stopped"), ASSERTIVE)
+        path, self._held_path = self._held_path, []
+        return self._crossed_after(r, path)
+
+    def _drive_forget(self) -> None:
+        """A jump or a new way of moving ended the drive: the command said where you are, so nothing more."""
+        self.driving = None
+        self.held_moves = 0
+        self._held_path = []
+
+    def _speed_words(self, speed: float | None = None) -> str:
+        speed = float(self.settings["drive_speed"]) if speed is None else float(speed)
+        if speed == 1:
+            return say("driving.speed_one")
+        return say("driving.speed", speed=f"{speed:g}")
+
+    def _drive_speed(self, direction: int) -> Response:
+        """Ctrl+Page Up and Ctrl+Page Down: the next speed in DRIVE_SPEEDS, while driving or not. Speed is in
+        steps a second, so it follows the step size, not the scale (DP72)."""
+        now = float(self.settings["drive_speed"])
+        if direction > 0:
+            faster = [v for v in DRIVE_SPEEDS if v > now + 1e-9]
+            if not faster:
+                return Response().speak(say("driving.fastest", speed=self._speed_words()), ASSERTIVE)
+            new = faster[0]
+        else:
+            slower = [v for v in DRIVE_SPEEDS if v < now - 1e-9]
+            if not slower:
+                return Response().speak(say("driving.slowest", speed=self._speed_words()), ASSERTIVE)
+            new = slower[-1]
+        self.settings.set("drive_speed", new)
+        if self.driving is not None:   # the next move comes at the new speed, never later than at the old one
+            self._drive_due = min(self._drive_due, self.clock() + self._drive_interval())
+        return Response(settings_changed=True).speak(say("driving.speed_said", speed=self._speed_words()),
+                                                     ASSERTIVE)
 
     def _turned(self, held: bool, repeat: bool, now: float) -> Response:
         """A turn on the spot (NAV-3, NAV-12): the heading arrow is drawn again, and the

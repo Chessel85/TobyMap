@@ -8,6 +8,10 @@ Network mode,the map,N,N,N,N,None known,No problem known.
 Travel forward on a scratch journey in network mode,the map,Shift+Up,Shift+Up,Shift+Up,Shift+Up,None known,No problem known.
 Travel back on a scratch journey in network mode,the map,Shift+Down,Shift+Down,Shift+Down,Shift+Down,None known,No problem known.
 Back to where a scratch journey began,anywhere,No key,No key,No key,No key,None known,No problem known.
+Start driving,the map,Ctrl+Up,Cmd+Up,Not in this version,Not in this version,None known,No problem known.
+Drive faster,the map,Ctrl+Page Up,Cmd+Page Up,Not in this version,Not in this version,None known,No problem known.
+Drive slower,the map,Ctrl+Page Down,Cmd+Page Down,Not in this version,Not in this version,None known,No problem known.
+The next move while driving,the map,No key,No key,Not in this version,Not in this version,None known,No problem known.
 Scale out,the map,Page Up,Page Up,Page Up,Page Up,None known,No problem known.
 Scale in,the map,Page Down,Page Down,Page Down,Page Down,None known,No problem known.
 Larger step,the map,Shift+Page Up,Shift+Page Up,Shift+Page Up,Shift+Page Up,None known,No problem known.

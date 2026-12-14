@@ -201,3 +201,14 @@ def test_an_earcons_volume_reaches_the_sound(page, site_url):
         return made.map(g => g.gain.value);
     }""")
     assert gains == [0.25]
+
+
+def test_the_driving_hum_has_its_switch_and_volume_in_the_earcons_tab(page, site_url):
+    """P5-T6f, NAV-14: the hum's sound options are in Settings, as every earcon's, and OK keeps them."""
+    app = open_app(page, site_url)
+    open_earcons_tab(app)
+    choose_earcon(app, "drive_hum")
+    assert app.input_value("#settings input[data-field=earcon_volume_drive_hum]") == "100"
+    app.fill("#settings input[data-field=earcon_volume_drive_hum]", "30")
+    ok(app)
+    assert stored_values(app)["earcon_volume_drive_hum"] == 30

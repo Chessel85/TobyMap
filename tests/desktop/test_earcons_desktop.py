@@ -265,3 +265,28 @@ def test_an_earcon_switched_off_keeps_its_controls_in_the_tab_order_unavailable(
     QTest.keyClick(page.volume, Qt.Key.Key_Down)
     assert page.volume.value() == before - 1
     dialog.cancel_button.click()
+
+
+def test_the_driving_hum_has_its_switch_volume_and_own_file_in_the_earcons_tab(window, tmp_path):
+    """P5-T6f, NAV-14: the hum's sound options are in Settings, as every earcon's, and OK saves them for the drive."""
+    mine = a_wav(tmp_path / "my-hum.wav")
+    dialog = open_settings(window)
+    page = earcons_page(dialog)
+    choose_earcon(page, "Driving hum")
+    assert page.volume.accessibleName() == "Driving hum: volume, in percent" and page.volume.value() == 100
+    assert page.file_label.text() == "Driving hum: your own sound file"
+    page.volume.setValue(30)
+    page.file._choose_dialog = lambda: str(mine)
+    page.file.choose()
+    row = page.list.currentRow()
+    page.list.item(row).setCheckState(Qt.CheckState.Unchecked)
+    dialog.ok_button.click()
+    QApplication.processEvents()
+    s = window.session
+    assert s.settings["earcon_volume_drive_hum"] == 30 and s.settings["earcon_drive_hum"] == str(mine)
+    assert not s.settings["earcon_on_drive_hum"]
+    s.run("drive.start")
+    assert s.hum() == {"placed": None}                  # switched off: no hum while driving
+    s.run("settings.set", field="earcon_on_drive_hum", value=True)
+    placed = s.hum()["placed"]
+    assert placed["gain"] == pytest.approx(0.3) and placed["file"]["custom"] == str(mine)

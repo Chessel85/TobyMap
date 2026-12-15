@@ -700,6 +700,22 @@ network:
   one_way_with: "{name}, one way, with the traffic"
   one_way_against: "{name}, one way, against the traffic"
   dual_carriageway: "{name}, dual carriageway"
+  # Slip roads and motorway junctions (P5-T13e, DP293, UX 5.5). A slip road by where its signs say it goes:
+  # "Slip road to Eastleigh and Southampton Airport", or "Slip road" with no signs. A junction where a slip road leaves
+  # by its number, its name first where it has one, and where the slip road goes: "Junction 5, exit to Eastleigh",
+  # "Stoneham, junction 5, exit to Eastleigh"; with no number, "Exit to Eastleigh".
+  slip_road: "Slip road"
+  slip_road_to: "Slip road to {places}"
+  motorway_junction: "Junction {ref}"
+  motorway_junction_named: "{name}, junction {ref}"
+  exit_to: "{junction}, exit to {places}"
+  exit_unsigned: "{junction}, exit"
+  exit_only_to: "Exit to {places}"
+  # In the world pack, a slip road's end where it meets a road the pack does not hold (P5-T13d, DP295): "End of the
+  # main roads. B4245 is not in your packs." And where a line leads there: "the end of the main roads".
+  left_out: "End of the main roads. {road} is not in your packs"
+  left_out_unnamed: "End of the main roads. The road here is not in your packs"
+  to_left_out: "the end of the main roads"
   # A river says which way the water goes, along the way you face (P5-T4a): "River Kennet, downstream".
   downstream: "{name}, downstream"
   upstream: "{name}, upstream"

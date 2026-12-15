@@ -151,13 +151,22 @@ def _with_traffic(end: LinkEnd) -> bool:
 
 
 def _twin(end: LinkEnd, ends: list[LinkEnd]) -> LinkEnd | None:
-    """The other carriageway of end's pair, leaving the junction the same way as it, among ends; None if none."""
-    partner = end.link.partner
-    if not partner:
+    """The other carriageway of end's pair, leaving the junction the same way as it, among ends; None if none.
+
+    The build gives each carriageway its best partner, which need not name it back, as the two are cut into links
+    at different places: where Thomas Lewis Way splits, one carriageway names the other, but the other names a link
+    further along (P5-T13c). So either naming the other is a pair; and two carriageways of one road, both paired,
+    one leading away with the traffic and one against it, are a pair though each names another link."""
+    if not end.link.partner:
         return None
     for f in ends:
-        if f is not end and f.link.id.number == partner and f.link.id.pack == end.link.id.pack \
-                and _off(f.bearing, end.bearing) <= PAIR_SAME_WAY_DEG:
+        if f is end or f.link.id.pack != end.link.id.pack or _off(f.bearing, end.bearing) > PAIR_SAME_WAY_DEG:
+            continue
+        if f.link.id.number == end.link.partner or f.link.partner == end.link.id.number:
+            return f
+    for f in ends:
+        if f is not end and f.link.id.pack == end.link.id.pack and f.link.partner \
+                and _off(f.bearing, end.bearing) <= PAIR_SAME_WAY_DEG and _split_pair(end, f):
             return f
     return None
 
@@ -166,6 +175,8 @@ def _split_pair(a: LinkEnd, b: LinkEnd) -> bool:
     """Whether two links leaving a junction could be one road split by a traffic island: the same name, both one
     way, one leading away with the traffic and one against it."""
     la, lb = a.link, b.link
+    if getattr(la, "slip", False) != getattr(lb, "slip", False):   # a slip road is not an arm of its motorway
+        return False
     return bool(la.name or la.ref) and (la.name, la.ref, la.link_class) == (lb.name, lb.ref, lb.link_class) \
         and la.one_way is not None and lb.one_way is not None and _with_traffic(a) != _with_traffic(b)
 
@@ -232,8 +243,9 @@ def is_roundabout(junction: Junction) -> bool:
     return junction.kind in ROUNDABOUTS
 
 
-# Junctions where travel always stops, however many links show (P5-T1m).
-STOP_KINDS = ("tripoint", "mouth")
+# Junctions where travel always stops, however many links show (P5-T1m), and in the world pack the end of a slip road
+# where it meets a road the pack does not hold (P5-T13d).
+STOP_KINDS = ("tripoint", "mouth", "road left out")
 
 
 def exit_number(junction: Junction, came: LinkEnd | None, end: LinkEnd, classes) -> int | None:
@@ -270,6 +282,33 @@ def is_choice(junction: Junction, classes) -> bool:
         a, b = shown
         return sides(b.link, b.at_start) != sides(a.link, a.at_start)[::-1]
     return False
+
+
+SLIP_BEHIND_DEG = 90.0   # a slip road leaving a junction more than this from the way you travel leads back behind you
+
+
+def slip_behind(end: LinkEnd, came: LinkEnd) -> bool:
+    """A slip road that leads back behind you, from the way you arrived along came: where an on-slip joins the road
+    you travel along, or an off-slip leaves it when you travel a carriageway against the traffic (P5-T13e)."""
+    heading = (came.bearing + 180.0) % 360.0
+    return getattr(end.link, "slip", False) and _off(end.bearing, heading) > SLIP_BEHIND_DEG
+
+
+def way_on(junction: Junction, came: LinkEnd | None, classes) -> LinkEnd | None:
+    """The one way on through a junction where there is no choice to make, so travel passes through it; None where
+    travel stops. As is_choice() says, with one more place passed through (P5-T13e, DP293): travelling along a road
+    that is not a slip road, a junction where the only other links are slip roads leading back behind you, as where
+    an on-slip joins a motorway: going that way there is nothing to choose. So travel along a motorway stops only at
+    junctions with an exit ahead of you, whichever carriageway you are on."""
+    if came is None or is_roundabout(junction) or junction.kind in STOP_KINDS:
+        return None
+    others = [e for e in choices(junction, classes, came) if e is not came]
+    if not is_choice(junction, classes):
+        return others[0] if len(others) == 1 else None
+    if getattr(came.link, "slip", False) or is_border(junction.id.network_type):
+        return None
+    on = [e for e in others if not slip_behind(e, came)]
+    return on[0] if len(on) == 1 and len(on) < len(others) else None
 
 
 def is_border(network_type: str) -> bool:
@@ -407,12 +446,11 @@ def travel(nets, link: Link, along_m: float, forwards: bool, classes, limit_m: f
             junction = joined.junction
             came = junction.end_towards((arrival + 180.0) % 360.0)
         key = (junction.id.pack, junction.id.network_type, junction.id.number)
-        others = [e for e in choices(junction, classes, came) if e is not came]
-        if is_choice(junction, classes) or key in seen or came is None or len(others) != 1:
+        out = way_on(junction, came, classes)
+        if out is None or key in seen:
             return Travelled(junction, came, link, nxt.along_m, forwards, arrival, distance, tuple(path),
                              frozenset(along))
         seen.add(key)
-        out = others[0]
         link, forwards = out.link, out.at_start
         along_m = 0.0 if forwards else out.link.length_m
     return stopped(along_m)
@@ -442,7 +480,10 @@ def _off(a: float, b: float) -> float:
 
 
 def _line_name(link: Link) -> str | None:
-    """The name a road is followed by: its name, else its number; None for an unnamed link."""
+    """The name a road is followed by: its name, else its number; None for an unnamed link, and for a slip road,
+    which OpenStreetMap often numbers as its motorway but is not followed as it (P5-T13e)."""
+    if getattr(link, "slip", False):
+        return None
     return link.name or link.ref or None
 
 

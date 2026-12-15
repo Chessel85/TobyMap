@@ -38,6 +38,19 @@ The awkward places are then tidied by general rules, never road by road (P5-T1d,
 * A highway=mini_roundabout point at a junction makes it a mini roundabout, its links clockwise where traffic keeps
   left and anticlockwise where it keeps right.
 
+Slip roads and motorway junctions (P5-T13d, P5-T13e, DP293, DP295):
+
+* A _link way of a motorway or trunk road is a slip road: its links have the flag "slip road" and its destinations,
+  link_to, from its destination:ref and destination tags. Two slip road pieces join only where they go to the same
+  places, and a slip road is never paired with its motorway as a carriageway, though OpenStreetMap often numbers it
+  as the motorway.
+* A highway=motorway_junction point gives its number and name to the junction at it, or the nearest junction of a
+  slip road within 30 metres; a slip road leaving it with no destinations of its own takes the point's exit_to.
+* With cut_at_left_out_roads (the world pack), the roads a car can use are looked for at each slip road's ends, and
+  where one the network leaves out meets it, the slip road is cut there, a junction of kind "road left out" named
+  by that road. Before, an off-slip and an on-slip that met only at such a road were one link from the motorway back
+  to it, so the world's motorways had no way off.
+
 A link whose junction has moved is carried on to it in a straight line, its length with it; its bearings stay those
 of the real road.
 
@@ -126,9 +139,10 @@ METRES_PER_DEGREE = 111_320.0
 # The junction kinds, in the order their numbers are stored (design 6.2). An edge point is where a network leaves the
 # coverage, or in the world reaches the 180 degree line (P5-T1j). A tripoint
 # is where three areas meet, counting the sea as one: on the coastline, where a border reaches the coast (P5-T1g).
+# A road left out is where a slip road meets a road the network does not hold, in the world pack (P5-T13d).
 JUNCTION_KINDS = ("junction", "dead end", "name change point", "edge point", "roundabout", "mini roundabout",
-                  "merged", "confluence", "mouth", "tripoint")
-JUNCTION, DEAD_END, NAME_CHANGE, EDGE, ROUNDABOUT_J, MINI, MERGED, CONFLUENCE, MOUTH, TRIPOINT = range(10)
+                  "merged", "confluence", "mouth", "tripoint", "road left out")
+JUNCTION, DEAD_END, NAME_CHANGE, EDGE, ROUNDABOUT_J, MINI, MERGED, CONFLUENCE, MOUTH, TRIPOINT, LEFT_OUT = range(11)
 # Each link's class: the roads network's three (design 2.1), and one each for the railways and waterways (P5-T1f)
 # and the coastline (P5-T1g), and the borders (P5-T1h).
 CLASSES = ("road", "service", "path", "railway", "waterway", "coast", "border")
@@ -137,9 +151,10 @@ CLASSES = ("road", "service", "path", "railway", "waterway", "coast", "border")
 # administrative layer (P5-T1h).
 NETWORK_TYPES = ("roads", "railways", "waterways")
 # Each link's flags (design 6.2).
-ONE_WAY_FORWARDS, ONE_WAY_BACKWARDS, ROUNDABOUT, FLOWS, OFF_COVERAGE = 1, 2, 4, 8, 16
+ONE_WAY_FORWARDS, ONE_WAY_BACKWARDS, ROUNDABOUT, FLOWS, OFF_COVERAGE, SLIP = 1, 2, 4, 8, 16, 32
 FLAG_WORDS = {"one way forwards": ONE_WAY_FORWARDS, "one way backwards": ONE_WAY_BACKWARDS,
-              "part of a roundabout": ROUNDABOUT, "flows": FLOWS, "runs off the coverage": OFF_COVERAGE}
+              "part of a roundabout": ROUNDABOUT, "flows": FLOWS, "runs off the coverage": OFF_COVERAGE,
+              "slip road": SLIP}
 # WGS 84
 _A = 6_378_137.0
 _E2 = 6.694379990141317e-3
@@ -205,6 +220,24 @@ def one_way(tags: dict, kind: str, roads: dict) -> int:
     return 1 if kind in roads.get("one_way_kinds", ()) else 0
 
 
+def is_slip(tags: dict, roads: dict) -> bool:
+    """Whether a road way is a slip road: a _link way of a kind in slip_kinds, motorway_link or trunk_link (P5-T13e)."""
+    highway = tags.get("highway") or ""
+    return highway.endswith("_link") and highway.removesuffix("_link") in (roads.get("slip_kinds") or ())
+
+
+def slip_to(tags: dict) -> str:
+    """Where a slip road's signs say it goes: its destination:ref values, then its destination values, each once,
+    joined by ";", as OpenStreetMap lists them: "M3;Winchester" (P5-T13e). Empty for none."""
+    out: list[str] = []
+    for key in ("destination:ref", "destination"):
+        for v in (tags.get(key) or "").split(";"):
+            v = v.strip()
+            if v and v not in out:
+                out.append(v)
+    return ";".join(out)
+
+
 def name_of(tags: dict) -> str:
     return ((tags.get("name:en") or "").strip() or (tags.get("name") or "").strip())
 
@@ -250,6 +283,9 @@ def read(source, cfg: dict, box=None, seen: set | None = None):
     """Each way of the networks and each tagged point in the box (or everywhere), as (record, shape): a way's record
     has net, its network type (roads, railways or waterways), its kind and class and the tags kept, and comes once for
     each network type it is on; a point's has net "points" and its tags kept."""
+    roads = cfg["roads"]
+    cut = bool(roads.get("cut_at_left_out_roads"))
+    slip_ends: set[tuple[int, int]] = set()
     for o in source.query(query_of(cfg), box, seen):
         g = o.shape
         if g is None or g.is_empty:
@@ -260,10 +296,39 @@ def read(source, cfg: dict, box=None, seen: set | None = None):
             kept = {k: o.tags[k] for k in cfg["way_tags"] if o.tags.get(k)}
             for net, kind, cls in networks_of(o.tags, cfg):
                 yield {"id": o.id, "net": net, "kind": kind, "class": cls, **kept}, g
+            if cut and is_slip(o.tags, roads):
+                c = shapely.get_coordinates(g)
+                for px, py in (c[0], c[-1]):
+                    slip_ends.add((int(round(px * SCALE)), int(round(py * SCALE))))
         elif o.kind == "node":
             r = {"id": o.id, "net": "points"}
             r.update({k: o.tags[k] for k in cfg["point_tags"] if o.tags.get(k)})
             yield r, g
+    for x, y in sorted(slip_ends):
+        road = _left_out_road(source, roads, x, y)
+        if road is not None:
+            yield {"id": f"left-out:{x},{y}", "net": "points", "left_out": road}, shapely.Point(x / SCALE, y / SCALE)
+
+
+LEFT_OUT_BOX = 2e-7   # degrees round a slip road's end in which the roads left out are looked for
+
+
+def _left_out_road(source, roads: dict, x: int, y: int) -> str | None:
+    """The name or number ("" for none) of a road the network leaves out that has a point exactly at (x, y), in
+    ten-millionths of a degree, a slip road's end; None where there is none (P5-T13d)."""
+    lon, lat = x / SCALE, y / SCALE
+    box = [lon - LEFT_OUT_BOX, lat - LEFT_OUT_BOX, lon + LEFT_OUT_BOX, lat + LEFT_OUT_BOX]
+    found = None
+    for o in source.query(roads.get("left_out_query") or "w[highway]", box):
+        if o.kind != "way" or classify(o.tags, roads) is not None or o.shape is None or o.shape.is_empty:
+            continue
+        c = np.rint(shapely.get_coordinates(o.shape) * SCALE).astype(np.int64)
+        if not np.any((c[:, 0] == x) & (c[:, 1] == y)):
+            continue
+        words = name_of(o.tags) or (o.tags.get("ref") or "").strip()
+        if found is None or (words and not found):
+            found = words
+    return found
 
 
 def read_job(source, request: dict, out: Path) -> None:
@@ -439,6 +504,12 @@ class Network:
     # its sea on the right.
     link_left: np.ndarray | None = None          # int32
     link_right: np.ndarray | None = None         # int32
+    # Slip roads and motorway junctions (P5-T13e, DP293): a slip road's destinations, as its signs give them, "M3;
+    # Winchester", an index into names, -1 for none; and a junction's number and name, from the motorway junction's
+    # point there, indexes into names, -1 for none. A road left out's name is the left-out road's (P5-T13d).
+    link_to: np.ndarray | None = None            # int32
+    junction_ref: np.ndarray | None = None       # int32
+    junction_name: np.ndarray | None = None      # int32
 
     def __post_init__(self):
         if self.junction_main is None:
@@ -449,6 +520,12 @@ class Network:
             self.link_left = np.full(len(self.link_start), -1, dtype=np.int32)
         if self.link_right is None:
             self.link_right = np.full(len(self.link_start), -1, dtype=np.int32)
+        if self.link_to is None:
+            self.link_to = np.full(len(self.link_start), -1, dtype=np.int32)
+        if self.junction_ref is None:
+            self.junction_ref = np.full(len(self.junction_x), -1, dtype=np.int32)
+        if self.junction_name is None:
+            self.junction_name = np.full(len(self.junction_x), -1, dtype=np.int32)
 
     @property
     def stops(self) -> int:
@@ -490,7 +567,7 @@ COLUMNS = ("junction_x", "junction_y", "junction_kind", "junction_count", "junct
            "link_name", "link_ref", "link_kind", "link_class", "link_flags", "link_feature", "link_length_dm",
            "link_leave", "link_arrive", "link_partner", "shape_count", "shape_x", "shape_y", "way_count", "way_ids",
            "stop_link", "stop_along_dm", "stop_category", "stop_words", "stop_feature", "stop_length_dm",
-           "junction_main", "junction_water", "link_left", "link_right")
+           "junction_main", "junction_water", "link_left", "link_right", "link_to", "junction_ref", "junction_name")
 # The stop point categories, in the order their numbers are stored (design 5.4, 6.2).
 # A culvert (tunnel=culvert), where a waterway goes under a road, is told from a tunnel as the line-crossings stage
 # tells them (P5-T1f).
@@ -672,9 +749,11 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature=None,
     else:
         t_ow = [int(network_type == "waterways" and t["kind"] not in roads.get("no_flow", ())) for t in tag_list]
         t_ring = [False] * n_tag
+    t_slip = [network_type == "roads" and is_slip(t, roads) for t in tag_list]
+    t_to = [slip_to(t) if sl else "" for t, sl in zip(tag_list, t_slip)]
     codes: dict[tuple, int] = {}
-    t_key = np.array([codes.setdefault((t_name[i], t_ref[i], t_kind[i], t_cls[i], t_ring[i], t_sides[i]), len(codes))
-                      for i in range(n_tag)], dtype=np.int64)
+    t_key = np.array([codes.setdefault((t_name[i], t_ref[i], t_kind[i], t_cls[i], t_ring[i], t_sides[i], t_slip[i],
+                                        t_to[i]), len(codes)) for i in range(n_tag)], dtype=np.int64)
     t_oneway = np.array(t_ow, dtype=np.int8)
     del codes
 
@@ -823,11 +902,12 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature=None,
     word_no: dict[str, int] = {}
     t_name_no = np.array([word_no.setdefault(n, len(word_no)) if n else -1 for n in t_name], dtype=np.int64)
     t_ref_no = np.array([word_no.setdefault(n, len(word_no)) if n else -1 for n in t_ref], dtype=np.int64)
+    t_to_no = np.array([word_no.setdefault(n, len(word_no)) if n else -1 for n in t_to], dtype=np.int64)
     words = list(word_no)
     del word_no
-    got, order = _first_seen(np.stack([t_name_no[ti], t_ref_no[ti]], axis=1).reshape(-1)) if n_link else \
-        (np.zeros(0, dtype=np.int32), np.zeros(0, dtype=np.int64))
-    l_name, l_ref = got[0::2].copy(), got[1::2].copy()
+    got, order = _first_seen(np.stack([t_name_no[ti], t_ref_no[ti], t_to_no[ti]], axis=1).reshape(-1)) if n_link \
+        else (np.zeros(0, dtype=np.int32), np.zeros(0, dtype=np.int64))
+    l_name, l_ref, l_to = got[0::3].copy(), got[1::3].copy(), got[2::3].copy()
     names = [words[i] for i in order.tolist()]
     kind_no: dict[str, int] = {}
     t_kind_no = np.array([kind_no.setdefault(k, len(kind_no)) for k in t_kind], dtype=np.int64)
@@ -844,8 +924,9 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature=None,
         l_flags = np.zeros(n_link, dtype=np.uint8)
     else:
         t_round = np.array(t_ring, dtype=bool)
+        t_sl = np.array(t_slip, dtype=bool)
         l_flags = (np.where(o > 0, ONE_WAY_FORWARDS, np.where(o < 0, ONE_WAY_BACKWARDS, 0)) |
-                   np.where(t_round[ti], ROUNDABOUT, 0)).astype(np.uint8)
+                   np.where(t_round[ti], ROUNDABOUT, 0) | np.where(t_sl[ti], SLIP, 0)).astype(np.uint8)
 
     # Each link's ways, each once, in the order the link meets them.
     cw = seg_way[S]
@@ -910,7 +991,7 @@ def build_network(ways: Ways, roads: dict, settings: dict, way_feature=None,
         shape_count=shape_count, shape_x=shape_x, shape_y=shape_y,
         way_count=way_count, way_ids=way_ids,
         names=names, kinds=kinds, feature_ids=features_used, rings=len(rings),
-        link_left=l_left, link_right=l_right)
+        link_left=l_left, link_right=l_right, link_to=l_to.astype(np.int32))
 
 
 def _sided(network_type: str) -> bool:
@@ -1261,6 +1342,9 @@ def _pairs(net: Network, settings: dict, lines_m, report: dict, one_way_test: bo
     a, b = one[left[keep]], one[right[keep]]
     named = ((net.link_name[a] >= 0) & (net.link_name[a] == net.link_name[b])) | \
             ((net.link_ref[a] >= 0) & (net.link_ref[a] == net.link_ref[b]))
+    # A slip road, which OpenStreetMap often numbers as its motorway, is never a carriageway of it (P5-T13e).
+    slip = (net.link_flags & SLIP).astype(bool)
+    named &= slip[a] == slip[b]
     a, b = a[named], b[named]
     if not len(a):
         return partner
@@ -1512,7 +1596,8 @@ def _rebuild(net: Network, places: dict[int, _Place], dropped: set[int], partner
         link_length_dm=length_dm, link_leave=net.link_leave[kept], link_arrive=net.link_arrive[kept],
         link_partner=p_new, shape_count=new_cnt.astype(np.int32), shape_x=shape_x, shape_y=shape_y,
         way_count=net.way_count[kept], way_ids=way_ids.astype(np.int64),
-        names=list(net.names), kinds=list(net.kinds), feature_ids=list(net.feature_ids), rings=net.rings)
+        names=list(net.names), kinds=list(net.kinds), feature_ids=list(net.feature_ids), rings=net.rings,
+        link_to=net.link_to[kept])
 
 
 def country_codes(areas: Path | None) -> dict[str, str]:
@@ -1542,6 +1627,104 @@ def mini_roundabouts(point_r: list, previous: Path, cfg: dict, areas: Path | Non
         keeps = bool(tree is not None and len(tree.query(g, predicate="intersects")))
         out.append((int(round(g.x * SCALE)), int(round(g.y * SCALE)), keeps))
     return out
+
+
+# Motorway junctions and roads left out (P5-T13d, P5-T13e) -------------------------------------------------------
+
+JUNCTION_POINT_M = 30.0   # a motorway junction's point gives its number to a junction with a slip road this near
+
+
+def _word(net: Network, words: dict[str, int], w: str) -> int:
+    if not w:
+        return -1
+    if w not in words:
+        words[w] = len(net.names)
+        net.names.append(w)
+    return words[w]
+
+
+def motorway_junctions(net: Network, point_r: list, within_m: float = JUNCTION_POINT_M) -> tuple[Network, int]:
+    """Each motorway junction's point (highway=motorway_junction) gives its number (ref) and name to the junction
+    of the network at it (P5-T13e, DP293): the junction at the same point, where the off-slip leaves the motorway, or
+    else the nearest junction within within_m where a slip road meets, as a merged junction is moved. A slip road
+    leaving that junction with the traffic and with no destinations of its own takes the point's exit_to, such as
+    "B4245 Magor". Returns the network and how many junctions were given a number or a name."""
+    found = []
+    for r, g in point_r:
+        if r.get("highway") != "motorway_junction" or g.geom_type != "Point":
+            continue
+        ref, name, exit_to = (r.get("ref") or "").strip(), name_of(r), slip_to({"destination": r.get("exit_to")})
+        if ref or name or exit_to:
+            found.append((int(round(g.x * SCALE)), int(round(g.y * SCALE)), ref, name, exit_to))
+    if not found or not net.junctions:
+        return net, 0
+    by_key = {int(k): j for j, k in enumerate(point_key(net.junction_x, net.junction_y).tolist())}
+    slip = (net.link_flags & SLIP).astype(bool)
+    at_slip = np.zeros(net.junctions, dtype=bool)
+    at_slip[net.link_start[slip] - 1] = True
+    at_slip[net.link_end[slip] - 1] = True
+    cand = np.flatnonzero(at_slip)
+    grid = 3_000   # in ten-millionths of a degree, about 33 metres north to south
+    cells: dict[tuple[int, int], list[int]] = defaultdict(list)
+    for j in cand.tolist():
+        cells[(int(net.junction_x[j]) // grid, int(net.junction_y[j]) // grid)].append(j)
+    ref_col, name_col, to_col = net.junction_ref.copy(), net.junction_name.copy(), net.link_to.copy()
+    words = {w: i for i, w in enumerate(net.names)}
+    off = net.offsets(net.junction_count)
+    given = 0
+    for x, y, ref, name, exit_to in sorted(found):
+        j = by_key.get(int(point_key(np.array([x]), np.array([y]))[0]))
+        if j is None:
+            near = [k for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                    for k in cells.get((x // grid + dx, y // grid + dy), ())]
+            if near:
+                ks = np.array(near, dtype=np.intp)
+                d = _metres_between_xy(np.full(len(ks), x), np.full(len(ks), y), net.junction_x[ks], net.junction_y[ks])
+                best = int(np.argmin(d))
+                if d[best] <= within_m:
+                    j = int(ks[best])
+        if j is None or ref_col[j] >= 0 or name_col[j] >= 0:
+            continue
+        if exit_to:
+            for signed in net.junction_links[off[j]:off[j + 1]].tolist():
+                k = abs(signed) - 1
+                fl = int(net.link_flags[k])
+                leaves = (fl & ONE_WAY_FORWARDS and signed > 0) or (fl & ONE_WAY_BACKWARDS and signed < 0)
+                if fl & SLIP and leaves and to_col[k] < 0:
+                    to_col[k] = _word(net, words, exit_to)
+        if ref or name:
+            ref_col[j], name_col[j] = _word(net, words, ref), _word(net, words, name)
+            given += 1
+    return replace(net, junction_ref=ref_col, junction_name=name_col, link_to=to_col), given
+
+
+def left_out_points(point_r: list) -> tuple[np.ndarray, dict[int, str]]:
+    """The points where a slip road meets a road the network leaves out, as read with cut_at_left_out_roads (the
+    world pack, P5-T13d): their identifiers, for build_network's cut_at, and the left-out road's name or number by
+    identifier ("" for none)."""
+    out: dict[int, str] = {}
+    for r, g in point_r:
+        if "left_out" in r and g.geom_type == "Point":
+            k = int(point_key(np.array([int(round(g.x * SCALE))]), np.array([int(round(g.y * SCALE))]))[0])
+            out[k] = out.get(k) or r["left_out"]
+    return np.array(sorted(out), dtype=np.int64), out
+
+
+def mark_left_out(net: Network, roads: dict[int, str]) -> tuple[Network, int]:
+    """Each junction at a point where a slip road meets a road left out, that is a dead end or joins only two links
+    (an off-slip and an on-slip that meet only at the junction's own road), is of kind "road left out", named by
+    that road (P5-T13d). Where three or more links meet, it stays a junction, as there is a choice there."""
+    if not roads or not net.junctions:
+        return net, 0
+    keys = point_key(net.junction_x, net.junction_y)
+    hit = np.isin(keys, np.array(sorted(roads), dtype=np.int64)) & \
+        np.isin(net.junction_kind, [DEAD_END, NAME_CHANGE])
+    kind, name_col = net.junction_kind.copy(), net.junction_name.copy()
+    words = {w: i for i, w in enumerate(net.names)}
+    for j in np.flatnonzero(hit).tolist():
+        kind[j] = LEFT_OUT
+        name_col[j] = _word(net, words, roads.get(int(keys[j]), ""))
+    return replace(net, junction_kind=kind, junction_name=name_col), int(np.count_nonzero(hit))
 
 
 # Stop points (P5-T1e) -------------------------------------------------------------------------------------------
@@ -2653,7 +2836,8 @@ def cut_to_coverage(net: Network, coverage) -> tuple[Network, dict]:
         stop_words=net.stop_words[stop_keep], stop_feature=net.stop_feature[stop_keep],
         stop_length_dm=net.stop_length_dm[stop_keep],
         junction_main=new_link[main].astype(np.int32), junction_water=net.junction_water[j_kept],
-        link_left=net.link_left[kept], link_right=net.link_right[kept])
+        link_left=net.link_left[kept], link_right=net.link_right[kept], link_to=net.link_to[kept],
+        junction_ref=net.junction_ref[j_kept], junction_name=net.junction_name[j_kept])
     report["edge_points"] = int(np.count_nonzero(edge))
     report["links_dropped_beyond_the_coverage"] = int(net.links - len(kept))
     report["links_off_the_coverage"] = int(np.count_nonzero(~inside[kept]))
@@ -3048,7 +3232,8 @@ def build_one(ctx, cfg: dict, network_type: str, ways: Ways, point_r: list, way_
     read, within about 2 kilometres of the coverage, so a junction near the coverage's edge is tidied as the pack
     beside it tidies it."""
     rules = cfg[network_type]
-    net = build_network(ways, rules, cfg, way_feature, network_type)
+    cut_keys, left_out = left_out_points(point_r) if network_type == "roads" else (None, {})
+    net = build_network(ways, rules, cfg, way_feature, network_type, cut_at=cut_keys)
     rec, geo = load_layers(Path(ctx.previous), set(rules.get("feature_layers") or []))
     net, ways, by_near, unfeatured = only_featured(net, ways, rules, cfg, way_feature, network_type, rec, geo,
                                                    float(cfg.get("feature_m", 5)))
@@ -3062,6 +3247,9 @@ def build_one(ctx, cfg: dict, network_type: str, ways: Ways, point_r: list, way_
         minis = mini_roundabouts(point_r, Path(ctx.previous), cfg, ctx.earlier.get("osm-areas")) \
             if network_type == "roads" else []
         net, places = tidy(net, cfg, minis, network_type)
+        if network_type == "roads":
+            net, places["motorway_junctions_numbered"] = motorway_junctions(net, point_r)
+            net, places["roads_left_out"] = mark_left_out(net, left_out)
     net, stops = stop_points(net, network_type, ways, point_r, cfg, crossings, feature_of, feature_names)
     net, edges = at_the_edge(net, coverage)
     places, stops = places_within(places, coverage), places_within(stops, coverage)

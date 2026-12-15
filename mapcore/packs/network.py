@@ -20,11 +20,14 @@ identifiers used in this record (names, numbers and stop words are indexes into 
 
 * Junctions whose position is in this pack tile: number, position, kind, their links in order (each junction's
   count, then all the signed link numbers: + where the link starts there, - where it ends), a confluence's main
-  river (a link number, 0 for none) and the water of a mouth (a feature, -1 for none).
+  river (a link number, 0 for none), the water of a mouth (a feature, -1 for none), and a motorway junction's
+  number and name (names, -1 for none; P5-T13e). A pack built before P5-T13e has no number or name column, read as
+  none.
 * Links with an end in this pack tile; a link whose ends are in two pack tiles is in both, with the same number:
   number, start and end junctions, name and number (-1 for none), kind, class, flags, partner (0 for none),
   feature, length in decimetres, leaving and arriving bearings in tenths of a degree, the areas on the left and
-  right (-1 for none), and their shapes together in compact coordinates, lines (coords.encode_lines' form).
+  right (-1 for none), a slip road's destinations, "M3;Winchester" (a name, -1 for none; P5-T13e), and their shapes
+  together in compact coordinates, lines (coords.encode_lines' form).
 * Passing links: each link whose shape crosses this pack tile without an end in it, with the pack tile its start
   is stored in. Listed generously: a pack tile its shape only comes near may list it too.
 * Stop points of the links stored here: link, distance along in decimetres, category, words, feature, length in
@@ -57,12 +60,13 @@ _LEN = struct.Struct("<I")
 # the record's list allows it, else 4 bytes.
 JUNCTION_COLUMNS = (("junction_number", "<i4"), ("junction_x", "<i4"), ("junction_y", "<i4"),
                     ("junction_kind", "u1"), ("junction_count", "<i4"), ("junction_links", "<i4"),
-                    ("junction_main", "<i4"), ("junction_water", "feature"))
+                    ("junction_main", "<i4"), ("junction_water", "feature"), ("junction_ref", "name"),
+                    ("junction_name", "name"))
 LINK_COLUMNS = (("link_number", "<i4"), ("link_start", "<i4"), ("link_end", "<i4"), ("link_name", "name"),
                 ("link_ref", "name"), ("link_kind", "u1"), ("link_class", "u1"), ("link_flags", "u1"),
                 ("link_partner", "<i4"), ("link_feature", "feature"), ("link_length_dm", "<u4"),
                 ("link_leave", "<u2"), ("link_arrive", "<u2"), ("link_left", "feature"), ("link_right", "feature"),
-                ("shapes", "u1"))
+                ("link_to", "name"), ("shapes", "u1"))
 PASSING_COLUMNS = (("passing_link", "<i4"), ("passing_x", "<i4"), ("passing_y", "<i4"))
 STOP_COLUMNS = (("stop_link", "<i4"), ("stop_along_dm", "<u4"), ("stop_category", "u1"), ("stop_words", "name"),
                 ("stop_feature", "feature"), ("stop_length_dm", "<u4"))
@@ -219,6 +223,9 @@ def split(columns: dict[str, np.ndarray], names: list[str], feature_ids: list[st
     A feature identifier given as None is not in the pack: its links and stop points are stored with none."""
     c = {k: np.asarray(v) for k, v in columns.items()}
     n_l = len(c["link_start"])
+    for key, size in (("link_to", n_l), ("junction_ref", len(c["junction_x"])), ("junction_name", len(c["junction_x"]))):
+        if key not in c:   # a network stage's folder from before P5-T13e
+            c[key] = np.full(size, -1, dtype=np.int32)
     n = 2 ** level
     jx, jy = tile_of_units(c["junction_x"], c["junction_y"], level)
     j_tile = np.asarray(jx, dtype=np.int64) * n + np.asarray(jy, dtype=np.int64)
@@ -255,7 +262,9 @@ def split(columns: dict[str, np.ndarray], names: list[str], feature_ids: list[st
         ss = _ranges(st_off[ls], st_off[ls + 1])
         jl = _ranges(j_off[js], j_off[js + 1])
         sh = _ranges(s_off[ls], s_off[ls + 1])
-        name_used, (l_name, l_ref, s_words) = _local([c["link_name"][ls], c["link_ref"][ls], c["stop_words"][ss]])
+        name_used, (l_name, l_ref, s_words, l_to, j_ref, j_name) = _local(
+            [c["link_name"][ls], c["link_ref"][ls], c["stop_words"][ss], c["link_to"][ls], c["junction_ref"][js],
+             c["junction_name"][js]])
         feat_used, (j_water, l_feat, l_left, l_right, s_feat) = _local(
             [features_of(c["junction_water"][js]), features_of(c["link_feature"][ls]),
              features_of(c["link_left"][ls]), features_of(c["link_right"][ls]), features_of(c["stop_feature"][ss])])
@@ -267,13 +276,13 @@ def split(columns: dict[str, np.ndarray], names: list[str], feature_ids: list[st
             "junction_number": js + 1, "junction_x": c["junction_x"][js], "junction_y": c["junction_y"][js],
             "junction_kind": c["junction_kind"][js], "junction_count": c["junction_count"][js],
             "junction_links": c["junction_links"][jl], "junction_main": c["junction_main"][js],
-            "junction_water": j_water,
+            "junction_water": j_water, "junction_ref": j_ref, "junction_name": j_name,
             "link_number": ls + 1, "link_start": c["link_start"][ls], "link_end": c["link_end"][ls],
             "link_name": l_name, "link_ref": l_ref, "link_kind": c["link_kind"][ls],
             "link_class": c["link_class"][ls], "link_flags": c["link_flags"][ls],
             "link_partner": c["link_partner"][ls], "link_feature": l_feat,
             "link_length_dm": c["link_length_dm"][ls], "link_leave": c["link_leave"][ls],
-            "link_arrive": c["link_arrive"][ls], "link_left": l_left, "link_right": l_right,
+            "link_arrive": c["link_arrive"][ls], "link_left": l_left, "link_right": l_right, "link_to": l_to,
             "shapes": encode_shapes(c["shape_count"][ls], c["shape_x"][sh], c["shape_y"][sh]),
             "passing_link": ps + 1, "passing_x": px, "passing_y": py,
             "stop_link": c["stop_link"][ss], "stop_along_dm": c["stop_along_dm"][ss],
@@ -336,6 +345,10 @@ class NetworkTile:
             at += width
         if at != len(data):
             raise NetworkError("a network record is longer than its columns")
+        for key, size in (("junction_ref", "junction_number"), ("junction_name", "junction_number"),
+                          ("link_to", "link_number")):
+            if key not in self.columns:   # a pack built before P5-T13e
+                self.columns[key] = np.full(len(self.columns[size]), -1, dtype=np.int32)
         self.junction_offsets = _offsets(self.columns["junction_count"])
         self._lines = None
 

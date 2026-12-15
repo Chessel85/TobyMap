@@ -46,7 +46,7 @@ DETAIL_STEP_M = 100.0  # into_detail() looks this often along a link for where a
 _R = 6_371_008.8      # the mean radius, for lengths along a shape that are scaled to the stored length anyway
 _M_LAT = 111_132.95   # metres in a degree of latitude, for the flat measure round a point in nearest()
 _M_LON = 111_319.49   # metres in a degree of longitude on the equator
-_ONE_WAY_FORWARDS, _ONE_WAY_BACKWARDS, _ROUNDABOUT, _FLOWS, _OFF_COVERAGE = 1, 2, 4, 8, 16
+_ONE_WAY_FORWARDS, _ONE_WAY_BACKWARDS, _ROUNDABOUT, _FLOWS, _OFF_COVERAGE, _SLIP = 1, 2, 4, 8, 16, 32
 
 
 @dataclass(frozen=True)
@@ -104,6 +104,7 @@ class Link:
     shape: np.ndarray         # its points, (longitude, latitude), from start to end
     stops: tuple[Stop, ...]   # in order along it
     _along: np.ndarray = field(repr=False, default=None)   # each shape point's distance along, in metres
+    to: tuple[str, ...] = ()  # a slip road's destinations, as its signs give them (P5-T13e)
 
     @property
     def one_way(self) -> str | None:
@@ -122,6 +123,11 @@ class Link:
     def flows(self) -> bool:
         """A waterway that flows, from its start (upstream) to its end."""
         return bool(self.flags & _FLOWS)
+
+    @property
+    def slip(self) -> bool:
+        """A slip road of a motorway or trunk road (P5-T13e)."""
+        return bool(self.flags & _SLIP)
 
     @property
     def off_coverage(self) -> bool:
@@ -215,6 +221,8 @@ class Junction:
     ends: tuple[LinkEnd, ...]  # its links in order
     main: int                  # a confluence's main river, a link number; 0 for none
     water: str | None          # a mouth's sea or lake
+    ref: str | None = None     # a motorway junction's number, such as "5" (P5-T13e)
+    name: str | None = None    # its name; at a road left out (P5-T13d), the road's name or number
 
     def end_towards(self, bearing: float) -> LinkEnd | None:
         """The link leaving it nearest in bearing to a bearing."""
@@ -467,7 +475,8 @@ class Networks:
         kinds = rec.words["junction_kinds"]
         k = int(c["junction_kind"][i])
         return Junction(jid, uy / SCALE, ux / SCALE, (ux, uy), kinds[k] if k < len(kinds) else "junction",
-                        tuple(ends), int(c["junction_main"][i]), rec.tile.feature(int(c["junction_water"][i])))
+                        tuple(ends), int(c["junction_main"][i]), rec.tile.feature(int(c["junction_water"][i])),
+                        rec.tile.name(int(c["junction_ref"][i])), rec.tile.name(int(c["junction_name"][i])))
 
     def link(self, lid: LinkId) -> Link | None:
         rec = self._record(lid.pack, lid.network_type, lid.x, lid.y)
@@ -524,7 +533,8 @@ class Networks:
             left=t.feature(int(c["link_left"][i])), right=t.feature(int(c["link_right"][i])),
             start=JunctionId(p, network_type, int(c["link_start"][i]), *start_xy),
             end=JunctionId(p, network_type, int(c["link_end"][i]), *end_xy),
-            shape=shape, stops=tuple(stops), _along=cum[a:b].copy())
+            shape=shape, stops=tuple(stops), _along=cum[a:b].copy(),
+            to=tuple(v for v in (t.name(int(c["link_to"][i])) or "").split(";") if v))
         rec._made[i] = made
         return made
 

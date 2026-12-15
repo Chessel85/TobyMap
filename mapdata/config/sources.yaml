@@ -211,6 +211,14 @@ sources:
     licence: GPL-3.0, the repository's own, as it holds no outside data
     attribution: Made by TobyMap as a box of four corners
 
+  southampton-outline:
+    name: The outline of the Southampton trial pack, a .poly file made by TobyMap
+    about: A box of about 8 by 9 kilometres round Southampton and the M27 from Chilworth to Stoneham, typed by hand. It only chooses the pack tiles the trial pack covers; no shape of it goes into a pack.
+    repo: tests/samples/outlines/southampton.poly
+    date: 2026-12-16
+    licence: GPL-3.0, the repository's own, as it holds no outside data
+    attribution: Made by TobyMap as a box of four corners
+
   sample-outline:
     name: The test region's outline, a .poly file made by TobyMap from the sample boxes (P4-T0e)
     repo: tests/samples/outlines/test-region.poly

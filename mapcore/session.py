@@ -6619,9 +6619,16 @@ class MapSession:
             return say("network.coast")
         return feature.name or self._link_name(link)
 
-    @staticmethod
-    def _link_name(link) -> str:
-        """A link by its name, else its number, else its kind: "footpath" (DP273)."""
+    @classmethod
+    def _link_name(cls, link) -> str:
+        """A link by its name, else its number, else its kind: "footpath" (DP273). A slip road by where its signs
+        say it goes, "Slip road to Eastleigh and Southampton Airport", as it is numbered as its motorway (P5-T13e);
+        one with no signs by its name, else "Slip road"."""
+        if getattr(link, "slip", False):
+            to = list(getattr(link, "to", ()) or ())
+            if to:
+                return say("network.slip_road_to", places=cls._names_listed(to))
+            return link.name or say("network.slip_road")
         if link.name:
             return link.name
         if link.ref:
@@ -6636,6 +6643,8 @@ class MapSession:
         name = self._link_name(link)
         if link.flows:   # a river, said by which way the water goes (P5-T4a)
             return say("network.downstream" if forwards else "network.upstream", name=name)
+        if getattr(link, "slip", False):   # a slip road is one way and never a carriageway (P5-T13e)
+            return name
         if link.partner:
             return say("network.dual_carriageway", name=name)
         if link.one_way is not None and not split:
@@ -6650,8 +6659,10 @@ class MapSession:
         With came None, as on entering, every road is said, from the way you face. The other carriageway of a dual
         carriageway is not said again. At a roundabout you came into, the exits are said in the order the traffic
         goes, each with its number: "Roundabout, 4 exits. First exit, West Avenue on the left. ..." (P5-T2m)."""
-        what = self._junction_words(junction, classes)
+        what = self._junction_words(junction, classes, came)
         ends = network_mode.choices(junction, classes, came)
+        if len(ends) <= 1 and junction.kind == "road left out":   # the end of the main roads (P5-T13d)
+            return say("network.at_junction", junction=what)
         if len(ends) <= 1:
             ending = self._detail_ends(junction, "detail_ends")
             if ending is not None:   # the edge of the street detail, not a dead end (P5-T2n)
@@ -6695,11 +6706,18 @@ class MapSession:
             return names[0]
         return say("network.list_and", rest=", ".join(names[:-1]), last=names[-1])
 
-    def _junction_words(self, junction, classes) -> str:
+    def _junction_words(self, junction, classes, came=None) -> str:
         """What a junction is: "Junction of Spring Road and Catherines Close", or "Dead end". The roads leading away
         are _junction_said's (P5-T2g). A roundabout by its exits, "Roundabout, 4 exits", and a staggered crossroads
         as one, "Staggered crossroads of High Street, Mill Lane and Church Road" (P5-T2m, DP267, DP268)."""
         ends = network_mode.choices(junction, classes)
+        if junction.kind == "road left out":   # P5-T13d
+            road = getattr(junction, "name", None)
+            return say("network.left_out", road=words.sentence_start(road)) if road else \
+                say("network.left_out_unnamed")
+        motorway = self._motorway_junction_words(junction, ends, came)
+        if motorway is not None:
+            return motorway
         if junction.kind == "mouth" and len(ends) == 1:   # P5-T4b
             water = self._water_name(junction)
             return say("network.mouth_of", name=self._the_river(self._link_name(ends[0].link)), water=water) \
@@ -6722,6 +6740,34 @@ class MapSession:
             return say("network.staggered", names=self._names_listed(names))
         return say("network.junction", names=self._names_listed(names))
 
+    def _motorway_junction_words(self, junction, ends, came=None) -> str | None:
+        """A junction where a slip road leaves a main road (P5-T13e, DP293): by its number, its name first where it
+        has one, and where the slip roads leaving it go: "Junction 5, exit to Eastleigh and Southampton Airport",
+        "Stoneham, junction 5, exit to Eastleigh"; with no number or name, "Exit to Eastleigh". A numbered junction
+        with no exit, where a slip road only joins, by its number alone. Arriving along came, an exit behind you,
+        as when you travel a carriageway against the traffic, is not said. None for any other junction."""
+        ref, name = getattr(junction, "ref", None), getattr(junction, "name", None)
+        if ref and name:
+            label = say("network.motorway_junction_named", name=name, ref=ref)
+        elif ref:
+            label = say("network.motorway_junction", ref=ref)
+        else:
+            label = name
+        main = any(not getattr(e.link, "slip", False) for e in ends)
+        exits = [e for e in ends if getattr(e.link, "slip", False) and e.link.one_way is not None
+                 and network_mode._with_traffic(e) and (came is None or not network_mode.slip_behind(e, came))] \
+            if main else []
+        if not exits:
+            return label
+        places = list(dict.fromkeys(p for e in exits for p in (getattr(e.link, "to", ()) or ())))
+        if label and places:
+            return say("network.exit_to", junction=label, places=self._names_listed(places))
+        if label:
+            return say("network.exit_unsigned", junction=label)
+        if places:
+            return say("network.exit_only_to", places=self._names_listed(places))
+        return None
+
     def _leads_to(self, go, line: str, classes, here=None) -> str:
         """Where the way you face leads: the other roads at the next junction ("Spring Road and Chessel Avenue"),
         or "a dead end". here is the junction you are at, if any: a loop back to it leads "to the other end of Loop
@@ -6730,6 +6776,8 @@ class MapSession:
         junction = go.junction
         if junction is None:
             return say("network.to_dead_end")
+        if junction.kind == "road left out":   # P5-T13d
+            return say("network.to_left_out")
         ending = self._detail_ends(junction, "to_detail_end")
         if ending is not None:
             return ending

@@ -23,6 +23,16 @@ roads:
   # world pack): a link takes the feature of one of them with its name or number whose line is within feature_m of
   # the link's middle (design 3.3).
   feature_layers: [roads]
+  # Slip roads (P5-T13d, P5-T13e, DP293): a _link way of a motorway or trunk road is a slip road, said by where its
+  # signs say it goes (destination:ref, then destination). Two slip road ways join into one link only where they go
+  # to the same places. slip_kinds: the highway values whose _link ways are slip roads.
+  slip_kinds: [motorway, trunk]
+  # With cut_at_left_out_roads (the world pack), a slip road is cut where its end meets a road the network leaves
+  # out, which becomes a junction of kind "road left out", so an off-slip and an on-slip that meet only at the
+  # junction's own road are not joined into one link back to the motorway. Off here: every road is read.
+  cut_at_left_out_roads: false
+  # The roads looked for at a slip road's end with cut_at_left_out_roads: those a car can use.
+  left_out_query: "w[highway=primary,primary_link,secondary,secondary_link,tertiary,tertiary_link,unclassified,residential,living_street,road,service]"
 
 # Railways (P5-T1f, design 2.2 and 5.5): every line of these railway values without a service tag, as sidings, yards,
 # spurs and crossovers would put a junction every few hundred metres. Disused, abandoned and proposed lines have other
@@ -90,11 +100,12 @@ borders:
 
 # The tags kept from each way read (design 3.2).
 way_tags: [highway, railway, waterway, name, "name:en", ref, oneway, junction, bridge, tunnel, layer, service, usage,
-           footway]
+           footway, destination, "destination:ref"]
 
 # The tagged points read for stop points and for junctions of their own (P5-T1d, P5-T1e), and the tags kept from them.
-points_query: "n[highway=bus_stop,crossing,mini_roundabout,turning_circle], n[railway=level_crossing,crossing,station,halt], n[public_transport=station]"
-point_tags: [highway, railway, public_transport, name, "name:en", ref, local_ref, crossing, crossing_ref]
+# A motorway junction's point (highway=motorway_junction) gives the junction its number and name (P5-T13e).
+points_query: "n[highway=bus_stop,crossing,mini_roundabout,turning_circle,motorway_junction], n[railway=level_crossing,crossing,station,halt], n[public_transport=station]"
+point_tags: [highway, railway, public_transport, name, "name:en", ref, local_ref, crossing, crossing_ref, exit_to]
 
 # Stop points (P5-T1e, design 5.4). A bus stop is put on the nearest link of bus_stop_classes within bus_stop_m, a
 # station on the nearest railway link within station_m. A pedestrian crossing is a point of a link of

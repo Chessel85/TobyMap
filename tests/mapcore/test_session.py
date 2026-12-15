@@ -873,6 +873,19 @@ def test_the_border_words_are_approved():
         == "Network mode. Long Road, 120 metres ahead to the end of the street detail."
     assert say("network.to_detail_end.railways") == "the end of the railway detail"
     assert say("network.to_detail_end.waterways") == "the end of the waterway detail"
+    # Slip roads and motorway junctions (P5-T13e, DP293), and the end of the main roads (P5-T13d, DP295).
+    assert say("network.slip_road") == "Slip road"
+    assert say("network.slip_road_to", places="Eastleigh and Southampton Airport") \
+        == "Slip road to Eastleigh and Southampton Airport"
+    assert say("network.exit_to", junction=say("network.motorway_junction", ref="5"), places="Eastleigh") \
+        == "Junction 5, exit to Eastleigh"
+    assert say("network.exit_to", junction=say("network.motorway_junction_named", name="Stoneham", ref="5"),
+               places="Eastleigh") == "Stoneham, junction 5, exit to Eastleigh"
+    assert say("network.exit_unsigned", junction="Junction 5") == "Junction 5, exit"
+    assert say("network.exit_only_to", places="Eastleigh") == "Exit to Eastleigh"
+    assert say("network.left_out", road="B4245") == "End of the main roads. B4245 is not in your packs"
+    assert say("network.left_out_unnamed") == "End of the main roads. The road here is not in your packs"
+    assert say("network.to_left_out") == "the end of the main roads"
     assert say("network.part_way", line="Spring Road", along="100 metres", distance="40 metres",
                where="Catherines Close") == "Spring Road, 100 metres along, 40 metres to Catherines Close."
 

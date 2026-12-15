@@ -238,3 +238,29 @@ def test_where_the_road_splits_into_the_pair_is_passed_through(town):
         town.run("move.east")
     said = spoken(town.run("move.north"))
     assert said[0].startswith("Dead end. Bypass ends here.")
+
+
+def _thomas_lewis_way(a_partner: int, b_partner: int):
+    """Where Thomas Lewis Way splits into its two carriageways (P5-T13c): the single road south, the northbound
+    carriageway (link 1) leaving with the traffic at 10 degrees, the southbound (link 2) arriving at 34 degrees.
+    The build gives each link its best partner, so the two need not name each other: at 50.93687,-1.37964 link 1
+    names link 2, but link 2 names a link further along."""
+    def end(number, one_way, at_start, bearing, partner):
+        link = SimpleNamespace(name="Thomas Lewis Way", ref="A335", link_class="road", partner=partner,
+                               id=SimpleNamespace(number=number, pack=0, network_type="roads"), one_way=one_way)
+        return SimpleNamespace(link=link, at_start=at_start, bearing=bearing, far=number)
+    north, south, single = end(1, "forwards", True, 10, a_partner), end(2, "forwards", False, 34, b_partner), \
+        end(3, None, True, 202, 0)
+    return SimpleNamespace(kind="junction", ends=(north, south, single), id=SimpleNamespace(network_type="roads"))
+
+
+@pytest.mark.parametrize("partners", [(2, 9), (9, 1), (8, 9)])
+def test_where_a_road_splits_into_its_carriageways_is_passed_through_whichever_names_the_other(partners):
+    """Up stopped several times on Thomas Lewis Way with only the road ahead and behind (checklist 2.14): one
+    carriageway named the other as its partner, but not the other way round, so the pair was offered as two roads.
+    Either naming the other, or both naming other links, the pair is one road and there is no choice (P5-T13c)."""
+    j = _thomas_lewis_way(*partners)
+    north, south, single = j.ends
+    assert network_mode.choices(j, ("road",)) == [north, single]
+    assert network_mode.choices(j, ("road",), came=south) == [south, single]
+    assert not network_mode.is_choice(j, ("road",))

@@ -166,10 +166,12 @@ def test_the_pack_settings_go_over_network_yaml_part_by_part():
     assert nw.settings_for({}) == CFG and nw.settings_for(None) == CFG
 
 
-def test_the_world_reads_motorways_trunk_roads_main_lines_rivers_and_stations_only():
+def test_the_world_reads_motorways_trunk_roads_main_lines_rivers_stations_and_motorway_junctions_only():
     cfg = nw.settings_for(_world_network_stage())
     assert nw.query_of(cfg) == ("w[highway=motorway,motorway_link,trunk,trunk_link], "
-                                "w[railway=rail][!service][usage=main], w[waterway=river], n[railway=station]")
+                                "w[railway=rail][!service][usage=main], w[waterway=river], n[railway=station], "
+                                "n[highway=motorway_junction]")
+    assert cfg["roads"]["cut_at_left_out_roads"] is True   # P5-T13d
     assert cfg["borders"]["layers"] == ["countries", "regions"]
     assert nw.networks_of({"highway": "trunk", "railway": "rail", "usage": "main"}, cfg) == \
         [("roads", "trunk", "road"), ("railways", "rail", "railway")]

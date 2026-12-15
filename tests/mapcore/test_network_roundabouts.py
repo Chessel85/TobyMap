@@ -100,9 +100,9 @@ def test_entering_at_a_roundabout_numbers_no_exits(town):
 def _fake_roundabout(clockwise: bool):
     """A roundabout whose traffic goes anticlockwise, as where it keeps right: its links north, west, south, east."""
     def end(name, bearing):
-        link = SimpleNamespace(name=name, link_class="road", partner=0, id=SimpleNamespace(number=0, pack=0),
+        link = SimpleNamespace(name=name, ref=None, link_class="road", partner=0, id=SimpleNamespace(number=0, pack=0),
                                one_way=None)
-        return SimpleNamespace(link=link, at_start=True, bearing=bearing)
+        return SimpleNamespace(link=link, at_start=True, bearing=bearing, far=name)
     bearings = (0, 90, 180, 270) if clockwise else (0, 270, 180, 90)
     ends = tuple(end(f"Road {b}", b) for b in bearings)
     return SimpleNamespace(kind="roundabout", ends=ends)
@@ -119,6 +119,65 @@ def test_right_still_goes_clockwise_where_the_traffic_goes_anticlockwise(town):
     j = _fake_roundabout(clockwise=False)
     nxt = network_mode.next_choice(j, j.ends[0], 0.0, True, ("road",))
     assert nxt.bearing == 90
+
+
+def _split_arms_roundabout():
+    """The roundabout of West End Road and Townhill Way (P5-T13b), traffic clockwise: Townhill Way north, two-way;
+    then West End Road from the south as two one-way arms, out then in, split by a traffic island, with no partner;
+    then Mousehole Lane from the west the same way; and Bramble Way east, two-way, two arms of one name that are
+    a road going through, not a split road."""
+    n = iter(range(1, 100))
+
+    def end(name, bearing, one_way=None, at_start=True):
+        link = SimpleNamespace(name=name, ref=None, link_class="road", partner=0,
+                               id=SimpleNamespace(number=next(n), pack=0, network_type="roads"), one_way=one_way)
+        return SimpleNamespace(link=link, at_start=at_start, bearing=bearing, far=link.id.number)
+    ends = (end("Townhill Way", 0), end("Bramble Way", 80), end("Bramble Way", 100),
+            end("West End Road", 190, "forwards", True), end("West End Road", 170, "forwards", False),
+            end("Mousehole Lane", 280, "forwards", True), end("Mousehole Lane", 260, "forwards", False))
+    return SimpleNamespace(kind="roundabout", ends=ends)
+
+
+def test_a_road_split_by_a_traffic_island_is_one_exit(town):
+    """Two arms of one name, next to each other round the roundabout, one in and one out, are one exit (P5-T13b)."""
+    j = _split_arms_roundabout()
+    names = [e.link.name for e in network_mode.choices(j, ("road",))]
+    assert names == ["Townhill Way", "Bramble Way", "Bramble Way", "West End Road", "Mousehole Lane"]
+
+
+def test_the_split_road_offered_is_the_arm_leaving_with_the_traffic(town):
+    j = _split_arms_roundabout()
+    kept = [e for e in network_mode.choices(j, ("road",)) if e.link.name == "Mousehole Lane"]
+    assert kept == [j.ends[5]]
+
+
+def test_exits_are_counted_from_either_arm_of_the_split_road_you_came_in_on(town):
+    j = _split_arms_roundabout()
+    for came in (j.ends[3], j.ends[4]):              # in along West End Road, by either arm
+        numbers = {e.link.id.number: network_mode.exit_number(j, came, e, ("road",))
+                   for e in network_mode.choices(j, ("road",), came)}
+        assert sorted(n for n in numbers.values() if n is not None) == [1, 2, 3, 4]
+        assert [k for k, v in sorted(numbers.items()) if v == 1] == [j.ends[5].link.id.number]   # Mousehole Lane
+
+
+def test_an_arm_of_the_split_road_is_not_said_as_one_way(town):
+    """The arm is one way only for its few metres, so the exit is said as the road (P5-T13b)."""
+    j = _split_arms_roundabout()
+    assert [network_mode.is_split_arm(j, e, ("road",)) for e in j.ends] == [False] * 3 + [True] * 4
+
+
+def test_where_the_split_road_joins_again_is_passed_through(town):
+    """40 metres out along Mousehole Lane's arm, where its two arms join again: both lead to the roundabout, so
+    they are one way, and with the lane onward there is no choice to make (P5-T13b)."""
+    def end(one_way, at_start, bearing, far):
+        link = SimpleNamespace(name="Mousehole Lane", ref=None, link_class="road", partner=0,
+                               id=SimpleNamespace(number=bearing, pack=0), one_way=one_way)
+        return SimpleNamespace(link=link, at_start=at_start, bearing=bearing, far=far)
+    lane, out_arm, in_arm = end(None, True, 280, "Montgomery Road"), end("forwards", False, 90, "roundabout"), \
+        end("forwards", True, 110, "roundabout")
+    j = SimpleNamespace(kind="junction", ends=(out_arm, in_arm, lane), id=SimpleNamespace(network_type="roads"))
+    assert network_mode.choices(j, ("road",), came=out_arm) == [out_arm, lane]
+    assert not network_mode.is_choice(j, ("road",))
 
 
 # Staggered crossroads (DP268) ---------------------------------------------------------------------------------

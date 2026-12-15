@@ -6395,7 +6395,9 @@ class MapSession:
             name = self._link_name(end.link)
             if state.came is not None and state.came.same(Way(end.link.id, end.at_start)):
                 return say("network.choice_back", name=name)
-            fields = dict(name=self._link_name_with(end.link, end.at_start),
+            here = self.store.network.junction(state.junction) if state.at_junction else None
+            split = here is not None and network_mode.is_split_arm(here, end, state.classes)
+            fields = dict(name=self._link_name_with(end.link, end.at_start, split),
                           distance=words.distance_text(go.distance_m, self._units()),
                           where=self._leads_to(go, name, state.classes, here=state.junction))
         setting = self.settings["network_directions"]
@@ -6594,7 +6596,7 @@ class MapSession:
             if border:
                 name, where, _back = self._border_choice(e)
             else:
-                name = self._link_name_with(e.link, e.at_start)
+                name = self._link_name_with(e.link, e.at_start, network_mode.is_split_arm(it, e, state.classes))
                 where = "" if back else self._leads_to(go, self._link_name(e.link), state.classes, here=state.junction)
             kind = self._network_kind(e.link)
             if kind:
@@ -6626,15 +6628,17 @@ class MapSession:
             return link.ref
         return templates().get("details", {}).get("street_types", {}).get(link.kind) or link.kind
 
-    def _link_name_with(self, link, forwards: bool) -> str:
+    def _link_name_with(self, link, forwards: bool, split: bool = False) -> str:
         """A link's name with what it is, going along it forwards or not (DP269, P5-T2g): "Market Street, one way,
-        against the traffic"; "Bypass, dual carriageway", said once, as one road."""
+        against the traffic"; "Bypass, dual carriageway", said once, as one road. split says the link is one arm of
+        a road split by a traffic island, said by its name alone, as the arm is one way only for its few metres
+        (P5-T13b)."""
         name = self._link_name(link)
         if link.flows:   # a river, said by which way the water goes (P5-T4a)
             return say("network.downstream" if forwards else "network.upstream", name=name)
         if link.partner:
             return say("network.dual_carriageway", name=name)
-        if link.one_way is not None:
+        if link.one_way is not None and not split:
             key = "one_way_with" if (link.one_way == "forwards") == forwards else "one_way_against"
             return say(f"network.{key}", name=name)
         return name

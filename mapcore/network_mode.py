@@ -162,14 +162,59 @@ def _twin(end: LinkEnd, ends: list[LinkEnd]) -> LinkEnd | None:
     return None
 
 
+def _split_pair(a: LinkEnd, b: LinkEnd) -> bool:
+    """Whether two links leaving a junction could be one road split by a traffic island: the same name, both one
+    way, one leading away with the traffic and one against it."""
+    la, lb = a.link, b.link
+    return bool(la.name or la.ref) and (la.name, la.ref, la.link_class) == (lb.name, lb.ref, lb.link_class) \
+        and la.one_way is not None and lb.one_way is not None and _with_traffic(a) != _with_traffic(b)
+
+
+def _split_arms(ends: list[LinkEnd], roundabout: bool) -> dict[int, LinkEnd]:
+    """A road that meets a junction as two one-way arms split by a traffic island, one in and one out (P5-T13b):
+    two links of the same name, one leading away with the traffic and one against it, that go to the same junction,
+    as where Mousehole Lane's arms join again 40 metres from its roundabout; at a roundabout also two such links next
+    to each other round it, as its arms may not join again. Each arm, by its id(), to the other; an arm is in one
+    pair at most, paired in the junction's order."""
+    out: dict[int, LinkEnd] = {}
+    n = len(ends)
+    if n < 3:
+        return out
+    for i in range(n):
+        a = ends[i]
+        if id(a) in out or a.link.one_way is None:
+            continue
+        for j in range(1, n):
+            b = ends[(i + j) % n]
+            if id(b) in out or b is a or not _split_pair(a, b):
+                continue
+            if b.far == a.far or (roundabout and j in (1, n - 1)):
+                out[id(a)], out[id(b)] = b, a
+                break
+    return out
+
+
+def is_split_arm(junction: Junction, end: LinkEnd, classes) -> bool:
+    """Whether a link leaving a junction is one arm of a road split by a traffic island (P5-T13b), so it is said as
+    the road, not as a one-way street: the arm is one way only for its few metres."""
+    if end.link.one_way is None:
+        return False
+    ends = ends_shown(junction, classes)
+    split = _split_arms(ends, is_roundabout(junction))
+    return any(id(e) in split for e in ends if e.at_start == end.at_start and same_link(e.link.id, end.link.id))
+
+
 def choices(junction: Junction, classes, came: LinkEnd | None = None) -> list[LinkEnd]:
     """A junction's links that show, in their order, with the two carriageways of a dual carriageway that leave it
     the same way offered once (design 5.2, P5-T2m): the way you came, if it is one of them; else the one leading
-    away with the traffic; else, as for a railway's two tracks, the first in the junction's order."""
+    away with the traffic; else, as for a railway's two tracks, the first in the junction's order. A road split
+    into an arm in and an arm out by a traffic island is offered once the same way (_split_arms(), P5-T13b), so
+    where its arms join again is passed through."""
     ends = ends_shown(junction, classes)
+    split = _split_arms(ends, is_roundabout(junction))
     out = []
     for i, e in enumerate(ends):
-        twin = _twin(e, ends)
+        twin = _twin(e, ends) or split.get(id(e))
         if twin is not None:
             if came is not None and (came is e or came is twin):
                 keep = came

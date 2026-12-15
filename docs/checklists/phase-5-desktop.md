@@ -34,7 +34,7 @@ You don't need to report these.
 * The world pack with its network is not built yet. Until it is, the edge of the street detail ("End of the street detail. Only main roads beyond here.") cannot be heard. That step is in the last section.
 * England's writing stage is still to be run a second time to check the pack comes out identical. The first try was spoiled by a fault in the timing tool, now fixed.
 * Your fixes P5-T8b (Malta and Guernsey), P5-T8d (Jersey and the North European Plain) and P5-T8e (Enter on British Isles) are about places in the world pack, so they are in the last section too.
-* The coast in network mode looks wrong: from the coast near Portsmouth, it says "Coast, 1,980 kilometres ahead", and Up takes you to Norfolk. Step 12.1 lets you hear it, but I will look into it whatever you hear.
+* The coast in network mode first ran on without stopping: from the coast near Portsmouth it said "Coast, 1,980 kilometres ahead", and Up went to Norfolk. Travel passed every place where a county's border or a river reaches the coast. That is fixed on 15 December: travel now stops there. The words at those places are still poor, see step 12.2.
 
 ## 1. Starting (PLT-4, NFR-3)
 
@@ -152,7 +152,9 @@ The River Test, from Romsey to Southampton Water.
 
 ## 12. The coast (P5-T2d)
 
-* 12.1 Possible fault, see "Things I already know about". Go to 50.8460,-0.9450, choose Hampshire as in 9.1, press Shift+3, open "Coast", and press Enter on "Coast from Portsmouth to West Sussex, English Channel". Press F2, then N. You hear "Network mode. Coast, 1,980 kilometres ahead to coastline, in Wetland." Tell me what you hear when you press Up. I heard Norfolk, then Lincolnshire, then the Scottish Borders.
+* 12.1 Go to 50.8460,-0.9450, choose Hampshire as in 9.1, press Shift+3, open "Coast", and press Enter on "Coast from Portsmouth to West Sussex, English Channel". You hear "Coast." and the sea. Press F2, then N. You hear "Network mode. Coast, 120 metres ahead to coastline."
+* 12.2 Possible fault: press Up. You stop where a border reaches the coast, and hear "Junction of coastline. Coastline slightly to the right." The words do not say which border it is. Press Right to choose the coast on, and Up again. Tell me what you would like to hear at such a place, such as "Where Portsmouth's border reaches the coast".
+* 12.3 Keep going along the coast a few stops. Tell me if it ever runs a long way without stopping, or stops where nothing changes.
 
 ## 13. Alt+Comma keeps the way you faced (P5-T2b)
 

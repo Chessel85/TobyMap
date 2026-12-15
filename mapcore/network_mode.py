@@ -187,6 +187,10 @@ def is_roundabout(junction: Junction) -> bool:
     return junction.kind in ROUNDABOUTS
 
 
+# Junctions where travel always stops, however many links show (P5-T1m).
+STOP_KINDS = ("tripoint", "mouth")
+
+
 def exit_number(junction: Junction, came: LinkEnd | None, end: LinkEnd, classes) -> int | None:
     """A roundabout's exit, numbered from the one after the way you came in, in the order the traffic goes (DP267):
     1 for the first exit. None where you did not come in, as on entering there, or end is the way you came."""
@@ -211,9 +215,11 @@ def is_choice(junction: Junction, classes) -> bool:
     """Whether travel stops at a junction: anything but a place where only two links show, such as a bend between
     two roads or a name change point (design 2.1), counting a dual carriageway's two carriageways as one, so where a
     road splits into the pair is passed through (P5-T2m). A roundabout is always a stop. On a border, a place where
-    the areas either side change is a stop, such as where one sea meets another (P5-T2l)."""
+    the areas either side change is a stop, such as where one sea meets another (P5-T2l). A tripoint or a mouth is
+    always a stop: on the coast each joins only its two coast links, as the border or river that meets it is in
+    another network, and England's coast was travelled from Portsmouth to Norfolk without one (P5-T1m)."""
     shown = choices(junction, classes)
-    if is_roundabout(junction) or len(shown) != 2:
+    if is_roundabout(junction) or len(shown) != 2 or junction.kind in STOP_KINDS:
         return True
     if is_border(junction.id.network_type):
         a, b = shown

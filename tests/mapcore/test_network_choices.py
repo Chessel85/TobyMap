@@ -207,3 +207,25 @@ def test_up_part_way_along_is_not_blocked(town):
     _on(town, _link(town, "Beech Road"), 80)
     town.run("network.toggle")
     assert "blocked" not in town.run("move.north").earcons
+
+
+# The coast's tripoints and mouths stop travel (P5-T1m, found on the England pack) --------------------------------
+
+def _coast_junction(kind: str):
+    """A junction of the coast with only its two coast links, as every tripoint and mouth of the coast network is:
+    the border or river that meets it is in another network."""
+    from types import SimpleNamespace as NS
+    link = NS(link_class=None, partner=0, id=NS(number=1, pack=0), one_way=None)
+    ends = (NS(link=link, at_start=True, bearing=90.0), NS(link=link, at_start=False, bearing=270.0))
+    return NS(kind=kind, ends=ends, id=NS(network_type="coast"))
+
+
+@pytest.mark.parametrize("kind", ["tripoint", "mouth"])
+def test_travel_stops_at_a_tripoint_or_mouth_of_the_coast_with_only_two_links(kind):
+    """England's coast was travelled 1,980 kilometres from Portsmouth to Norfolk without a stop: each place where a
+    county's border or a river reaches the coast joins only two coast links, so was passed as a name change point."""
+    assert network_mode.is_choice(_coast_junction(kind), None)
+
+
+def test_a_name_change_point_of_the_coast_is_still_passed():
+    assert not network_mode.is_choice(_coast_junction("name change point"), None)

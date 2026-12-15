@@ -6083,7 +6083,8 @@ class MapSession:
             if network_mode.is_border(found.network_type):
                 text = self._border_entered(state, feature, on.link, towards_end, go)
             else:
-                text = say("network.entered_on", line=line, where=self._leads_to(go, line, classes),
+                text = say("network.entered_on", line=self._flowing(line, on.link, towards_end),
+                           where=self._leads_to(go, line, classes),
                            distance=words.distance_text(go.distance_m, self._units()))
         w.enter_network(state, heading)
         self._panel_cache = None
@@ -6469,7 +6470,7 @@ class MapSession:
         else:
             name = self._link_name(end.link)
             if state.came is not None and state.came.same(Way(end.link.id, end.at_start)):
-                return say("network.choice_back", name=name)
+                return say("network.choice_back", name=self._flowing(name, end.link, end.at_start))
             here = self.store.network.junction(state.junction) if state.at_junction else None
             split = here is not None and network_mode.is_split_arm(here, end, state.classes)
             fields = dict(name=self._link_name_with(end.link, end.at_start, split),
@@ -6584,7 +6585,8 @@ class MapSession:
         else:
             line = self._network_line_name(state.network_type, feature, link)
         units = self._units()
-        return say("network.part_way", line=line, along=words.distance_text(behind.distance_m, units),
+        return say("network.part_way", line=self._flowing(line, link, state.towards_end),
+                   along=words.distance_text(behind.distance_m, units),
                    distance=words.distance_text(go.distance_m, units), where=self._leads_to(go, line, state.classes))
 
     # Where you are in network mode (P5-T2o, NAV-11, user experience description 5.5) ------------------------------
@@ -6733,6 +6735,14 @@ class MapSession:
             return link.ref
         return templates().get("details", {}).get("street_types", {}).get(link.kind) or link.kind
 
+    @staticmethod
+    def _flowing(name: str, link, forwards: bool) -> str:
+        """A river's name with which way you face along it, going along the link forwards (towards its end) or not:
+        "River Test, downstream" (P5-T13l); any other line's name as it is."""
+        if not link.flows:
+            return name
+        return say("network.downstream" if forwards else "network.upstream", name=name)
+
     def _link_name_with(self, link, forwards: bool, split: bool = False) -> str:
         """A link's name with what it is, going along it forwards or not (DP269, P5-T2g): "Market Street, one way,
         against the traffic"; "Bypass, dual carriageway", said once, as one road. split says the link is one arm of
@@ -6740,7 +6750,7 @@ class MapSession:
         (P5-T13b)."""
         name = self._link_name(link)
         if link.flows:   # a river, said by which way the water goes (P5-T4a)
-            return say("network.downstream" if forwards else "network.upstream", name=name)
+            return self._flowing(name, link, forwards)
         if getattr(link, "slip", False):   # a slip road is one way and never a carriageway (P5-T13e)
             return name
         if link.partner:

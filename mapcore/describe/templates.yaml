@@ -721,7 +721,9 @@ network:
   left_out: "End of the main roads. {road} is not in your packs"
   left_out_unnamed: "End of the main roads. The road here is not in your packs"
   to_left_out: "the end of the main roads"
-  # A river says which way the water goes, along the way you face (P5-T4a): "River Kennet, downstream".
+  # A river says which way the water goes, along the way you face (P5-T4a): "River Kennet, downstream". Also on
+  # entering part way, turning round there, and in the way back (P5-T13l): "Network mode. River Test, downstream,
+  # 330 metres ahead to Upper Carrier."; "Back, River Test, upstream, the way you came."
   downstream: "{name}, downstream"
   upstream: "{name}, upstream"
   # Where a river flowing down leads (P5-T4b): the main river, "where Foudry Brook joins"; the one that joins it,

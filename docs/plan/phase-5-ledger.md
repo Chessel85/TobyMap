@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-5.md. The plan's tick boxes say what is do
 
 ## Current state
 
+15 December 2026, later: the PO's Phase 5 desktop checklist results are in (docs/checklists/phase-5-desktop-results.md). The tidy-up plan is docs/plan/phase-5-tidy-up.md, task P5-T13, 44 work items, with DP291 to DP295 added as Open. P5-T1m's finishing steps below are its P5-T13an. England's rewrite ended at 18:57: the same, byte for byte (7,558 seconds with 6 workers, 1,744.5 MB, checksum dbbd78da…d233), so DMT-1 passes; the report and the England timing remain.
+
 15 December 2026, evening: P5-T1m is nearly done; to finish it in the next session:
 
 * Built: England (22:25 to 05:02 on 14 and 15 December; 1,744.53 MB; network check places 12 of 12) and the world (11 hours 48 minutes, finished 16:50 on 15 December; 1,116.7 MB, was 567.5 MB; check places 119 of 119, other checks 7 of 7). The world's network: roads 2,419,371 links, railways 99,255, waterways 90,757 (only the rivers of its rivers layer, DP289), coast 828,713, borders of countries 838,382, of regions 807,671. The world's network stage took 4 hours 24 minutes, 3 hours 32 of them the coastline: its tree of coast lines was made again after each of the 1,815 mouths, fixed in 548ae06. The writing stage spent an hour on one core before its workers started; not looked into.

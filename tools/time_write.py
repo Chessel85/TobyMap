@@ -12,6 +12,10 @@ With --previous, the writing stage reads that folder instead, such as an older
 world build's stage before "write", so it can be timed on data it was not tuned
 on; the pack's settings still give the drawing levels and layers.
 
+With --as-built, each stage's folder is its newest finished one, whatever its
+fingerprint: the pack as last built, when a source has changed since, such as
+the world pack that England's match stage reads (P5-T1m).
+
 Run: .venv\\Scripts\\python.exe tools\\time_write.py trial-western-europe --workers 6 --label now
 """
 from __future__ import annotations
@@ -47,6 +51,8 @@ def main(argv=None) -> int:
     ap.add_argument("--label", default="run", help="the name of this run's folder")
     ap.add_argument("--data", default=None)
     ap.add_argument("--previous", default=None, help="the folder to read, in place of the stage before write")
+    ap.add_argument("--as-built", action="store_true",
+                    help="each stage's newest finished folder, whatever its fingerprint")
     ap.add_argument("--compare", default=None, help="the pack to compare with (default: the output folder's)")
     args = ap.parse_args(argv)
 
@@ -61,7 +67,14 @@ def main(argv=None) -> int:
         if stage["stage"] == "write":
             write_stage = (n, stage)
             break
-        if not args.previous and not (folder / FINISHED).is_file():
+        if args.as_built:
+            built = sorted((f for f in (folders.working / args.pack).glob(f"{n:02d}-{stage['stage']}-*")
+                            if (f / FINISHED).is_file()), key=lambda f: (f / FINISHED).stat().st_mtime)
+            if not built:
+                print(f"Stage {n}, {stage['stage']}, has never finished. Build the pack first.")
+                return 2
+            folder = built[-1]
+        elif not args.previous and not (folder / FINISHED).is_file():
             print(f"Stage {n}, {stage['stage']}, is not built with today's settings and code. Build the pack first.")
             return 2
         previous_print, previous_folder = fp, folder

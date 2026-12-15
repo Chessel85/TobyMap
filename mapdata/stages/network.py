@@ -2176,7 +2176,9 @@ def coastline(lands: list[tuple[dict, object]], sea_outline: list, seas: list, c
             steps = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(c, axis=0).T))])
             at = int(np.clip(np.searchsorted(steps, along, side="right"), 1, len(c) - 1))
             ways_c[w] = np.insert(c, at, np.array(key, dtype=np.float64) / SCALE, axis=0)
-            tree = shapely.STRtree(np.array([shapely.LineString(cc) for cc in ways_c], dtype=object))
+            # The tree is not made again: the point put in lies on the line, so the line it holds is where it was,
+            # and the distances along it the same. Made again for each mouth, it took the world's 1,815 mouths
+            # over 3 hours (P5-T1m).
             placed.append(np.array(key, dtype=np.float64) / SCALE)
             cut_points[key] = (fid, words)
 

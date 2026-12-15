@@ -21,7 +21,7 @@ from mapcore import network_mode
 from mapcore.session import MapSession
 
 from tests.mapcore.test_network_choices import _end, _junction
-from tests.mapcore.test_network_mode import TOWN, _link, _on, spoken
+from tests.mapcore.test_network_mode import TOWN, _link, _on, after_moving, spoken
 
 ROUNDABOUT = ("Roundabout, 4 exits. First exit, West Avenue on the left. Second exit, North Avenue ahead. "
               "Third exit, East Avenue on the right.")
@@ -74,14 +74,14 @@ def test_travelling_into_a_roundabout_numbers_its_exits(town):
     from_start = town.store.network.junction(south.start).kind == "roundabout"
     _on(town, south, south.length_m if from_start else 0.0)   # its dead end, facing the roundabout
     town.run("network.toggle")
-    said = spoken(town.run("move.north"))
+    said = after_moving(town.run("move.north"))
     assert said[0].startswith(ROUNDABOUT)
 
 
 def test_an_exit_takes_you_round_and_out_in_one_move(town):
     _at_roundabout_from_south(town)
     town.run("move.west")                             # the first exit, West Avenue
-    said = spoken(town.run("move.north"))
+    said = after_moving(town.run("move.north"))
     assert said[0].startswith("Dead end. West Avenue ends here.")
     assert town.world.network.at_junction
 
@@ -191,6 +191,15 @@ def test_a_staggered_crossroads_is_said_as_one(town):
                     "Market Street continues ahead. South Lane on the right.")
 
 
+def test_arriving_at_a_staggered_crossroads_never_says_behind(town):
+    """The road you came along is not said as behind, nor is another link of it leaving behind you (P5-T13g)."""
+    _in_network(town)
+    j = _junction(town, "North Lane", "South Lane")
+    for name, heading in (("Market Street", 90.0), ("Market Street", 270.0)):
+        said = town._network_arrive(j, _end(j, name, (heading + 180) % 360), heading)
+        assert "behind" not in said
+
+
 def test_a_road_crossing_a_dual_carriageway_is_not_a_staggered_crossroads(town):
     j = _junction(town, "Cross Road", "Bypass")
     assert j.kind == "merged" and not network_mode.is_staggered(j, ("road",))
@@ -236,7 +245,7 @@ def test_where_the_road_splits_into_the_pair_is_passed_through(town):
     while network_mode.end_of_way(j, town.world.network.chosen).link.name != "Bypass" \
             or abs((network_mode.end_of_way(j, town.world.network.chosen).bearing - 270 + 180) % 360 - 180) > 30:
         town.run("move.east")
-    said = spoken(town.run("move.north"))
+    said = after_moving(town.run("move.north"))
     assert said[0].startswith("Dead end. Bypass ends here.")
 
 

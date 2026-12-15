@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.mapcore.test_network_mode import _link, _on, spoken
+from tests.mapcore.test_network_mode import _link, _on, after_moving, spoken
 from tests.mapcore.test_network_choices import town  # noqa: F401  (the fixture)
 
 
@@ -56,10 +56,10 @@ def test_travel_stops_at_each_stop_point_in_order_and_up_carries_on(town):
     town.run("settings.set", field="network_stop", value=True)
     said = _walk(town)
     stops = said[:-1]
-    assert stops[0] == "Bus stop, Heath Corner, 450 metres along Long Road."
-    assert any(t.startswith("Zebra crossing, ") or t.startswith("Pedestrian crossing, ") for t in stops)
-    assert any(t.startswith("Bridge over ") or t.startswith("Bridge, ") for t in stops)
-    assert all(t.endswith(" along Long Road.") for t in stops)
+    assert stops[0] == "450 metres to bus stop, Heath Corner."
+    assert any(" to zebra crossing" in t or " to pedestrian crossing" in t for t in stops)
+    assert any(" to bridge" in t or " to bridge over " in t for t in stops)
+    assert all(" metres to " in t or " kilometre" in t for t in stops)   # the distance moved leads (P5-T13f)
     assert "Long Road" in said[-1]   # then on to the junction at its end
 
 
@@ -69,7 +69,7 @@ def test_switching_a_category_off_means_it_no_longer_stops_you(town):
     for name in ("network_stop_bus_stop", "network_stop_bridge"):
         town.run("settings.set", field=name, value=False)
     said = _walk(town)
-    assert not any(t.startswith("Bus stop") or t.startswith("Bridge") for t in said)
+    assert not any(" to bus stop" in t or " to bridge" in t for t in said)
     assert any("rossing" in t for t in said[:-1])
 
 
@@ -78,7 +78,7 @@ def test_switching_a_category_off_means_it_no_longer_stops_you(town):
 def test_space_and_details_at_a_stop_point_say_it(town):
     _start_of_long_road(town)
     town.run("settings.set", field="network_stop", value=True)
-    said = spoken(town.run("move.north"))[0]
+    said = after_moving(town.run("move.north"))[0]
     assert said.startswith("Bus stop, Heath Corner")
     assert spoken(town.run("where.am_i"))[0].startswith("Bus stop, Heath Corner, 450 metres along Long Road.")
     assert town.world.network.stop is not None

@@ -14,7 +14,7 @@ import pytest
 from mapcore.session import MapSession
 
 from tests.mapcore.test_network_choices import _end, _junction
-from tests.mapcore.test_network_mode import TOWN, _link, _on, spoken
+from tests.mapcore.test_network_mode import TOWN, _link, _on, after_moving, spoken
 from tests.mapcore.test_network_borders import EAST_HAMPSHIRE, _enter_by_west_sussex
 
 PLACE = "Hampshire, England, United Kingdom"
@@ -55,7 +55,7 @@ def test_space_after_choosing_keeps_the_arrival_directions(town):
 def test_space_after_travel_says_the_junction_arrived_at(town):
     _enter(town, "Beech Road", 0)
     town.run("move.east")   # Cedar Road
-    arrived = spoken(town.run("move.north"))[0]
+    arrived = after_moving(town.run("move.north"))[0]
     assert arrived.startswith("Dead end. Cedar Road ends here.")
     assert spoken(town.run("where.am_i")) == [f"Dead end. Cedar Road ends here. {PLACE}"]
 

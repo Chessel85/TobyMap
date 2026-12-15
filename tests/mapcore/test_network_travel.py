@@ -22,7 +22,7 @@ import pytest
 
 from mapcore.session import MapSession
 
-from tests.mapcore.test_network_mode import TOWN, _link, _on, spoken
+from tests.mapcore.test_network_mode import TOWN, _link, _on, after_moving, spoken
 from tests.mapcore.test_network_choices import town  # noqa: F401  (the fixture)
 
 
@@ -62,7 +62,7 @@ def test_up_goes_to_the_next_junction_and_faces_the_last_stretch(town):
     assert _off(town.world.heading, 0) < 2 and _off(state.arrival, 0) < 2   # the bend's last stretch runs north
     assert state.chosen is None                                            # a T-junction: nothing ahead
     assert state.came is not None and state.came.link.number == _link(town, "Bend Lane").id.number
-    assert spoken(r) == ["Junction of Top Road and Bend Lane. Top Road on the left. Top Road on the right."]
+    assert after_moving(r) == ["Junction of Top Road and Bend Lane. Top Road on the left. Top Road on the right."]
 
 
 def test_up_with_no_choice_after_arriving_is_blocked(town):
@@ -80,7 +80,7 @@ def test_travel_passes_through_a_junction_where_only_two_roads_show(town):
     r = town.run("move.north")
     state = town.world.network
     assert state.at_junction and _names_at(town) == {"Long Road"}
-    assert spoken(r)[0].startswith("Dead end. Long Road ends here.")
+    assert after_moving(r)[0].startswith("Dead end. Long Road ends here.")
     assert _off(town.world.heading, 90) < 2
 
 
@@ -115,7 +115,7 @@ def test_down_goes_back_the_way_you_came_facing_the_way_you_travel(town):
     r = town.run("move.south")
     assert town.world.network.at_junction and _names_at(town) == {"Bend Lane"}
     assert _off(town.world.heading, 270) < 2      # reaching the dead end going west
-    assert spoken(r) == ["Dead end. Bend Lane ends here."]
+    assert after_moving(r) == ["Dead end. Bend Lane ends here."]
 
 
 def test_down_where_you_did_not_arrive_is_blocked(town):
@@ -133,7 +133,7 @@ def test_down_part_way_along_turns_round_and_goes_back(town):
     r = town.run("move.south")
     assert _names_at(town) == {"Ash Road", "Beech Road", "Cedar Road"}
     assert _off(town.world.heading, 225) < 2   # Beech Road arrives going south-west
-    assert spoken(r) == ["Junction of Beech Road, Cedar Road and Ash Road. Cedar Road on the left. "
+    assert after_moving(r) == ["Junction of Beech Road, Cedar Road and Ash Road. Cedar Road on the left. "
                          "Ash Road slightly to the right."]
 
 
@@ -141,7 +141,7 @@ def test_up_part_way_along_goes_on_the_way_you_face(town):
     _on(town, _link(town, "Beech Road"), 250)
     town.run("network.toggle")
     r = town.run("move.north")
-    assert spoken(r) == ["Dead end. Beech Road ends here."]
+    assert after_moving(r) == ["Dead end. Beech Road ends here."]
     assert _off(town.world.heading, 45) < 2
 
 
@@ -222,4 +222,4 @@ def test_travel_carries_on_into_the_next_pack(two_packs):
     state = s.world.network
     assert state.at_junction and _names_at(s) == {"Long Road", "Far Lane"}
     assert _off(s.world.heading, 90) < 2
-    assert spoken(r)[0].startswith("Junction of ")
+    assert after_moving(r)[0].startswith("Junction of ")

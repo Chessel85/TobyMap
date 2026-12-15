@@ -12,7 +12,7 @@ import pytest
 
 from mapcore.commands import registry
 
-from tests.mapcore.test_network_mode import _link, _on, spoken
+from tests.mapcore.test_network_mode import _link, _on, after_moving, spoken
 from tests.mapcore.test_network_choices import town  # noqa: F401  (the fixture)
 from tests.mapcore.test_network_travel import _at_bend_lane_dead_end, _names_at, _off, _search
 
@@ -46,7 +46,7 @@ def test_shift_up_travels_as_up_does(town):
     r = town.run("network.scratch_north")
     assert town.scratch_open
     assert town.world.network.at_junction and _names_at(town) == {"Bend Lane", "Top Road"}
-    assert spoken(r) == ["Junction of Top Road and Bend Lane. Top Road on the left. Top Road on the right."]
+    assert after_moving(r) == ["Junction of Top Road and Bend Lane. Top Road on the left. Top Road on the right."]
 
 
 def test_shift_right_chooses_as_right_does(town):

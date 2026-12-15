@@ -888,6 +888,9 @@ def test_the_border_words_are_approved():
     assert say("network.to_left_out") == "the end of the main roads"
     assert say("network.part_way", line="Spring Road", along="100 metres", distance="40 metres",
                where="Catherines Close") == "Spring Road, 100 metres along, 40 metres to Catherines Close."
+    # Travel arriving says the distance moved first (P5-T13f).
+    assert say("network.moved", distance="94 metres", place="junction of Peartree Avenue and Brownlow Avenue") \
+        == "94 metres to junction of Peartree Avenue and Brownlow Avenue"
 
 
 def test_where_you_are_in_network_mode_wording_is_approved():

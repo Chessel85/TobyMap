@@ -17,7 +17,7 @@ import pytest
 from mapcore import network_mode
 from mapcore.session import MapSession
 
-from tests.mapcore.test_network_mode import TOWN, _link, _on, spoken
+from tests.mapcore.test_network_mode import TOWN, _link, _on, after_moving, spoken
 
 EDGE = "End of the street detail. Only main roads beyond here."
 
@@ -67,7 +67,7 @@ def test_arriving_at_the_edge_of_the_street_detail(primary):
     state = primary.world.network
     junction = primary.store.network.junction(state.junction)
     assert state.at_junction and junction.kind == "edge point" and junction.id.pack == 0
-    assert spoken(r)[0].startswith(EDGE)
+    assert after_moving(r)[0].startswith(EDGE)
     assert "ends here" not in spoken(r)[0]
     assert _off(primary.world.heading, 90) < 2
 
@@ -77,7 +77,7 @@ def test_up_at_the_edge_is_blocked_and_down_goes_back(primary):
     r = primary.run("move.north")
     assert r.earcons == ["blocked"]
     r = primary.run("move.south")
-    assert spoken(r)[0].startswith("Dead end. Long Road ends here.")
+    assert after_moving(r)[0].startswith("Dead end. Long Road ends here.")
 
 
 def test_where_a_road_leads_says_the_edge(primary):
@@ -93,7 +93,7 @@ def test_with_no_pack_beyond_the_edge_is_a_dead_end(test_network_pack):
     s = _session(test_network_pack)
     try:
         r = _along_long_road(s)
-        assert spoken(r)[0].startswith("Dead end. Long Road ends here.")
+        assert after_moving(r)[0].startswith("Dead end. Long Road ends here.")
     finally:
         s.store.close()
 
@@ -114,7 +114,7 @@ def test_a_main_road_carries_on_into_the_world_pack(main):
     junction = main.store.network.junction(state.junction)
     assert state.at_junction and junction.id.pack == 1 and junction.kind != "edge point"
     assert {e.link.name for e in junction.ends} == {"Long Road", "Far Lane"}
-    assert spoken(r)[0].startswith("Junction of Far Lane and Long Road.")
+    assert after_moving(r)[0].startswith("Junction of Far Lane and Long Road.")
     assert EDGE not in spoken(r)[0]
 
 
@@ -153,4 +153,4 @@ def test_the_whole_journey_back_ends_at_the_west_pack_dead_end(main):
     r = main.run("move.south")
     state = main.world.network
     assert state.junction.pack == 0
-    assert spoken(r)[0].startswith("Dead end. Long Road ends here.")
+    assert after_moving(r)[0].startswith("Dead end. Long Road ends here.")

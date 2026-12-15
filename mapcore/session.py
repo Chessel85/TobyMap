@@ -6202,6 +6202,8 @@ class MapSession:
                 self._coast_chosen = self._current
         if went.junction is not None:
             said = self._network_arrive(went.junction, went.came, went.heading, area_before=area_before)
+            if not border:
+                said = self._moved_said(went.distance_m, said)
         else:
             state.on(went.link.id, went.along_m, went.forwards, went.heading)
             w.face(went.heading)
@@ -6210,7 +6212,7 @@ class MapSession:
             if went.stop is not None and went.stop.feature and not scratch \
                     and self.store.feature(went.stop.feature) is not None:
                 self.set_current_feature(went.stop.feature)   # a bus stop is the current feature (P5-T3c)
-            said = self._stop_said(went.link, went.stop) if went.stop is not None \
+            said = self._stop_said(went.link, went.stop, went.distance_m) if went.stop is not None \
                 else self._part_way_said(went.link)
         r = self._moved()
         changed = self._changes_said()
@@ -6447,7 +6449,13 @@ class MapSession:
         self._panel_cache = None
         return Response(redraw=True, panel_stale=True, details_stale=True).speak(self._part_way_said(link), ASSERTIVE)
 
-    def _stop_said(self, link, stop) -> str:
+    def _moved_said(self, distance_m: float, said: str) -> str:
+        """What is said on arriving, led by the distance moved (P5-T13f): "94 metres to junction of Peartree Avenue
+        and Brownlow Avenue. ..." """
+        return say("network.moved", distance=words.distance_text(distance_m, self._units()),
+                   place=said[:1].lower() + said[1:])
+
+    def _stop_said(self, link, stop, moved_m: float | None = None) -> str:
         """A stop point travel stopped at (P5-T3b, NAV-6): "Bus stop, Spring Road (Stop B), 60 metres along Spring
         Road." or "Bridge over the River Itchen, 120 metres along Bridge Street."""
         state = self.world.network
@@ -6468,6 +6476,8 @@ class MapSession:
                                                                              words=stop.words)
         else:
             what = t[key]
+        if moved_m is not None:   # travel stopped here: the distance moved first (P5-T13f)
+            return self._moved_said(moved_m, f"{what}.")
         return say("network.stop", what=what, along=words.distance_text(behind.distance_m, self._units()), line=line)
 
     def _part_way_said(self, link) -> str:
@@ -6682,8 +6692,13 @@ class MapSession:
                                 direction=words.network_side_text(e.bearing, setting, style, arrival)))
             return say("network.at_junction_roads", junction=what, roads=" ".join(said))
         behind = (arrival + 180.0) % 360.0
-        away = sorted((e for e in ends if e is not came), key=lambda e: (e.bearing - behind) % 360.0)
         came_name = network_mode._line_name(came.link) if came is not None else None
+        # The road you came along is not said, nor another link of it that leaves behind you, as at a staggered
+        # crossroads (P5-T13g); it stays in Details and among the links Right and Left go round, as "Back".
+        away = sorted((e for e in ends if e is not came and not (
+            came_name is not None and network_mode._line_name(e.link) == came_name
+            and formats.turn_word(formats.relative_bearing(e.bearing, arrival)) == "behind")),
+            key=lambda e: (e.bearing - behind) % 360.0)
         said = []
         for e in away:
             name = words.sentence_start(self._link_name(e.link))

@@ -7,6 +7,8 @@ while the network sets the facing.
 """
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from mapcore.geo import geodesy
@@ -21,6 +23,12 @@ def spoken(r):
     if r.voice is not None and r.voice["text"] not in said:
         said.append(r.voice["text"])
     return said
+
+
+def after_moving(r):
+    """What is said on arriving by travel, without the distance moved that leads it (P5-T13f): "94 metres to
+    junction of A and B." is "Junction of A and B." """
+    return [re.sub(r"^[\d.,]+ \w+ to (.)", lambda m: m.group(1).upper(), t) for t in spoken(r)]
 
 
 @pytest.fixture

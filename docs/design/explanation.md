@@ -1030,6 +1030,41 @@ The map draws the current junction as a ring and the link Up would travel along,
 
 Settings has a Network tab: "Network mode directions", "Respect step distance on networks", and the turn time in seconds. The earcon "Link's direction" is in the Earcons tab. F1 on the map lists every key, built from the command registry, and the key reference, docs/design/keymap.csv, has them for each platform.
 
+## How rivers work in network mode
+
+### The short version
+
+A river in network mode is a line with a direction: the water flows from its source to its mouth. Everything said about a river tells you which way you face along that flow, "downstream" or "upstream". Up keeps you going the way you were going along the water.
+
+### Which way the water flows
+
+In OpenStreetMap, a mapper draws a river or stream in the direction it flows, from upstream to downstream. The build keeps that direction for each link of the waterways network. So TobyMap knows, for each link, which end is upstream, without working it out from the height of the land.
+
+### What you hear
+
+* Entering part way along: "Network mode. River Test, downstream, 330 metres ahead to where the River Test divides."
+* Turning round part way along: "River Test, upstream, 330 metres along, 910 metres to where stream joins."
+* Right and Left at a junction: each river link says its way, "River Kennet, downstream, ahead, 4 kilometres, to where Foudry Brook joins." The way you came does too: "Back, River Test, upstream, the way you came."
+* Where rivers join, a confluence: "Confluence of River Test and stream." The main river is named first.
+* Where a river divides: "Where the River Test divides. River Test slightly to the left, downstream. Upper Carrier on the right, downstream."
+* At the sea: "Mouth of the River Test, English Channel. River Test ends here."
+
+### Joining and dividing
+
+Rivers usually join: two flow in and one flows out. The build marks those places as confluences, and records which river is the main one that goes on.
+
+Rivers can also divide. You asked about this at 50.96858,-1.49771, near Romsey, where you were told the Upper Carrier was downstream as well as the River Test. That is right. In OpenStreetMap the Upper Carrier starts there, on the River Test, and flows away from it: it is a side channel of the old water meadows, which takes some of the Test's water and gives it back further down. So the River Test splits into two channels there, and both flow on downstream.
+
+The build expected rivers only to join, so a divide was said as a plain "Junction of River Test and Upper Carrier". Now the core tells a divide from the links' own directions of flow, one flowing in and two or more flowing away, so no new build was needed. Low-lying rivers such as the Test and the Itchen divide and join many times among their side channels.
+
+### Side channels with the same name
+
+Among side channels, two links leaving a junction can both have the river's name. Up chooses the one that goes on the way you were going along the water, downstream or upstream, even if the other is nearer straight ahead. Before this, below Twyford, Up took a side channel of the River Itchen back upstream and went on to its source at Tichborne.
+
+### Following a river to the sea
+
+tools/follow_river.py follows a river downstream through the core's own commands and lists what is said at each stop. It checks the Thames, from near its source to its mouth on the North Sea, in 484 moves, and the River Itchen from Twyford to its mouth at Southampton in 69 moves.
+
 ## How driving works
 
 ### The short version

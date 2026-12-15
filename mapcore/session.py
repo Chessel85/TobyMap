@@ -6798,10 +6798,19 @@ class MapSession:
             and formats.turn_word(formats.relative_bearing(e.bearing, arrival)) == "behind")),
             key=lambda e: (e.bearing - behind) % 360.0)
         said = []
+        divide = network_mode.divides(junction, classes) is not None   # each channel with its way (P5-T13n)
         for e in away:
             name = words.sentence_start(self._link_name(e.link))
             turn = formats.turn_word(formats.relative_bearing(e.bearing, arrival))
-            if came_name is not None and network_mode._line_name(e.link) == came_name and turn == "ahead":
+            if divide:
+                way = say("network.ways.downstream" if e.at_start else "network.ways.upstream")
+                if came_name is not None and network_mode._line_name(e.link) == came_name and turn == "ahead":
+                    said.append(say("network.continues_flowing", name=name, way=way))
+                else:
+                    key = "network.flowing_away_absolute" if setting == "absolute" else "network.flowing_away"
+                    said.append(say(key, name=name, way=way,
+                                    direction=words.network_side_text(e.bearing, setting, style, arrival)))
+            elif came_name is not None and network_mode._line_name(e.link) == came_name and turn == "ahead":
                 said.append(say("network.continues", name=name))
             elif setting == "absolute":
                 said.append(say("network.leads_away_absolute", name=name,
@@ -6837,6 +6846,9 @@ class MapSession:
                 if water else say("network.mouth_of_only", name=self._the_river(self._link_name(ends[0].link)))
         if len(ends) <= 1:
             return say("network.dead_end")
+        into = network_mode.divides(junction, classes)
+        if into is not None:   # P5-T13n
+            return say("network.divides", name=self._the_river(self._link_name(into.link)))
         if junction.kind == "confluence" and junction.main:
             main = next((e.link for e in ends if e.link.id.number == junction.main), None)
             if main is not None:
@@ -6961,6 +6973,9 @@ class MapSession:
 
     def _leads_to_names(self, go, line: str, classes) -> str:
         junction = go.junction
+        into = network_mode.divides(junction, classes)
+        if into is not None:   # P5-T13n
+            return say("network.to_divide", name=self._the_river(self._link_name(into.link)))
         river = self._river_joins(go, line)
         if river is not None:
             return river

@@ -737,6 +737,18 @@ network:
   confluence: "Confluence of {names}"
   mouth_of: "Mouth of {name}, {water}"
   mouth_of_only: "Mouth of {name}"
+  # Where a river divides into two or more channels, as where the Upper Carrier leaves the River Test (P5-T13n):
+  # "Where the River Test divides. River Test slightly to the left, downstream. Upper Carrier on the right,
+  # downstream."; arriving, "880 metres to where the River Test divides. ..."; and where a line leads there,
+  # "330 metres ahead to where the River Test divides."
+  divides: "Where {name} divides"
+  to_divide: "where {name} divides"
+  flowing_away: "{name} {direction}, {way}."
+  flowing_away_absolute: "{name}, {direction}, {way}."
+  continues_flowing: "{name} continues ahead, {way}."
+  ways:
+    downstream: downstream
+    upstream: upstream
   # Where a link leads, after "to": a loop back to the junction you are at, "the other end of Loop Road"; a long
   # link reaching another place, "Moorgreen Road, in West End".
   to_other_end: "the other end of {name}"

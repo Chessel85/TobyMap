@@ -241,6 +241,17 @@ def choices(junction: Junction, classes, came: LinkEnd | None = None) -> list[Li
     return out
 
 
+def divides(junction: Junction, classes) -> LinkEnd | None:
+    """Where a river divides (P5-T13n): every link there flows, one flows in and two or more flow away, as where
+    the Upper Carrier leaves the River Test. The build's confluences are where rivers join, so a divide is told
+    from the links' own directions of flow. Gives the link flowing in; None anywhere else."""
+    ends = ends_shown(junction, classes)
+    if len(ends) < 3 or not all(e.link.flows for e in ends):
+        return None
+    into = [e for e in ends if not e.at_start]
+    return into[0] if len(into) == 1 else None
+
+
 def is_roundabout(junction: Junction) -> bool:
     return junction.kind in ROUNDABOUTS
 

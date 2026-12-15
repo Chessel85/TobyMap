@@ -797,6 +797,23 @@ def test_the_choices_at_a_junction_wording_is_approved():
     assert say("network.choice_back", name="Spring Road") == "Back, Spring Road, the way you came."
 
 
+def test_the_river_words_are_approved():
+    """The approved wording of which way you face on a river (P5-T13l) and where a river divides (P5-T13n)."""
+    from mapcore.describe import say
+    assert say("network.entered_on", line=say("network.downstream", name="River Test"), distance="330 metres",
+               where=say("network.to_divide", name="the River Test")) \
+        == "Network mode. River Test, downstream, 330 metres ahead to where the River Test divides."
+    assert say("network.choice_back", name=say("network.upstream", name="River Test")) \
+        == "Back, River Test, upstream, the way you came."
+    assert say("network.divides", name="the River Test") == "Where the River Test divides"
+    assert say("network.flowing_away", name="Upper Carrier", direction="on the right",
+               way=say("network.ways.downstream")) == "Upper Carrier on the right, downstream."
+    assert say("network.flowing_away_absolute", name="Upper Carrier", direction="south",
+               way=say("network.ways.downstream")) == "Upper Carrier, south, downstream."
+    assert say("network.continues_flowing", name="River Test", way=say("network.ways.upstream")) \
+        == "River Test continues ahead, upstream."
+
+
 def test_the_network_mode_words_are_approved():
     """The approved wording of a junction on arrival, each link, and part way along (P5-T2g; user experience
     description 5.5, DP269, DP273)."""

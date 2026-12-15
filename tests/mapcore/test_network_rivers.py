@@ -181,6 +181,45 @@ def test_with_no_link_going_the_same_way_the_same_name_nearest_ahead_is_still_ch
     assert network_mode.arrival_choice(j, came, 180.0, ("river",)) is a
 
 
+# Where a river divides (P5-T13n) ---------------------------------------------------------------------------------
+# A made-up place like the one where the Upper Carrier leaves the River Test: the Test flows in from the north, and
+# both the Test and the Upper Carrier flow away to the south.
+
+def _divide():
+    came = _water(0, False, name="River Test")        # flows in from the north, ending here
+    on = _water(200, True, name="River Test")         # flows on, slightly to the right going south
+    carrier = _water(90, True, name="Upper Carrier")   # a side channel flowing away, on the left
+    j = SimpleNamespace(kind="junction", ends=(came, carrier, on), main=0, ref=None, name=None,
+                        id=SimpleNamespace(network_type="waterways", pack=0, number=next(_numbers)))
+    return j, came, on, carrier
+
+
+def test_a_divide_is_one_river_flowing_in_and_two_flowing_away():
+    j, came, _on, _carrier = _divide()
+    assert network_mode.divides(j, ("river",)) is came
+
+
+def test_a_confluence_is_not_a_divide():
+    a, b = _water(0, False), _water(90, False, name="Stream")
+    out = _water(180, True)
+    j = SimpleNamespace(kind="confluence", ends=(a, b, out), main=0, ref=None, name=None,
+                        id=SimpleNamespace(network_type="waterways", pack=0, number=next(_numbers)))
+    assert network_mode.divides(j, ("river",)) is None
+
+
+def test_a_divide_is_said_as_such_with_each_channel_s_way(town):
+    j, came, _on, _carrier = _divide()
+    assert town._junction_words(j, ("river",)) == "Where the River Test divides"
+    assert town._junction_said(j, came, 180.0, ("river",)) == (
+        "Where the River Test divides. Upper Carrier on the left, downstream. "
+        "River Test slightly to the right, downstream.")
+
+
+def test_going_down_through_a_divide_up_keeps_to_the_river(town):
+    j, came, on, _carrier = _divide()
+    assert network_mode.arrival_choice(j, came, 180.0, ("river",)) is on
+
+
 def test_a_river_is_named_with_the_in_front_of_river(town):
     assert town._the_river("River Thames") == "the River Thames"
     assert town._the_river("Foudry Brook") == "Foudry Brook"

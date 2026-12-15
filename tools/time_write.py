@@ -54,7 +54,7 @@ def main(argv=None) -> int:
     pack = load_pack(args.pack)
     sources = resolve_sources(pack, folders)
     prints = {k: pack.sources[k].fingerprint(p) for k, p in sources.items()}
-    previous_print, previous_folder, write_stage = "", None, None
+    previous_print, previous_folder, write_stage, earlier = "", None, None, {}
     for n, stage in enumerate(pack.stages, 1):
         fp = fingerprint(pack, stage, previous_print, prints)
         folder = folders.working / args.pack / f"{n:02d}-{stage['stage']}-{fp[:16]}"
@@ -65,6 +65,7 @@ def main(argv=None) -> int:
             print(f"Stage {n}, {stage['stage']}, is not built with today's settings and code. Build the pack first.")
             return 2
         previous_print, previous_folder = fp, folder
+        earlier[stage["stage"]] = folder   # as the build passes them: the coverage, crossings, network
     if write_stage is None:
         print("The pack has no write stage.")
         return 2
@@ -75,7 +76,7 @@ def main(argv=None) -> int:
     progress = Progress(say=lambda t: print(f"{time.perf_counter() - started:7.1f} s  {t}", flush=True),
                         interval=0)
     ctx = StageContext(pack, write_stage[1], write_stage[0], previous_folder, out, folders, progress,
-                       ledgermod.Ledger(folders.own), args.workers, sources, None)
+                       ledgermod.Ledger(folders.own), args.workers, sources, None, earlier)
     out.mkdir(parents=True, exist_ok=True)
     from importlib import import_module
 

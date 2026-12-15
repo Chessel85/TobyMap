@@ -25,6 +25,7 @@ Run: .venv\\Scripts\\python.exe tools\\follow_river.py <pack file>... --expect t
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -76,10 +77,9 @@ def follow(session, river: str, lat: float, lon: float, moves: int = 2000, withi
     state = session.world.network
     if state is None:
         raise SystemExit(f"Network mode did not start: {' '.join(spoken(r))}")
-    if not state.at_junction and not state.towards_end:   # facing upstream: Down turns round and goes downstream
-        r = session.run("move.south")
-    else:
-        r = session.run("move.north")
+    if not state.at_junction and not state.towards_end:   # facing upstream: Right turns round to face downstream,
+        session.run("move.east")                           # as Down keeps the way you face (P5-T13h)
+    r = session.run("move.north")
     _record(session, j, r)
     for _ in range(moves - 1):
         state = session.world.network
@@ -118,7 +118,8 @@ def check(j: Journey, expect: dict) -> list[str]:
         problems.append(f"Not said on arriving: {', '.join(unsaid)}.")
     if j.ended != "mouth":
         problems.append(f"The journey ended by {j.ended}, not at a mouth.")
-    if expect.get("ends_with") and not j.last.startswith(expect["ends_with"]):
+    last = re.sub(r"^[\d.,]+ \w+ to (.)", lambda m: m.group(1).upper(), j.last)   # without the distance moved (P5-T13f)
+    if expect.get("ends_with") and not last.startswith(expect["ends_with"]):
         problems.append(f"The last words were \"{j.last}\"; expected them to start \"{expect['ends_with']}\".")
     return problems
 

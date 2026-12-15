@@ -62,6 +62,7 @@ PHYSICAL_LAYERS = ("islands", "island-groups", "mountain-ranges", "physical-regi
 # Network types whose links are lines of their own, a road or a river: travel makes the link's feature current
 # (P5-T2h). On a border or the coast, the area chosen stays current.
 TRAVELLED_BY_FEATURE = ("roads", "railways", "waterways")
+TRAIL_LIMIT = 1000   # junctions kept in the route behind you in network mode, for Down (P5-T13h)
 SEARCH_LIMIT = 25    # results the search dialog lists (P3-T8b; 25, up from 20, P4-T17ba4, DP235)
 # A search by name's best matches kept for the Search group, whose report holds them all (P4-T17ba4, DP235).
 # Browse by category and the query builder keep all they find.
@@ -4029,7 +4030,10 @@ class MapSession:
         state = self.world.to_dict()
         if self._scratch is not None:   # part way through a scratch journey: where it goes back to (P5-T2k)
             state.update(lat=self._scratch["lat"], lon=self._scratch["lon"], heading=self._scratch["heading"])
-        state["jumps"] = {"back": self.back_places[-PLACE_LIMIT:], "forward": self.forward_places[-PLACE_LIMIT:]}
+        def saved(places):   # network mode is not saved (world.to_dict()), nor kept with a place
+            return [{k: v for k, v in p.items() if k != "network"} for p in places[-PLACE_LIMIT:]]
+
+        state["jumps"] = {"back": saved(self.back_places), "forward": saved(self.forward_places)}
         state["packs_declined"] = dict(self._pack_manager.declined)
         return {"settings": self.settings.to_dict(), "state": state}
 
@@ -4942,12 +4946,29 @@ class MapSession:
 
     def _place_now(self) -> dict:
         """The place, zoom, step and the way you face (P5-T2b); and the current feature when hierarchy mode moved
-        you to it, so going back through the location history comes back to it too (P3-T6a)."""
+        you to it, so going back through the location history comes back to it too (P3-T6a). In network mode, a copy
+        of where you are in it, with the link chosen, so going back puts you back in it as you left it (P5-T13i,
+        P5-T13j, DP291). That copy is not saved (save())."""
         w = self.world
         place = {"lat": w.lat, "lon": w.lon, "zoom_m": w.zoom_m, "step_m": w.step_m, "heading": w.heading}
         if self._current is not None and self._current[1:] == (w.lat, w.lon):
             place["feature"] = self._current[0]
+        if w.network is not None:
+            place["network"] = w.network.copy()
         return place
+
+    def _network_kept(self, place: dict):
+        """A copy of the network mode kept with a place in the location history, to put back; None where there is
+        none, or where its junction or link is no longer in the packs open."""
+        state = place.get("network")
+        if not isinstance(state, NetworkState):
+            return None
+        nets = self.store.network
+        try:
+            there = nets.junction(state.junction) if state.at_junction else nets.link(state.link)
+        except Exception:   # a damaged or missing record: put back without network mode
+            there = None
+        return None if there is None else state.copy()
 
     def _remember_place(self, place: dict | None = None) -> None:
         """Before a step or a jump the place, zoom and step are kept, and any way forward is
@@ -4959,8 +4980,9 @@ class MapSession:
     def _jump(self, lat: float, lon: float, zoom_m: float | None = None, step_m: float | None = None) -> Response:
         """Move without a step. The zoom stays unless a place with its own is given. A jump leaves network mode
         (DP283)."""
+        place = self._place_now()   # before leaving network mode, so going back puts it back (P5-T13i)
         self._network_leave_on_jump()
-        self._remember_place()
+        self._remember_place(place)
         self._go_to(lat, lon, zoom_m, step_m)
         self._crossed_clear()
         return Response(redraw=True, panel_stale=True, details_stale=True, settings_changed=True)
@@ -5017,8 +5039,9 @@ class MapSession:
         presses of Alt+comma or Alt+full stop would, places left out of the list included. The
         zoom and step come back with the place (DP77), and the way you faced there, within the
         orientation you have now (P5-T2b). No place is added, so the whole history can be gone
-        through again (DP142). Leaves network mode, as any jump does (DP283)."""
-        self._network_leave_on_jump()
+        through again (DP142). A place where you were in network mode puts you back in it, as you left it: the
+        junction or the place along the link, the link chosen and the way you faced (P5-T13i, P5-T13j, DP291).
+        Any other place leaves network mode, as any jump does (DP283)."""
         source, other = (self.back_places, self.forward_places) if offset < 0 else (self.forward_places,
                                                                                     self.back_places)
         place = self._place_now()
@@ -5026,13 +5049,31 @@ class MapSession:
             other.append(place)
             place = source.pop()
         del other[:-PLACE_LIMIT]
+        w = self.world
+        network = self._network_kept(place)
+        was_in = w.network is not None
+        self._scratch = None   # a scratch journey open is forgotten: you are somewhere else now
+        if network is None:
+            self._network_leave_on_jump()
         self._go_to(place["lat"], place["lon"], place["zoom_m"], place["step_m"])
-        if isinstance(place.get("heading"), (int, float)):   # places kept before P5-T2b have none
-            self.world.face_again(place["heading"])
+        heading = place.get("heading")
+        if network is not None:
+            w.enter_network(network, heading if isinstance(heading, (int, float)) else network.arrival)
+            self._panel_cache = None
+            self._turning = None
+        elif isinstance(heading, (int, float)):   # places kept before P5-T2b have none
+            w.face_again(heading)
         if place.get("feature") and self.store.feature(place["feature"]) is not None:
             self.set_current_feature(place["feature"])
         self._crossed_clear()
-        return self._land(Response(redraw=True, panel_stale=True, details_stale=True, settings_changed=True))
+        r = Response(redraw=True, panel_stale=True, details_stale=True, settings_changed=True)
+        if network is None:
+            return self._land(r)
+        self.areas = self._here()
+        said = self._network_here_said()
+        text = say("network.where", said=said, place=self._place_and_town()) if said is not None \
+            else self._place_with_town()
+        return r.speak(text if was_in else say("network.entered_at", said=text), ASSERTIVE)
 
     def _changed_sizes(self, zoom_before: float, step_before: float) -> str:
         """Only what changed: the zoom, the step, or both when they are linked
@@ -6150,7 +6191,8 @@ class MapSession:
     def _network_travel(self, back: bool, scratch: bool = False) -> Response:
         """Up or Down in network mode (P5-T2h, user experience description 5.5). From a junction, Up goes along the
         chosen link and Down back along the way you came; part way along a link, Up goes on the way you face and
-        Down turns round and goes back. Travel stops at the next junction with a choice, passing through bends and
+        Down goes back. Down keeps the way you face, as stepping backwards does (P5-T13h), except on a border or the
+        coast, where it turns you round. Travel stops at the next junction with a choice, passing through bends and
         name changes, or part way at the step distance when "Respect step distance on networks" is on (DP284).
 
         As after a step: the place before is kept in the location history, the crossing sounds play, what changed
@@ -6158,7 +6200,12 @@ class MapSession:
         background along the real shape travelled, for Passed over. The current feature becomes the line travelled
         along: a road, railway or river by its own feature; on a border or the coast, the area chosen stays. On a scratch journey none of these three is touched (P5-T2k)."""
         w, state, nets = self.world, self.world.network, self.store.network
+        border = network_mode.is_border(state.network_type)
+        backwards = back and not border   # Down keeps the way you face (P5-T13h)
+        leaving = None   # the junction Up leaves, kept in the route behind you for Down to go back over
         if state.at_junction:
+            if not back:
+                leaving = (state.junction, state.came, state.chosen)
             junction = nets.junction(state.junction)
             end = network_mode.end_of_way(junction, state.came if back else state.chosen) \
                 if junction is not None else None
@@ -6175,7 +6222,9 @@ class MapSession:
                                    stops=self.stop_categories())
         if went.junction is None and went.distance_m < 0.5:   # nowhere to go, such as a damaged record ahead
             return Response().earcon("blocked")
-        border = network_mode.is_border(state.network_type)
+        if leaving is not None:
+            state.trail.append(leaving)
+            del state.trail[:-TRAIL_LIMIT]
         area_before = state.area
         if border:   # round the same area, or off round another along a third border (P5-T2l, DP279)
             state.area, state.area_left = network_mode.kept(state.area, state.area_left, went.link, went.forwards)
@@ -6201,12 +6250,16 @@ class MapSession:
             if coast:
                 self._coast_chosen = self._current
         if went.junction is not None:
-            said = self._network_arrive(went.junction, went.came, went.heading, area_before=area_before)
+            if backwards:
+                said = self._network_arrive_backwards(went.junction, went.came, went.heading)
+            else:
+                said = self._network_arrive(went.junction, went.came, went.heading, area_before=area_before)
             if not border:
                 said = self._moved_said(went.distance_m, said)
         else:
-            state.on(went.link.id, went.along_m, went.forwards, went.heading)
-            w.face(went.heading)
+            facing = (went.heading + 180.0) % 360.0 if backwards else went.heading
+            state.on(went.link.id, went.along_m, went.forwards != backwards, facing)
+            w.face(facing)
             self._panel_cache = None
             state.stop = went.stop
             if went.stop is not None and went.stop.feature and not scratch \
@@ -6254,6 +6307,26 @@ class MapSession:
         if border:
             return self._border_arrived(came, choice, area_before)
         return self._junction_said(junction, came, arrival, state.classes)
+
+    def _network_arrive_backwards(self, junction, came, heading: float) -> str:
+        """Arrive at a junction by Down, going backwards along came (the junction's end of the link travelled),
+        the last stretch of it running heading: you still face the way you did, back along that link, and it is
+        Up's choice, so Up takes you forward again (P5-T13h). The way behind you, which Down goes on along, is the
+        way you had come into this junction, where the route behind you says so; else the link Up would choose
+        were you to turn round, if any. The roads are said from the way you face."""
+        state = self.world.network
+        facing = (heading + 180.0) % 360.0
+        ahead = Way(came.link.id, came.at_start)
+        if state.trail and state.trail[-1][0] == junction.id and ahead.same(state.trail[-1][2]):
+            behind = state.trail.pop()[1]
+            behind_end = network_mode.end_of_way(junction, behind)
+        else:
+            behind_end = network_mode.arrival_choice(junction, came, heading, state.classes)
+            behind = None if behind_end is None else Way(behind_end.link.id, behind_end.at_start)
+        state.at(junction.id, facing, came=behind, chosen=ahead)
+        self.world.face(facing)
+        self._panel_cache = None
+        return self._junction_said(junction, behind_end, facing, state.classes)
 
     # Borders (P5-T2l; DP275, DP279; user experience description 5.5) ------------------------------------------
     # You go round the area you chose, keeping it on the same side; each border is said by the area on the other

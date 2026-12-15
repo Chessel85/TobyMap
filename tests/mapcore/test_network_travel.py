@@ -2,7 +2,8 @@
 
 On the made-up network town's test packs. Up travels along the chosen link to the next junction with a choice,
 passing through bends and junctions where only two links show, and faces the last stretch of the real road on
-arrival; Down goes back the way you came, facing the way you travel. With "Respect step distance on networks" on,
+arrival; Down goes back the way you came, keeping the way you face (P5-T13h, tested in
+test_network_back_and_history.py). With "Respect step distance on networks" on,
 travel also stops part way at the step distance. Each travel is a place in the location history, the current feature
 becomes the road travelled, and what it passed goes into Passed over, searched along the real shape travelled, the
 road itself left out.
@@ -109,32 +110,12 @@ def test_a_held_up_does_not_travel(town):
 
 # Down back the way you came -------------------------------------------------------------------------------------
 
-def test_down_goes_back_the_way_you_came_facing_the_way_you_travel(town):
-    _at_bend_lane_dead_end(town)
-    town.run("move.north")
-    r = town.run("move.south")
-    assert town.world.network.at_junction and _names_at(town) == {"Bend Lane"}
-    assert _off(town.world.heading, 270) < 2      # reaching the dead end going west
-    assert after_moving(r) == ["Dead end. Bend Lane ends here."]
-
-
 def test_down_where_you_did_not_arrive_is_blocked(town):
     _at_bend_lane_dead_end(town)               # entered here: there is no way you came
     lat, lon = town.world.lat, town.world.lon
     r = town.run("move.south")
     assert r.earcons == ["blocked"] and not spoken(r)
     assert (town.world.lat, town.world.lon) == (lat, lon)
-
-
-def test_down_part_way_along_turns_round_and_goes_back(town):
-    _on(town, _link(town, "Beech Road"), 250)  # faces the dead end, 33 metres ahead
-    town.run("network.toggle")
-    assert town.world.network.towards_end
-    r = town.run("move.south")
-    assert _names_at(town) == {"Ash Road", "Beech Road", "Cedar Road"}
-    assert _off(town.world.heading, 225) < 2   # Beech Road arrives going south-west
-    assert after_moving(r) == ["Junction of Beech Road, Cedar Road and Ash Road. Cedar Road on the left. "
-                         "Ash Road slightly to the right."]
 
 
 def test_up_part_way_along_goes_on_the_way_you_face(town):
@@ -169,16 +150,6 @@ def test_with_the_step_distance_respected_travel_stops_part_way(town):
     assert _off(town.world.heading, 0) < 2
 
 
-def test_down_part_way_goes_back_a_step(town):
-    town.run("settings.set", field="network_step_distance", value=True)
-    _at_bend_lane_dead_end(town)
-    town.run("move.north")
-    town.run("move.north")                     # 200 metres along
-    r = town.run("move.south")
-    state = town.world.network
-    assert not state.at_junction and state.along_m == pytest.approx(100, abs=0.5) and not state.towards_end
-    assert _off(town.world.heading, 270) < 2
-    assert spoken(r) == ["Bend Lane, 380 metres along, 100 metres to a dead end."]
 
 
 # What you pass --------------------------------------------------------------------------------------------------

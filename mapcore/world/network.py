@@ -22,7 +22,7 @@ Nothing here reads the store, so the world model stays plain data; the session a
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:   # plain data here: the ids are only carried
@@ -65,6 +65,9 @@ class NetworkState:
     area: str | None = None            # on a border, the area you go round (P5-T2l, DP279)
     area_left: bool = True             # and whether it is on your left, the way you face or last travelled
     stop: object = None                # the stop point you stopped at, while you are still at it (P5-T3c)
+    # The route behind you, for Down to go back over junction by junction (P5-T13h): for each junction Up left,
+    # newest last, (the junction, the way you had come into it, the way you left it by).
+    trail: list = field(default_factory=list)
 
     def __post_init__(self):
         if (self.junction is None) == (self.link is None):
@@ -88,4 +91,4 @@ class NetworkState:
 
     def copy(self) -> "NetworkState":
         """A copy to put back, such as at the end of a scratch journey (P5-T2k)."""
-        return replace(self)
+        return replace(self, trail=list(self.trail))

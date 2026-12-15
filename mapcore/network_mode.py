@@ -513,17 +513,29 @@ def end_of_way(junction: Junction, way) -> LinkEnd | None:
     return None
 
 
+def _same_way(came: LinkEnd, end: LinkEnd) -> bool:
+    """Whether leaving along end goes the same way along the water as arriving along came did: downstream after
+    downstream (came is the end of its link, as you reached it going forwards), upstream after upstream. A link with
+    no direction of flow never does."""
+    return end.link.flows and end.at_start == (not came.at_start)
+
+
 def arrival_choice(junction: Junction, came: LinkEnd | None, arrival: float, classes) -> LinkEnd | None:
     """Up's choice on arrival at a junction (DP282, user experience description 5.5), in order: the link with the
     same name as the one you came along, wherever it goes, even round a sharp turn; else the link nearest straight
     ahead, if one is within CHOICE_AHEAD_DEG of it; else none, and Up is blocked until you choose. Where two links
-    have the name, the one nearer ahead. The way you came is never the choice, nor the other carriageway of it."""
+    have the name, the one nearer ahead; on a river, the one going on the way the water goes, as you went, before
+    one nearer ahead that goes the other way, so a side channel of the same name that flows back towards you is
+    never followed back upstream (P5-T13m). The way you came is never the choice, nor the other carriageway of it."""
     others = [e for e in choices(junction, classes, came) if e is not came]
     if not others:
         return None
     name = _line_name(came.link) if came is not None else None
     if name is not None:
         same = [e for e in others if _line_name(e.link) == name]
+        if came.link.flows:
+            onward = [e for e in same if _same_way(came, e)]
+            same = onward or same
         if same:
             return min(same, key=lambda e: _off(e.bearing, arrival))
     best = min(others, key=lambda e: _off(e.bearing, arrival))

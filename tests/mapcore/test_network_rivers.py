@@ -5,8 +5,12 @@ town has no mouth, so one is made by changing the Wide River's last junction.
 """
 from __future__ import annotations
 
+from itertools import count
+from types import SimpleNamespace
+
 import pytest
 
+from mapcore import network_mode
 from mapcore.session import MapSession
 from mapcore.world.network import Way
 
@@ -126,6 +130,55 @@ def test_the_way_back_at_a_confluence_says_upstream(town):
     j = town.store.network.junction(state.junction)
     back = next(e for e in j.ends if state.came.same(Way(e.link.id, e.at_start)))
     assert town._choice_words(back) == "Back, Little River, upstream, the way you came."
+
+
+# Side channels of the same name (P5-T13m) ------------------------------------------------------------------------
+# A made-up river like the Itchen below Twyford: at a junction, two links of the River Itchen leave. A side channel
+# that flows back towards you leaves nearer straight ahead; the river going on downstream leaves further to the
+# right. Up follows the water the way you were going, never a side channel back upstream.
+
+_numbers = count(1)
+
+
+def _water(bearing, at_start, name="River Itchen", flows=True):
+    """A link of a waterway as seen from the junction: at_start says it starts there, so leaving along it goes
+    downstream when it flows."""
+    link = SimpleNamespace(name=name, ref=None, link_class="river", kind="river", partner=0, flows=flows,
+                           one_way=None, slip=False, id=SimpleNamespace(number=next(_numbers), pack=0,
+                                                                        network_type="waterways"))
+    return SimpleNamespace(link=link, at_start=at_start, bearing=bearing)
+
+
+def _side_channels(came_at_start):
+    came = _water(0, came_at_start)               # arrived along it from the north, heading south
+    back_up = _water(175, False)                  # a side channel flowing in towards you, 5 degrees off ahead
+    down = _water(215, True)                      # the river going on downstream, 35 degrees to the right
+    j = SimpleNamespace(kind="junction", ends=(came, back_up, down), main=0, ref=None, name=None,
+                        id=SimpleNamespace(network_type="waterways", pack=0, number=next(_numbers)))
+    return j, came, back_up, down
+
+
+def test_going_downstream_up_follows_the_water_not_a_side_channel_back_upstream():
+    j, came, _back_up, down = _side_channels(came_at_start=False)   # came along it forwards: downstream
+    assert network_mode.arrival_choice(j, came, 180.0, ("river",)) is down
+
+
+def test_going_upstream_up_follows_the_river_on_upstream():
+    came = _water(180, True)                      # arrived from the south going upstream, heading north
+    on_up = _water(30, False)                     # the river on upstream, 30 degrees to the right
+    joins_down = _water(355, True)                # a channel of the same name leaving downstream, nearer ahead
+    j = SimpleNamespace(kind="junction", ends=(joins_down, on_up, came), main=0, ref=None, name=None,
+                        id=SimpleNamespace(network_type="waterways", pack=0, number=next(_numbers)))
+    assert network_mode.arrival_choice(j, came, 0.0, ("river",)) is on_up
+
+
+def test_with_no_link_going_the_same_way_the_same_name_nearest_ahead_is_still_chosen():
+    came = _water(0, False)
+    a = _water(170, False)
+    b = _water(220, False)
+    j = SimpleNamespace(kind="junction", ends=(came, a, b), main=0, ref=None, name=None,
+                        id=SimpleNamespace(network_type="waterways", pack=0, number=next(_numbers)))
+    assert network_mode.arrival_choice(j, came, 180.0, ("river",)) is a
 
 
 def test_a_river_is_named_with_the_in_front_of_river(town):

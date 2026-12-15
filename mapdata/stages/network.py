@@ -1515,15 +1515,27 @@ def _rebuild(net: Network, places: dict[int, _Place], dropped: set[int], partner
         names=list(net.names), kinds=list(net.kinds), feature_ids=list(net.feature_ids), rings=net.rings)
 
 
-def mini_roundabouts(point_r: list, previous: Path, cfg: dict) -> list[tuple[int, int, bool]]:
+def country_codes(areas: Path | None) -> dict[str, str]:
+    """Each country's ISO 3166-1 code, by its identifier, from the osm-areas stage's records: the join stage does not
+    carry the code on, so the countries layer of the stages after it has none (P5-T13a)."""
+    if areas is None or not (Path(areas) / "features.json").is_file():
+        return {}
+    return {r["id"]: r["iso"] for r in json_items(Path(areas) / "features.json", "records")
+            if r.get("level") == 2 and r.get("iso")}
+
+
+def mini_roundabouts(point_r: list, previous: Path, cfg: dict, areas: Path | None = None) -> list[tuple[int, int, bool]]:
     """Each highway=mini_roundabout point read, as (x, y, keeps left): keeping left where it is in a country of the
-    pack's countries layer whose code is in keep_left."""
+    pack's countries layer whose code is in keep_left. The code is the record's own, or else the osm-areas stage's,
+    in areas, as the countries layer after the join stage has none: before P5-T13a every mini roundabout was taken
+    to keep right, in Britain too."""
     found = [g for r, g in point_r if r.get("highway") == "mini_roundabout" and g.geom_type == "Point"]
     if not found:
         return []
     left = set(cfg.get("keep_left") or [])
+    codes = country_codes(areas)
     rec, geo = load_layers(Path(previous), {"countries"})
-    mine = [g for r, g in zip(rec, geo) if (r.get("iso") or "") in left]
+    mine = [g for r, g in zip(rec, geo) if (r.get("iso") or codes.get(r.get("id")) or "") in left]
     tree = shapely.STRtree(np.array(mine, dtype=object)) if mine else None
     out = []
     for g in found:
@@ -3047,7 +3059,8 @@ def build_one(ctx, cfg: dict, network_type: str, ways: Ways, point_r: list, way_
         seas, lakes = waters_for_mouths(Path(ctx.previous), rules, ranks)
         net, places = rivers_meet(net, rules, seas, lakes)
     else:
-        minis = mini_roundabouts(point_r, Path(ctx.previous), cfg) if network_type == "roads" else []
+        minis = mini_roundabouts(point_r, Path(ctx.previous), cfg, ctx.earlier.get("osm-areas")) \
+            if network_type == "roads" else []
         net, places = tidy(net, cfg, minis, network_type)
     net, stops = stop_points(net, network_type, ways, point_r, cfg, crossings, feature_of, feature_names)
     net, edges = at_the_edge(net, coverage)

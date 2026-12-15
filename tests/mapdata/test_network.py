@@ -607,6 +607,28 @@ def test_a_mini_roundabout_goes_round_the_way_the_traffic_keeps(keeps_left, orde
     assert report["mini_roundabouts"][0]["traffic_goes"] == ("clockwise" if keeps_left else "anticlockwise")
 
 
+def test_a_mini_roundabout_keeps_left_in_a_country_whose_code_only_the_osm_areas_stage_has(tmp_path):
+    """P5-T13a: the join stage does not carry a country's ISO code on, so the countries layer the network stage reads
+    has none, and every mini roundabout was taken to keep right, Southampton's too. The code comes from the
+    osm-areas stage's records, by the country's identifier."""
+    from mapdata.pipeline import features
+
+    land = shapely.box(-6.0, 50.0, 2.0, 56.0)
+    previous, areas = tmp_path / "previous", tmp_path / "areas"
+    previous.mkdir()
+    areas.mkdir()
+    features.save(previous, [{"id": "osm:r62149", "layer": "countries", "name": "United Kingdom"}], [land])
+    features.save(areas, [{"id": "osm:r62149", "iso": "GB", "kind": "country", "level": 2,
+                           "name": "United Kingdom"}], [land])
+    point = [({"highway": "mini_roundabout"}, shapely.Point(-1.3672, 50.9106))]
+    cfg = {"keep_left": ["GB"]}
+    (before,) = nw.mini_roundabouts(point, previous, cfg)
+    assert before[2] is False   # without the osm-areas stage's records, the code is not known
+    (after,) = nw.mini_roundabouts(point, previous, cfg, areas)
+    assert after[2] is True
+    assert after[:2] == (round(-1.3672 * nw.SCALE), round(50.9106 * nw.SCALE))
+
+
 def test_after_tidying_every_junction_is_of_its_kind_by_the_links_at_it(real_tidied):
     net, report = real_tidied
     count, kinds = net.junction_count, net.junction_kind

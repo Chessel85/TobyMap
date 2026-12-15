@@ -403,6 +403,13 @@ def test_a_point_of_interest_is_said_with_its_type_after_its_name():
     assert say("poi_categories.words.bench") == "bench"
 
 
+def test_a_bus_stop_says_its_side_of_the_road():
+    """The approved wording of a bus stop's side of the road, the way you travel (P5-T13k)."""
+    from mapcore.describe import say, templates
+    what = say("network.stop_side", what="bus stop, Dean Road", side=templates()["network_sides"]["left"])
+    assert say("network.moved", distance="77 metres", place=what + ".") == "77 metres to bus stop, Dean Road, on the left."
+
+
 def test_overlapping_says_areas_lines_crossing_and_along_and_a_lines_areas():
     """The approved wording of Overlapping (P3-T29e, INF-5, INF-6), with the Crossing group's words moved in."""
     from mapcore.describe import say

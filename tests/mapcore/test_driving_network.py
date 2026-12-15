@@ -117,7 +117,7 @@ def test_the_drive_stops_at_a_stop_point_of_a_chosen_category(town, clock):
     _enter(town, "Long Road")
     town.press("Ctrl+Up")
     moves = _drive_to_stop(town, clock)
-    assert spoken(moves[-1]) == ["Bus stop, Heath Corner, 450 metres along Long Road."]
+    assert spoken(moves[-1]) == ["Bus stop, Heath Corner, on the left, 450 metres along Long Road."]
     assert town.current_feature.name.startswith("Heath Corner")   # the bus stop is the current feature
 
 

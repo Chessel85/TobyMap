@@ -6549,9 +6549,24 @@ class MapSession:
                                                                              words=stop.words)
         else:
             what = t[key]
+        side = self._stop_side(link, stop, state.towards_end)
+        if side is not None:   # a bus stop's side of the road, the way you travel (P5-T13k)
+            what = say("network.stop_side", what=what, side=templates()["network_sides"][side])
         if moved_m is not None:   # travel stopped here: the distance moved first (P5-T13f)
             return self._moved_said(moved_m, f"{what}.")
         return say("network.stop", what=what, along=words.distance_text(behind.distance_m, self._units()), line=line)
+
+    def _stop_side(self, link, stop, forwards: bool) -> str | None:
+        """"left" or "right": which side of the road a bus stop is on, going along the link forwards or back
+        (P5-T13k), from the stop's own point, so no build is needed. None for another kind of stop point, a bus stop
+        with no point of interest, or one mapped on the road itself."""
+        if stop.category != "bus stop" or not stop.feature:
+            return None
+        area = self.store.feature(stop.feature)
+        if area is None:
+            return None
+        lat, lon = centre_of(area.record)
+        return network_mode.side_of(link, stop.along_m, forwards, lat, lon)
 
     def _part_way_said(self, link) -> str:
         """Where you are part way along a link, facing along it: "Spring Road, 100 metres along, 40 metres to

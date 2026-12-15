@@ -55,6 +55,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from mapcore.geo import geodesy
 from mapcore.store.network import Junction, Link, LinkEnd, OnLink
 from mapcore.world.network import same_link
 
@@ -66,6 +67,7 @@ CHOICE_AHEAD_DEG = 30.0   # on arrival, a link this near straight ahead is Up's 
 PAIR_SAME_WAY_DEG = 60.0  # the two carriageways of a pair leaving a junction this near the same way are one choice
 ROUNDABOUTS = ("roundabout", "mini roundabout")   # junction kinds whose links are in the order the traffic goes
 LONG_LINK_M = 1000.0      # a link this long says the place it reaches, if not the place you are in (P5-T2g)
+ON_ROAD_M = 2.0           # a stop point this near its link's line is on the road, so on neither side (P5-T13k)
 
 
 @dataclass(frozen=True)
@@ -338,6 +340,20 @@ def other_side(area: str | None, area_left: bool, link: Link, forwards: bool) ->
     _area, area_left = kept(area, area_left, link, forwards)
     left, right = sides(link, forwards)
     return right if area_left else left
+
+
+def side_of(link: Link, along_m: float, forwards: bool, lat: float, lon: float) -> str | None:
+    """Which side of a link a point beside it is on, going along it forwards or back (P5-T13k): "left", "right", or
+    None for a point on the line itself, such as a bus stop mapped on the road. The point is compared with the
+    stretch of the link at the distance along it, where the build put the stop."""
+    at_lat, at_lon = link.point_at(along_m)
+    distance, bearing, _ = geodesy.inverse(at_lat, at_lon, lat, lon)
+    if distance < ON_ROAD_M:
+        return None
+    off = (bearing - link.bearing_at(along_m, forwards)) % 360.0
+    if off in (0.0, 180.0):
+        return None
+    return "right" if off < 180.0 else "left"
 
 
 def round_end(junction: Junction, came: LinkEnd | None, area: str | None, area_left: bool,

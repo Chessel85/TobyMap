@@ -676,6 +676,8 @@ network:
   stop_named: "{kind}, {words}"
   stop_with_over: "{kind} over {words}"
   stop_with_on: "{kind}, {words}"
+  # A bus stop's side of the road, the way you travel (P5-T13k): "77 metres to bus stop, Dean Road, on the left."
+  stop_side: "{what}, {side}"
   stop_kinds:
     bus_stop: "Bus stop"
     pedestrian_crossing: "Pedestrian crossing"

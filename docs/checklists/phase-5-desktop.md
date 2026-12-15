@@ -2,7 +2,7 @@
 
 Written on 15 December 2026 (P5-T12a). This is the Phase 5 checklist for you to work through with NVDA on Windows 11. It covers network mode, stopping at points of interest, rivers, borders, distance along a line, driving, and your agreed fixes from the Phase 4 checklists (P5-T8), in docs/plan/phase-5.md.
 
-It uses the England pack only, 1,744.53 MB, built on 15 December 2026 with the network. The world pack is still being built, so a few steps that need it are left for later, in the last section.
+It uses the England pack for sections 1 to 15, 1,744.53 MB, built on 15 December 2026 with the network. Section 16 adds the world pack, rebuilt with its network the same day.
 
 For each step, write down its number, such as 4.3, and either "works" or what you heard instead. Put your notes in a new text file next to this one, docs/checklists/phase-5-desktop-results.txt. Lines starting with ">" are fine for answers to questions.
 
@@ -16,7 +16,7 @@ Steps marked "Possible fault" are things I noticed while writing this checklist.
 
   `.venv\Scripts\python.exe -m desktop --pack E:\osmdata\tobymap\output\england\england.pack`
 
-* With only the England pack open, a place ends "England, United Kingdom, Great Britain". "British Isles" and "Europe" come from the world pack, so you will not hear them in this checklist.
+* With only the England pack open, a place ends "England, United Kingdom, Great Britain". "British Isles" and "Europe" come from the world pack, so you will not hear them until section 16.
 * "Go to 50.9133,-1.3646" below means: press Ctrl+G, type the coordinates, and press Enter.
 * "Enter Spring Road from Nearby" means: press Shift+2, press Down until you hear Spring Road, press Enter, then press F2 to go back to the map.
 * Page Up and Page Down change the scale; Shift+Page Up and Shift+Page Down change the step.
@@ -25,15 +25,12 @@ Steps marked "Possible fault" are things I noticed while writing this checklist.
 
 * In the Map menu, choose Reset all settings, then Reset. That gives you the Windows desktop key map, all layers on, and every Phase 5 setting as it starts.
 * Then set the scale to 250 metres and the step to 50 metres.
-* The world pack is being built while you work. The laptop may be slower than usual, and NVDA may be a little late to speak. If the build gets in your way, put "no" on the first line of continue.txt to pause it, and "yes" to let it carry on.
+* England's writing stage is being run again while you work, to check the pack comes out the same, and takes about an hour and a half. The laptop may be slower than usual, and NVDA may be a little late to speak. If it gets in your way, put "no" on the first line of continue.txt; that stops nothing already running, but tell me and I will stop it.
 
 ## Things I already know about
 
 You don't need to report these.
 
-* The world pack with its network is not built yet. Until it is, the edge of the street detail ("End of the street detail. Only main roads beyond here.") cannot be heard. That step is in the last section.
-* England's writing stage is still to be run a second time to check the pack comes out identical. The first try was spoiled by a fault in the timing tool, now fixed.
-* Your fixes P5-T8b (Malta and Guernsey), P5-T8d (Jersey and the North European Plain) and P5-T8e (Enter on British Isles) are about places in the world pack, so they are in the last section too.
 * The coast in network mode first ran on without stopping: from the coast near Portsmouth it said "Coast, 1,980 kilometres ahead", and Up went to Norfolk. Travel passed every place where a county's border or a river reaches the coast. That is fixed on 15 December: travel now stops there. The words at those places are still poor, see step 12.2.
 
 ## 1. Starting (PLT-4, NFR-3)
@@ -187,13 +184,19 @@ The River Test, from Romsey to Southampton Water.
 
 * 15.1 Press F1 on the map. The list includes Network mode with N, the scratch journeys with Shift+Up and Shift+Down, Start driving with Ctrl+Up, and Drive faster and Drive slower with Ctrl+Page Up and Ctrl+Page Down.
 
-## 16. Left for when the world pack is built
+## 16. With the world pack as well
 
-I will tell you when the world pack is ready. These steps need it, so start TobyMap then with both packs:
+The world pack was rebuilt with its network on 15 December, 1,116.7 MB. These steps need it, so close TobyMap and start it again with both packs:
 
 `.venv\Scripts\python.exe -m desktop --pack E:\osmdata\tobymap\output\two-packs`
 
-* 16.1 The edge of the street detail (P5-T2n). Leaving England along a main road in network mode, you hear "End of the street detail. Only main roads beyond here." and can carry on along the main road in the world pack. I will give you a place to try.
-* 16.2 P5-T8b: Malta and Guernsey said by one rule, such as "Port Region, Malta, Maltese Islands, Europe".
-* 16.3 P5-T8d: physical features said in order of size in Jersey, and whether Jersey should be inside the North European Plain.
-* 16.4 P5-T8e: Enter on British Isles in Within makes it the current feature.
+Places now end "..., Great Britain, British Isles, Europe".
+
+* 16.1 P5-T8b. Go to 35.8989,14.5146, in Valletta. You hear "Near Valletta. Port Region, Malta, Maltese Islands, Europe", with Malta said once.
+* 16.2 Press Shift+1. Within keeps the kinds: "Malta, island" and "Malta, country". Press F2.
+* 16.3 Go to 49.4565,-2.5366, in St Peter Port. You hear "Near Saint Peter Port. St Peter Port, Guernsey, Channel Islands, British Isles, Europe", by the same rule as Malta.
+* 16.4 P5-T8d. Go to 49.21,-2.13, in Jersey. You hear "Near St Helier. Saint Lawrence, Jersey, Channel Islands, British Isles, North European Plain, Europe". The physical features are said smallest first, so the British Isles before the North European Plain. Tell me if Jersey should be in the North European Plain at all: the plain's outline is a coarse one, from Natural Earth, and may take in Jersey only for that reason.
+* 16.5 P5-T8e. Go to 51.06,-1.31, press Shift+1, go to British Isles, and press Enter. You go to its centre, in the Irish Sea, and hear "British Isles." and the place. It is now the current feature: Shift+4 for Contained by lists what is in it. Press F2.
+* 16.6 The world's roads in network mode. Go to 51.5755,-2.6935, on the M4's Prince of Wales Bridge. Press Shift+2, enter the M4 or Prince of Wales Bridge from Nearby, and press N. You hear "Network mode. M4, 2.1 kilometres ahead to Prince of Wales Bridge, in Territorial waters of the United Kingdom." Press Right to face Wales: "M4, 2.1 kilometres along, 6.3 kilometres to M4, in Monmouthshire." There is no edge of the street detail on the M4, as it is a main road and carries on in the world pack.
+* 16.7 Possible fault: press Up a few times towards Newport. Each Up stops at a junction such as "Junction of M4. M4 continues ahead. M4 behind." or "Junction of M4. M4 continues ahead. M4 continues ahead." In the world pack the slip roads are left out, so these places have only the M4, and its two carriageways are not said as one. I think travel should go on through them. Tell me what you think.
+* 16.8 The edge of the street detail (P5-T2n): leaving England on a smaller road that the world pack does not hold, you hear "End of the street detail. Only main roads beyond here." Chester Road, going west from Chester into Saltney in Wales, is one such road, but its way there is a tangle of roundabouts, so I will find you an easier place.

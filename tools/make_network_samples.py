@@ -166,6 +166,13 @@ def town() -> tuple[list, list]:
     way({"highway": "residential", "name": "Stem Road"}, (2700, 100), (2700, 300))
     way({"highway": "residential", "name": "Loop Road"}, *circle(2700, 400, 100, 180, 16))
 
+    # Street furniture beside Long Road (P5-T13t, stopping beside the road), last so the points before keep their
+    # numbers: a post box 8 metres south of it at x 450, a bin 10 metres north at x 750, and a bench 30 metres north at
+    # x 1150, too far to be beside the road.
+    point({"amenity": "post_box", "ref": "SO99 1"}, 450, 2142)
+    point({"amenity": "waste_basket"}, 750, 2160)
+    point({"amenity": "bench"}, 1150, 2180)
+
     return ways, points
 
 

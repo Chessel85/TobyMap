@@ -47,6 +47,7 @@ from mapcore.store import contents
 from mapcore.store.store import END_PROBE_M, Found, listed_as, special_kind
 from mapcore.world import WorldState
 from mapcore.sound.stretch import split_rate
+from mapcore.store.network import BESIDE
 from mapcore.world.network import NetworkState, Way
 from mapcore.world.state import nearest_index
 from mapcore import network_mode
@@ -3740,10 +3741,23 @@ class MapSession:
 
     def settings_schema(self) -> dict:
         """The settings dialog: its tabs and fields, with the current values (P1-T10)."""
-        tabs = [dict(t, fields=[dict(f, choices=f["choices"] + self.beacon_choices()) if f["id"] == "beacon_target" else f
-                                for f in t["fields"]]) for t in settings_mod.schema()["tabs"]]
+        tabs = [dict(t, fields=[self._schema_field(f) for f in t["fields"]]) for t in settings_mod.schema()["tabs"]]
         return {"tabs": tabs, "values": dict(self.settings.values),
                 "keys": self.key_table(), "keymaps": self.keymap_choices()}
+
+    def _schema_field(self, f: dict) -> dict:
+        """A settings field for the dialog, with the choices only the session knows: the beacon's bookmarks, and for
+        a list of layers the point layers of the packs open (P5-T13t)."""
+        if f["id"] == "beacon_target":
+            return dict(f, choices=f["choices"] + self.beacon_choices())
+        if f["kind"] == "layers":
+            return dict(f, choices=[[layer.id, layer.name] for layer in self.beside_layers()])
+        return f
+
+    def beside_layers(self) -> list:
+        """The layers "Stop beside the road at" offers (P5-T13t, DP292): every point layer of the packs open, in the
+        layer list's order, but not TobyMap's own, such as Bookmarks, which no pack holds."""
+        return [layer for layer in self.layers.layers() if layer.geometry == "point" and not layer.own]
 
     def key_table(self) -> list[dict]:
         """Every command with its key now and its default, for the Keys tab (ACC-3)."""
@@ -6191,10 +6205,14 @@ class MapSession:
 
     def stop_categories(self) -> frozenset:
         """The stop point categories that stop travel in network mode: none while "Stop at points of interest" is
-        off, else those chosen in the Network tab (P5-T3a)."""
+        off, else those chosen in the Network tab (P5-T3a). Each layer checked in "Stop beside the road at" that a
+        pack open holds is one more, as "beside:" and its id (P5-T13t)."""
         if not self.settings["network_stop"]:
             return frozenset()
-        return frozenset(c for c, name in self.STOP_SETTINGS.items() if self.settings[name])
+        chosen = [c for c, name in self.STOP_SETTINGS.items() if self.settings[name]]
+        offered = {layer.id for layer in self.beside_layers()}
+        chosen += [BESIDE + lid for lid in self.settings["network_stop_beside"] if lid in offered]
+        return frozenset(chosen)
 
     def _network_travel(self, back: bool, scratch: bool = False) -> Response:
         """Up or Down in network mode (P5-T2h, user experience description 5.5). From a junction, Up goes along the
@@ -6698,7 +6716,10 @@ class MapSession:
         behind = network_mode.ahead(self.store.network, link, state.along_m, not state.towards_end, state.classes)
         t = templates()["network"]["stop_kinds"]
         key = stop.category.replace(" ", "_")
-        if stop.category == "pedestrian crossing":
+        if stop.category == "beside":   # a point beside the road, by its name as the Names setting says it (P5-T13t)
+            area = self.store.feature(stop.feature) if stop.feature else None
+            what = str(area.name) if area is not None else (stop.words or "")
+        elif stop.category == "pedestrian crossing":
             what = t["crossing_kinds"].get(stop.words or "", t["pedestrian_crossing"])
         elif stop.words:
             on_waterway = state.network_type == "waterways"
@@ -6708,17 +6729,17 @@ class MapSession:
         else:
             what = t[key]
         side = self._stop_side(link, stop, state.towards_end)
-        if side is not None:   # a bus stop's side of the road, the way you travel (P5-T13k)
+        if side is not None:   # a bus stop's or a point's side of the road, the way you travel (P5-T13k, P5-T13t)
             what = say("network.stop_side", what=what, side=templates()["network_sides"][side])
         if moved_m is not None:   # travel stopped here: the distance moved first (P5-T13f)
             return self._moved_said(moved_m, f"{what}.")
         return say("network.stop", what=what, along=words.distance_text(behind.distance_m, self._units()), line=line)
 
     def _stop_side(self, link, stop, forwards: bool) -> str | None:
-        """"left" or "right": which side of the road a bus stop is on, going along the link forwards or back
-        (P5-T13k), from the stop's own point, so no build is needed. None for another kind of stop point, a bus stop
-        with no point of interest, or one mapped on the road itself."""
-        if stop.category != "bus stop" or not stop.feature:
+        """"left" or "right": which side of the road a bus stop or a point beside the road is on, going along the
+        link forwards or back (P5-T13k, P5-T13t), from the stop's own point, so no build is needed. None for another
+        kind of stop point, a bus stop with no point of interest, or one mapped on the road itself."""
+        if stop.category not in ("bus stop", "beside") or not stop.feature:
             return None
         area = self.store.feature(stop.feature)
         if area is None:

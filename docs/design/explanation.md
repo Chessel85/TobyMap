@@ -1099,3 +1099,33 @@ Driving follows the chosen link, through bends and places where only the name ch
 ### Where to find the keys
 
 F1 on the map lists the driving keys, built from the command registry, and docs/design/keymap.csv has them for every system. The Navigation menu has Start driving, Drive faster and Drive slower.
+
+## Stopping at points of interest in network mode
+
+Written for DP292 (P5-T13t), which you said you did not understand.
+
+### What there was before
+
+In network mode, Up takes you along a road to the next junction. With "Stop at points of interest" on, Up also stops on the way at certain things that lie on the road itself: bus stops, pedestrian crossings, level crossings, stations, bridges, tunnels and culverts. That list is fixed. It is made when the pack is built, so nothing else can be added to it without building the pack again.
+
+### What is new
+
+A post box, a bench or a bin is not on the road: it stands on the pavement beside it. Up never stopped at those. Now it can, if you ask it to.
+
+In Settings, Network tab, under "Stop at points of interest", there are now two groups of check boxes:
+
+* "Stop on the road at": the fixed list, as before. Bus stops, pedestrian crossings, level crossings, stations, bridges, tunnels and culverts.
+* "Stop beside the road at": new. One check box for each layer of places in the packs you have open, such as "Post boxes, benches and bins", "Shops, cafes and pubs", or "Services and amenities". All are off at first.
+
+Check "Post boxes, benches and bins", press OK, and travel along a road. Up now also stops at each post box, bench or bin within 15 metres of the road, and says how far you moved, what it is and which side it is on: "10 metres to post box, on the right." Space there says it again, and it is the current feature, so Ctrl+Enter bookmarks it.
+
+### Why it is a list of layers
+
+A pack's points of interest are kept in layers of places, such as "Post boxes, benches and bins". The list is made from the layers of the packs you have open when Settings opens. So if a data manager makes a pack with a new layer of places, such as bike parks, it appears in the list by itself, with no change to TobyMap and no new build of the pack.
+
+### Things to know
+
+* While "Stop at points of interest" is off, every check box in both groups is said "unavailable" and does nothing, but Tab still reaches it, as the earcons' controls do.
+* A place right by a junction is left out, as Up stops at the junction anyway.
+* "Stops and crossings" is a layer too, so it appears in the new list. Checking it adds the crossings and stops that are mapped beside the road rather than on it, so you may hear a crossing twice close together. A bus stop is never said twice.
+* Many places means many stops: with "Shops, cafes and pubs" checked, a high street stops you at every shop.

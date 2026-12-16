@@ -6,11 +6,12 @@ while one is unavailable:
 
 * screen readers are told it is disabled, so NVDA says "unavailable" with its name;
 * input does nothing and says nothing: pressing a button by Space, Enter, the mouse or
-  a screen reader's default action, or keys, the wheel and the mouse on a number box
-  or a text box, which keep their value;
+  a screen reader's default action, ticking a check box the same ways, or keys, the wheel
+  and the mouse on a number box or a text box, which keep their value;
 * it is drawn in the greyed text of a disabled control.
 
-The kinds are UnavailableButton, UnavailableNumberBox and UnavailableLineEdit. All use
+The kinds are UnavailableButton, UnavailableCheckBox (P5-T13s), UnavailableNumberBox and
+UnavailableLineEdit. All use
 the one UnavailableMixin and the one accessible, given by a factory, as in
 desktop/panel_tree.py and desktop/map_widget.py. Its state is Qt's own for the control,
 with "disabled" added while it is unavailable, and its name is the control's accessible
@@ -20,7 +21,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAccessible, QAccessibleActionInterface, QAccessibleStateChangeEvent, QPalette
-from PySide6.QtWidgets import QAccessibleWidget, QLineEdit, QPushButton, QSpinBox
+from PySide6.QtWidgets import QAccessibleWidget, QCheckBox, QLineEdit, QPushButton, QSpinBox
 
 _GREYED_ROLES = (QPalette.ColorRole.ButtonText, QPalette.ColorRole.Text, QPalette.ColorRole.WindowText)
 
@@ -76,6 +77,19 @@ class UnavailableButton(UnavailableMixin, QPushButton):
 
     def on_press(self, handler) -> None:
         self.clicked.connect(lambda _checked=False: handler() if self.available else None)
+
+
+class UnavailableCheckBox(UnavailableMixin, QCheckBox):
+    """A check box with `set_available` (P5-T13s): while unavailable, Space, the mouse and a screen reader's toggle
+    leave it as it is. `setChecked` from the program still works."""
+
+    def __init__(self, text: str = "", parent=None):
+        install_accessible_factory()
+        super().__init__(text, parent)
+
+    def nextCheckState(self):
+        if self.available:
+            super().nextCheckState()
 
 
 class UnavailableNumberBox(UnavailableMixin, HomeEnd, QSpinBox):
@@ -139,6 +153,9 @@ class UnavailableAccessible(QAccessibleWidget):
         s = super().state()
         if not self.owner.available:
             s.disabled = True
+        if isinstance(self.owner, QCheckBox):
+            s.checkable = True
+            s.checked = self.owner.isChecked()
         return s
 
     def text(self, kind):
@@ -146,7 +163,7 @@ class UnavailableAccessible(QAccessibleWidget):
             name = self.owner.accessibleName()
             if name:
                 return name
-            if isinstance(self.owner, QPushButton):
+            if isinstance(self.owner, (QPushButton, QCheckBox)):
                 return self.owner.text().replace("&&", "\0").replace("&", "").replace("\0", "&")
         if kind == QAccessible.Text.Value and isinstance(self.owner, QSpinBox):
             return self.owner.text()
@@ -156,10 +173,16 @@ class UnavailableAccessible(QAccessibleWidget):
         names = list(super().actionNames())
         if isinstance(self.owner, QPushButton) and self.owner.available:
             names.insert(0, QAccessibleActionInterface.pressAction())
+        if isinstance(self.owner, QCheckBox) and self.owner.available:
+            names.insert(0, QAccessibleActionInterface.toggleAction())
         return names
 
     def doAction(self, name):
         if name == QAccessibleActionInterface.pressAction() and isinstance(self.owner, QPushButton):
+            if self.owner.available:
+                self.owner.click()
+            return
+        if name == QAccessibleActionInterface.toggleAction() and isinstance(self.owner, QCheckBox):
             if self.owner.available:
                 self.owner.click()
             return
@@ -176,6 +199,8 @@ def _accessible_factory(_key, obj):
     if iface is None:
         if isinstance(owner, QPushButton):
             role = QAccessible.Role.Button
+        elif isinstance(owner, QCheckBox):
+            role = QAccessible.Role.CheckBox
         elif isinstance(owner, QSpinBox):
             role = QAccessible.Role.SpinBox if owner is obj else QAccessible.Role.EditableText
         else:

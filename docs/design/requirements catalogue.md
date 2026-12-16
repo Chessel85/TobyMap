@@ -644,9 +644,10 @@ The high level requirements document stays the product owner's own statement of 
 * Priority: Must. Status: Agreed.
 * Built: Phase 5 (P5-T3).
 * Acceptance criteria:
-  * With stopping switched on, travelling a link that has a bus stop stops at the bus stop and announces "Bus stop, <name>, 60 metres along Spring Road".
-  * The categories that cause a stop can be chosen: bus stops, pedestrian crossings, level crossings, stations, bridges and tunnels.
-  * A bridge or tunnel is never a junction. It is a stop point, so travel stops there only when stopping is on and its category is chosen: "Bridge over the River Itchen, 120 metres along Bridge Street."
+  * With stopping switched on, travelling a link that has a bus stop stops at the bus stop and announces the distance moved, the bus stop and its side of the road: "60 metres to bus stop, <name>, on the left." (P5-T13f, P5-T13k, P5-T13u.)
+  * The categories that cause a stop can be chosen: bus stops, pedestrian crossings, level crossings, stations, bridges and tunnels. In Settings they are grouped under the switch, and while it is off they are said "unavailable" and stay in the Tab order (P5-T13s).
+  * A bridge or tunnel is never a junction. It is a stop point, so travel stops there only when stopping is on and its category is chosen: "120 metres to bridge over the River Itchen."
+  * Places beside the road can be chosen too, a layer at a time, from the layers of places in the packs open: travel also stops at a place of a chosen layer within 15 metres of the road, said with its side: "10 metres to post box, on the right." A new layer of places appears in the list with no change to TobyMap (P5-T13t, DP292).
 
 ### NAV-7 Follow a line (merged into NAV-5)
 * This requirement is merged into NAV-5. A line is a simple network, so following a river, coast or border works the same way as travelling a road network (UXReview).

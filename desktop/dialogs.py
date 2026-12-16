@@ -9,13 +9,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QAbstractListModel, QModelIndex, Qt
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QGroupBox, QFileDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel,
                                QDoubleSpinBox, QLineEdit, QListView, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea, QSpinBox, QTabWidget,
                                QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from desktop.keys import key_name
 from desktop.panel_tree import PanelTree
-from desktop.unavailable_button import HomeEnd as _HomeEnd, UnavailableButton, UnavailableLineEdit, UnavailableNumberBox
+from desktop.unavailable_button import (HomeEnd as _HomeEnd, UnavailableButton, UnavailableCheckBox, UnavailableLineEdit,
+                                        UnavailableNumberBox)
 
 
 def button_row(parent_layout, labels: list[str], default: bool = True, cls=QPushButton) -> list[QPushButton]:
@@ -1567,6 +1568,32 @@ class EarconsPage(QWidget):
         self._set_available(bool(self.values[r["on"]]))
 
 
+class LayerChecks(QGroupBox):
+    """A setting of layers (P5-T13t): a group, named by the setting, with a check box for each layer the core offers,
+    such as "Stop beside the road at" with Post boxes, benches and bins. Its value is the layers checked, with any
+    layer already chosen that is not offered now, from a pack not open, kept. Hidden when nothing is offered."""
+
+    def __init__(self, f: dict, value):
+        super().__init__(f["label"])
+        self.chosen = list(value or [])
+        self.checks: dict[str, UnavailableCheckBox] = {}
+        inner = QVBoxLayout(self)
+        for lid, name in f.get("choices", []):
+            check = UnavailableCheckBox(name)
+            check.setChecked(lid in self.chosen)
+            self.checks[lid] = check
+            inner.addWidget(check)
+        self.setVisible(bool(self.checks))
+
+    def value(self) -> list:
+        kept = [lid for lid in self.chosen if lid not in self.checks]
+        return kept + [lid for lid, check in self.checks.items() if check.isChecked()]
+
+    def set_available(self, available: bool) -> None:
+        for check in self.checks.values():
+            check.set_available(available)
+
+
 class SettingsDialog(QDialog):
     """The settings, from the core's schema, with OK and Cancel (PLT-5, ACC-7)."""
 
@@ -1594,11 +1621,22 @@ class SettingsDialog(QDialog):
             form = QFormLayout() if tab["fields"] else None
             if form is not None:
                 page.setLayout(form)
+            groups: dict[str, QFormLayout] = {}
             for f in tab["fields"]:
                 control = self._control(f, schema["values"][f["id"]])
                 control.setAccessibleName(f["label"])
                 self.controls[f["id"]] = control
-                form.addRow(f["label"], control)
+                if isinstance(control, LayerChecks):   # a group of its own, named by the setting (P5-T13t)
+                    form.addRow(control)
+                elif f.get("group"):   # shown together in a group, such as the kinds of stop (P5-T13s)
+                    if f["group"] not in groups:
+                        box = QGroupBox(f["group"])
+                        groups[f["group"]] = QFormLayout(box)
+                        form.addRow(box)
+                    groups[f["group"]].addRow(f["label"], control)
+                else:
+                    form.addRow(f["label"], control)
+                self._depends(f, control)
             scroll = QScrollArea()   # the Earcons tab is taller than the dialog (P2-T8)
             scroll.setWidgetResizable(True)
             scroll.setFrameShape(QScrollArea.Shape.NoFrame)
@@ -1666,7 +1704,19 @@ class SettingsDialog(QDialog):
         self.tabs.setFocus()
         self.responses: list = []
 
+    def _depends(self, f: dict, control) -> None:
+        """A setting under a switch, such as each kind of stop under "Stop at points of interest" (P5-T13s), is
+        unavailable while the switch is off: it stays in the Tab order and NVDA says "unavailable", as the earcons'
+        controls do (P4-T17p), and ticking it does nothing."""
+        switch = self.controls.get(f.get("under"))
+        if switch is None or not isinstance(switch, QCheckBox):
+            return
+        switch.toggled.connect(control.set_available)
+        control.set_available(switch.isChecked())
+
     def _control(self, f: dict, value):
+        if f["kind"] == "layers":
+            return LayerChecks(f, value)
         if f["kind"] == "sound_file":
             announcer = getattr(self.parent(), "announcer", None)
             return SoundFileField(str(value), f, self.words, speak=announcer.speak if announcer is not None else None)
@@ -1677,7 +1727,7 @@ class SettingsDialog(QDialog):
             box.setCurrentIndex(max(0, box.findData(value)))
             return box
         if f["kind"] == "yes_no":
-            check = QCheckBox()
+            check = UnavailableCheckBox() if f.get("under") else QCheckBox()
             check.setChecked(bool(value))
             return check
         if f["kind"] == "number":
@@ -1697,6 +1747,8 @@ class SettingsDialog(QDialog):
 
     @staticmethod
     def _value(control):
+        if isinstance(control, LayerChecks):
+            return control.value()
         if isinstance(control, QComboBox):
             return control.currentData()
         if isinstance(control, QCheckBox):

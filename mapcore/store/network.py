@@ -42,6 +42,9 @@ SCALE = packnet.SCALE
 KEPT = 300            # records kept, with what is worked out from them: a walk's few hundred
 JOIN_M = 10.0         # rule 2 of joining across packs: a link within this of an edge point carries on (design 7)
 NEAREST_M = 50.0      # nearest()'s reach unless asked for another
+BESIDE = "beside:"     # a stop category for the points of a layer beside the road: "beside:" and the layer id (P5-T13t)
+BESIDE_M = 15.0       # a point this near a link's line is beside the road (P5-T13t, DP292)
+BESIDE_END_M = 1.0    # a point whose nearest point on the line is this near an end is at a junction, so left out
 DETAIL_STEP_M = 100.0  # into_detail() looks this often along a link for where a more detailed coverage begins
 _R = 6_371_008.8      # the mean radius, for lengths along a shape that are scaled to the stored length anyway
 _M_LAT = 111_132.95   # metres in a degree of latitude, for the flat measure round a point in nearest()
@@ -388,6 +391,7 @@ class Networks:
         self._lock = threading.Lock()
         self._kept: OrderedDict[tuple, _Record | None] = OrderedDict()
         self._about: dict[int, dict | None] = {}
+        self._beside: OrderedDict[tuple, tuple] = OrderedDict()   # each link's points beside the road (P5-T13t)
 
     # The packs and their records ------------------------------------------------------------------------------
 
@@ -628,7 +632,11 @@ class Networks:
         cats = set(stops)
         here = float(along_m)
         if cats:
-            ahead = [s for s in link.stops if s.category in cats
+            points = link.stops
+            beside = sorted(c[len(BESIDE):] for c in cats if c.startswith(BESIDE))
+            if beside:   # the points of the layers chosen beside the road, in order along with the link's own
+                points = sorted(points + self.beside(link, tuple(beside)), key=lambda s: s.along_m)
+            ahead = [s for s in points if (s.category in cats or s.category == "beside")
                      and (s.along_m > here + 0.5 if forwards else s.along_m < here - 0.5)]
             if ahead:
                 s = ahead[0] if forwards else ahead[-1]
@@ -636,6 +644,44 @@ class Networks:
         if forwards:
             return Next(link.length_m, max(link.length_m - here, 0.0), junction=link.end)
         return Next(0.0, max(here, 0.0), junction=link.start)
+
+    def beside(self, link: Link, layers: tuple) -> tuple:
+        """The points of the layers given within BESIDE_M of a link's line, as stop points of the category "beside"
+        in order along it (P5-T13t, DP292): each with its feature and its name as words, at the distance along the
+        line of its nearest point. Worked out from the store's points when asked, so no build is needed, and kept
+        for the link. A point nearest to an end of the link is at the junction, so left out, and a feature the link
+        already has as a stop point of its own, such as a bus stop, is not said twice."""
+        key = (link.id, layers)
+        with self._lock:
+            if key in self._beside:
+                self._beside.move_to_end(key)
+                return self._beside[key]
+        lons, lats = link.shape[:, 0], link.shape[:, 1]
+        pad_lat = BESIDE_M / _M_LAT
+        south, north = float(lats.min()) - pad_lat, float(lats.max()) + pad_lat
+        cos = max(math.cos(math.radians(min(89.0, max(abs(south), abs(north))))), 1e-6)
+        pad_lon = BESIDE_M / (_M_LON * cos)
+        wraps = float(lons.max()) - float(lons.min()) > 180.0
+        if wraps:   # a link across the 180 degree line: west is its most westerly point east of the line
+            west, east = float(lons[lons > 0].min()) - pad_lon, float(lons[lons < 0].max()) + pad_lon
+        else:
+            west, east = float(lons.min()) - pad_lon, float(lons.max()) + pad_lon
+        own = {s.feature for s in link.stops if s.feature}
+        found = []
+        for layer in layers:
+            for area, lat, lon in self._store.points_by_box(south, west, north, east, layer):
+                if area.id in own:
+                    continue
+                along, d = link.locate(lat, lon)
+                if d <= BESIDE_M and BESIDE_END_M < along < link.length_m - BESIDE_END_M:
+                    own.add(area.id)
+                    found.append(Stop(link.id, along, "beside", str(area.name), area.id, 0.0))
+        out = tuple(sorted(found, key=lambda s: (s.along_m, s.feature)))
+        with self._lock:
+            self._beside[key] = out
+            while len(self._beside) > KEPT:
+                self._beside.popitem(last=False)
+        return out
 
     def onward(self, junction: Junction, came_by: Link) -> LinkEnd | None:
         """At a name change point, the link travel passes on to: the other of its two. None elsewhere."""

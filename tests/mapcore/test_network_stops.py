@@ -63,6 +63,17 @@ def test_travel_stops_at_each_stop_point_in_order_and_up_carries_on(town):
     assert "Long Road" in said[-1]   # then on to the junction at its end
 
 
+def test_arriving_at_a_bridge_says_the_distance_moved_not_the_distance_along_the_road(town):
+    """P5-T13u (checklist 7.3): Up said "Bridge over A3024, 30 metres along West End Road." and the 30 metres was not
+    clear. Since P5-T13f it is the distance moved from where Up was pressed: from the zebra crossing to the bridge."""
+    _start_of_long_road(town)
+    town.run("settings.set", field="network_stop", value=True)
+    said = _walk(town)
+    assert said[1] == "300 metres to zebra crossing."
+    assert said[2] == "400 metres to bridge."   # 751 to 1,152 metres along Long Road
+    assert not any(" along " in t for t in said)
+
+
 def test_switching_a_category_off_means_it_no_longer_stops_you(town):
     _start_of_long_road(town)
     town.run("settings.set", field="network_stop", value=True)
@@ -143,3 +154,91 @@ def test_a_stop_point_that_is_a_feature_becomes_the_current_feature(town, monkey
     monkeypatch.setattr(nets, "next_along", patched)
     town.run("move.north")
     assert town.current_feature is not None and town.current_feature.id == river
+
+
+# Stopping beside the road (P5-T13t, DP292) ------------------------------------------------------------------------
+# The town's street furniture: a post box 8 metres south of Long Road 300 metres along it, a bin 10 metres north 600
+# metres along, and a bench 30 metres north 1,000 metres along, too far to be beside the road.
+
+def test_the_list_offers_each_point_layer_of_the_packs_open_and_none_is_checked_at_first(town):
+    assert town.settings["network_stop_beside"] == []
+    field = next(f for t in town.settings_schema()["tabs"] for f in t["fields"] if f["id"] == "network_stop_beside")
+    assert field["kind"] == "layers" and field["under"] == "network_stop"
+    ids = [c[0] for c in field["choices"]]
+    assert "street-furniture" in ids and "stops" in ids
+    assert "bookmarks" not in ids   # TobyMap's own layer, in no pack
+
+
+def test_the_kinds_of_stop_are_grouped_under_stop_at_points_of_interest(town):
+    fields = {f["id"]: f for t in town.settings_schema()["tabs"] for f in t["fields"]}
+    for name in ("network_stop_bus_stop", "network_stop_crossing", "network_stop_level_crossing",
+                 "network_stop_station", "network_stop_bridge", "network_stop_tunnel"):
+        assert fields[name]["under"] == "network_stop"
+        assert fields[name]["group"] == "Stop on the road at"
+
+
+def test_a_checked_layer_is_a_stop_category_only_while_stopping_is_on(town):
+    town.run("settings.set", field="network_stop_beside", value=["street-furniture", "no-such-layer"])
+    assert town.stop_categories() == frozenset()
+    town.run("settings.set", field="network_stop", value=True)
+    assert "beside:street-furniture" in town.stop_categories()
+    assert not any("no-such-layer" in c for c in town.stop_categories())   # a layer no pack open holds
+    assert town.settings["network_stop_beside"] == ["street-furniture", "no-such-layer"]   # but kept
+
+
+def test_a_setting_of_layers_must_be_a_list_of_names(town):
+    with pytest.raises(ValueError):
+        town.settings.set("network_stop_beside", "street-furniture")
+
+
+def _beside_only(s):
+    s.run("settings.set", field="network_stop", value=True)
+    for name in ("network_stop_bus_stop", "network_stop_crossing", "network_stop_level_crossing",
+                 "network_stop_station", "network_stop_bridge", "network_stop_tunnel"):
+        s.run("settings.set", field=name, value=False)
+    s.run("settings.set", field="network_stop_beside", value=["street-furniture"])
+
+
+def test_up_stops_at_each_point_beside_the_road_said_with_its_side(town):
+    _start_of_long_road(town)
+    _beside_only(town)
+    said = _walk(town)
+    assert said[0] == "300 metres to post box, on the right."
+    assert said[1] == "300 metres to bin, on the left."
+    assert not any("ench" in t for t in said)   # 30 metres from the road
+    assert "Long Road" in said[-1] and len(said) == 3
+
+
+def test_a_point_beside_the_road_is_the_current_feature_and_space_says_it(town):
+    _start_of_long_road(town)
+    _beside_only(town)
+    town.run("move.north")
+    assert town.current_feature is not None and town.current_feature.id == "osm:n9200000006"
+    assert spoken(town.run("where.am_i"))[0].startswith("Post box, on the right, 300 metres along Long Road.")
+
+
+def test_going_back_the_sides_change(town):
+    _start_of_long_road(town)
+    _beside_only(town)
+    _walk(town)   # to the junction at the end of Long Road
+    road = _link(town, "Long Road")
+    town.world.network.on(road.id, 700.0, False, road.bearing_at(700.0, False))
+    said = spoken(town.run("move.north"))[0]
+    assert " metres to bin, on the right." in said and said.split(" ")[0] in ("99", "100")
+
+
+def test_a_bus_stop_is_not_said_twice_when_its_layer_is_checked_too(town):
+    _start_of_long_road(town)
+    town.run("settings.set", field="network_stop", value=True)
+    town.run("settings.set", field="network_stop_beside", value=["stops"])
+    said = _walk(town)
+    assert sum("Heath Corner" in t for t in said) == 1
+
+
+def test_the_points_beside_a_link_are_worked_out_once(town, monkeypatch):
+    road = _link(town, "Long Road")
+    nets = town.store.network
+    first = nets.beside(road, ("street-furniture",))
+    assert [s.feature for s in first] == ["osm:n9200000006", "osm:n9200000007"]
+    monkeypatch.setattr(town.store, "points_by_box", lambda *a: pytest.fail("asked again"))
+    assert nets.beside(road, ("street-furniture",)) is first

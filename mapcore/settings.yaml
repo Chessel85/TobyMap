@@ -143,7 +143,9 @@ tabs:
         kind: yes_no
         default: false
       # Stopping at points of interest (P5-T3a, NAV-6): travel stops at the next stop point of a chosen category.
-      # Off at first; the categories, once it is on, all stop you until one is switched off.
+      # Off at first; the categories, once it is on, all stop you until one is switched off. The kinds are shown
+      # under it (P5-T13s): "under" names the switch they depend on, so while it is off they are unavailable but
+      # stay in the Tab order, and "group" is the name of the group they are shown in, one after another.
       - id: network_stop
         label: Stop at points of interest
         kind: yes_no
@@ -152,26 +154,47 @@ tabs:
         label: "Stop at bus stops"
         kind: yes_no
         default: true
+        under: network_stop
+        group: "Stop on the road at"
       - id: network_stop_crossing
         label: "Stop at pedestrian crossings"
         kind: yes_no
         default: true
+        under: network_stop
+        group: "Stop on the road at"
       - id: network_stop_level_crossing
         label: "Stop at level crossings"
         kind: yes_no
         default: true
+        under: network_stop
+        group: "Stop on the road at"
       - id: network_stop_station
         label: "Stop at stations"
         kind: yes_no
         default: true
+        under: network_stop
+        group: "Stop on the road at"
       - id: network_stop_bridge
         label: "Stop at bridges"
         kind: yes_no
         default: true
+        under: network_stop
+        group: "Stop on the road at"
       - id: network_stop_tunnel
         label: "Stop at tunnels and culverts"
         kind: yes_no
         default: true
+        under: network_stop
+        group: "Stop on the road at"
+      # Points beside the road (P5-T13t, DP292): one check box for each point layer of the packs open, such as Bins
+      # or Post boxes, all off at first. Up also stops at a point of a checked layer within 15 metres of the road.
+      # The value is the list of the layer ids checked; the session gives the choices, so a new layer appears here
+      # by itself. A layer of a pack not open now stays checked for when it is open again.
+      - id: network_stop_beside
+        label: "Stop beside the road at"
+        kind: layers
+        default: []
+        under: network_stop
       # Choosing a link, or turning round part way along, turns you over this time, the same for any angle; the
       # beacon follows smoothly. 0 turns at once (P5-T2i, NAV-5).
       - id: network_turn_s

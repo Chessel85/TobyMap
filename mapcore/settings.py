@@ -74,7 +74,8 @@ def fields() -> dict[str, dict]:
 
 
 def defaults() -> dict:
-    return {fid: f["default"] for fid, f in fields().items()}
+    # a list is copied, so a change to one Settings' value never reaches the schema's (P5-T13t)
+    return {fid: list(f["default"]) if isinstance(f["default"], list) else f["default"] for fid, f in fields().items()}
 
 
 def presets() -> dict[str, dict]:
@@ -124,6 +125,10 @@ def checked(field_id: str, value):
         if value not in [c[0] for c in f["choices"]]:
             raise ValueError(f"{value!r} is not a choice for {field_id}")
         return value
+    if kind == "layers":   # layer ids, such as the layers Up stops beside the road at (P5-T13t)
+        if not isinstance(value, (list, tuple)) or not all(isinstance(v, str) for v in value):
+            raise ValueError(f"{field_id} must be a list of layers")
+        return list(dict.fromkeys(v.strip() for v in value if v.strip()))
     if kind in ("text", "sound_file"):
         if not isinstance(value, str):
             raise ValueError(f"{field_id} must be text")

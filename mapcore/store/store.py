@@ -1578,6 +1578,30 @@ class Store:
         out.sort(key=lambda n: (n.distance_m, n.area.id))
         return out
 
+    def points_by_box(self, south: float, west: float, north: float, east: float, layer: str) -> list[tuple]:
+        """The places of one point in a layer inside a box, each once, as (area, latitude, longitude), from the
+        arrays points_near uses, so it is quick enough for every move in network mode (P5-T13t: the points beside a
+        road). A box that crosses the 180 degree line has west greater than east."""
+        out: list[tuple] = []
+        seen: set = set()
+        mid_lat, mid_lon = (south + north) / 2.0, geodesy.wrap_lon((west + east) / 2.0 + (180.0 if west > east else 0.0))
+        packs = self._used() if any(c is not None for c in self._coverages) else self._covering(mid_lat, mid_lon)[:1]
+        for p in packs:
+            numbers, lats, lons = self._indexes[p].points_of(layer)
+            if not len(numbers):
+                continue
+            keep = (lats >= south) & (lats <= north)
+            keep &= ((lons >= west) | (lons <= east)) if west > east else ((lons >= west) & (lons <= east))
+            for k in np.nonzero(keep)[0].tolist():
+                lat, lon = float(lats[k]), float(lons[k])
+                if self._hidden(p, layer, lat, lon):
+                    continue
+                area = self._area(p, int(numbers[k]))
+                if area is not None and area.id not in seen:
+                    seen.add(area.id)
+                    out.append((area, lat, lon))
+        return out
+
     # Search (P3-T8b, SRB-1, SRB-2, architecture 7.9) ------------------------------------------------------
 
     def search(self, text: str, limit: int = 20, layers=None, near: tuple[float, float, float] | None = None,

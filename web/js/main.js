@@ -2250,7 +2250,24 @@ async function openSettings() {
       earconsPage(page, tab, schema.values, earconValues, ownChanges);
       continue;
     }
+    const groups = {};   // a group of settings shown together, by its name, such as the kinds of stop (P5-T13s)
     for (const f of tab.fields) {
+      if (f.kind === "layers") {   // a group of its own, a check box for each layer offered (P5-T13t)
+        const control = layerChecks(f, schema.values[f.id]);
+        control.dataset.field = f.id;
+        control.dataset.kind = f.kind;
+        controls[f.id] = control;
+        page.appendChild(control);
+        continue;
+      }
+      let into = page;
+      if (f.group) {
+        if (!groups[f.group]) {
+          groups[f.group] = settingsGroup(f.group);
+          page.appendChild(groups[f.group]);
+        }
+        into = groups[f.group];
+      }
       const label = document.createElement("label");
       label.textContent = f.label + " ";
       let control;
@@ -2276,9 +2293,17 @@ async function openSettings() {
       control.dataset.kind = f.kind;
       controls[f.id] = control;
       label.appendChild(control);
-      page.appendChild(label);
-      if (control.extras) page.append(" ", ...control.extras);
-      page.appendChild(document.createElement("br"));
+      into.appendChild(label);
+      if (control.extras) into.append(" ", ...control.extras);
+      into.appendChild(document.createElement("br"));
+    }
+    // A setting under a switch is unavailable while the switch is off (P5-T13s), as the earcons' controls are.
+    for (const f of tab.fields) {
+      const sw = f.under && controls[f.under];
+      if (!sw || !controls[f.id]) continue;
+      const show = () => setCheckAvailable(controls[f.id], sw.checked);
+      sw.addEventListener("change", show);
+      show();
     }
   }
   // The keys: one list, a single stop for Tab, and a Change key button, as on the desktop.
@@ -2377,10 +2402,13 @@ async function openSettings() {
     const values = { ...earconValues };
     for (const [id, control] of Object.entries(controls)) {
       values[id] = control.dataset.kind === "yes_no" ? control.checked
+        : control.dataset.kind === "layers" ? control.value()
         : control.dataset.kind === "number" ? Number(control.value) : control.value;
     }
     for (const [id, value] of Object.entries(values)) {
-      if (value !== schema.values[id]) await run("settings.set", { field: id, value });
+      const same = Array.isArray(value) ? JSON.stringify(value) === JSON.stringify(schema.values[id])
+        : value === schema.values[id];
+      if (!same) await run("settings.set", { field: id, value });
     }
     settingsDialog.close();
   }, "settings-ok"));
@@ -2427,6 +2455,51 @@ function textField(f, value) {
 // takes the focus itself, as the web shell's rule asks. Below the list, one set of controls for
 // the earcon chosen in it: its own volume and your own file, whose labels say which earcon they
 // are for. What is changed is kept in `values`, for every earcon, until OK.
+// A group of settings shown together, named for screen readers by its legend (P5-T13s).
+function settingsGroup(name) {
+  const box = document.createElement("fieldset");
+  box.className = "settings-group";
+  const legend = document.createElement("legend");
+  legend.textContent = name;
+  box.appendChild(legend);
+  return box;
+}
+
+// A check box that can be unavailable and still be reached by Tab (P5-T13s, ACC-7): aria-disabled, so a screen
+// reader says "unavailable", and a click or Space changes nothing. For a setting of layers, each of its check boxes.
+function setCheckAvailable(control, on) {
+  const boxes = control.dataset.kind === "layers" ? control.querySelectorAll("input[type=checkbox]") : [control];
+  for (const box of boxes) {
+    if (on) box.removeAttribute("aria-disabled"); else box.setAttribute("aria-disabled", "true");
+  }
+}
+document.addEventListener("click", (e) => {
+  const el = e.target;
+  if (el && el.matches && el.matches("input[type=checkbox][aria-disabled=true]")) e.preventDefault();
+}, true);
+
+// A setting of layers (P5-T13t), such as "Stop beside the road at": a group named by the setting with a check box for
+// each layer the core offers. value() is the layers checked, with a layer chosen before that is not offered now, from
+// a pack not open, kept. Hidden when nothing is offered.
+function layerChecks(f, chosen) {
+  const box = settingsGroup(f.label);
+  const checks = {};
+  for (const [id, name] of f.choices || []) {
+    const label = document.createElement("label");
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = (chosen || []).includes(id);
+    check.dataset.layer = id;
+    checks[id] = check;
+    label.append(check, " " + name);
+    box.append(label, document.createElement("br"));
+  }
+  box.hidden = !Object.keys(checks).length;
+  box.value = () => (chosen || []).filter((id) => !(id in checks))
+    .concat(Object.keys(checks).filter((id) => checks[id].checked));
+  return box;
+}
+
 function earconsPage(page, tab, start, values, ownChanges) {
   const fields = {};
   for (const f of tab.fields) { fields[f.id] = f; values[f.id] = start[f.id]; }

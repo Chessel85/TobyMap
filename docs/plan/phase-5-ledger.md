@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-5.md. The plan's tick boxes say what is do
 
 ## Current state
 
+16 December 2026, later: P5-T13ab to P5-T13ag done too (your Phase 4 fixes: Unparished area, the lines along England's border, the bookmark dialogs' focus and Alt keys, the zoom buttons; P5-T13ac needs England and the world built again, with P5-T13ap). Next: P5-T13ah onwards.
+
 16 December 2026, evening: the tidy-up (P5-T13) has P5-T13a to P5-T13aa done: network mode on roads, rivers, borders and the coast, stopping at points of interest, and driving (the crackle, the hum, the clicks, the stop and points of interest named). Next: P5-T13ab onwards. Each item's line is below.
 
 15 December 2026, later: the PO's Phase 5 desktop checklist results are in (docs/checklists/phase-5-desktop-results.md). The tidy-up plan is docs/plan/phase-5-tidy-up.md, task P5-T13, 44 work items, with DP291 to DP295 added as Open. P5-T1m's finishing steps below are its P5-T13an. England's rewrite ended at 18:57: the same, byte for byte (7,558 seconds with 6 workers, 1,744.5 MB, checksum dbbd78da…d233), so DMT-1 passes; the report and the England timing remain.

@@ -15,6 +15,14 @@ once, in the core's words.
 How long each block took to mix is kept in `block_ms`, to check the mixing never falls
 behind and crackles (phase 2 plan, risks).
 
+The crackle heard while driving (P5-T13v) was found with a recording of the mixer's output through a
+virtual sound cable on the PO's laptop: the mixer's own blocks were smooth, but what reached the card
+fell silent for a moment several times in 15 seconds, as the sound card's thread waited for Python while
+a move was made and drawn. The stream now asks for LATENCY_S, not "low", so the card holds about 36 ms,
+not 24, and no gap was heard in six recorded drives. Where the click, the crossing sounds, the hum and
+the beacon together went past full loudness, the block was cut off flat, a second crackle; a limiter
+now turns the whole mix down smoothly instead (LIMIT).
+
 A turn in network mode (P5-T2i) moves the beacon through the core's placements, each at its time
 on the mixer's own clock: the beat sounding now changes its place part way through, faded across
 one block, and a beat that starts during the turn starts from where the turn has reached. The
@@ -34,6 +42,15 @@ from desktop.audio import spatial
 BLOCK = 256          # frames a block: about 6 ms at 44.1 kHz
 BLOCK_TIMES = 2000   # how many block times are kept
 LOOP_FADE_FRAMES = 882   # the driving hum fades in and out over 20 ms (P5-T6f)
+# The sound card's buffer (P5-T13v): "low" gave 24 ms on the PO's laptop, and the card ran dry several times in a
+# drive; 30 ms asked for gives about 36 ms, with no gap in six recorded drives, inside NFR-1's 50 ms for an earcon.
+LATENCY_S = 0.03
+# The limiter (P5-T13v): a mix louder than LIMIT is turned down to it, over LIMIT_ATTACK frames at the start of the
+# block or fewer, so it is down before the first frame that would go past, and back up by LIMIT_RELEASE a block, about
+# 70 ms from half loudness, so nothing is ever cut off flat.
+LIMIT = 0.95
+LIMIT_ATTACK = 32
+LIMIT_RELEASE = 0.04
 
 
 def read_mono(path: Path) -> np.ndarray:
@@ -78,7 +95,10 @@ class Mixer:
         # The driving hum (P5-T6f): one stereo loop, read at a playback rate, so a new pitch needs no new samples.
         # A new rate or loudness is reached across the next block; it fades in at its start and out at its stop,
         # over LOOP_FADE_FRAMES, so neither clicks. {"samples", "pos", "rate", "to_rate", "gain", "to_gain", "stop"}
+        # Stopping with a glide (P5-T13z), "glide" is the frames left in which the rate falls to to_rate and the
+        # loudness to nothing, both in a straight line.
         self._loop: dict | None = None
+        self.limit_gain = 1.0            # the limiter's loudness now, 1 when it is not turning the mix down
 
     def set_loop(self, samples: np.ndarray, rate: float, gain: float) -> None:
         """Loop samples, read at rate (2 an octave up), at loudness gain. Called again while it plays, the loop
@@ -89,13 +109,19 @@ class Mixer:
             elif self._loop["samples"] is not samples:
                 self._loop["pos"] %= len(samples)
                 self._loop["samples"] = samples
-            self._loop.update(to_rate=float(rate), to_gain=float(gain), stop=False)
+            self._loop.update(to_rate=float(rate), to_gain=float(gain), stop=False, glide=None)
 
-    def stop_loop(self) -> None:
-        """The loop fades out and ends."""
+    def stop_loop(self, seconds: float | None = None, rate: float | None = None) -> None:
+        """The loop fades out and ends: over LOOP_FADE_FRAMES, or with seconds and rate, falling to that rate as
+        it fades out over the seconds, like an electric car slowing (P5-T13z)."""
         with self._lock:
-            if self._loop is not None:
-                self._loop.update(to_gain=0.0, stop=True)
+            if self._loop is None:
+                return
+            if seconds is None:
+                self._loop.update(to_gain=0.0, stop=True, glide=None)
+            else:
+                self._loop.update(to_rate=float(rate if rate is not None else self._loop["to_rate"]), to_gain=0.0,
+                                  stop=True, glide=max(1, round(seconds * spatial.RATE)))
 
     @property
     def looping(self) -> dict | None:
@@ -111,16 +137,27 @@ class Mixer:
             return
         samples = loop["samples"]
         n = len(samples)
-        rates = np.linspace(loop["rate"], loop["to_rate"], frames, endpoint=False)
+        glide = loop.get("glide")
+        if glide:   # this block's part of the glide: the rate and the loudness a straight line to their ends
+            share = min(1.0, frames / glide)
+            rate_to = loop["rate"] + (loop["to_rate"] - loop["rate"]) * share
+            gain_to = loop["gain"] * (1.0 - share)
+            loop["glide"] = glide - frames if glide > frames else 0
+        else:
+            rate_to = loop["to_rate"]
+        rates = np.linspace(loop["rate"], rate_to, frames, endpoint=False)
         pos = loop["pos"] + np.concatenate([[0.0], np.cumsum(rates[:-1])])
         whole = np.floor(pos)
         frac = (pos - whole).astype(np.float32)[:, None]
         i = whole.astype(np.intp) % n
         part = samples[i] + (samples[(i + 1) % n] - samples[i]) * frac
-        step = frames / LOOP_FADE_FRAMES
-        gain = loop["gain"] + max(-step, min(step, loop["to_gain"] - loop["gain"]))
+        if glide:
+            gain = gain_to
+        else:
+            step = frames / LOOP_FADE_FRAMES
+            gain = loop["gain"] + max(-step, min(step, loop["to_gain"] - loop["gain"]))
         out += part * np.linspace(loop["gain"], gain, frames, dtype=np.float32)[:, None]
-        loop.update(pos=float((pos[-1] + rates[-1]) % n), rate=loop["to_rate"], gain=gain)
+        loop.update(pos=float((pos[-1] + rates[-1]) % n), rate=rate_to, gain=gain)
         if loop["stop"] and gain <= 0.0:
             self._loop = None
 
@@ -232,6 +269,24 @@ class Mixer:
         with self._lock:
             return bool(self._playing)
 
+    def _limit(self, out: np.ndarray) -> None:
+        """The mix turned down smoothly where it would go past LIMIT, never cut off flat (P5-T13v)."""
+        peak = float(np.abs(out).max()) if len(out) else 0.0
+        want = 1.0 if peak <= LIMIT else LIMIT / peak
+        start = self.limit_gain
+        end = min(want, start + LIMIT_RELEASE)
+        if end != 1.0 or start != 1.0:
+            ramp = np.full(len(out), end, dtype=np.float32)
+            if end < start:   # down within LIMIT_ATTACK, and before the first frame that would go past LIMIT
+                over = np.nonzero(np.abs(out[:LIMIT_ATTACK]).max(axis=1) * start > LIMIT)[0]
+                n = min(len(out), LIMIT_ATTACK, int(over[0]) if len(over) else LIMIT_ATTACK)
+            else:
+                n = len(out)
+            ramp[:n] = np.linspace(start, end, n, endpoint=False, dtype=np.float32)
+            out *= ramp[:, None]
+        self.limit_gain = end
+        np.clip(out, -1.0, 1.0, out=out)   # nothing is over by now; kept as a guard
+
     def mix(self, frames: int) -> np.ndarray:
         started = time.perf_counter()
         out = np.zeros((frames, 2), dtype=np.float32)
@@ -256,7 +311,7 @@ class Mixer:
                     keep.append(item)
             self._playing = keep
             self.frames += frames
-        np.clip(out, -1.0, 1.0, out=out)
+        self._limit(out)
         self.block_ms.append((time.perf_counter() - started) * 1000)
         del self.block_ms[:-BLOCK_TIMES]
         return out
@@ -345,7 +400,7 @@ class SpatialPlayer:
         for route, extra in routes:
             try:
                 stream = sd.OutputStream(samplerate=spatial.RATE, channels=2, dtype="float32", blocksize=BLOCK,
-                                         latency="low", callback=callback, **extra)
+                                         latency=LATENCY_S, callback=callback, **extra)
                 stream.start()
             except Exception:   # no device, or the device refused: try the next route
                 continue
@@ -433,8 +488,12 @@ class SpatialPlayer:
         self.mixer.set_loop(self._loops[key], placed["pitch"], placed["gain"])
         return True, custom_failed
 
-    def stop_hum(self) -> None:
-        self.mixer.stop_loop()
+    def stop_hum(self, stop: dict | None = None) -> None:
+        """The hum ends: at once, or as the core's stop says, falling to its pitch over its seconds (P5-T13z)."""
+        if stop:
+            self.mixer.stop_loop(stop["seconds"], stop["pitch"])
+        else:
+            self.mixer.stop_loop()
 
     def steer(self, turn: dict) -> None:
         """A turn in network mode (P5-T2i): the beat moved through turn's placements, each at its time. They are
@@ -497,6 +556,7 @@ class RecordingSpatial:
         self.turns: list[dict] = []        # each turn handed over (P5-T2i)
         self.hum_now: dict | None = None   # the driving hum looping now (P5-T6f)
         self.hums: list[dict | None] = []  # each hum handed over, None for each stop
+        self.hum_stops: list[dict | None] = []   # how each stop was asked for: None at once, or the glide (P5-T13z)
         self.missing = False
         self.hrtf_missing = False
         self.last_end = 0
@@ -534,9 +594,10 @@ class RecordingSpatial:
         self.hums.append(placed)
         return True, False
 
-    def stop_hum(self) -> None:
+    def stop_hum(self, stop: dict | None = None) -> None:
         self.hum_now = None
         self.hums.append(None)
+        self.hum_stops.append(stop)
 
     def steer(self, turn: dict) -> None:
         self.turns.append(turn)

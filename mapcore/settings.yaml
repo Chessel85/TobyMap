@@ -77,6 +77,11 @@ tabs:
         min: 0.5
         max: 20
         step: 0.5
+      # Points of interest named in the spatial voice from where they are as you drive past (P5-T13aa, DP294: on).
+      - id: drive_say_points
+        label: "Say points of interest while driving"
+        kind: yes_no
+        default: true
       - id: turn_deg
         label: "Free facing: degrees turned by Left and Right"
         kind: number

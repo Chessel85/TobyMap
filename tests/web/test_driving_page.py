@@ -72,6 +72,11 @@ def test_the_hum_plays_while_driving_rises_with_the_speed_and_stops(page, site_u
     _stop(app)
     app.wait_for_function("!window.tobymap.hum.playing", timeout=10_000)
     assert app.evaluate("window.tobymap.hum.starts") <= 1   # one loop, its pitch changed, never started again
+    # Stopping falls in pitch as it fades over half a second (P5-T13z), from the pitch it had at 15 steps a second.
+    stop = app.evaluate("window.tobymap.hum.stops.at(-1)")
+    assert stop["seconds"] == 0.5 and 0 < stop["pitch"] < pitch
+    # Every sound goes out through the limiter, so nothing is cut off flat (P5-T13v).
+    assert app.evaluate("window.tobymap.limiter()") == {"threshold": -1, "ratio": 20}
     assert app.evaluate("window.tobymap.error") is None
 
 

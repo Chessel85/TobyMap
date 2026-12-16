@@ -1076,21 +1076,31 @@ Driving moves you along the map without a key press for each step. Press Ctrl+Up
 * Ctrl+Up: "Driving ahead, 2 steps a second." In north-fixed it names the way: "Driving west, 2 steps a second."
 * Each move: a click, and the place whenever it changes, as after a step. If moves come too fast to say every change, you hear only the latest.
 * A ding for each point of interest you pass, such as a bus stop. It goes into Passed over.
+* The point's name, in the spatial voice, from where it is, such as "Post office" from your left. This is the setting "Say points of interest while driving" in the Movement tab, on at first. If several are found at once, only the nearest is named, so the words never fall behind.
 * The driving hum: a low, quiet hum from straight ahead, like an electric car, for as long as the drive lasts. The faster you drive, the higher it is, so you can hear the speed without asking. It changes at once with the speed keys. Each move's click still plays over it.
-* Any movement key: "Stopped." and the place. If the place has not changed since it was last said, you hear only "Stopped."
+* Any movement key: "Stopped." and the place. If the place has not changed since it was last said, you hear only "Stopped." The hum falls in pitch and fades away over half a second, like an electric car slowing.
+* Ctrl+Up while you are already driving does nothing, so pressing it again cannot stop the drive and start it again.
 
 ### The speed
 
 * Ctrl+Page Up and Ctrl+Page Down make it faster and slower, driving or not, and say the new speed, such as "3 steps a second." In the web version the keys are Alt+Page Up and Alt+Page Down, because browsers keep Ctrl+Page Up and Ctrl+Page Down for moving between tabs.
 * The speeds are 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15 and 20 steps a second. At either end you hear "Fastest speed" or "Slowest speed".
 * The speed is in steps, so it follows the step size: a longer step drives further each second.
+* A new speed starts at the next click. The next click comes when it was due, and the clicks after it come at the new speed, so the rhythm stays even however quickly you press the keys.
 * Settings has the same speed in the Movement tab, "Driving speed, in steps a second".
 
 ### The driving hum
 
-* It plays at its own pitch at 2 steps a second. Each step of speed up the list makes it one to four semitones higher: at 20 steps a second it is an octave up, and at half a step a second about a fifth lower.
+* It plays an octave below its sound file at 2 steps a second, and at half the file's loudness, as you asked after the Phase 5 checklist. So the volume in the Earcons tab at its loudest is the loudest the hum gets. Each step of speed up the list makes it one to four semitones higher: at 20 steps a second it is an octave up from there, and at half a step a second about a fifth lower.
 * Settings, Earcons tab, has "Driving hum" in the list, with its own check box to play it, its own volume and your own sound file. Ctrl+M silences it with every other sound.
-* The hum now is a placeholder. Three to choose from are made by tools/make_hum_samples.py into the sounds\samples folder: a soft whine (the default), a deep drone, and a motor whir. To try one, choose it as the Driving hum's own sound file in the Earcons tab. A file of your own is looped too, so it should be a sound that runs smoothly from its end into its start.
+* The hum now is a placeholder, the soft whine. You liked the deep drone best of the first three samples, but not the interval between its tones. So tools/make_hum_samples.py now makes three from the deep drone into the sounds\samples folder, each with different intervals: hum-low-1-single-tone.wav, one tone and no interval; hum-low-2-octave.wav, the tone and the octave above it; and hum-low-3-fifth.wav, the tone and the fifth above it. Each keeps the deep drone's slow wobble and soft road noise. As the hum plays an octave below its file, each file is made an octave up, so you hear its lowest tone at 75 Hz, where the deep drone's was. A tone that low is faint on laptop speakers; headphones carry it. To try one, choose it as the Driving hum's own sound file in the Earcons tab. A file of your own is looped too, so it should be a sound that runs smoothly from its end into its start.
+
+### The crackle
+
+In the Phase 5 checklist you heard a crackle, like a loose wire, shortly after each move's click. It was found by playing a drive into a virtual sound cable on your laptop and recording what came out, with nothing sent to your speakers. There were two causes:
+
+* The sound card ran dry for a moment several times in 15 seconds. TobyMap hands the card its sound about every 6 milliseconds, and the card held only 24 milliseconds of it. While a move was made and the map drawn, the part of TobyMap that hands over the sound sometimes waited longer than that, and the card played a moment of silence. Now the card holds about 36 milliseconds, still well within the 50 milliseconds an earcon must start in, and six recorded drives had no gap.
+* When the click and two or three crossing sounds came together over the hum and the beacon, the sound went past full loudness and was cut off flat, which crackles too. Now everything is turned down smoothly for that moment instead, on the desktop and in the browsers.
 
 ### In network mode
 

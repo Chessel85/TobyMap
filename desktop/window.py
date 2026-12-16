@@ -1040,13 +1040,14 @@ class MainWindow(QMainWindow):
 
     def _hum(self, hum: dict | None) -> None:
         """The driving hum (P5-T6f, NAV-14): the core's hum looped by the sound player, at its new pitch at once, or
-        stopped. A response's hum of None changes nothing."""
+        stopped, at once or falling in pitch as the core's stop says (P5-T13z). A response's hum of None changes
+        nothing."""
         if hum is None:
             return
         placed = hum["placed"]
         if placed is None:
             if self._humming:
-                self.spatial.stop_hum()
+                self.spatial.stop_hum(hum.get("stop"))
             self._humming = False
             return
         _played, custom_failed = self.spatial.hum(placed)

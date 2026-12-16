@@ -289,4 +289,4 @@ def test_the_driving_hum_has_its_switch_volume_and_own_file_in_the_earcons_tab(w
     assert s.hum() == {"placed": None}                  # switched off: no hum while driving
     s.run("settings.set", field="earcon_on_drive_hum", value=True)
     placed = s.hum()["placed"]
-    assert placed["gain"] == pytest.approx(0.3) and placed["file"]["custom"] == str(mine)
+    assert placed["gain"] == pytest.approx(0.3 * 0.5) and placed["file"]["custom"] == str(mine)   # halved (P5-T13w)

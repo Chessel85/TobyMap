@@ -143,8 +143,82 @@ def test_points_passed_but_not_yet_dinged_ding_when_the_drive_stops(town, clock)
     assert final.earcons.count("ding") == 1
 
 
-def test_with_the_ding_switched_off_nothing_is_searched_while_driving(town, clock):
+def _passing(s, clock):
+    """Drive along Long Road until the search finds the crossing: that search's response."""
+    _enter(s, "Long Road")
+    s.press("Ctrl+Up")
+    while s.drive_due() is not None:
+        r = drive(s, clock, 1)[0]
+        while r.background:
+            r = s.crossed_now()
+            if any(c.area.name == "Crossing" for c in s.crossed):
+                return r
+    raise AssertionError("never passed the crossing")
+
+
+def test_a_point_passed_is_named_from_where_it_is(town, clock):
+    """P5-T13aa, DP294 (agreed, on at first): with "Say points of interest while driving" on, the point is named in
+    the spatial voice from where it is, as well as the ding; the label also goes to Braille, as spatial labels do."""
+    from mapcore.geo import geodesy
+    from mapcore.describe import describer
+
+    assert town.settings["drive_say_points"] is True
+    r = _passing(town, clock)
+    assert r.earcons.count("ding") == 1
+    assert r.voice["text"] == "Crossing" and r.label == "Crossing"
+    c = next(c for c in town.crossed if c.area.name == "Crossing")
+    w = town.world
+    bearing = geodesy.bearing_deg(w.lat, w.lon, c.lat, c.lon)
+    off = (r.voice["placed"]["relative_deg"] - (bearing - describer.facing(w)) + 180.0) % 360.0 - 180.0
+    assert abs(off) < 0.5   # from where it is: here behind, as the search finds it once passed
+
+
+def test_with_the_setting_off_only_the_ding(town, clock):
+    town.run("settings.set", field="drive_say_points", value=False)
+    r = _passing(town, clock)
+    assert r.earcons.count("ding") == 1 and r.voice is None and r.label is None
+
+
+def test_with_the_ding_off_the_point_is_still_named(town, clock):
     town.run("settings.set", field="earcon_on_ding", value=False)
+    r = _passing(town, clock)
+    assert "ding" not in r.earcons and r.voice["text"] == "Crossing"
+
+
+def test_muted_nothing_is_named(town, clock):
+    town.run("sound.mute")
+    town.run("settings.set", field="earcon_on_ding", value=False)
+    _enter(town, "Long Road")
+    town.press("Ctrl+Up")
+    moves, _ = _drive_searching(town, clock)
+    assert not any(r.background for r in moves[:-1])
+
+
+def test_only_the_nearest_new_point_is_named_so_speech_never_falls_behind(town, clock):
+    from types import SimpleNamespace
+
+    from mapcore.store.store import Passed
+
+    _enter(town, "Long Road")
+    town.press("Ctrl+Up")
+    r = drive(town, clock, 1)[0]
+    assert r.background
+    job = town.crossed_job()
+    w = town.world
+
+    def point(name, metres_north):
+        area = SimpleNamespace(id=name, name=name, layer="pois")
+        return Passed(area, "passed", w.lat + metres_north / 111_000, w.lon, 5.0, 0.0)
+
+    found = [point("Post office", 60), point("Bakery", 20), point("Library", 90)]
+    named = town.crossed_finish(job, found)
+    assert named.earcons.count("ding") == 3   # a ding for each, as before
+    assert named.voice["text"] == "Bakery"     # and the nearest named
+
+
+def test_with_the_ding_and_the_naming_off_nothing_is_searched_while_driving(town, clock):
+    town.run("settings.set", field="earcon_on_ding", value=False)
+    town.run("settings.set", field="drive_say_points", value=False)
     _enter(town, "Long Road")
     town.press("Ctrl+Up")
     moves, dings = _drive_searching(town, clock)

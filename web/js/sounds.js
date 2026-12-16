@@ -18,6 +18,24 @@ export function audio() {
   return context;
 }
 
+// Every sound goes out through one limiter (P5-T13v): where the click, the crossing sounds, the hum and the
+// beacon together would go past full loudness, the mix is turned down smoothly, not cut off flat, which
+// crackles. As the desktop's mixer does with its own limiter.
+let limiter = null;
+export function output() {
+  const ctx = audio();
+  if (!limiter) {
+    limiter = new DynamicsCompressorNode(ctx, { threshold: -1, knee: 0, ratio: 20, attack: 0.001, release: 0.07 });
+    limiter.connect(ctx.destination);
+  }
+  return limiter;
+}
+
+// The limiter's settings, once a sound has made it, for the browser tests.
+export function limiterInfo() {
+  return limiter && { threshold: limiter.threshold.value, ratio: limiter.ratio.value };
+}
+
 // Called on a key press, because browsers only start audio after a user action.
 export function unlock() {
   const ctx = audio();
@@ -107,7 +125,7 @@ export function play(info, at) {
       source.buffer = buffer;
       const gain = ctx.createGain();
       gain.gain.value = info.gain === undefined ? 1 : info.gain;
-      source.connect(gain).connect(ctx.destination);
+      source.connect(gain).connect(output());
       handle.startAt = at === undefined ? 0 : audioTime(ctx, at);
       handle.source = source;
       source.start(handle.startAt);
@@ -192,7 +210,7 @@ export async function playBeacon(p) {
 // out at its stop, over 20 ms, so neither clicks. humState is for the browser tests.
 const HUM_FADE_S = 0.02;
 let hum = null;   // { source, gain, file }
-export const humState = { playing: false, pitch: null, gain: null, starts: 0 };
+export const humState = { playing: false, pitch: null, gain: null, starts: 0, stops: [] };
 
 export async function playHum(p) {
   humState.playing = true;
@@ -222,20 +240,30 @@ export async function playHum(p) {
   }
 }
 
-export function stopHum() {
+// stop, if given, is the core's way of stopping at the end of a drive (P5-T13z): the hum falls to stop.pitch as it
+// fades out over stop.seconds, like an electric car slowing. Without it, the 20 ms fade.
+export function stopHum(stop) {
   humState.playing = false;
-  if (hum) fadeOut(hum);
+  humState.stops.push(stop || null);
+  if (hum) fadeOut(hum, stop);
   hum = null;
 }
 
-function fadeOut(h) {
+function fadeOut(h, stop) {
   try {
     const now = audio().currentTime;
+    const seconds = stop ? stop.seconds : HUM_FADE_S;
     const level = h.source.nodes.gain.gain;
     level.cancelScheduledValues(now);
     level.setValueAtTime(level.value, now);
-    level.linearRampToValueAtTime(0, now + HUM_FADE_S);
-    h.source.stop(now + HUM_FADE_S + 0.01);
+    level.linearRampToValueAtTime(0, now + seconds);
+    if (stop) {
+      const rate = h.source.playbackRate;
+      rate.cancelScheduledValues(now);
+      rate.setValueAtTime(rate.value, now);
+      rate.linearRampToValueAtTime(stop.pitch, now + seconds);
+    }
+    h.source.stop(now + seconds + 0.01);
   } catch (e) { /* already ended */ }
 }
 
@@ -326,7 +354,7 @@ export function connectPlaced(buffer, p) {
   } else {
     panner = new StereoPannerNode(ctx, { pan: p.pan });  // equal-power, as the desktop's
   }
-  source.connect(filter).connect(gain).connect(panner).connect(ctx.destination);
+  source.connect(filter).connect(gain).connect(panner).connect(output());
   source.nodes = { filter, gain, panner };   // a turn moves them (P5-T2i)
   placed.push({ sound: p.sound, mode: p.mode, pitch: source.playbackRate.value, cutoff_hz: filter.frequency.value,
     gain: gain.gain.value, pan: p.mode === "hrtf" ? null : panner.pan.value,

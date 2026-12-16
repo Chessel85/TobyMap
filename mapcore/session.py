@@ -102,10 +102,11 @@ HOLD_LOOKAHEAD_S = 2.0   # how far ahead the core says whether held steps will m
 # Driving (P5-T6a, NAV-14, UX 5.6): the speeds Ctrl+Page Up and Ctrl+Page Down go through, in steps a second. The
 # setting can hold any speed from the slowest to the fastest, in halves; the keys go to the next one in this list.
 DRIVE_SPEEDS = (0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20)
-# The movement keys: while driving, any of these only stops the drive, and does nothing else (NAV-14).
+# The movement keys: while driving, any of these only stops the drive, and does nothing else (NAV-14). Ctrl+Up is not
+# one: pressed while driving it changes nothing and says nothing, so pressing it again never stops and starts the
+# drive and breaks the rhythm of the clicks (P5-T13y).
 DRIVE_STOPS = frozenset({"move.north", "move.south", "move.west", "move.east", "turn.left", "turn.right",
-                         "turn.fine_left", "turn.fine_right", "network.scratch_north", "network.scratch_south",
-                         "drive.start"})
+                         "turn.fine_left", "turn.fine_right", "network.scratch_north", "network.scratch_south"})
 # A drive's move in network mode goes on through at most this many junctions where the road of the same name carries
 # on, so a record that loops can never hold it (P5-T6b).
 DRIVE_JUNCTIONS_PER_MOVE = 64
@@ -119,6 +120,14 @@ DRIVE_SWING_MIN_DEG = 2.0
 # thirds of its pitch at the slowest to twice it at the fastest.
 HUM_BASE_SPEED = 2.0
 HUM_OCTAVES = 0.3
+# An octave lower and half as loud as its file (P5-T13w, the PO's checklist 11.1), so the Earcons tab's volume at its
+# loudest is the new loudest; done here, so the default file already on a computer and your own file both follow.
+HUM_PITCH = 0.5
+HUM_GAIN = 0.5
+# Stopping (P5-T13z): the hum falls to HUM_STOP_FALL of its pitch and fades out over HUM_STOP_S, like an electric car
+# slowing, rather than stopping at once. Switched off or muted, it still stops at once.
+HUM_STOP_S = 0.5
+HUM_STOP_FALL = 0.5
 
 
 @dataclass(frozen=True)
@@ -452,6 +461,7 @@ class MapSession:
         # north-fixed, which driving takes there.
         self.driving: str | None = None
         self._drive_due = 0.0
+        self._hum_pitch: float | None = None   # the hum's pitch last given while driving, for its fall at the stop
         self._last_arrow = "north"
         self._drive_along: set = set()   # the features a network drive went along, left out of Passed over
         # What you hear while driving (P5-T6c): the path driven since the last search for points of interest began,
@@ -4308,25 +4318,42 @@ class MapSession:
                     r.earcon("ding")
         return r
 
+    def _drive_names_points(self) -> bool:
+        """Whether points of interest passed while driving are named (P5-T13aa, DP294): the setting, on at first,
+        and not with all sound muted, as the spatial voice is sound."""
+        return bool(self.settings["drive_say_points"]) and not self.settings["mute"]
+
     def _drive_ding_finish(self, job: dict, found: list | None) -> Response:
         """A drive's search for points of interest is done (P5-T6c, NAV-14): a ding for each point not dinged for
-        before in this drive, which goes into Passed over, and the search of the path driven meanwhile begins."""
+        before in this drive, which goes into Passed over, and the search of the path driven meanwhile begins.
+        With "Say points of interest while driving" on (P5-T13aa, DP294), the nearest of them is also named in the
+        spatial voice from where it is now, such as "Post office" from the left; only the nearest, so at speed the
+        words never fall behind."""
         if self._drive_search is job:
             self._drive_search = None
         if found is None or job["gen"] != self._crossed_gen or self.driving is None:
             return Response()
         r = Response()
+        new = []
         for c in found:
             if c.kind != "passed" or c.area.id in self._drive_dinged:
                 continue
             self._drive_dinged.add(c.area.id)
             self.crossed.append(c)
-            r.earcon("ding")
-        if r.earcons:
+            new.append(c)
+        if new:
             self._panel_cache = None
             r.panel_stale = r.panel_later = True
-            if not self.earcon_on("ding"):   # switched off since the search began
-                r.earcons = []
+            if self.earcon_on("ding"):   # not if switched off since the search began
+                for _c in new:
+                    r.earcon("ding")
+            if self._drive_names_points():
+                w = self.world
+                distance, bearing, nearest = min((geodesy.inverse(w.lat, w.lon, c.lat, c.lon)[:2] + (c,)
+                                                  for c in new), key=lambda t: (t[0], t[2].area.id))
+                if nearest.area.name:   # by the name Passed over gives it
+                    r.voice = self._spatial_voice(nearest.area.name, bearing, distance, describer.facing(w) or 0.0)
+                    self._label_out(r, nearest.area.name)
         return self._drive_ding_next(r)
 
     def crossed_now(self) -> Response:
@@ -4481,29 +4508,37 @@ class MapSession:
 
     @staticmethod
     def hum_pitch(speed: float) -> float:
-        """The driving hum's playback rate at speed steps a second (P5-T6f): 1 at HUM_BASE_SPEED, higher faster."""
-        return round(2.0 ** (HUM_OCTAVES * math.log2(max(DRIVE_SPEEDS[0], speed) / HUM_BASE_SPEED)), 6)
+        """The driving hum's playback rate at speed steps a second (P5-T6f): HUM_PITCH at HUM_BASE_SPEED, an octave
+        below its file (P5-T13w), higher faster."""
+        return round(HUM_PITCH * 2.0 ** (HUM_OCTAVES * math.log2(max(DRIVE_SPEEDS[0], speed) / HUM_BASE_SPEED)), 6)
 
     def hum(self) -> dict:
         """The driving hum now (P5-T6f, NAV-14, UX 5.6): while driving, a low, quiet loop from straight ahead, at the
         earcon's own volume, its pitch rising with the speed, so the speed is heard without asking. placed is None
         when not driving, the hum's switch in the Earcons tab is off, or all sound is muted. Nothing is played here
-        (AD-10)."""
+        (AD-10). The first time after a drive stops, with the hum going, it also says how it stops (P5-T13z):
+        {"placed": None, "stop": {"seconds", "pitch"}}, falling to that pitch as it fades out over the seconds."""
         from mapcore.sound.scene import place
 
         if self.driving is None or not self.earcon_on("drive_hum"):
+            was, self._hum_pitch = self._hum_pitch, None
+            if self.driving is None and was is not None and self.earcon_on("drive_hum"):
+                return {"placed": None, "stop": {"seconds": HUM_STOP_S, "pitch": round(was * HUM_STOP_FALL, 6)}}
             return {"placed": None}
         ahead = describer.facing(self.world) or 0.0
         placed = place("drive_hum", ahead, 0.0, ahead, self.world.zoom_m, self.curve(),
                        self.settings["sound_mode"]).to_dict()
         placed["file"] = self.earcon_file("drive_hum")
-        placed["gain"] *= placed["file"]["gain"]   # its own volume in the Earcons tab
-        placed["pitch"] = self.hum_pitch(float(self.settings["drive_speed"]))
+        placed["gain"] *= placed["file"]["gain"] * HUM_GAIN   # its own volume in the Earcons tab, halved (P5-T13w)
+        placed["pitch"] = self._hum_pitch = self.hum_pitch(float(self.settings["drive_speed"]))
         return {"placed": placed}
 
     def _drive_start(self, **_a) -> Response:
         """Ctrl+Up: start driving. In stepping mode straight ahead along the heading, as a great circle, or in
-        north-fixed the way of the last arrow key. The first move comes one interval later."""
+        north-fixed the way of the last arrow key. The first move comes one interval later. While driving already,
+        it changes nothing and says nothing (P5-T13y)."""
+        if self.driving is not None:
+            return Response()
         if self.world.movement_mode == "hierarchy":
             return Response().earcon("blocked").speak(say("driving.no_hierarchy"), ASSERTIVE)
         if self.world.network is not None:
@@ -4573,9 +4608,10 @@ class MapSession:
     def _drive_ding_next(self, r: Response) -> Response:
         """Start the search for points of interest along the path driven since the last search began, when none is
         running (P5-T6c): it runs as Passed over's does, in the background, so a move never waits for it. The path
-        waiting meanwhile is searched next, so a slow search never loses a point. Only with the ding switched on."""
+        waiting meanwhile is searched next, so a slow search never loses a point. Only with the ding switched on, or
+        the points named while driving (P5-T13aa)."""
         if (self._drive_search is not None or self.driving is None or len(self._drive_unsearched) < 2
-                or not self.earcon_on("ding")):
+                or not (self.earcon_on("ding") or self._drive_names_points())):
             return r
         layers = self._point_layers_shown()
         if not layers:
@@ -4808,8 +4844,8 @@ class MapSession:
                 return Response().speak(say("driving.slowest", speed=self._speed_words()), ASSERTIVE)
             new = slower[-1]
         self.settings.set("drive_speed", new)
-        if self.driving is not None:   # the next move comes at the new speed, never later than at the old one
-            self._drive_due = min(self._drive_due, self.clock() + self._drive_interval())
+        # The next move comes when it was due, and the new speed from it on (P5-T13y): bringing it forward made the
+        # clicks uneven when the keys were pressed quickly. The hum's pitch changes at once.
         return Response(settings_changed=True).speak(say("driving.speed_said", speed=self._speed_words()),
                                                      ASSERTIVE)
 

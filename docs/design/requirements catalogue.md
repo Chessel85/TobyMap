@@ -1,6 +1,10 @@
 # Requirements Catalogue
 
-Version 0.25, 16 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.26, 16 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.26
+
+* NAV-14: with the setting "Say points of interest while driving", on at first, the nearest point of interest passed is named in the spatial voice from where it is (DP294, P5-T13aa). Pressing the start key again while driving changes nothing, and a new speed reaches the moves at the next move, never sooner (P5-T13y). The hum falls in pitch and fades over about half a second when the drive stops (P5-T13z).
 
 ## Changes in version 0.25
 
@@ -748,9 +752,10 @@ The high level requirements document stays the product owner's own statement of 
   * Speed is set in steps per second, so it follows the step size (NAV-2), not the zoom.
   * In network mode, driving follows the chosen link through bends and places where only the name changes, and stops at the next junction where a choice is needed, saying it as on arrival (NAV-5). One-way rules are not kept.
   * In stepping mode, driving goes ahead along the heading as a great circle, or in north-fixed in the direction of the last arrow key.
-  * Area changes are announced as usual. Passing a point of interest within the passed nearby distance plays a ding and adds it to the crossed and passed list.
+  * Area changes are announced as usual. Passing a point of interest within the passed nearby distance plays a ding and adds it to the crossed and passed list. With the setting "Say points of interest while driving", on at first, the nearest point found is also named in the spatial voice from where it is (DP294).
+  * Pressing the start key again while driving changes nothing; a new speed reaches the moves at the next move, never sooner, so the clicks stay even (P5-T13y).
   * Speech never falls behind: if area changes come faster than they can be spoken, only the latest is spoken (ANN-3).
-  * While driving, a low, quiet hum, like an electric car, plays from straight ahead, and its pitch rises with the speed, so the speed can be heard without asking (the PO, 14 December 2026).
+  * While driving, a low, quiet hum, like an electric car, plays from straight ahead, and its pitch rises with the speed, so the speed can be heard without asking (the PO, 14 December 2026). When the drive stops, it falls in pitch and fades over about half a second (P5-T13z).
 
 ---
 

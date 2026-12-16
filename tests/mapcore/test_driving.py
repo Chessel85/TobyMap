@@ -97,11 +97,29 @@ def test_a_movement_key_only_stops_and_the_place_is_said(session, clock):
     assert session.run("drive.step").announcements == []   # a late move from the clock does nothing
 
 
-@pytest.mark.parametrize("key", ["Up", "Right", "Ctrl+Up", "Shift+Left", "Ctrl+Right"])
+@pytest.mark.parametrize("key", ["Up", "Right", "Shift+Left", "Ctrl+Right"])
 def test_any_movement_key_stops(session, key):
     session.press("Ctrl+Up")
     assert spoken(session.press(key)) == ["Stopped."]
     assert session.drive_due() is None
+
+
+def test_ctrl_up_while_driving_changes_nothing_and_says_nothing(session, clock):
+    """P5-T13y: pressed again while driving, Ctrl+Up neither stops the drive nor starts it again, so pressing it ten
+    times in a second leaves the clicks as even as they were."""
+    session.press("Ctrl+Up")
+    times = []
+    for k in range(40):   # 20 seconds at 2 steps a second, Ctrl+Up ten times in the second second
+        if 2 <= k < 4:
+            for _ in range(5):
+                r = session.press("Ctrl+Up")
+                assert r.announcements == [] and r.earcons == [] and not r.redraw
+                clock.now += 0.1 * min(1.0, session.drive_due() / 0.5)
+        clock.now += session.drive_due()
+        times.append(clock.now)
+        assert "tick" in session.run("drive.step").earcons
+    gaps = {round(b - a, 9) for a, b in zip(times, times[1:])}
+    assert gaps == {0.5}
 
 
 def test_scale_and_step_keys_do_not_stop_the_drive(session):
@@ -164,12 +182,25 @@ def test_a_speed_between_the_listed_ones_goes_to_the_next(session):
     assert spoken(session.press("Ctrl+Page Down")) == ["2 steps a second."]
 
 
-def test_a_faster_speed_while_driving_brings_the_next_move_forward(session, clock):
+def test_a_new_speed_reaches_the_clicks_at_the_next_click_never_sooner(session, clock):
+    """P5-T13y: the next move comes when it was due at the old speed, and the moves after it at the new one, so the
+    clicks stay even however quickly Ctrl+Page Up and Ctrl+Page Down are pressed."""
     session.press("Ctrl+Up")   # due in 0.5 s
     for _ in range(5):
         session.press("Ctrl+Page Up")   # 8 steps a second
+    assert session.drive_due() == pytest.approx(0.5)
+    clock.now += session.drive_due()
+    session.run("drive.step")
     assert session.drive_due() == pytest.approx(0.125)
-    assert spoken(session.press("Ctrl+Up")) == ["Stopped."]
+    times = [clock.now]
+    for k in range(10):   # ten presses in about a second, slower and faster in turn
+        session.press("Ctrl+Page Down" if k % 2 == 0 else "Ctrl+Page Up")
+        clock.now += session.drive_due()
+        times.append(clock.now)
+        session.run("drive.step")
+    gaps = [round(b - a, 6) for a, b in zip(times, times[1:])]
+    assert gaps == [0.125 if k % 2 == 0 else round(1 / 6, 6) for k in range(10)]   # each the speed before it
+    assert spoken(session.press("Down")) == ["Stopped."]
 
 
 def test_no_driving_in_hierarchy_mode(session):
@@ -195,8 +226,8 @@ def test_driving_in_the_web_version_has_its_keys(test_pack, clock, system, start
         assert spoken(s.press(start)) == ["Driving north, 2 steps a second."]
         assert spoken(s.press(faster)) == ["3 steps a second."]
         assert spoken(s.press(slower)) == ["2 steps a second."]
-        assert s.drive_due() == pytest.approx(1 / 3)   # set when faster, and never made later by slower
-        clock.now += 1 / 3
+        assert s.drive_due() == pytest.approx(0.5)   # the next move when it was due; the new speed after it (P5-T13y)
+        clock.now += 0.5
         before = s.world.lat
         assert "tick" in s.run("drive.step").earcons and s.world.lat > before
     finally:

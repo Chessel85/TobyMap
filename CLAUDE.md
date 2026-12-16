@@ -74,6 +74,7 @@ Windows, Python 3.14 (the version the current Pyodide runs), in `.venv`:
 .venv\Scripts\python.exe tools\make_voice_samples.py                  # spatial voice samples at each speed and behind, into voices/samples
 .venv\Scripts\python.exe tools\make_beacon_samples.py                 # three lower beacon sounds to choose from, into sounds/samples
 .venv\Scripts\python.exe tools\make_hum_samples.py                    # three driving hums to choose from, loops, into sounds/samples (P5-T6f)
+.venv\Scripts\python.exe tools\record_drive.py <pack>                     # a drive's sound through a virtual sound cable, nothing to the speakers: dropouts and samples at full loudness (P5-T13v; --cable, --latency, --out)
 .venv\Scripts\python.exe tools\time_drive.py <pack>...                # a drive through the desktop window with the beacon and the hum on: does it fall behind (P5-T6f; --at lat,lon, --speed, --stepping, --quiet, --no-beacon)
 .venv\Scripts\python.exe -m desktop                                    # run the desktop application
 .venv\Scripts\python.exe tools\serve_web.py                            # stage the core and serve the web version locally (--pack <file>, twice for two packs together)

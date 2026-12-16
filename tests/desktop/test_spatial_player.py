@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from desktop.audio import spatial
-from desktop.audio.player import Mixer, RecordingSpatial, SpatialPlayer, read_mono
+from desktop.audio.player import LATENCY_S, LIMIT, Mixer, RecordingSpatial, SpatialPlayer, read_mono
 from desktop.sounds import SOUNDS
 from mapcore.sound.scene import place
 
@@ -106,6 +106,31 @@ def test_several_sounds_play_at_once_each_at_its_own_loudness():
     assert len(mixer.block_ms) == 3
 
 
+def test_a_mix_past_full_loudness_is_turned_down_smoothly_not_cut_off_flat():
+    """The crackle while driving (P5-T13v): the click, crossing sounds, the hum and the beacon together went past
+    full loudness, and the mix was cut off flat. The limiter turns it down over a few frames instead, and back up."""
+    mixer = Mixer()
+    t = np.arange(4410) / 44100
+    tone = np.sin(2 * np.pi * 220 * t).astype(np.float32)
+    mixer.set_loop(np.stack([tone, tone], 1) * 0.4, 1.0, 1.0)
+    for _ in range(4):
+        mixer.mix(256)
+    for _ in range(3):   # three loud sounds at once, as a click and two crossings
+        mixer.add(np.stack([tone, tone], 1)[:2000] * 0.5)
+    out = np.concatenate([mixer.mix(256) for _ in range(40)])[:, 0]
+    assert np.abs(out).max() <= LIMIT + 1e-4      # turned down before it goes past
+    assert (np.abs(out) >= 0.999).sum() < 8          # never a flat run at full loudness
+    assert mixer.limit_gain == pytest.approx(1.0)    # and back up once they have finished
+    steady = np.abs(np.diff(out[2500:]))
+    assert steady.max() < 0.4 * 2 * np.pi * 220 / 44100 * 1.05   # the hum alone again, smooth
+
+
+def test_the_limiter_changes_nothing_below_full_loudness():
+    mixer = Mixer()
+    mixer.add(np.full((600, 2), 0.9, np.float32))
+    assert np.allclose(mixer.mix(256), 0.9) and mixer.limit_gain == 1.0
+
+
 def test_mixing_eight_sounds_takes_a_small_part_of_each_block():
     mixer = Mixer()
     for k in range(8):
@@ -161,13 +186,14 @@ WASAPI = [{"name": "Windows WASAPI", "default_output_device": 20}]
 
 def test_the_player_uses_wasapi_shared_with_rate_conversion_when_there_is_one(monkeypatch):
     """MME, the route Windows picks by default, holds sound back about 105 ms; WASAPI about 24 ms
-    (P2-T17e, NFR-1). Shared, so NVDA and other programs still play; Windows converts the rate."""
+    (P2-T17e, NFR-1). Shared, so NVDA and other programs still play; Windows converts the rate. The
+    buffer asked for is 30 ms, not "low", so the card never runs dry while a move is made (P5-T13v)."""
     fake = FakeSoundDevice(WASAPI)
     monkeypatch.setitem(sys.modules, "sounddevice", fake)
     player = SpatialPlayer(folder=SOUNDS)
     assert not player.missing
     [opened] = fake.opened
-    assert opened["device"] == 20 and opened["latency"] == "low"
+    assert opened["device"] == 20 and opened["latency"] == LATENCY_S == 0.03
     assert opened["extra"].auto_convert and not opened["extra"].exclusive
     assert player.route == "Windows WASAPI" and round(player.latency_ms) == 24
 
@@ -451,6 +477,32 @@ def test_a_new_rate_raises_the_pitch_at_the_next_block_from_where_it_was():
     assert _cycles_per_frame(out) == pytest.approx(0.015, rel=0.01)
     assert np.abs(np.diff(np.concatenate([first, out])[:, 0])).max() < 2 * np.pi * 0.015 * 1.05   # no jump
     assert m.looping == {"rate": 1.5, "gain": 1.0, "stop": False}
+
+
+def test_a_stop_with_a_glide_falls_in_pitch_as_it_fades_out_then_ends():
+    """P5-T13z: like an electric car slowing, the loop falls to the rate given as it fades out over the seconds."""
+    m = Mixer()
+    m.set_loop(_loop_tone(), 1.0, 1.0)
+    run_blocks(m, 20)
+    m.stop_loop(0.5, 0.5)
+    glide = run_blocks(m, round(0.5 * 44100 / 256) + 2)
+    first, last = glide[:4410], glide[-6000:-1500]
+    assert _cycles_per_frame(first) > _cycles_per_frame(last) * 1.3   # lower as it goes
+    assert np.abs(first).max() > 3 * np.abs(last).max()                 # and quieter
+    assert np.abs(np.diff(glide[:, 0])).max() < 2 * np.pi * 0.01 * 1.05  # smooth all the way
+    assert m.looping is None and np.abs(glide[-256:]).max() == 0        # then gone
+
+
+def test_a_new_drive_during_the_glide_carries_the_loop_on():
+    m = Mixer()
+    m.set_loop(_loop_tone(), 1.0, 1.0)
+    run_blocks(m, 10)
+    m.stop_loop(0.5, 0.5)
+    run_blocks(m, 20)
+    m.set_loop(_loop_tone(), 1.0, 0.5)
+    out = run_blocks(m, 20)
+    assert m.looping == {"rate": 1.0, "gain": 0.5, "stop": False}
+    assert np.abs(out[-1000:, 0]).max() == pytest.approx(0.5, abs=0.02)
 
 
 def test_the_hum_beside_a_beat_and_an_earcon():

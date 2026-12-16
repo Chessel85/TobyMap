@@ -1,17 +1,26 @@
-r"""Make three placeholder driving hums, for the PO to choose from (P5-T6f, NAV-14).
+r"""Make three driving hums, for the PO to choose from (P5-T13x, P5-T6f, NAV-14).
 
     .venv\Scripts\python.exe tools\make_hum_samples.py [--out sounds\samples]
 
-Writes hum-1-soft-whine.wav, hum-2-deep-drone.wav and hum-3-motor-whir.wav. Each is a low,
-quiet hum, like an electric car, that loops without a join: it is LOOP_S long and every part of
-it repeats a whole number of times in that length, so the end runs straight into the start. The
-players loop it for as long as the drive lasts and play it faster, so higher, as the speed rises.
-Some of each is an octave or two up, so it is still heard on laptop speakers, which play almost
-nothing below about 150 Hz. The files are made, not recorded, so they are under the same GPL-3.0
-licence as the code. The folder is not in git.
+Writes hum-low-1-single-tone.wav, hum-low-2-octave.wav and hum-low-3-fifth.wav. All three are made
+from the deep drone the PO liked best of P5-T6f's samples (checklist 11.9), with its wobble and its
+road noise, but different intervals between its tones, as the PO did not like the deep drone's:
 
-To try one, choose it as the Driving hum's own sound file in Settings, Earcons. Sample 1, the soft
-whine, is the default drive-hum.wav that tools/make_placeholder_sounds.py makes, until the PO chooses.
+1. a single tone, with no interval;
+2. the tone and the octave above it;
+3. the tone and the fifth above it.
+
+The driving hum plays an octave below its file (P5-T13w), so each file is made an octave above what
+is heard: at 2 steps a second its lowest tone is heard at 75 Hz, as the deep drone's was. A tone
+that low is faint on laptop speakers, which play almost nothing below about 150 Hz; headphones carry
+it. Each loops without a join: it is LOOP_S long and every part of it repeats a whole number of times
+in that length, so the end runs straight into the start. The players loop it for as long as the drive
+lasts and play it faster, so higher, as the speed rises. The files are made, not recorded, so they are
+under the same GPL-3.0 licence as the code. The folder is not in git.
+
+To try one, choose it as the Driving hum's own sound file in Settings, Earcons. The soft whine of
+P5-T6f is still the default drive-hum.wav that tools/make_placeholder_sounds.py makes, until the PO
+chooses.
 """
 from __future__ import annotations
 
@@ -54,29 +63,31 @@ def normalised(x: np.ndarray) -> np.ndarray:
 
 
 def soft_whine() -> np.ndarray:
-    """Sample 1, the default drive-hum.wav: a soft tone at 110 Hz with its overtones and a faint whine above."""
+    """The default drive-hum.wav, sample 1 of P5-T6f: a soft tone at 110 Hz with its overtones and a faint whine above."""
     body = tone(110) + tone(220, 0.6) + tone(330, 0.3) + tone(440, 0.15)
     whine = tone(880, 0.12) + tone(1320, 0.05)
     return normalised((body + whine) * wobble(5, 0.15))
 
 
-def deep_drone() -> np.ndarray:
-    """Sample 2: lower and fuller, with a little road noise under it."""
-    body = tone(75) + tone(150, 0.8) + tone(225, 0.5) + tone(300, 0.3) + tone(450, 0.15)
-    return normalised(body * wobble(2.5, 0.1) + 0.25 * band_noise(100, 600, 3))
+# The deep drone's lowest tone as heard while driving at 2 steps a second, and so in the file an octave up, as the
+# hum plays an octave below its file (P5-T13w).
+LOW_HEARD_HZ = 75
+LOW_FILE_HZ = 2 * LOW_HEARD_HZ
 
 
-def motor_whir() -> np.ndarray:
-    """Sample 3: a brighter whir, the odd overtones of 130 Hz, with soft tyre noise."""
-    body = sum(tone(130 * k, 1 / k) for k in (1, 3, 5, 7))
-    return normalised(body * wobble(7.5, 0.2) + 0.15 * band_noise(300, 2000, 5))
+def low(*upper: tuple[float, float]) -> np.ndarray:
+    """The deep drone's lowest tone, with upper tones at (ratio, level), its wobble and its road noise, all made an
+    octave up in the file, so heard where the deep drone's were."""
+    body = tone(LOW_FILE_HZ) + sum((tone(LOW_FILE_HZ * ratio, level) for ratio, level in upper), np.zeros(N))
+    return normalised(body * wobble(2.5, 0.1) + 0.25 * band_noise(200, 1200, 3))
 
 
 def samples() -> dict[str, np.ndarray]:
+    """The three low hums of P5-T13x: a single tone, an octave, and a fifth."""
     return {
-        "hum-1-soft-whine.wav": soft_whine(),
-        "hum-2-deep-drone.wav": deep_drone(),
-        "hum-3-motor-whir.wav": motor_whir(),
+        "hum-low-1-single-tone.wav": low(),
+        "hum-low-2-octave.wav": low((2.0, 0.6)),
+        "hum-low-3-fifth.wav": low((1.5, 0.6)),
     }
 
 

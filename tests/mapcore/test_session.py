@@ -938,6 +938,9 @@ def test_where_you_are_in_network_mode_wording_is_approved():
         == "Border of West Sussex. Facing east. Kent on the right, West Sussex on the left. 30 kilometres to where " \
            "Sussex begins."
     assert say("network.border_at_end", area="West Sussex") == "Border of West Sussex. The border ends here."
+    # Enter on "Its border" in Bordering (P5-T13p).
+    assert say("panel.border_gone", name="West Sussex", place="Buriton, East Hampshire, Hampshire") \
+        == "Nearest point on the border of West Sussex. Buriton, East Hampshire, Hampshire"
     road = say("details.network_name_kind", name="Cedar Road", kind="residential street")
     assert say("details.network_road", name=road, distance="280 metres", direction="on the right",
                where="a dead end") == "Cedar Road, residential street, 280 metres, on the right, to a dead end."

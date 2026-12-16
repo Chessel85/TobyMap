@@ -131,7 +131,7 @@ def test_enter_on_its_border_goes_there_and_n_goes_round_the_neighbour(region):
     denny = _item(region, "bordering", "Denny Lodge")
     _items(region, "bordering", {denny["id"]})
     r = _enter(region, "bordering", f"border:{denny['id']}")
-    assert spoken(r)[0].startswith("Border of Denny Lodge. ")
+    assert spoken(r)[0].startswith("Nearest point on the border of Denny Lodge. ")
     assert region.current_feature.id == denny["id"]
     assert _on_the_network(region, "borders-parishes", denny["id"])
     r = region.run("network.toggle")

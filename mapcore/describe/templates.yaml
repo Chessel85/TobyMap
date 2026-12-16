@@ -97,7 +97,8 @@ panel:
   # becomes the current feature (P3-T19a). Where the place starts with the item, only the place is said.
   gone: "{name}. {place}"
   # Enter on "Its border" in Bordering, and on a stretch of coast: you are on the line, ready for network mode (P5-T2d).
-  border_gone: "Border of {name}. {place}"
+  # "Nearest point on the border of West Sussex. Buriton, East Hampshire, Hampshire" (P5-T13p).
+  border_gone: "Nearest point on the border of {name}. {place}"
   coast_gone: "Coast. {place}"
 
 details:

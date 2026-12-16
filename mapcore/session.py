@@ -44,7 +44,7 @@ from mapcore.layers import LayerCatalogue
 from mapcore.layers.catalogue import own_layers
 from mapcore.layers.visible import VisibleRule
 from mapcore.store import contents
-from mapcore.store.store import END_PROBE_M, Found, listed_as, special_kind
+from mapcore.store.store import END_PROBE_M, UNPARISHED_PREFIX, Found, listed_as, special_kind
 from mapcore.world import WorldState
 from mapcore.sound.stretch import split_rate
 from mapcore.store.network import BESIDE
@@ -304,6 +304,12 @@ def stored_line(values):
 
     pts = decode_stretch(values)
     return shapely.LineString(pts) if len(pts) >= 2 else shapely.Point(pts[0])
+
+
+def _unparished(identifier) -> bool:
+    """Land in no parish, such as Winchester's "Unparished area": never said, nor listed in Within, Nearby or
+    Contained by (P5-T8a, P5-T13ab, DP243)."""
+    return str(identifier).startswith(UNPARISHED_PREFIX)
 
 
 def _related(rel: dict) -> set[str]:
@@ -1262,7 +1268,7 @@ class MapSession:
         out = []
         for a in areas:
             rec = getattr(a, "record", None) or {}
-            if str(a.id).startswith("unparished:"):
+            if _unparished(a.id):
                 continue   # land in no parish is never said (P5-T8a, DP243)
             if a.layer == "exclaves":   # said as what it is, after the country: "exclave in France" (P3-T24g)
                 if rec.get("exclave"):
@@ -2059,14 +2065,14 @@ class MapSession:
         by_kind: dict = {}
         listed_ids = set()
         for identifier, layer_id in zip(candidates, layer_of):   # nearest box first (features_meeting)
-            if identifier == current.id or identifier in listed_ids:
-                continue
+            if identifier == current.id or identifier in listed_ids or _unparished(identifier):
+                continue   # land in no parish is never listed (P5-T13ab, DP243)
             listed_ids.add(identifier)
             if contents.water_may_hold(current.layer, layer_id):
                 by_kind.setdefault(CONTAINS_KIND.get(layer_id, layer_id), []).append(identifier)
         not_shown: dict = {}
         for identifier, layer_id in hidden:
-            if identifier == current.id or identifier in listed_ids:
+            if identifier == current.id or identifier in listed_ids or _unparished(identifier):
                 continue
             listed_ids.add(identifier)
             if contents.water_may_hold(current.layer, layer_id):
@@ -2134,7 +2140,7 @@ class MapSession:
         Overlapping. Each is added to `seen`, so the view's search does not list it again."""
         areas, by_shape = [], []
         for identifier, _name in self.store.tree_children(current.id):
-            if identifier == current.id or not self._on(identifier):
+            if identifier == current.id or not self._on(identifier) or _unparished(identifier):
                 continue
             area, stored = self._wholly_in_current(current, identifier, seen, holder_packs, held)
             if area is not None:
@@ -3256,7 +3262,7 @@ class MapSession:
         # Smallest first by the area's size alone, whatever its layer: the Territorial waters of France, smaller
         # than the North Atlantic Ocean, come before it (P4-T17ac). "Where am I" keeps the view's layer order.
         for a in sorted(self.areas, key=lambda a: getattr(a, "area_km2", 0.0)):   # stable: ties and unsized keep their order
-            if str(a.id).startswith("unparished:"):
+            if _unparished(a.id):
                 continue   # land in no parish is left out of Within (P5-T8a, DP243)
             if self._same_as_one_before(a, listed):
                 continue   # the same land under the same name, listed once, as Space says it (P4-T14k, DP198)
@@ -3279,7 +3285,8 @@ class MapSession:
         while True:
             near = self.store.nearby(self.world.lat, self.world.lon, window.reach_m, limit=limit, exclude=inside,
                                      window=window, shown_m=zoom,
-                                     layers=shown, zoom_km=zoom / 1000.0, accept=lambda a: self.visible.big_enough(self.layers.get(a.layer), a.record, zoom)
+                                     layers=shown, zoom_km=zoom / 1000.0, accept=lambda a: not _unparished(a.id)
+                                     and self.visible.big_enough(self.layers.get(a.layer), a.record, zoom)
                                      and self._interval_ok(a.record))
             # A line you are on, such as the graticule's 100 degrees west at 100 degrees west, is not
             # nearby, as an area you are in is not: it was listed as "0 metres north" (P2-T18e); Within lists it,

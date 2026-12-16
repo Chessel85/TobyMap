@@ -82,6 +82,7 @@ SEARCH_DELAY_MS = 300   # the pause in typing before the search dialog searches 
 QUERY_RELATIONS = ("inside", "crossing", "bordering", "near")   # the query builder's relations (P3-T10a, INF-9)
 QUERY_SEARCH = "search"   # the Of entry that opens search for the feature (P3-T28q)
 SAME_END_M = 100.0   # ends of a shared border closer than this are one end, said once (P3-T32c)
+COAST_MOUTH_M = 150.0   # a mouth of the coast is named by the waterway this near it (P5-T13r)
 ISLAND_LEAST_KM = 1.0   # Coast of islands opens to the islands with at least this much coast (P3-T30b)
 DRAW_LIMIT = 15000   # features a drawing holds at most; the smallest are left out (P3-T24a, DP202)
 SCAN_LIMIT = 12    # items look around plays (P3-T11a, SON-4)
@@ -6070,6 +6071,10 @@ class MapSession:
                 go = network_mode.ahead(nets, end.link, 0.0 if end.at_start else end.link.length_m, end.at_start,
                                         classes)
                 text = self._border_entered(state, feature, end.link, end.at_start, go, heading)
+            elif found.network_type == "coast":   # P5-T13r
+                go = network_mode.ahead(nets, end.link, 0.0 if end.at_start else end.link.length_m, end.at_start,
+                                        classes)
+                text = self._coast_entered(end.link, end.at_start, go, heading)
             else:
                 text = say("network.entered_at", said=self._junction_said(junction, None, heading, classes))
         else:
@@ -6082,6 +6087,8 @@ class MapSession:
                                  towards_end=towards_end, arrival=heading, classes=classes)
             if network_mode.is_border(found.network_type):
                 text = self._border_entered(state, feature, on.link, towards_end, go, heading)
+            elif found.network_type == "coast":   # P5-T13r
+                text = self._coast_entered(on.link, towards_end, go, heading)
             else:
                 text = say("network.entered_on", line=self._flowing(line, on.link, towards_end),
                            where=self._leads_to(go, line, classes),
@@ -6202,7 +6209,8 @@ class MapSession:
         along: a road, railway or river by its own feature; on a border or the coast, the area chosen stays. On a scratch journey none of these three is touched (P5-T2k)."""
         w, state, nets = self.world, self.world.network, self.store.network
         border = network_mode.is_border(state.network_type)
-        backwards = back and not border   # Down keeps the way you face (P5-T13h)
+        # Down keeps the way you face (P5-T13h), but on a border or the coast, where it goes back the way you came
+        backwards = back and not border and state.network_type != "coast"
         leaving = None   # the junction Up leaves, kept in the route behind you for Down to go back over
         if state.at_junction:
             if not back:
@@ -6297,8 +6305,11 @@ class MapSession:
         before this journey."""
         state = self.world.network
         border = network_mode.is_border(state.network_type)
+        coast = state.network_type == "coast"
         if border:
             choice = network_mode.round_end(junction, came, state.area, state.area_left, state.classes)
+        elif coast:   # on along the coast, however sharply it turns (P5-T13r)
+            choice = self._coast_on(junction, came)
         else:
             choice = network_mode.arrival_choice(junction, came, arrival, state.classes)
         state.at(junction.id, arrival, came=None if came is None else Way(came.link.id, came.at_start),
@@ -6307,6 +6318,8 @@ class MapSession:
         self._panel_cache = None
         if border:
             return self._border_arrived(came, choice, area_before)
+        if coast:
+            return self._coast_arrived(junction, came, choice)
         return self._junction_said(junction, came, arrival, state.classes)
 
     def _network_arrive_backwards(self, junction, came, heading: float) -> str:
@@ -6434,6 +6447,124 @@ class MapSession:
                                 end.at_start, state.classes)
         return name, self._border_where(go, area, area_left, state.classes), False
 
+    # The coast (P5-T13o, P5-T13r) ---------------------------------------------------------------------------------
+    # Each coast link has its land on its left and its sea on its right, going forwards. The land and the sea are said
+    # by the side they are on, from the way you face, as the areas of a border are; its junctions are tripoints, where
+    # a border reaches the coast, said by the two areas, and mouths, said by the river there. Up goes on along the
+    # coast, however sharply it turns.
+
+    def _coast_sides(self, link, forwards: bool) -> str:
+        """"Hampshire on the left, English Channel on the right." """
+        land, sea = link.left, link.right
+        return say("network.coast_sides", land=words.sentence_start(self._area_name(land)),
+                   land_side=self._side_word(forwards), sea=self._area_name(sea), sea_side=self._side_word(not forwards))
+
+    def _coast_on(self, junction, came):
+        """The way on along the coast at a junction: the one other coast link; None at its end, or where more than
+        one leaves, as where an island touches, which Right and Left choose between."""
+        others = [e for e in network_mode.choices(junction, None) if e is not came]
+        return others[0] if len(others) == 1 else None
+
+    def _coast_mouth_river(self, junction) -> str | None:
+        """The name of the river or stream that reaches the coast at a mouth, by the waterway there: the coast's
+        mouth is where the waterway crosses the coast, which the waterways network goes on past."""
+        nets = self.store.network
+        if "waterways" not in nets.types_at(junction.lat, junction.lon):
+            return None
+        on = nets.nearest(junction.lat, junction.lon, "waterways", within_m=COAST_MOUTH_M)
+        if on is None or not (on.link.name or on.link.ref):
+            return None
+        return self._the_river(self._link_name(on.link))
+
+    def _coast_junction_words(self, junction, came=None) -> str:
+        """A tripoint of the coast by its two areas, "Where Portsmouth and Hampshire meet on the coast", the land
+        you came along first; a mouth by its river and sea, "Mouth of Eastney Lake, English Channel"."""
+        ends = network_mode.choices(junction, None)   # the coast network holds only the coast
+        if junction.kind == "mouth":
+            # The sea beside the coast, not the mouth's own water, which on the coast is often the creek itself.
+            seas = [self._area_name(e.link.right) for e in ends if e.link.right is not None]
+            river, water = self._coast_mouth_river(junction), (seas[0] if seas else None)
+            if river:
+                return say("network.mouth_of", name=river, water=water) if water \
+                    else say("network.mouth_of_only", name=river)
+            return say("network.coast_river_mouth", water=water) if water else say("network.coast_river_mouth_only")
+        lands = list(dict.fromkeys(e.link.left for e in sorted(ends, key=lambda e: e is not came)))
+        if len(lands) >= 2:
+            return say("network.coast_tripoint", one=self._area_name(lands[0]), two=self._area_name(lands[1]))
+        if len(ends) <= 1:
+            return say("network.coast_ends")
+        return say("network.junction", names=say("network.coast"))
+
+    def _coast_where(self, go) -> str:
+        """Where the coast leads: "where West Sussex begins", "the mouth of Eastney Lake", "a river mouth", the end
+        of the coast, or what the next junction is."""
+        junction = go.junction
+        if junction is None:
+            return say("network.coast_end")
+        if junction.kind == "mouth":
+            river = self._coast_mouth_river(junction)
+            return say("network.coast_to_mouth", name=river) if river else say("network.coast_to_river_mouth")
+        came = network_mode.end_of(junction, go.by, not go.forwards)
+        on = self._coast_on(junction, came)
+        if on is not None and on.link.left != go.by.left:
+            return say("network.border_where_begins", name=self._area_name(on.link.left))
+        if len(network_mode.choices(junction, None)) <= 1:
+            return say("network.coast_end")
+        what = self._coast_junction_words(junction, came)
+        return what[:1].lower() + what[1:]
+
+    def _coast_entered(self, link, forwards: bool, go, heading: float) -> str:
+        """Entering on the coast: "Network mode, coast. Facing east. Hampshire on the left, English Channel on the
+        right. 6.8 kilometres to where West Sussex begins." """
+        return say("network.entered_coast", facing=self._facing_words(heading), sides=self._coast_sides(link, forwards),
+                   distance=words.sentence_start(words.distance_text(go.distance_m, self._units())),
+                   where=self._coast_where(go))
+
+    def _coast_part_way(self, link) -> str:
+        state, nets = self.world.network, self.store.network
+        go = network_mode.ahead(nets, link, state.along_m, state.towards_end, state.classes)
+        behind = network_mode.ahead(nets, link, state.along_m, not state.towards_end, state.classes)
+        units = self._units()
+        return say("network.coast_part_way",
+                   facing=self._facing_words(link.bearing_at(state.along_m, state.towards_end)),
+                   sides=self._coast_sides(link, state.towards_end),
+                   along=words.sentence_start(words.distance_text(behind.distance_m, units)),
+                   distance=words.distance_text(go.distance_m, units), where=self._coast_where(go))
+
+    def _coast_arrived(self, junction, came, choice) -> str:
+        """Arriving at a tripoint or mouth of the coast: what it is, then what changes: "Where Portsmouth and
+        Hampshire meet on the coast. Now Hampshire on the left." """
+        what = self._coast_junction_words(junction, came)
+        if choice is None or came is None:
+            return say("network.at_junction", junction=what)
+        said = [say("network.at_junction", junction=what)]
+        if choice.link.left != came.link.left:
+            said.append(say("network.coast_now", land=self._area_name(choice.link.left),
+                            side=self._side_word(choice.at_start)))
+        elif choice.link.right != came.link.right:
+            said.append(say("network.coast_now", land=self._area_name(choice.link.right),
+                            side=self._side_word(not choice.at_start)))
+        return " ".join(said)
+
+    def _coast_here(self, junction) -> str:
+        """Space at a tripoint or mouth of the coast: what it is, and the way on, Up's choice."""
+        state = self.world.network
+        came = network_mode.end_of_way(junction, state.came)
+        what = self._coast_junction_words(junction, came)
+        end = network_mode.end_of_way(junction, state.chosen)
+        if end is None:
+            return say("network.at_junction", junction=what)
+        go = network_mode.ahead(self.store.network, end.link, 0.0 if end.at_start else end.link.length_m,
+                                end.at_start, state.classes)
+        return say("network.coast_at", junction=what, facing=self._facing_words(end.bearing),
+                   sides=self._coast_sides(end.link, end.at_start),
+                   distance=words.sentence_start(words.distance_text(go.distance_m, self._units())),
+                   where=self._coast_where(go))
+
+    def _coast_link(self, link, forwards: bool) -> str:
+        """A coast link among the choices, by the land beside it going along it: "coast, Portsmouth on the left"."""
+        return say("network.coast_link", land=self._area_name(link.left), side=self._side_word(forwards))
+
     def _network_round(self, clockwise: bool) -> Response:
         """Right or Left at a junction: the next link round, chosen, faced and said (user experience description
         5.5). The world faces the link at once; the beacon follows over the turn time (_turn, P5-T2i)."""
@@ -6487,6 +6618,12 @@ class MapSession:
             if back:
                 return say("network.choice_back", name=name)
             fields = dict(name=name, distance=words.distance_text(go.distance_m, self._units()), where=where)
+        elif state.network_type == "coast":   # P5-T13r
+            name = self._coast_link(end.link, end.at_start)
+            if state.came is not None and state.came.same(Way(end.link.id, end.at_start)):
+                return say("network.choice_back", name=name)
+            fields = dict(name=name, distance=words.distance_text(go.distance_m, self._units()),
+                          where=self._coast_where(go))
         else:
             name = self._link_name(end.link)
             if state.came is not None and state.came.same(Way(end.link.id, end.at_start)):
@@ -6596,6 +6733,8 @@ class MapSession:
         state, nets = self.world.network, self.store.network
         if network_mode.is_border(state.network_type):
             return self._border_part_way(link)
+        if state.network_type == "coast":   # P5-T13r
+            return self._coast_part_way(link)
         go = network_mode.ahead(nets, link, state.along_m, state.towards_end, state.classes)
         behind = network_mode.ahead(nets, link, state.along_m, not state.towards_end, state.classes)
         feature = self.current_feature
@@ -6640,6 +6779,8 @@ class MapSession:
         state = self.world.network
         if network_mode.is_border(state.network_type):
             return self._border_here(it)
+        if state.network_type == "coast":   # P5-T13r
+            return self._coast_here(it)
         came = network_mode.end_of_way(it, state.came)
         return self._junction_said(it, came, state.arrival, state.classes)
 
@@ -6715,6 +6856,9 @@ class MapSession:
             back = state.came is not None and state.came.same(Way(e.link.id, e.at_start))
             if border:
                 name, where, _back = self._border_choice(e)
+            elif state.network_type == "coast":   # P5-T13r
+                name = self._coast_link(e.link, e.at_start)
+                where = "" if back else self._coast_where(go)
             else:
                 name = self._link_name_with(e.link, e.at_start, network_mode.is_split_arm(it, e, state.classes))
                 where = "" if back else self._leads_to(go, self._link_name(e.link), state.classes, here=state.junction)
@@ -6857,6 +7001,8 @@ class MapSession:
             road = getattr(junction, "name", None)
             return say("network.left_out", road=words.sentence_start(road)) if road else \
                 say("network.left_out_unnamed")
+        if junction.id.network_type == "coast":   # P5-T13r
+            return self._coast_junction_words(junction, came)
         motorway = self._motorway_junction_words(junction, ends, came)
         if motorway is not None:
             return motorway
@@ -6919,6 +7065,9 @@ class MapSession:
         Road". A link of LONG_LINK_M or more reaching another place says it: "Moorgreen Road, in West End"
         (P5-T2g)."""
         junction = go.junction
+        by = getattr(go, "by", None)
+        if by is not None and by.id.network_type == "coast":   # P5-T13r
+            return self._coast_where(go)
         if junction is None:
             return say("network.to_dead_end")
         if junction.kind == "road left out":   # P5-T13d

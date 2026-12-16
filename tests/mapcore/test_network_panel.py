@@ -167,6 +167,6 @@ def test_enter_on_a_stretch_of_coast_chooses_the_coast(test_pack, test_region_pa
         assert on is not None and on.away_m < 1.0
         r = s.run("network.toggle")
         assert s.world.network is not None and s.world.network.network_type == "coast", spoken(r)
-        assert spoken(r)[0].startswith("Network mode. Coast")
+        assert spoken(r)[0].startswith("Network mode, coast. Facing ")   # P5-T13r
     finally:
         s.store.close()

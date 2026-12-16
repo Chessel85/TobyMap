@@ -825,6 +825,31 @@ network:
   border_between: "between {one} and {two}"
   # Nothing on the other side, as at the edge of a regional pack's areas.
   border_nothing: "no area"
+  # The coast (P5-T13o, P5-T13r): the land and the sea said by the side they are on, from the way you face, the land
+  # first. Entering: "Network mode, coast. Facing east. Hampshire on the left, English Channel on the right. 6.8
+  # kilometres to where West Sussex begins." {where} is border_where_begins, coast_to_mouth, coast_to_river_mouth or
+  # coast_end.
+  entered_coast: "Network mode, coast. Facing {facing}. {sides} {distance} to {where}."
+  coast_sides: "{land} on the {land_side}, {sea} on the {sea_side}."
+  coast_part_way: "Coast. Facing {facing}. {sides} {along} along, {distance} to {where}."
+  # Space at a tripoint or mouth of the coast: what it is, then the way on, Up's choice.
+  coast_at: "{junction}. Facing {facing}. {sides} {distance} to {where}."
+  # A tripoint of the coast, where a border reaches it, by the two areas: arriving, "6.8 kilometres to where
+  # Portsmouth and Hampshire meet on the coast. Now Hampshire on the left."
+  coast_tripoint: "Where {one} and {two} meet on the coast"
+  coast_now: "Now {land} on the {side}."
+  # A mouth on the coast, where a river or stream reaches the sea, by the waterway there: "Mouth of Eastney Lake,
+  # English Channel"; with no name, "River mouth, English Channel"; with no sea known, "River mouth".
+  coast_river_mouth: "River mouth, {water}"
+  coast_river_mouth_only: "River mouth"
+  coast_to_mouth: "the mouth of {name}"
+  coast_to_river_mouth: "a river mouth"
+  coast_end: "the end of the coast"
+  # Arriving where the coast goes no further, as at the edge of a regional pack's coverage.
+  coast_ends: "End of the coast"
+  # A link of the coast among the choices at a tripoint or mouth, by the land beside it going along it: "Back, coast,
+  # Portsmouth on the right, the way you came."
+  coast_link: "coast, {land} on the {side}"
   # Space (Where am I) in network mode (P5-T2o, NAV-11, UX 5.5): the junction or the place along the link as on
   # arrival, then the place: "Junction of Spring Road and Catherines Close. Spring Road continues ahead. Catherines
   # Close on the right. Townhill Park, Southampton, Hampshire."

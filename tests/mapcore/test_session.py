@@ -938,6 +938,32 @@ def test_where_you_are_in_network_mode_wording_is_approved():
         == "Border of West Sussex. Facing east. Kent on the right, West Sussex on the left. 30 kilometres to where " \
            "Sussex begins."
     assert say("network.border_at_end", area="West Sussex") == "Border of West Sussex. The border ends here."
+    # The coast (P5-T13o, P5-T13r).
+    sides = say("network.coast_sides", land="Hampshire", land_side="left", sea="English Channel", sea_side="right")
+    assert sides == "Hampshire on the left, English Channel on the right."
+    assert say("network.entered_coast", facing="east", sides=sides, distance="1.9 kilometres",
+               where=say("network.border_where_begins", name="West Sussex")) \
+        == ("Network mode, coast. Facing east. Hampshire on the left, English Channel on the right. 1.9 kilometres to "
+            "where West Sussex begins.")
+    assert say("network.coast_part_way", facing="east", sides=sides, along="1 kilometre", distance="900 metres",
+               where=say("network.coast_to_mouth", name="Eastney Lake")) \
+        == ("Coast. Facing east. Hampshire on the left, English Channel on the right. 1 kilometre along, 900 metres to "
+            "the mouth of Eastney Lake.")
+    assert say("network.coast_tripoint", one="Hampshire", two="West Sussex") \
+        == "Where Hampshire and West Sussex meet on the coast"
+    assert say("network.coast_now", land="West Sussex", side="left") == "Now West Sussex on the left."
+    assert say("network.coast_river_mouth", water="English Channel") == "River mouth, English Channel"
+    assert say("network.coast_river_mouth_only") == "River mouth"
+    assert say("network.coast_to_river_mouth") == "a river mouth"
+    assert say("network.coast_end") == "the end of the coast"
+    assert say("network.coast_ends") == "End of the coast"
+    assert say("network.choice_back", name=say("network.coast_link", land="Portsmouth", side="right")) \
+        == "Back, coast, Portsmouth on the right, the way you came."
+    assert say("network.coast_at", junction="Mouth of Salterns Lake, English Channel", facing="north-west",
+               sides="Portsmouth on the left, English Channel on the right.", distance="2.2 kilometres",
+               where="a river mouth") \
+        == ("Mouth of Salterns Lake, English Channel. Facing north-west. Portsmouth on the left, English Channel on "
+            "the right. 2.2 kilometres to a river mouth.")
     # Enter on "Its border" in Bordering (P5-T13p).
     assert say("panel.border_gone", name="West Sussex", place="Buriton, East Hampshire, Hampshire") \
         == "Nearest point on the border of West Sussex. Buriton, East Hampshire, Hampshire"

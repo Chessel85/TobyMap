@@ -7,6 +7,7 @@ Version 0.25, 16 December 2026. Derived from "high level requirements.md" (HLR) 
 From your Phase 5 desktop checklist results, 16 December 2026 (task P5-T13o).
 
 * NAV-5: on a border, each area is said by the side it is on, from the way you face, not "on the other side".
+* NAV-5: on the coast, the land and the sea are said the same way; a tripoint of the coast is said by its two areas and a mouth by its river (P5-T13r).
 
 ## Changes in version 0.24
 
@@ -629,6 +630,7 @@ The high level requirements document stays the product owner's own statement of 
     * Moves made with Shift held do not go into Passed over or the location history, and do not change the current feature. Shift alone says nothing. Shift+Space still repeats the last thing said.
   * Borders (DP279):
     * The user goes round the area they chose, keeping it on the same side. Each area is said by the side it is on, from the way you face: "Network mode, border of West Sussex. Facing south-west. Hampshire on the right, West Sussex on the left. 19 kilometres to where English Channel begins." At a junction: "Now English Channel on the right."
+    * On the coast, the land and the sea are said by their sides: "Hampshire on the left, English Channel on the right." Up goes on along the coast however it turns, and stops at each tripoint, said by its two areas, "Where Hampshire and West Sussex meet on the coast. Now West Sussex on the left.", and at each mouth, said by its river, "Mouth of the River Lavant, English Channel."
     * Left and Right offer the third border, said by the two areas it separates: "Right, between Surrey and Kent".
     * Going round a county stops at each tripoint.
   * Rivers:

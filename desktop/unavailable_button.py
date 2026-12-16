@@ -19,8 +19,10 @@ name. When a control becomes available or unavailable, screen readers are sent t
 """
 from __future__ import annotations
 
+import re
+
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAccessible, QAccessibleActionInterface, QAccessibleStateChangeEvent, QPalette
+from PySide6.QtGui import QAccessible, QAccessibleActionInterface, QAccessibleStateChangeEvent, QKeySequence, QPalette
 from PySide6.QtWidgets import QAccessibleWidget, QCheckBox, QLineEdit, QPushButton, QSpinBox
 
 _GREYED_ROLES = (QPalette.ColorRole.ButtonText, QPalette.ColorRole.Text, QPalette.ColorRole.WindowText)
@@ -137,6 +139,17 @@ class UnavailableLineEdit(UnavailableMixin, QLineEdit):
         self.setReadOnly(not self.available)
 
 
+def access_key(text: str) -> str:
+    """The Alt key a control's "&" marks, as Qt's own button and check box give it to screen readers, "Alt+O" for
+    "&Open list"; "" for none. UI Automation passes it to NVDA as the access key, which NVDA says after the
+    control's role: "Open list button, Alt+O" (P5-T13ae). QAccessibleWidget, which UnavailableAccessible is built
+    on, gives none, so the buttons that can be unavailable lost their keys."""
+    match = re.search(r"&([^&])", text.replace("&&", ""))
+    if not match:
+        return ""
+    return QKeySequence(f"Alt+{match.group(1).upper()}").toString(QKeySequence.SequenceFormat.NativeText)
+
+
 class UnavailableAccessible(QAccessibleWidget):
     """The control to screen readers: its usual role, disabled while it is unavailable, still focusable.
     `owner` is the unavailable control whose state this is; it differs from `widget` for a number
@@ -167,6 +180,8 @@ class UnavailableAccessible(QAccessibleWidget):
                 return self.owner.text().replace("&&", "\0").replace("&", "").replace("\0", "&")
         if kind == QAccessible.Text.Value and isinstance(self.owner, QSpinBox):
             return self.owner.text()
+        if kind == QAccessible.Text.Accelerator and isinstance(self.owner, (QPushButton, QCheckBox)):
+            return access_key(self.owner.text())
         return super().text(kind)
 
     def actionNames(self):

@@ -110,6 +110,24 @@ KM_PER_DEG = 111.32  # rough: only to compare a gap with CHAIN_KM
 CHAIN_MOST = 500     # with more parts than this, a line is measured along its longest part only
 
 
+ALONG_STEP_DEG = 0.005   # about 500 metres: the spacing of the points kept along a line's stretch on a border
+
+
+def along_points(g) -> list[list[float]]:
+    """Points about every ALONG_STEP_DEG along each part of a line's stretch along a border, both ends included,
+    as [lon, lat] to 5 decimal places (P5-T13ac): enough for the core to tell whether the stretch is in the map
+    window and how far its nearest point is, without the line's shape."""
+    out = []
+    for part in shapely.get_parts(g):
+        if shapely.get_type_id(part) not in (1, 2) or part.length <= 0:   # lines only: a touching point has no stretch
+            continue
+        n = max(1, math.ceil(part.length / ALONG_STEP_DEG))
+        for k in range(n + 1):
+            x, y = shapely.get_coordinates(shapely.line_interpolate_point(part, k / n, normalized=True))[0]
+            out.append([round(float(x), 5), round(float(y), 5)])
+    return out
+
+
 def _along_km(c: np.ndarray) -> np.ndarray:
     """Each point's distance in km from the first, over the great circle between points."""
     lon, lat = np.radians(c[:, 0]), np.radians(c[:, 1])
@@ -305,6 +323,7 @@ class Sums:
         self.along = defaultdict(float)     # (line, area): km of the line within border_m of the area's border
         self.shore = defaultdict(float)     # (lake, land area): km of the lake's shore inside the land (P3-T24e)
         self.crossed_at = defaultdict(list)  # (line, area): [lon, lat] where the line crosses its border (P3-T24f)
+        self.along_at = defaultdict(list)   # (line, area): [lon, lat] about every ALONG_STEP_DEG along its border stretch
         self.sea = defaultdict(float)       # land area: km2 of it in the sea (P3-T28n)
         self.sea_shared = defaultdict(float)  # (land area, land area): km2 of the land in both that is in the sea
         self.sea_inside = defaultdict(float)  # (road or railway, land area): km of it in the land area and the sea
@@ -322,6 +341,8 @@ class Sums:
             self.first[k] = min(v, self.first.get(k, math.inf))
         for k, v in other.crossed_at.items():
             self.crossed_at[k].extend(v)
+        for k, v in other.along_at.items():
+            self.along_at[k].extend(v)
         self.edges.extend(other.edges)
 
     def plain(self) -> dict:
@@ -332,7 +353,8 @@ class Sums:
                 "sea_inside": pairs(self.sea_inside),
                 "border": pairs(self.border), "inside": pairs(self.inside), "first": pairs(self.first),
                 "along": pairs(self.along), "shore": pairs(self.shore), "edges": [list(e) for e in self.edges],
-                "crossed_at": [[int(a), int(b), v] for (a, b), v in self.crossed_at.items()]}
+                "crossed_at": [[int(a), int(b), v] for (a, b), v in self.crossed_at.items()],
+                "along_at": [[int(a), int(b), v] for (a, b), v in self.along_at.items()]}
 
     @classmethod
     def from_plain(cls, d: dict) -> "Sums":
@@ -348,6 +370,8 @@ class Sums:
         s.edges = [tuple(e) for e in d.get("edges", [])]
         for a, b, v in d.get("crossed_at", []):
             s.crossed_at[(a, b)] = [list(x) for x in v]
+        for a, b, v in d.get("along_at", []):
+            s.along_at[(a, b)] = [list(x) for x in v]
         return s
 
 
@@ -538,9 +562,10 @@ def leaf(box, items, layer_of: list[str], settings: dict, sums: Sums) -> None:
                 li_idx, ar_idx = li_idx[keep], ar_idx[keep]
             if len(li_idx):
                 near = robust(shapely.intersection, larr[li_idx], np.array([zone[a_] for a_ in ar_idx], dtype=object))
-                for l_, a_, km in zip(li_idx, ar_idx, lengths_km(near)):
+                for l_, a_, km, g in zip(li_idx, ar_idx, lengths_km(near), near):
                     if km > 0:
                         sums.along[(lines[l_][0], areas[parts[a_]][0])] += float(km)
+                        sums.along_at[(lines[l_][0], areas[parts[a_]][0])].extend(along_points(g))
     # Places: how many of each one's points are inside each area.
     if places:
         coords, which = shapely.get_coordinates(np.array([it[2] for it in places], dtype=object), return_index=True)
@@ -943,6 +968,11 @@ def relationships(records, geoms, kinds, sums: Sums, ranks: dict, water: set, se
     for (i, a), km in sums.along.items():
         if km >= 1.0:   # at least a kilometre within border_m of the area's border
             put(a, "along", i)
+            # Where the stretch along the border is, so Overlapping lists the line only where that stretch is in
+            # view, measured to it (P5-T13ac): not the Severn near Monmouth, whose stretch is 100 km north.
+            unique = sorted({(lat, lon) for lon, lat in sums.along_at.get((i, a), ())})
+            if unique:
+                put(a, "along_at", [i, [[lat, lon] for lat, lon in unique]])
     for (i, a), points in sums.crossed_at.items():   # each line's crossings of the area's border (P3-T24f)
         unique = sorted({(lat, lon) for lon, lat in points})
         if unique:
@@ -965,8 +995,9 @@ def relationships(records, geoms, kinds, sums: Sums, ranks: dict, water: set, se
         for key in ("overlaps", "partly"):
             if key in rel:
                 rel[key] = sorted(rel[key], key=lambda v: (-v[1], records[v[0]]["id"]))
-        if "crossed_at" in rel:
-            rel["crossed_at"] = sorted(rel["crossed_at"], key=lambda v: records[v[0]]["id"])
+        for key in ("crossed_at", "along_at"):
+            if key in rel:
+                rel[key] = sorted(rel[key], key=lambda v: records[v[0]]["id"])
         for key in ("next", "near", "coast", "shores"):
             if key in rel:
                 rel[key] = sorted(rel[key], key=lambda v: (v[1] if key == "near" else -v[1], records[v[0]]["id"]))
@@ -1197,6 +1228,7 @@ def _light_job(job):
             del d[key]
     sums.first = {k: v for k, v in sums.first.items() if k[0] in light_ids or k[1] in light_ids}
     sums.crossed_at.clear()
+    sums.along_at.clear()
     sums.edges = []
     for i, km in own.items():
         sums.own[i] = km
@@ -1307,7 +1339,8 @@ WORDS = {"in": "inside", "same": "the same land", "overlaps": "overlapping", "pa
          "next": "neighbours", "near": "nearly touching", "crosses": "areas crossed", "crossed_by": "crossed by",
          "along": "along a border", "water_in": "in a larger water area", "counts": "areas with counts",
          "coast": "with a coast", "shores": "with shores", "outline_km": "outlines measured",
-         "crossed_at": "with border crossings", "partly_by": "with lines partly inside"}
+         "crossed_at": "with border crossings", "partly_by": "with lines partly inside",
+         "along_at": "with stretches along a border"}
 
 
 def load(folder) -> dict[int, dict] | None:
@@ -1321,7 +1354,7 @@ def _with_ids(r: dict, ids: list[str]) -> dict:
     def fix(key, v):
         if key in ("in", "same", "crossed_by", "along", "crosses", "partly_by"):
             return [ids[j] for j in v]
-        if key in ("overlaps", "partly", "next", "near", "coast", "shores", "crossed_at"):
+        if key in ("overlaps", "partly", "next", "near", "coast", "shores", "crossed_at", "along_at"):
             return [[ids[x[0]], *x[1:]] for x in v]
         if key == "water_in":
             return ids[v]

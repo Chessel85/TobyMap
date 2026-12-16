@@ -224,6 +224,32 @@ def test_a_river_is_along_a_border_shared_with_a_neighbour_but_not_along_the_coa
     assert out[1]["along"] == [2]
 
 
+def test_where_a_river_runs_along_a_border_is_kept_with_it():
+    """P5-T13ac, checklist 14.6: near Monmouth Overlapping England listed the Severn, the Teme and the Camlad as
+    along its border, though their stretches on the border are 50 to 100 kilometres north. Points about every
+    500 metres along the stretch are kept, so the core lists a line only where that stretch is in view. A river
+    on the border for its middle 0.6 degrees, then turning away east, has points only on the border."""
+    east, west = shapely.box(10, 10, 11, 11), shapely.box(9, 10, 10, 11)
+    river = shapely.LineString([(10.0002, 10.2), (10.0002, 10.8), (10.5, 10.8)])   # on the border, then east
+    records = [{"id": "east", "layer": "regions"}, {"id": "west", "layer": "regions"},
+               {"id": "border river", "layer": "rivers"}]
+    geoms, kinds = [east, west, river], [rel.AREA, rel.AREA, rel.LINE]
+    sums = rel.measure(records, geoms, kinds, dict(rel.SETTINGS), say=lambda s: None)
+    out = rel.relationships(records, geoms, kinds, sums, {"regions": 1, "rivers": 2}, set(), dict(rel.SETTINGS))
+    for area in (0, 1):
+        [(line, points)] = out[area]["along_at"]
+        assert line == 2
+        lats, lons = [p[0] for p in points], [p[1] for p in points]
+        assert min(lats) == pytest.approx(10.2, abs=1e-4) and max(lats) <= 10.8 + 1e-4
+        assert max(lons) < 10.01   # none along the stretch that turns away east
+        assert len(points) >= 0.6 / rel.ALONG_STEP_DEG   # about every 500 metres, both ends
+    # Kept through the stage's saved sums and the ids the pack writes.
+    again = rel.Sums.from_plain(sums.plain())
+    assert again.along_at == sums.along_at
+    assert rel._with_ids({"along_at": [[2, [[10.2, 10.0002]]]]}, ["east", "west", "border river"]) == {
+        "along_at": [["border river", [[10.2, 10.0002]]]]}
+
+
 def test_a_pair_the_geometry_library_refuses_is_made_valid_and_done_again():
     """On the world pack, GEOS refused one pair cut along a box's edge ("Ring edge missing", P3-T3): the pair is
     done again with both shapes made valid, the other pairs as they were, and the build does not stop."""

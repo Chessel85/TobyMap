@@ -50,7 +50,7 @@ COUNTS = "corrections.json"
 
 # How the relationships stage holds other features' indexes, by key (as relationships.by_id).
 PLAIN_LISTS = ("in", "same", "crossed_by", "along", "crosses", "partly_by")
-FIRST_OF_EACH = ("overlaps", "partly", "next", "near", "coast", "shores", "crossed_at")
+FIRST_OF_EACH = ("overlaps", "partly", "next", "near", "coast", "shores", "crossed_at", "along_at")
 NO_INDEXES = ("counts", "outline_km")
 # What an area holds, for its counts: as the relationships stage counts them.
 HOLDING_LISTS = ("in", "same", "crosses")

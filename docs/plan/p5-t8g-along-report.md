@@ -65,3 +65,38 @@ The least length stays 1 kilometre. The shortest stretches left, from 1.4 to 2.3
 ## Expect in your next checklist
 
 With the rebuilt packs, Overlapping England's "Lines along its border" should list only rivers on the borders with Wales and Scotland: about 10 in a Western Europe sized pack, and about 20 in the England pack.
+
+## P5-T13ac: near Monmouth, 16 December 2026
+
+Your Phase 5 checklist, step 14.6: near Monmouth, at 51.83,-2.65 and Scale 100 kilometres, Overlapping England listed 7 lines along its border, and you said only 3 rivers form England's border there.
+
+### The 7, checked against OpenStreetMap
+
+Each was measured against England's border with Wales as OpenStreetMap draws it, the ways that the England and Wales boundaries share, read from the United Kingdom file on drive E. The length is how much of the river lies within 10 metres of that border, so it follows the border itself, not merely beside it.
+
+* River Wye: 39.6 kilometres, below Monmouth and near Hay-on-Wye. Its stretch is in view.
+* River Monnow: 23.4 kilometres, north and west of Monmouth. In view.
+* Camlad: 7.3 kilometres, near Chirbury, 80 kilometres north.
+* River Teme: 7.2 kilometres, near Knighton, about 60 kilometres north.
+* River Lugg: 4.7 kilometres, near Presteigne, about 50 kilometres north.
+* River Severn: 2.0 kilometres, where the Vyrnwy meets it, about 100 kilometres north.
+* River West Onny: 1.8 kilometres, about 80 kilometres north.
+
+So all 7 really do form part of England's border somewhere, each for well over the 1 kilometre the rule asks. None of them only crosses it or runs beside it, so the rule did not need tightening: a tighter rule would not drop any of them, and it would drop real stretches of border elsewhere.
+
+### What was wrong
+
+Overlapping listed a line along the border whenever any part of the line was in the map window, and said how far its nearest point was, wherever that point was. The Severn was said "14 kilometres east", near Gloucester, which is nowhere near the border; its stretch on the border is about 100 kilometres north.
+
+### The change
+
+* The build now keeps where each line's stretch along the border lies: points about every 500 metres along it (in mapdata/stages/relationships.py, stored as "along_at", described in docs/developer/pack-format.md).
+* Overlapping lists a line along the border only when some of that stretch is in the map window, and says the distance and direction to the nearest point of the stretch, not of the whole line.
+
+At Scale 100 kilometres a laptop's map window reaches about 100 kilometres north and south of you, so near Monmouth the stretches of the Wye and the Monnow are in view, and so, at that scale, are those of the Lugg, the Teme, the Camlad and the West Onny further north. The Severn's is at the edge of the view or beyond it, depending on the window's size. At a closer scale, such as 25 kilometres, the Wye and the Monnow are listed. This was checked on today's England pack with the stretches measured from OpenStreetMap put in by hand, as the pack itself gets them only at its next build. In that check the Severn was also listed, 26 kilometres south, because OpenStreetMap's border between England and Wales runs on down the middle of the Severn estuary. The pack's border is the land border only, as England and Wales are cut to the coast, so in the rebuilt pack the Severn's only stretch is by the Vyrnwy. If the Severn estuary was one of your 3, tell me: it is the sea in the pack, so it is said as coast, not as a border. Each item now says where the border stretch is: "River Lugg, 53 kilometres north-west, along its border".
+
+It reaches the England pack and the world pack at their next builds (P5-T13ap): the relationships stage and those after it run again. A pack built before lists the lines as before.
+
+### "None of them only reaches the coast"
+
+The checklist's words meant: none of the lines listed is there only because its estuary reaches the sea, which Phase 4's rule had allowed (the Tamar, the Mersey and over 100 others). That is still true: all 20 lines England lists follow its land border with Wales or Scotland.

@@ -157,7 +157,7 @@ PLACEMENT = ("in", "same", "overlaps", "partly")   # where the feature lies: an 
 NEIGHBOURS = ("next", "near")                      # an id is in at most one of them
 ORDERED = ("crosses",)                             # in order from the line's start
 COUNTED = ("counts", "held")                       # by layer
-BY_ID = ("crossed_by", "along", "partly_by", "coast", "shores", "lake_shore", "crossed_at")
+BY_ID = ("crossed_by", "along", "partly_by", "coast", "shores", "lake_shore", "crossed_at", "along_at")
 WHOLE = ("outline_km", "coast_stretches", "water_in")   # about the whole feature, taken only from a whole record
 
 

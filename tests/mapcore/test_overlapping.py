@@ -444,3 +444,46 @@ def test_the_words_of_overlapping_about_a_line_and_the_window():
     assert say("overlapping.none_shown", name="Hampshire") == "Nothing overlapping Hampshire is in the map window."
     assert say("report.title_overlapping_all", name="Hampshire", count="12") == "Overlapping Hampshire, 12 items"
     assert say("report.title_passes_through", name="M5", count="140") == "Areas M5 passes through, 140 items"
+
+
+# Only where the stretch along the border is in view (P5-T13ac; checklist 14.6) --------------------------------------
+
+def _rhine_stretch(s, points):
+    real = s.store.relationships
+
+    def moved(identifier):
+        rel = dict(real(identifier))
+        if identifier == SWITZERLAND:
+            rel["along_at"] = [[i, points] if i == RHINE else [i, p] for i, p in rel.get("along_at", ())]
+        return rel
+    return moved
+
+
+def test_the_build_keeps_where_the_rhine_runs_along_switzerlands_border(test_pack):
+    s = _session(test_pack, IN_SWITZERLAND)
+    stretch = dict((i, p) for i, p in s.store.relationships(SWITZERLAND)["along_at"])[RHINE]
+    assert len(stretch) > 10 and all(47.4 < lat < 47.9 and 7.4 < lon < 9.8 for lat, lon in stretch)
+    s.store.close()
+
+
+def test_a_line_whose_stretch_along_the_border_is_out_of_view_is_not_listed(test_pack, monkeypatch):
+    """Near Monmouth at 100 kilometres, Overlapping England listed the Severn, the Teme and the Camlad, whose
+    stretches on the Welsh border lie 50 to 100 kilometres north. With the Rhine's stretch put 300 kilometres off,
+    the Rhine has some of its line in view but is not listed; its run report still holds it."""
+    s = _session(test_pack, IN_SWITZERLAND, SWITZERLAND)
+    monkeypatch.setattr(s.store, "relationships", _rhine_stretch(s, [[50.5, 8.2], [50.505, 8.2]]))
+    g = _group(s)
+    assert _heading(g, "Lines along its border ") is None
+    assert RHINE in _report_ids(s, next(i for i in g["items"] if i["id"].endswith("overlapping:all")))
+    s.store.close()
+
+
+def test_a_line_along_the_border_is_measured_to_its_stretch_along_it(test_pack, monkeypatch):
+    """In view, it is said at the nearest point of its stretch along the border, not of its whole line."""
+    s = _session(test_pack, IN_SWITZERLAND, SWITZERLAND)
+    point = [46.85, 8.2]   # about 5.6 kilometres north of you, in view
+    monkeypatch.setattr(s.store, "relationships", _rhine_stretch(s, [point, [47.6, 8.2]]))
+    rhine = _heading(_group(s), "Lines along its border ")["children"][0]
+    assert rhine["name"] == "Rhine"
+    assert rhine["label"] == "Rhine, 5.6 kilometres north, along its border"
+    s.store.close()

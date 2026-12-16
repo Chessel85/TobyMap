@@ -44,7 +44,7 @@ from mapcore.layers import LayerCatalogue
 from mapcore.layers.catalogue import own_layers
 from mapcore.layers.visible import VisibleRule
 from mapcore.store import contents
-from mapcore.store.store import END_PROBE_M, UNPARISHED_PREFIX, Found, listed_as, special_kind
+from mapcore.store.store import END_PROBE_M, UNPARISHED_PREFIX, Found, Near, listed_as, special_kind
 from mapcore.world import WorldState
 from mapcore.sound.stretch import split_rate
 from mapcore.store.network import BESIDE
@@ -2246,6 +2246,7 @@ class MapSession:
                     areas.append((area, mine, theirs))
         along_ids = [i for i in dict.fromkeys(rel.get("along", ())) if self._on(i)]
         crossed_at = {i: pts for i, pts in rel.get("crossed_at", ())}   # stored by the build (P3-T24f)
+        along_at = {i: pts for i, pts in rel.get("along_at", ())}   # where each runs along the border (P5-T13ac)
         crossing = []
         # The lines partly inside it, kept by the build (item 4b), so no line's own relationships are read; a pack
         # written before has none, so each crossing line's "in" is read, as before.
@@ -2268,8 +2269,15 @@ class MapSession:
         # A crossing line is shown by its crossings in the window; one with no crossing stored, by its shape.
         crossing = [(line, [p for p in points if window.contains(p[0], p[1])] if points else None)
                     for line, points in crossing if self._shown_at_scale(line)]
-        nears = self._overlap_shown([a for a, _m, _t in areas] + along
+        # A line along the border is listed where its stretch along the border is in the window, measured to that
+        # stretch (P5-T13ac): near Monmouth the Severn, the Teme and the Camlad follow England's border 50 to 100
+        # kilometres north, so only the Wye, the Monnow and those whose stretch is in view are listed. A pack
+        # written before keeps no stretch: the line is listed by its shape, as before.
+        stretches = {line.id: self._stretch_near(line, along_at[line.id]) for line in along
+                     if along_at.get(line.id) and any(window.contains(p[0], p[1]) for p in along_at[line.id])}
+        nears = self._overlap_shown([a for a, _m, _t in areas] + [a for a in along if not along_at.get(a.id)]
                                     + [ln for ln, pts in crossing if pts is None], window)
+        nears.update(stretches)
         everything = [a.id for a, _m, _t in areas] + every_crossing + [a.id for a in along]
         items, left_out = [], False
         by_layer: dict[str, list] = {}
@@ -2306,7 +2314,7 @@ class MapSession:
         else:
             left_out = left_out or bool(every_crossing)
         alongside = [self._measured_item(line, nears[line.id], "overlapping.along", heading)
-                     for line in along if line.id in nears]
+                     for line in along if line.id in nears and (line.id in stretches or not along_at.get(line.id))]
         if alongside:
             label = say("overlapping.along_heading", count=f"{len(alongside):,}")
             alongside = self._reports.capped("overlapping", "along", self._sorted("overlapping", alongside),
@@ -2482,6 +2490,14 @@ class MapSession:
         self._spots[(gid, area.id)] = (area, lat, lon)
         return self._item_at(gid, area, area.id, label_key, lat, lon, heading, distance, bearing, where=where,
                              **fields)
+
+    def _stretch_near(self, line, points: list) -> Near:
+        """A line along the current feature's border, measured to the nearest of the points the build kept along
+        its stretch on the border, about every 500 metres (P5-T13ac)."""
+        w = self.world
+        dist, bear = geodesy.inverse_many(w.lat, w.lon, [p[0] for p in points], [p[1] for p in points])
+        k = min(range(len(points)), key=lambda j: float(dist[j]))
+        return Near(line, float(dist[k]), float(bear[k]) % 360.0, points[k][0], points[k][1], False)
 
     def _crossing_item(self, line, points: list, heading) -> dict:
         """A line crossing the current feature's border (P3-T24f, DP201): "A8, crosses twice, nearest 6

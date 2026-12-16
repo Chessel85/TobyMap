@@ -136,7 +136,16 @@ def _stage_file(pack_path, pack: str, name: str):
 @pytest.mark.skipif(_versions() != BEFORE_ON, reason="the file before P4-T1k was made with other versions")
 def test_the_test_packs_relationships_are_unchanged_with_no_light_layers(test_pack):
     path = _stage_file(test_pack, "test", rel.FILE)
-    assert hashlib.sha256(path.read_bytes()).hexdigest() == BEFORE_SHA256
+    # Less where lines run along a border, added in P5-T13ac, written as the stage writes it.
+    import json
+
+    records = json.loads(path.read_text(encoding="utf-8"))
+    assert any("along_at" in r for r in records.values())
+    for r in records.values():
+        r.pop("along_at", None)
+    text = "{" + ",".join(json.dumps(k) + ":" + json.dumps(v, sort_keys=True, separators=(",", ":"))
+                          for k, v in records.items()) + "}"
+    assert hashlib.sha256(text.encode("utf-8")).hexdigest() == BEFORE_SHA256
 
 
 # The regional test pack, with the light layers of test-region.yaml ------------------------------------------------

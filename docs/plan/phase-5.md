@@ -331,7 +331,7 @@ Work items:
 * [x] P5-T8g England's 11 lines along its border: each checked against OpenStreetMap, listed with how far it runs along the border, and the rule changed if some only touch it (DP254). A short report. Opus. Done: most only reached the coast, as the rule took England's whole outline, coast too, for its border. Now only the stretch shared with another area of its layer counts: 20 of the England build's 133 stay, all on the borders with Wales and Scotland. The report is docs/plan/p5-t8g-along-report.md.
 * [x] P5-T8h The Layers list: Countries, then First-level to Fourth-level divisions, together in that order (DP255). Sonnet.
 * [x] P5-T8i The bookmark dialogs: Copy and Move say what they did ("Copied Buttercross to Spare"); in the manager, OK is the default button, so Enter means OK, and opening a list is Alt+O or its button (DP256). Sonnet.
-* [x] P5-T8j The buttons for sighted users and the menu say "Zoom in" and "Zoom out", with a tooltip giving the scale each goes to; speech keeps "Scale" (DP245). Sonnet.
+* [x] P5-T8j The buttons for sighted users and the menu say "Zoom in" and "Zoom out", with a tooltip giving the scale each goes to; speech keeps "Scale" (DP245). Sonnet. The buttons are for the mouse and are not in the Tab order, as the PO wants kept (checklist 14.13, P5-T13af): a keyboard user has the keys and the Map menu.
 
 Done when: each has its test, and your Phase 5 desktop checklist has a step for each.
 

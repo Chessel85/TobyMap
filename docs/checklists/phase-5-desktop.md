@@ -178,7 +178,7 @@ The River Test, from Romsey to Southampton Water.
 * 14.10 In the Bookmark manager, press Enter. It means OK and closes the manager.
 * 14.11 In the Bookmark manager, Alt+O opens the chosen list.
 * 14.12 P5-T8c. Go to 50.70480,-1.29116, in Newport on the Isle of Wight. Press Shift+2. Possible fault: Nearby starts with "Isle of Wight, island and county" twice. Two features of one name are meant to say their own kinds, such as "Isle of Wight, island" and "Isle of Wight, county". Tell me what you hear.
-* 14.13 P5-T8j. Press Tab from the map until you reach the zoom buttons for sighted users. NVDA says "Zoom in" and "Zoom out", and their tooltips give the scale each goes to. Speech after pressing one still says "Scale".
+* 14.13 P5-T8j. Press Alt+M for the Map menu. It has Zoom in and Zoom out. Choose Zoom in. Speech still says "Scale", such as "Scale 250 metres". (The zoom buttons for sighted users are for the mouse and are not in the Tab order, as you want kept.)
 
 ## 15. Help (P5-T2s, P5-T6e)
 

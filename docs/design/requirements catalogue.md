@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.24, 14 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.25, 16 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.25
+
+From your Phase 5 desktop checklist results, 16 December 2026 (task P5-T13o).
+
+* NAV-5: on a border, each area is said by the side it is on, from the way you face, not "on the other side".
 
 ## Changes in version 0.24
 
@@ -622,7 +628,7 @@ The high level requirements document stays the product owner's own statement of 
     * With Shift held, the arrow keys work as usual. Letting go of Shift after at least one move goes back to where the user was and the way they faced, with no sound, and says where they are, as Space does.
     * Moves made with Shift held do not go into Passed over or the location history, and do not change the current feature. Shift alone says nothing. Shift+Space still repeats the last thing said.
   * Borders (DP279):
-    * The user goes round the area they chose, keeping it on the same side. A border is said by the area on the other side: "Network mode, border of West Sussex. Surrey on the other side, 40 kilometres to where Kent begins." At a junction: "Now Kent on the other side."
+    * The user goes round the area they chose, keeping it on the same side. Each area is said by the side it is on, from the way you face: "Network mode, border of West Sussex. Facing south-west. Hampshire on the right, West Sussex on the left. 19 kilometres to where English Channel begins." At a junction: "Now English Channel on the right."
     * Left and Right offer the third border, said by the two areas it separates: "Right, between Surrey and Kent".
     * Going round a county stops at each tripoint.
   * Rivers:

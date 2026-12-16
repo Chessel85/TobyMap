@@ -867,26 +867,34 @@ def test_the_roundabout_and_merged_junction_words_are_approved():
 
 
 def test_the_border_words_are_approved():
-    """The approved wording of network mode on borders (P5-T2l; user experience description 5.5, DP279)."""
+    """The approved wording of network mode on borders (P5-T2l; user experience description 5.5, DP279), each area
+    by its side from the way you face (P5-T13o)."""
     from mapcore.describe import say
-    where = say("network.border_where_begins", name="Kent")
-    assert say("network.entered_border", area="West Sussex", other="Surrey", distance="40 kilometres", where=where) \
-        == "Network mode, border of West Sussex. Surrey on the other side, 40 kilometres to where Kent begins."
-    assert say("network.border_part_way", area="West Sussex", other="Surrey", along="3 kilometres",
-               distance="37 kilometres", where=where) \
-        == "Border of West Sussex. Surrey on the other side, 3 kilometres along, 37 kilometres to where Kent begins."
+    sides = say("network.border_sides", other="Hampshire", other_side=say("network.sides.right"),
+                area="West Sussex", area_side=say("network.sides.left"))
+    assert sides == "Hampshire on the right, West Sussex on the left."
+    where = say("network.border_where_begins", name="English Channel")
+    assert say("network.entered_border", area="West Sussex", facing="south-west", sides=sides,
+               distance="19 kilometres", where=where) \
+        == ("Network mode, border of West Sussex. Facing south-west. Hampshire on the right, West Sussex on the left. "
+            "19 kilometres to where English Channel begins.")
+    assert say("network.border_part_way", area="West Sussex", facing="north-east", sides=sides, along="19 kilometres",
+               distance="22 kilometres", where=say("network.border_where_begins", name="Surrey")) \
+        == ("Border of West Sussex. Facing north-east. Hampshire on the right, West Sussex on the left. "
+            "19 kilometres along, 22 kilometres to where Surrey begins.")
     assert say("network.border_next_tripoint") == "the next tripoint"
     assert say("network.border_where_none") == "where the mapped areas end"
     assert say("network.border_end") == "the end of the border"
-    assert say("network.border_now", other="Kent") == "Now Kent on the other side."
-    assert say("network.border_now_round", area="Surrey", other="Kent") == "Border of Surrey. Now Kent on the other side."
-    assert say("network.border_still", other="Kent") == "Kent still on the other side."
+    assert say("network.border_now", other="English Channel", side="right") == "Now English Channel on the right."
+    assert say("network.border_now_round", area="Surrey", other="Kent", side="left") \
+        == "Border of Surrey. Now Kent on the left."
+    assert say("network.border_still", other="Kent", side="right") == "Kent still on the right."
     assert say("network.border_ends_here") == "The border ends here."
     assert say("network.choice", direction="Right", name=say("network.border_between", one="Surrey", two="Kent"),
                distance="12 kilometres", where=say("network.border_where_begins", name="London")) \
         == "Right, between Surrey and Kent, 12 kilometres, to where London begins."
-    assert say("network.choice_back", name=say("network.border_other", other="Surrey")) \
-        == "Back, Surrey on the other side, the way you came."
+    assert say("network.choice_back", name=say("network.border_other", other="Surrey", side="right")) \
+        == "Back, Surrey on the right, the way you came."
     assert say("network.border_nothing") == "no area"
     # The edge of the street detail (P5-T2n, DP271).
     assert say("network.detail_ends.roads") == "End of the street detail. Only main roads beyond here."
@@ -924,9 +932,11 @@ def test_where_you_are_in_network_mode_wording_is_approved():
                "Catherines Close on the right.", place="Townhill Park, Southampton, Hampshire") \
         == ("Junction of Spring Road and Catherines Close. Spring Road continues ahead. Catherines Close on the right. "
             "Townhill Park, Southampton, Hampshire")
-    assert say("network.border_at", area="West Sussex", other="Kent", distance="30 kilometres",
+    assert say("network.border_at", area="West Sussex", facing="east",
+               sides="Kent on the right, West Sussex on the left.", distance="30 kilometres",
                where=say("network.border_where_begins", name="Sussex")) \
-        == "Border of West Sussex. Kent on the other side, 30 kilometres to where Sussex begins."
+        == "Border of West Sussex. Facing east. Kent on the right, West Sussex on the left. 30 kilometres to where " \
+           "Sussex begins."
     assert say("network.border_at_end", area="West Sussex") == "Border of West Sussex. The border ends here."
     road = say("details.network_name_kind", name="Cedar Road", kind="residential street")
     assert say("details.network_road", name=road, distance="280 metres", direction="on the right",

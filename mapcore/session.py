@@ -6069,7 +6069,7 @@ class MapSession:
             if network_mode.is_border(found.network_type):
                 go = network_mode.ahead(nets, end.link, 0.0 if end.at_start else end.link.length_m, end.at_start,
                                         classes)
-                text = self._border_entered(state, feature, end.link, end.at_start, go)
+                text = self._border_entered(state, feature, end.link, end.at_start, go, heading)
             else:
                 text = say("network.entered_at", said=self._junction_said(junction, None, heading, classes))
         else:
@@ -6081,7 +6081,7 @@ class MapSession:
             state = NetworkState(found.network_type, w.orientation, link=on.link.id, along_m=on.along_m,
                                  towards_end=towards_end, arrival=heading, classes=classes)
             if network_mode.is_border(found.network_type):
-                text = self._border_entered(state, feature, on.link, towards_end, go)
+                text = self._border_entered(state, feature, on.link, towards_end, go, heading)
             else:
                 text = say("network.entered_on", line=self._flowing(line, on.link, towards_end),
                            where=self._leads_to(go, line, classes),
@@ -6356,56 +6356,76 @@ class MapSession:
             return say("network.border_next_tripoint")
         return say("network.border_where_begins", name=self._area_name(after))
 
-    def _border_entered(self, state, feature, link, forwards: bool, go) -> str:
+    def _facing_words(self, heading: float) -> str:
+        """The way you face, "south-west", in the Directions setting's words; the clock face, which is measured
+        from the way you face, as a compass point (P5-T13o)."""
+        style = self.settings["bearing"]
+        return words.bearing_text(heading, "points8" if style == "clock" else style)
+
+    @staticmethod
+    def _side_word(left: bool) -> str:
+        return say("network.sides.left" if left else "network.sides.right")
+
+    def _border_sides(self, area, area_left: bool, link, forwards: bool) -> str:
+        """The two areas beside you going along a border link, the one on the other side first: "Hampshire on the
+        right, West Sussex on the left." (P5-T13o)."""
+        area, area_left = network_mode.kept(area, area_left, link, forwards)
+        other = network_mode.other_side(area, area_left, link, forwards)
+        return say("network.border_sides", other=words.sentence_start(self._area_name(other)),
+                   other_side=self._side_word(not area_left), area=self._area_name(area),
+                   area_side=self._side_word(area_left))
+
+    def _border_entered(self, state, feature, link, forwards: bool, go, heading: float) -> str:
         """Entering on a border: the area chosen is the one you go round, on whichever side it is the way you face,
-        said once: "Network mode, border of West Sussex. Surrey on the other side, 40 kilometres to where Kent
-        begins." """
+        said once: "Network mode, border of West Sussex. Facing south-west. Hampshire on the right, West Sussex on
+        the left. 19 kilometres to where English Channel begins." (P5-T13o)."""
         state.area, state.area_left = network_mode.kept(feature.id, True, link, forwards)
-        other = network_mode.other_side(state.area, state.area_left, link, forwards)
-        return say("network.entered_border", area=self._area_name(state.area),
-                   other=words.sentence_start(self._area_name(other)),
-                   distance=words.distance_text(go.distance_m, self._units()),
+        return say("network.entered_border", area=self._area_name(state.area), facing=self._facing_words(heading),
+                   sides=self._border_sides(state.area, state.area_left, link, forwards),
+                   distance=words.sentence_start(words.distance_text(go.distance_m, self._units())),
                    where=self._border_where(go, state.area, state.area_left, state.classes))
 
     def _border_part_way(self, link) -> str:
-        """Part way along a border: "Border of West Sussex. Surrey on the other side, 3 kilometres along, 37
-        kilometres to where Kent begins." """
+        """Part way along a border: "Border of West Sussex. Facing north. Surrey on the right, West Sussex on the
+        left. 3 kilometres along, 37 kilometres to where Kent begins." """
         state, nets = self.world.network, self.store.network
         go = network_mode.ahead(nets, link, state.along_m, state.towards_end, state.classes)
         behind = network_mode.ahead(nets, link, state.along_m, not state.towards_end, state.classes)
-        other = network_mode.other_side(state.area, state.area_left, link, state.towards_end)
         units = self._units()
         return say("network.border_part_way", area=self._area_name(state.area),
-                   other=words.sentence_start(self._area_name(other)),
-                   along=words.distance_text(behind.distance_m, units),
+                   facing=self._facing_words(link.bearing_at(state.along_m, state.towards_end)),
+                   sides=self._border_sides(state.area, state.area_left, link, state.towards_end),
+                   along=words.sentence_start(words.distance_text(behind.distance_m, units)),
                    distance=words.distance_text(go.distance_m, units),
                    where=self._border_where(go, state.area, state.area_left, state.classes))
 
     def _border_arrived(self, came, choice, area_before) -> str:
-        """Arriving at a tripoint going round an area: what changes, "Now Kent on the other side."; after a third
+        """Arriving at a tripoint going round an area: what changes, "Now Kent on the right."; after a third
         border, the area you now go round first; where the border goes no further round it, that it ends."""
         state = self.world.network
         if choice is None:
             return say("network.border_ends_here")
         after = network_mode.other_side(state.area, state.area_left, choice.link, choice.at_start)
         name = self._area_name(after)
+        side = self._side_word(not state.area_left)
         if area_before is not None and area_before != state.area:
-            return say("network.border_now_round", area=self._area_name(state.area), other=name)
+            return say("network.border_now_round", area=self._area_name(state.area), other=name, side=side)
         if came is not None and after == network_mode.other_side(state.area, state.area_left, came.link,
                                                                    not came.at_start):
-            return say("network.border_still", other=words.sentence_start(name))
-        return say("network.border_now", other=name)
+            return say("network.border_still", other=words.sentence_start(name), side=side)
+        return say("network.border_now", other=name, side=side)
 
     def _border_choice(self, end) -> tuple[str, str, bool]:
         """A link at a tripoint, going round the area: its name, where it leads, and whether it is the way you
-        came. The way on round the area is said by the area on the other side, "Kent on the other side"; a third
-        border by the two areas it separates, the one it takes you round first, "between Surrey and Kent"."""
+        came. The way on round the area is said by the area on the other side, on its side going along that link,
+        "Kent on the right"; a third border by the two areas it separates, the one it takes you round first,
+        "between Surrey and Kent"."""
         state = self.world.network
         area, area_left = network_mode.kept(state.area, state.area_left, end.link, end.at_start)
         other = self._area_name(network_mode.other_side(area, area_left, end.link, end.at_start))
         back = state.came is not None and state.came.same(Way(end.link.id, end.at_start))
         if area == state.area:
-            name = say("network.border_other", other=other)
+            name = say("network.border_other", other=other, side=self._side_word(not area_left))
         else:
             name = say("network.border_between", one=self._area_name(area), two=other)
         if back:
@@ -6624,8 +6644,8 @@ class MapSession:
         return self._junction_said(it, came, state.arrival, state.classes)
 
     def _border_here(self, junction) -> str:
-        """Space at a tripoint going round an area: "Border of West Sussex. Kent on the other side, 30 kilometres to
-        where Sussex begins.", by the way on round it, Up's choice."""
+        """Space at a tripoint going round an area: "Border of West Sussex. Facing east. Kent on the right, West
+        Sussex on the left. 30 kilometres to where Sussex begins.", by the way on round it, Up's choice."""
         state = self.world.network
         end = network_mode.end_of_way(junction, state.chosen)
         if end is None:
@@ -6633,9 +6653,9 @@ class MapSession:
         area, left = network_mode.kept(state.area, state.area_left, end.link, end.at_start)
         go = network_mode.ahead(self.store.network, end.link, 0.0 if end.at_start else end.link.length_m,
                                 end.at_start, state.classes)
-        other = network_mode.other_side(area, left, end.link, end.at_start)
-        return say("network.border_at", area=self._area_name(area), other=words.sentence_start(self._area_name(other)),
-                   distance=words.distance_text(go.distance_m, self._units()),
+        return say("network.border_at", area=self._area_name(area), facing=self._facing_words(end.bearing),
+                   sides=self._border_sides(area, left, end.link, end.at_start),
+                   distance=words.sentence_start(words.distance_text(go.distance_m, self._units())),
                    where=self._border_where(go, area, left, state.classes))
 
     def _network_kind(self, link) -> str | None:

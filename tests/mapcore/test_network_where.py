@@ -188,12 +188,12 @@ def test_space_and_details_at_a_tripoint(borders):
     _enter_by_west_sussex(borders)
     borders.run("move.north")
     said = spoken(borders.run("where.am_i"))[0]
-    assert re.match(r"Border of Hampshire\. Surrey on the other side, [\d.]+ kilometres to where Bracknell Forest "
-                    r"begins\. ", said)
+    assert re.match(r"Border of Hampshire\. Facing [a-z-]+\. Surrey on the right, Hampshire on the left\. "
+                    r"[\d.]+ kilometres to where Bracknell Forest begins\. ", said)
     lines = borders.details().split("\n")
     assert lines[0] == "Border of Hampshire"
     assert len(lines) == 4
-    assert sum(line.startswith("West Sussex on the other side, ") and line.endswith("the way you came.")
+    assert sum(line.startswith("West Sussex on the left, ") and line.endswith("the way you came.")
                for line in lines) == 1
 
 

@@ -791,28 +791,34 @@ network:
   # The line, when it is an area's border or the coast.
   border_of: "Border of {name}"
   coast: "Coast"
-  # Borders (P5-T2l, DP279, UX 5.5): you go round the area you chose, keeping it on the same side, and each border is
-  # said by the area on the other side. Entering: "Network mode, border of West Sussex. Surrey on the other side, 40
-  # kilometres to where Kent begins." {where} is border_where_begins, border_next_tripoint, border_where_none or
-  # border_end.
-  entered_border: "Network mode, border of {area}. {other} on the other side, {distance} to {where}."
+  # Borders (P5-T2l, DP279, UX 5.5; P5-T13o): you go round the area you chose, keeping it on the same side, and the
+  # areas are said by the side they are on, from the way you face. Entering: "Network mode, border of West Sussex.
+  # Facing south-west. Hampshire on the right, West Sussex on the left. 19 kilometres to where English Channel
+  # begins." {facing} is the way you face, in the Directions setting's words, as a compass point for the clock face;
+  # {sides} is border_sides; {where} is border_where_begins, border_next_tripoint, border_where_none or border_end.
+  entered_border: "Network mode, border of {area}. Facing {facing}. {sides} {distance} to {where}."
+  # The two areas beside you, the one on the other side of the border first. {other_side} and {area_side} are sides.
+  border_sides: "{other} on the {other_side}, {area} on the {area_side}."
+  sides:
+    left: left
+    right: right
   # Stopped part way along a border, and turning round there; {along} is how far behind the last tripoint is.
-  border_part_way: "Border of {area}. {other} on the other side, {along} along, {distance} to {where}."
+  border_part_way: "Border of {area}. Facing {facing}. {sides} {along} along, {distance} to {where}."
   border_where_begins: "where {name} begins"
   # The next tripoint, where the area on the other side stays the same, as where a fourth area only touches.
   border_next_tripoint: "the next tripoint"
   # The next tripoint, beyond which no area is on the other side, as at the edge of a regional pack's areas.
   border_where_none: "where the mapped areas end"
   border_end: "the end of the border"
-  # Arriving at a tripoint going round the area: what changes, "Now Kent on the other side."; after a third border
-  # took you off round another area, that area first, "Border of Surrey. Now Kent on the other side."
-  border_now: "Now {other} on the other side."
-  border_now_round: "Border of {area}. Now {other} on the other side."
-  border_still: "{other} still on the other side."
+  # Arriving at a tripoint going round the area: what changes, "Now Kent on the right."; after a third border took
+  # you off round another area, that area first, "Border of Surrey. Now Kent on the right."
+  border_now: "Now {other} on the {side}."
+  border_now_round: "Border of {area}. Now {other} on the {side}."
+  border_still: "{other} still on the {side}."
   border_ends_here: "The border ends here."
-  # The area on the other side, as a link's name among the choices at a tripoint: "Right, Kent on the other side, 30
-  # kilometres, to where Sussex begins."; "Back, Surrey on the other side, the way you came."
-  border_other: "{other} on the other side"
+  # The area on the other side, as a link's name among the choices at a tripoint, on its side going along that link:
+  # "Right, Kent on the left, 30 kilometres, to where Sussex begins."; "Back, Surrey on the right, the way you came."
+  border_other: "{other} on the {side}"
   # A third border at a tripoint, by the two areas it separates, the one it takes you round first: "Right, between
   # Surrey and Kent, 12 kilometres, to where London begins."
   border_between: "between {one} and {two}"
@@ -823,7 +829,7 @@ network:
   # Close on the right. Townhill Park, Southampton, Hampshire."
   where: "{said} {place}"
   # Space at a tripoint going round an area: the area, and the way on round it.
-  border_at: "Border of {area}. {other} on the other side, {distance} to {where}."
+  border_at: "Border of {area}. Facing {facing}. {sides} {distance} to {where}."
   border_at_end: "Border of {area}. The border ends here."
   # N or M again: the orientation put back, said as O says it: "Left network mode. North-fixed."
   left_to: "Left network mode. {orientation}"

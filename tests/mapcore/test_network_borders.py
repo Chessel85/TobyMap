@@ -2,7 +2,7 @@
 
 On the borders test pack, Hampshire's east border from the Hampshire and Wiltshire sample: Hampshire, West Sussex and
 Surrey meet at a tripoint, and Hampshire, Surrey and Bracknell Forest at another. You go round the area you chose,
-keeping it on the same side; each border is said by the area on the other side; at a tripoint you hear what changes;
+keeping it on the same side; each area is said by the side it is on, from the way you face (P5-T13o); at a tripoint you hear what changes;
 a third border is said by the two areas it separates and takes you off round the area on the same side of it. Only
 borders of the chosen area's own level make junctions.
 """
@@ -69,10 +69,12 @@ def _enter_by_west_sussex(s):
     return s.run("network.toggle")
 
 
-def test_entering_on_a_border_says_the_area_once_and_the_area_on_the_other_side(borders):
+def test_entering_on_a_border_says_the_area_once_and_each_area_by_its_side(borders):
+    """From the way you face, not "on the other side" (P5-T13o): going north towards Surrey, West Sussex is east of
+    the border, on your right."""
     r = _enter_by_west_sussex(borders)
-    assert spoken(r) == ["Network mode, border of Hampshire. West Sussex on the other side, 2 kilometres to where "
-                         "Surrey begins."]
+    assert spoken(r) == ["Network mode, border of Hampshire. Facing east. West Sussex on the right, Hampshire on the "
+                         "left. 2 kilometres to where Surrey begins."]
     state = borders.world.network
     assert state.network_type == TYPE
     assert _name(borders, state.area) == "Hampshire"
@@ -81,14 +83,14 @@ def test_entering_on_a_border_says_the_area_once_and_the_area_on_the_other_side(
 def test_at_a_tripoint_you_hear_what_changes_and_up_carries_on_round_the_area(borders):
     _enter_by_west_sussex(borders)
     r = borders.run("move.north")
-    assert spoken(r)[0].startswith("Now Surrey on the other side.")
+    assert spoken(r)[0].startswith("Now Surrey on the right.")
     state = borders.world.network
     assert state.at_junction
     chosen = borders.store.network.link(state.chosen.link)
     assert {_name(borders, chosen.left), _name(borders, chosen.right)} == {"Hampshire", "Surrey"}
     assert borders.current_feature.name == "Hampshire"   # the area chosen stays current
     r = borders.run("move.north")
-    assert spoken(r)[0].startswith("Now Bracknell Forest on the other side.")
+    assert spoken(r)[0].startswith("Now Bracknell Forest on the right.")
     assert borders.current_feature.name == "Hampshire"
 
 
@@ -96,8 +98,8 @@ def test_the_choices_at_a_tripoint_are_the_borders_of_the_same_level(borders):
     _enter_by_west_sussex(borders)
     borders.run("move.north")
     said = [spoken(borders.run("move.east"))[0] for _ in range(3)]
-    assert sum("Back, West Sussex on the other side, the way you came." == t for t in said) == 1
-    assert sum(bool(re.fullmatch(r"\w+, Surrey on the other side, [\d.]+ kilometres, to where Bracknell Forest "
+    assert sum("Back, West Sussex on the left, the way you came." == t for t in said) == 1
+    assert sum(bool(re.fullmatch(r"\w+, Surrey on the right, [\d.]+ kilometres, to where Bracknell Forest "
                                  r"begins\.", t)) for t in said) == 1
     third = [t for t in said if "between" in t]
     assert len(third) == 1 and re.fullmatch(r"\w+, between (Surrey and West Sussex|West Sussex and Surrey), "
@@ -127,7 +129,7 @@ def test_down_goes_back_round_the_same_area_the_other_way(borders):
     borders.run("move.north")
     borders.run("move.north")   # on to Bracknell Forest
     r = borders.run("move.south")
-    assert spoken(r)[0].startswith("Now West Sussex on the other side.")
+    assert spoken(r)[0].startswith("Now West Sussex on the left.")
     assert _name(borders, borders.world.network.area) == "Hampshire"
 
 
@@ -136,11 +138,12 @@ def test_part_way_along_a_border_and_turning_round(borders):
     _enter_by_west_sussex(borders)
     r = borders.run("move.north")
     # 1 kilometre on of the 2 to the tripoint: the border's last tripoint behind is at its far end.
-    assert re.match(r"Border of Hampshire\. West Sussex on the other side, [\d.]+ kilometres along, 1 kilometre "
-                        r"to where Surrey begins\.", spoken(r)[0])
+    assert re.match(r"Border of Hampshire\. Facing [a-z-]+\. West Sussex on the right, Hampshire on the left\. "
+                    r"[\d.]+ kilometres along, 1 kilometre to where Surrey begins\.", spoken(r)[0])
     r = borders.run("move.west")
-    assert re.match(r"Border of Hampshire\. West Sussex on the other side, 1 kilometre along, [\d.]+ kilometres "
-                        r"to where the mapped areas end\.", spoken(r)[0])
+    # Turned round, the areas change sides.
+    assert re.match(r"Border of Hampshire\. Facing [a-z-]+\. West Sussex on the left, Hampshire on the right\. "
+                    r"1 kilometre along, [\d.]+ kilometres to where the mapped areas end\.", spoken(r)[0])
 
 
 def test_a_scratch_journey_round_another_area_puts_back_the_area(borders):

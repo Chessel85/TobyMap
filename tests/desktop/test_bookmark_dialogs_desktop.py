@@ -343,6 +343,35 @@ def test_copy_and_move_to_another_list_say_what_they_did_and_are_kept_by_both_ok
     assert "Alpha_1" in storage.load_bookmarks(tmp_path)
 
 
+def test_after_copy_nothing_is_read_again_and_after_move_only_the_next_bookmark(window):
+    """P5-T13ad, checklist 14.8 and 14.9: after "Copied ..." NVDA read the bookmark again, as the list was made
+    afresh and the focus put back on it, and NVDA reads a focus change after TobyMap's words. After Copy the focus
+    stays on the button and no line is made again; after Move only the moved line is taken out, and the focus goes
+    to the bookmark after it, the only thing read after "Moved ..."."""
+    manager_box, box = list_dialog(window)
+    box.list.setCurrentRow(1)
+    before = [box.list.item(i) for i in range(box.list.count())]
+    box.copy_button.setFocus()
+    box.copy_button.click()
+    QApplication.processEvents()
+    assert has_focus(box.copy_button) and not has_focus(box.list)
+    assert [box.list.item(i) for i in range(box.list.count())] == before and box.list.currentRow() == 1
+    box.list.setFocus()   # Alt+M from the list
+    box.move_button.click()
+    QApplication.processEvents()
+    assert lines(box) == ["Winchester", "Corfe"] and box.list.currentRow() == 1 and has_focus(box.list)
+    assert [box.list.item(i) for i in range(box.list.count())] == [before[0], before[2]]   # not made again
+    box.move_button.setFocus()   # and from its button: the focus goes to the list, on the next bookmark
+    box.list.setCurrentRow(0)
+    box.move_button.click()
+    QApplication.processEvents()
+    assert lines(box) == ["Corfe"] and box.list.currentRow() == 0 and has_focus(box.list)
+    assert window.announcer.texts[-3:] == ["Copied Alpha to Holidays", "Moved Alpha to Holidays",
+                                           "Moved Winchester to Holidays"]
+    box.cancel_button.click()
+    manager_box.cancel_button.click()
+
+
 def test_the_list_dialogs_cancel_drops_its_changes(window):
     manager_box, box = list_dialog(window)
     box.move_button.click()

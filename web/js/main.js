@@ -1567,10 +1567,17 @@ function openBookmarkList(d) {
     setAvailable(move, can);
     setAvailable(del, !!item);
   };
+  // A change that leaves the lines as they were, such as Copy to list, leaves the focus where it is, so the screen
+  // reader says only "Copied ..."; after any other, such as Move to list, the focus goes to the current line, read
+  // after the words (P5-T13ad).
   const apply = (r) => {
     if (!r.bookmark_list) return;
-    items = r.bookmark_list.items;
+    const next = r.bookmark_list.items;
+    const same = next.length === items.length && next.every((it, k) => it.label === items[k].label)
+      && r.bookmark_list.current === current;
+    items = next;
     lines.el.setAttribute("aria-description", r.bookmark_list.empty || "");
+    if (same) { lines.items = items; mark(current); return; }
     lines.fill(items, r.bookmark_list.current, true);
   };
   const back = () => { (lines.el.children[lines.current] || lines.el).focus(); };

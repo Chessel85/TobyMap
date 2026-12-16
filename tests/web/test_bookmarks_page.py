@@ -332,6 +332,35 @@ def test_open_list_opens_the_list_dialog_and_move_down_is_kept(page, site_url):
     app.click("#bm-cancel")
 
 
+def test_after_copy_the_focus_stays_on_its_button_and_after_move_it_goes_to_the_next_bookmark(page, site_url):
+    """P5-T13ad, checklist 14.8 and 14.9: after "Copied ..." the screen reader read the bookmark again, as the list
+    was made afresh and the focus put back on it. After Copy the focus stays on the button; after Move it goes to
+    the bookmark after the one moved."""
+    from mapcore import bookmarks as bm
+
+    b = bm.Bookmarks()
+    b.add(0, "Rome", 41.9, 12.5)
+    b.add(0, "Paris", 48.85, 2.35)
+    b.new_list("Castles")
+    app = open_with(page, site_url, b.to_text())
+    open_manager(app)
+    app.click("#bm-open")
+    app.wait_for_function("document.getElementById('bookmarklistdialog').open")
+    app.focus("#bl-copy")
+    app.keyboard.press("Enter")
+    app.wait_for_function("window.tobymap.announcements.some(a => a.text.startsWith('Copied Rome'))")
+    app.wait_for_timeout(300)
+    assert app.evaluate("document.activeElement.id") == "bl-copy"
+    app.focus("#bl-move")
+    app.keyboard.press("Enter")
+    app.wait_for_function("window.tobymap.announcements.some(a => a.text.startsWith('Moved Rome'))")
+    app.wait_for_function("document.activeElement.closest('#bl-list') !== null")
+    assert app.evaluate("document.activeElement.textContent") == "Paris"
+    app.click("#bl-cancel")
+    app.wait_for_function("!document.getElementById('bookmarklistdialog').open")
+    app.click("#bm-cancel")
+
+
 # The measure start (P4-T9a; USR-4). Written, not yet run.
 
 def test_ctrl_shift_m_on_the_map_is_taken_and_says_measuring_from_here(page, site_url):

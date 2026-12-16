@@ -1305,11 +1305,25 @@ class BookmarkListDialog(_BookmarkListsDialog):
         return self.list.currentRow()
 
     def fill(self, listing: dict) -> None:
+        """The lines as the core gives them, changed as little as can be, so NVDA reads no line it has no need to
+        (P5-T13ad): after Copy to list nothing changes here, so nothing is read after "Copied ..."; after Move to list
+        only the moved line is taken out, and the line after it, now current, is read once, after "Moved ...". NVDA
+        queues TobyMap's words and reads a focus change after them; rebuilding the list read the current line
+        again."""
         self.items = listing["items"]
+        labels = [i["label"] for i in self.items]
+        shown = [self.list.item(k).text() for k in range(self.list.count())]
+        current = listing["current"] if self.items else -1
         self.list.blockSignals(True)
-        self.list.clear()
-        self.list.addItems([i["label"] for i in self.items])
-        self.list.setCurrentRow(listing["current"] if self.items else -1)
+        gone = next((k for k in range(len(shown)) if shown[:k] + shown[k + 1:] == labels), None) \
+            if len(shown) == len(labels) + 1 else None
+        if gone is not None:
+            self.list.takeItem(gone)
+        elif shown != labels:
+            self.list.clear()
+            self.list.addItems(labels)
+        if self.list.currentRow() != current:
+            self.list.setCurrentRow(current)
         self.list.blockSignals(False)
         self.list.setAccessibleDescription(listing["empty"])
         self._mark_buttons()
@@ -1328,10 +1342,13 @@ class BookmarkListDialog(_BookmarkListsDialog):
         self.list.setFocus()
 
     def _to(self, which: str) -> None:
+        """Copy to list or Move to list. After Copy the focus stays where it is, so only "Copied ..." is said; after
+        Move it goes to the list, on the bookmark after the one moved, read once after "Moved ..." (P5-T13ad)."""
         target = self.target.currentData()
         if target is not None and 0 <= self.row < len(self.items):
             self._do(self._commands[which], list=self._li, index=self.row, target=target)
-        self.list.setFocus()
+        if which == "move_to":
+            self.list.setFocus()
 
     def _enter(self) -> None:   # OK is the default button
         self.accept()

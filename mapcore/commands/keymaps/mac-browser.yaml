@@ -29,3 +29,5 @@ keys:
   # The measure start (P4-T9a): Cmd+Shift+M is the browser's profile menu, and Ctrl+Shift+M is the menu here.
   measure.start: Ctrl+Shift+Y
   measure.start_here: Ctrl+Shift+Y
+  # Map curtain (P5-T13aj): Option+Shift+H types a character on a Mac, and Cmd+Shift+H is Safari's Home: Control+Shift+H.
+  map.curtain: Ctrl+Shift+H

@@ -280,7 +280,7 @@ def test_menu_bar_from_the_registry_with_toggles(app):
     assert app.evaluate("document.activeElement.textContent") == "Map"
     assert app.locator(".menu:not([hidden])").count() == 0
     app.keyboard.press("Enter")
-    assert app.locator('.menu:not([hidden]) [role=menuitemcheckbox]').count() == 4   # Hierarchy mode (P3-T6), Network mode (P5-T2c), Isolate, Draw the map
+    assert app.locator('.menu:not([hidden]) [role=menuitemcheckbox]').count() == 4   # Hierarchy mode (P3-T6), Network mode (P5-T2c), Isolate, Map curtain
     assert app.locator('.menu:not([hidden]) [role=separator]').count() == 2   # the lines between the Map menu's sections (no Exit on the web)
     app.keyboard.press("Escape")
     assert app.locator(".menu:not([hidden])").count() == 0 and region(app) == "menu"
@@ -319,7 +319,7 @@ def test_draw_the_map_off_from_the_menu_is_heard(app):
         const map = document.getElementById('map');
         map.addEventListener('focus', () => window.tobymap.mapFocused.push(map.getAttribute('aria-label')));
     }""")
-    choose_from_map_menu(app, "Draw the map")
+    choose_from_map_menu(app, "Map curtain")
     app.wait_for_function("window.tobymap.mapFocused.length > 0")
     assert app.evaluate("window.tobymap.mapFocused") == ["Map not drawn."]
     assert region(app) == "map" and app.locator(".menu:not([hidden])").count() == 0
@@ -330,7 +330,7 @@ def test_draw_the_map_off_from_the_menu_is_heard(app):
     # Coming back to the map with Shift+Tab is heard as the place, so count from here and wait for the
     # menu's answer, not that.
     heard = app.evaluate("window.tobymap.mapFocused.length")
-    choose_from_map_menu(app, "Draw the map")
+    choose_from_map_menu(app, "Map curtain")
     app.wait_for_function(f"window.tobymap.mapFocused.length > {heard}")
     assert app.evaluate("window.tobymap.mapFocused.at(-1)") == "Map drawn."
 

@@ -14,3 +14,5 @@ keys:
   # Ctrl+Page Down, and a page may not stop them. Alt with Page Up and Page Down does nothing in them or in NVDA.
   drive.faster: Alt+Page Up
   drive.slower: Alt+Page Down
+  # Map curtain (P5-T13aj): Ctrl+Shift+H opens Firefox's history, so Alt+Shift+H, free like Alt+Shift+W.
+  map.curtain: Alt+Shift+H

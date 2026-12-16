@@ -29,7 +29,7 @@ menus:
   - label: Map
     access: M
     items: [zoom.out, zoom.in, "-", mode.toggle, network.toggle, layers.open, views.open, theme.next, theme.previous,
-            isolate.toggle, map.draw, "-", settings.open, "-", app.exit]
+            isolate.toggle, map.curtain, "-", settings.open, "-", app.exit]
   - label: Navigation
     access: N
     items: [move.north, {command: move.east, when: [fixed]}, move.south, move.west,
@@ -91,8 +91,8 @@ commands:
   - {name: drive.slower, label: Drive slower, region: map}
   - {name: drive.step, label: The next move while driving, region: map, pointer: true}
   # Zoom and step (NAV-2, NAV-13).
-  - {name: zoom.out, label: Scale out, region: map}
-  - {name: zoom.in, label: Scale in, region: map}
+  - {name: zoom.out, label: Zoom out, region: map}
+  - {name: zoom.in, label: Zoom in, region: map}
   - {name: step.larger, label: Larger step, region: map}
   - {name: step.smaller, label: Smaller step, region: map}
   # S, from the PO's note on checklist 13.6. On the map only, so letters in the Information panel
@@ -148,11 +148,11 @@ commands:
   - {name: packs.update_offer_update, label: Update the pack offered, region: global, pointer: true}
   - {name: packs.first_run_download, label: Download the world pack, region: global, pointer: true}
   # Themes and isolate (VIS-2): your keys, from the key list. Escape is kept for the screen reader and the browser.
-  - {name: theme.next, label: Next theme, region: map}
-  - {name: theme.previous, label: Previous theme, region: map}
+  - {name: theme.next, label: Next colour theme, region: map}
+  - {name: theme.previous, label: Previous colour theme, region: map}
   - {name: isolate.toggle, label: Isolate the current area, region: map, toggle: true}
-  # Draw the map, on or off (P4-T17ax, R9). No key at first: it is in the Map menu and Settings.
-  - {name: map.draw, label: Draw the map, region: global, toggle: true}
+  # Map curtain, closed or open (P4-T17ax, R9; P5-T13aj, was Draw the map). Ticked when the map is not drawn.
+  - {name: map.curtain, label: Map curtain, region: global, toggle: true}
   # Every setting back to a new installation's, after a yes in a message box (P2-T18h). Sent by the Reset all
   # settings button in Settings, after Cancel (the PO, 30 November 2026), so it has no key and no menu.
   - {name: settings.reset, label: Reset all settings, region: global, pointer: true}

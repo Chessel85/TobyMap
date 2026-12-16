@@ -46,6 +46,7 @@ As in the Phase 5 plan: Opus does anything that changes what is stored in a pack
 * P5-T13d, Opus: In the world pack, each place where a slip road was left out stops travel on the M4, and its two carriageways are said as two roads. The world pack's settings already ask for motorway and trunk slip roads, so found out why they are not there, and fixed, so you can leave the M4 at its junctions onto the rest of the network (your answer to 16.7). Where only the M4 is left, travel goes on, as in P5-T13c. Needs a world build; tried first on a trial pack of South Wales. (16.7.)
 * P5-T13e, Opus: Motorway junctions said clearly, as DP293 sets out: on the motorway, a junction is said with its number and where its slip road goes, such as "Junction 5, exit to Eastleigh and Southampton Airport", from OpenStreetMap's junction numbers and the signs' destinations; on a large interchange such as Stoneham Way, its name first. Needs an England and a world build. (2.14.)
 
+
 ### What is said on arrival
 
 * P5-T13f, Sonnet: Up says the distance moved first, as you suggested: "94 metres to junction of Peartree Avenue and Brownlow Avenue." The same at a stop point: "77 metres to bus stop, Bitterne Shops." This replaces "77 metres along West End Road", which was measured from the last junction, not from where you started, and was confusing when you joined the road part way along. The approved wording in tests/mapcore/test_session.py changes with it. (2.14, 7.2, 7.3.)
@@ -57,11 +58,12 @@ As in the Phase 5 plan: Opus does anything that changes what is stored in a pack
 * P5-T13i, Opus: The location history remembers whether you were in network mode, and on which road and link. Alt+Comma and Alt+Period put you back in network mode where you were in it, and out of it where you were not. (7.6.)
 * P5-T13j, Opus: Alt+Comma's facing, as DP291 decides. Recommended: going back puts back the facing and the chosen link as they were when you left the place, so at the junction of Spring Road and Freemantle Common Road you face Freemantle Common Road at 224 degrees again, as the checklist expected. Today the facing is kept from when you arrived, 141 degrees. (13.6.)
 
+
 ### Bus stops
 
 * P5-T13k, Opus: A bus stop says which side of the road it is on, from the way you travel: "77 metres to bus stop, Dean Road, on the left." Worked out in the core from the stop's own position, so no build is needed. Two stops of one name at one place are still both said, as you are happy with that. (7.6.)
 
-## 2. Rivers, borders and the coast
+	## 2. Rivers, borders and the coast
 
 ### Rivers
 
@@ -102,9 +104,9 @@ As in the Phase 5 plan: Opus does anything that changes what is stored in a pack
 
 ## 6. Help and menu words
 
-* P5-T13ah, Sonnet: The commands Scale in and Scale out are named Zoom in and Zoom out in F1's list and the Map menu, as the buttons are (P5-T8j). What is said after pressing them still starts "Scale", such as "Scale 250 metres". (15.1.)
-* P5-T13ai, Sonnet: Next theme and Previous theme are named Next colour theme and Previous colour theme. (15.1.)
-* P5-T13aj, Sonnet: Draw the map becomes Map curtain: a menu item and a setting that is ticked when the curtain is closed, that is, when the map is not drawn, the opposite way round to Draw the map today. Your setting is kept, turned round. Its key is Ctrl+Shift+H on the Windows desktop. In the browsers Ctrl+Shift+H opens Firefox's history, so the browser key is chosen from the free keys and put in the key list; the Mac keys chosen by me from Apple's conventions. "Map curtain" goes into the glossary first. (15.1.)
+* [x] P5-T13ah, Sonnet: The commands Scale in and Scale out are named Zoom in and Zoom out in F1's list and the Map menu, as the buttons are (P5-T8j). What is said after pressing them still starts "Scale", such as "Scale 250 metres". (15.1.)
+* [x] P5-T13ai, Sonnet: Next theme and Previous theme are named Next colour theme and Previous colour theme. (15.1.)
+* [x] P5-T13aj, Sonnet: Draw the map becomes Map curtain: a menu item and a setting that is ticked when the curtain is closed, that is, when the map is not drawn, the opposite way round to Draw the map today. Your setting is kept, turned round. Its key is Ctrl+Shift+H on the Windows desktop. In the browsers Ctrl+Shift+H opens Firefox's history, so the browser key is chosen from the free keys and put in the key list; the Mac keys chosen by me from Apple's conventions. "Map curtain" goes into the glossary first. (15.1.)
 
 ## 7. Answers in writing
 

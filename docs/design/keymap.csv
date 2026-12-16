@@ -12,8 +12,8 @@ Start driving,the map,Ctrl+Up,Cmd+Up,Ctrl+Up,Cmd+Up,None known,No problem known.
 Drive faster,the map,Ctrl+Page Up,Cmd+Page Up,Alt+Page Up,Alt+Page Up,None known,No problem known.
 Drive slower,the map,Ctrl+Page Down,Cmd+Page Down,Alt+Page Down,Alt+Page Down,None known,No problem known.
 The next move while driving,the map,No key,No key,No key,No key,None known,No problem known.
-Scale out,the map,Page Up,Page Up,Page Up,Page Up,None known,No problem known.
-Scale in,the map,Page Down,Page Down,Page Down,Page Down,None known,No problem known.
+Zoom out,the map,Page Up,Page Up,Page Up,Page Up,None known,No problem known.
+Zoom in,the map,Page Down,Page Down,Page Down,Page Down,None known,No problem known.
 Larger step,the map,Shift+Page Up,Shift+Page Up,Shift+Page Up,Shift+Page Up,None known,No problem known.
 Smaller step,the map,Shift+Page Down,Shift+Page Down,Shift+Page Down,Shift+Page Down,None known,No problem known.
 Link step to scale,the map,S,S,S,S,None known,No problem known.
@@ -50,10 +50,10 @@ Offer the world pack,anywhere,No key,No key,No key,No key,None known,No problem 
 Offer a newer pack,anywhere,No key,No key,No key,No key,None known,No problem known.
 Update the pack offered,anywhere,No key,No key,No key,No key,None known,No problem known.
 Download the world pack,anywhere,No key,No key,No key,No key,None known,No problem known.
-Next theme,the map,T,T,T,T,None known,No problem known.
-Previous theme,the map,Shift+T,Shift+T,Shift+T,Shift+T,None known,No problem known.
+Next colour theme,the map,T,T,T,T,None known,No problem known.
+Previous colour theme,the map,Shift+T,Shift+T,Shift+T,Shift+T,None known,No problem known.
 Isolate the current area,the map,Ctrl+I,Cmd+I,Ctrl+I,Cmd+I,None known,No problem known.
-Draw the map,anywhere,No key,No key,No key,No key,None known,No problem known.
+Map curtain,anywhere,Ctrl+Shift+H,Shift+Cmd+H,Alt+Shift+H,Ctrl+Shift+H,None known,No problem known.
 Reset all settings,anywhere,No key,No key,No key,No key,None known,No problem known.
 Look around,the map,L,L,L,L,None known,No problem known.
 Go to the item look around is playing,the map,Enter,Enter,Enter,Enter,None known,No problem known.

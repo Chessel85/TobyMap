@@ -160,6 +160,11 @@ class Settings:
         if old_volume is not None:
             for e in listed_earcons():
                 values.setdefault(f"earcon_volume_{e['event']}", old_volume)
+        # Draw the map became Map curtain, the opposite way round (P5-T13aj): your setting is kept, turned round.
+        if "draw_map" in values:
+            old = values.pop("draw_map")
+            if "map_curtain" not in values and isinstance(old, bool):
+                values["map_curtain"] = not old
         for k, v in values.items():
             if k in RENAMED and RENAMED[k] not in values:
                 k = RENAMED[k]

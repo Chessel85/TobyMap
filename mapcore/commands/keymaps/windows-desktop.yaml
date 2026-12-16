@@ -64,6 +64,8 @@ keys:
   theme.next: T
   theme.previous: Shift+T
   isolate.toggle: Ctrl+I
+  # Map curtain (P5-T13aj).
+  map.curtain: Ctrl+Shift+H
   # Look around (SON-4, INF-10).
   look.around: L
   look.go: Enter

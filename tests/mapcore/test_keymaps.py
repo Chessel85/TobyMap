@@ -44,7 +44,7 @@ def test_other_key_maps_list_only_the_keys_that_differ():
     full = keymaps.own_keys("windows-desktop")
     assert len(full) > 60
     for name in ("windows-browser", "mac-desktop", "mac-browser", "alternative"):
-        assert len(keymaps.own_keys(name)) <= 14, name
+        assert len(keymaps.own_keys(name)) <= 16, name
 
 
 def test_the_windows_keys_are_as_they_were():
@@ -55,7 +55,8 @@ def test_the_windows_keys_are_as_they_were():
     browser = keymaps.resolve("windows-browser", "web", "windows")
     assert browser["wikipedia.open"] == "Alt+Shift+W" and browser["focus.menu"] == "Ctrl+Alt+M"
     assert browser["drive.faster"] == "Alt+Page Up" and browser["drive.slower"] == "Alt+Page Down"   # P5-T6d
-    own = ("wikipedia.open", "focus.menu", "drive.faster", "drive.slower")
+    assert browser["map.curtain"] == "Alt+Shift+H" and desktop["map.curtain"] == "Ctrl+Shift+H"   # P5-T13aj
+    own = ("wikipedia.open", "focus.menu", "drive.faster", "drive.slower", "map.curtain")
     assert {c: k for c, k in browser.items() if c not in own} == {c: k for c, k in desktop.items() if c not in own}
 
 

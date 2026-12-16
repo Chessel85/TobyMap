@@ -588,7 +588,7 @@ class MapSession:
             "theme.next": lambda **a: self._theme_step(+1),
             "theme.previous": lambda **a: self._theme_step(-1),
             "isolate.toggle": self._isolate_toggle,
-            "map.draw": self._draw_map,
+            "map.curtain": self._map_curtain,
             "beacon.toggle": self._beacon_toggle,
             "beacon.bookmark": self._beacon_from_bookmark,
             "orientation.cycle": lambda **a: self._orientation_step(+1),
@@ -1002,7 +1002,7 @@ class MapSession:
         world = copy.copy(self.world)
         layers = self.visible.shown_layers(world.zoom_m)
         yield
-        blank = not v["draw_map"]   # Draw the map is off (P4-T17ax): a plain background, no drawing work
+        blank = v["map_curtain"]   # the map curtain is closed (P4-T17ax, P5-T13aj): a plain background, no drawing work
         limit, trimmed = (None, False) if self.isolated or blank else self._limit(world, width, height, layers)
         frame = yield from self._scene.steps(world, width, height, current=current, highlight=self.selected,
                                   centre_cross=v["centre_cross"],
@@ -3768,7 +3768,7 @@ class MapSession:
         """Whether each menu item with a tick is on, by command name."""
         return {"step.link": bool(self.world.link), "sound.mute": bool(self.settings["mute"]),
                 "help.describer": bool(self.describing), "beacon.toggle": bool(self.settings["beacon_on"]),
-                "isolate.toggle": self.isolated is not None, "map.draw": bool(self.settings["draw_map"]),
+                "isolate.toggle": self.isolated is not None, "map.curtain": bool(self.settings["map_curtain"]),
                 "mode.toggle": self.world.movement_mode == "hierarchy",
                 "network.toggle": self.world.movement_mode == "network"}
 
@@ -7522,13 +7522,14 @@ class MapSession:
             r.speak(say("display.colour_refused", what=s.fields()[setting]["label"]), POLITE)
         return r
 
-    def _draw_map(self, on: bool | None = None, **_a) -> Response:
-        """Draw the map, on or off (P4-T17ax, R9). Off: the map is blank and nothing is drawn, so stepping is
-        quicker; the map region keeps its name, which gives the place. The scene is dropped, to free its memory."""
-        self.settings.set("draw_map", (not self.settings["draw_map"]) if on is None else bool(on))
-        if not self.settings["draw_map"]:
+    def _map_curtain(self, on: bool | None = None, **_a) -> Response:
+        """Map curtain, closed or open (P4-T17ax, R9; P5-T13aj). Closed: the map is blank and nothing is drawn, so
+        stepping is quicker; the map region keeps its name, which gives the place. The scene is dropped, to free
+        its memory. `on` is whether the curtain is closed."""
+        self.settings.set("map_curtain", (not self.settings["map_curtain"]) if on is None else bool(on))
+        if self.settings["map_curtain"]:
             self._scene = None
-        key = "display.draw_on" if self.settings["draw_map"] else "display.draw_off"
+        key = "display.draw_off" if self.settings["map_curtain"] else "display.draw_on"
         return Response(redraw=True, settings_changed=True).speak(say(key), ASSERTIVE)
 
     def _isolate_toggle(self, **_a) -> Response:
@@ -7578,7 +7579,7 @@ class MapSession:
             self.world.set_link(bool(value))
         if field == "units":
             self.world.use_units(value)   # imperial has its own round sizes, so the map may redraw (DP136)
-        if field == "draw_map" and not value:
+        if field == "map_curtain" and value:
             self._scene = None   # nothing is drawn now, so its memory is freed (P4-T17ax)
         if field == "names":   # every name follows at once; the map's names are made again (P3-T12a)
             self.store.set_names(self.settings["names"])

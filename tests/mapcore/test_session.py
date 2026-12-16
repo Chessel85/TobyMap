@@ -243,7 +243,7 @@ def test_the_key_describer_describes_and_does_nothing(session):
     assert "Key describer on" in spoken(r)[0]
     before = (session.world.lat, session.world.zoom_index)
     assert spoken(session.press("Up")) == ["Up: Step north or forward"]
-    assert spoken(session.press("Page Up")) == ["Page Up: Scale out"]
+    assert spoken(session.press("Page Up")) == ["Page Up: Zoom out"]
     assert spoken(session.press("F9")) == ["F9: no command."]
     assert (session.world.lat, session.world.zoom_index) == before
     assert spoken(session.press("Shift+F1")) == ["Key describer off."]

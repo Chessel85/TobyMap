@@ -312,29 +312,70 @@ class Cancelled(Exception):
     """A search along a path was given up, because a newer move made it out of date."""
 
 
+class PathRuler:
+    """A move's path made ready for measuring along it many times (P5-T13q): its points in radians, and how far
+    along it each point is, worked out once. A search along a long path, such as a move round a county's border,
+    finds hundreds of crossings, and turning the path into an array again for each one was most of its time."""
+
+    def __init__(self, path):
+        self.p = np.radians(np.asarray(path, dtype=np.float64).reshape(-1, 2))
+        lat1, lon1, lat2, lon2 = self.p[:-1, 0], self.p[:-1, 1], self.p[1:, 0], self.p[1:, 1]
+        self.seg = 2 * np.arcsin(np.sqrt(np.sin((lat2 - lat1) / 2) ** 2
+                                         + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2))
+        self.before = np.concatenate(([0.0], np.cumsum(self.seg)))   # how far along each point is, in radians
+
+    def closest_m(self, lat: float, lon: float) -> tuple[float, float]:
+        p = self.p
+        # Each segment in a flat view round the point (x east, y north, in radians of the
+        # sphere), and the nearest point of each to it.
+        q_lat, q_lon = math.radians(lat), math.radians(lon)
+        x = ((p[:, 1] - q_lon + math.pi) % (2 * math.pi) - math.pi) * math.cos(q_lat)
+        y = p[:, 0] - q_lat
+        ax, ay, dx, dy = x[:-1], y[:-1], np.diff(x), np.diff(y)
+        length2 = dx * dx + dy * dy
+        t = np.clip(-(ax * dx + ay * dy) / np.where(length2 > 0, length2, 1.0), 0.0, 1.0)
+        d = np.hypot(ax + t * dx, ay + t * dy)
+        k = int(np.argmin(d))
+        return float(d[k]) * geodesy.R_MEAN_M, float(self.before[k] + t[k] * self.seg[k]) * geodesy.R_MEAN_M
+
+    def along_many(self, lats, lons, cells: int = 200_000) -> np.ndarray:
+        """How far along the path the nearest point to each of many points is, in metres: closest_m's second
+        value for each, worked out together, as many points at a time as keep each array under `cells` numbers,
+        so a long path never needs much memory, as in the browser."""
+        lats = np.radians(np.asarray(lats, dtype=np.float64))
+        lons = np.radians(np.asarray(lons, dtype=np.float64))
+        out = np.empty(len(lats))
+        p = self.p
+        chunk = max(1, min(64, cells // max(1, len(p))))
+        for i in range(0, len(lats), chunk):
+            q_lat, q_lon = lats[i:i + chunk, None], lons[i:i + chunk, None]
+            x = ((p[None, :, 1] - q_lon + math.pi) % (2 * math.pi) - math.pi) * np.cos(q_lat)
+            y = p[None, :, 0] - q_lat
+            ax, ay, dx, dy = x[:, :-1], y[:, :-1], np.diff(x, axis=1), np.diff(y, axis=1)
+            length2 = dx * dx + dy * dy
+            t = np.clip(-(ax * dx + ay * dy) / np.where(length2 > 0, length2, 1.0), 0.0, 1.0)
+            d = np.hypot(ax + t * dx, ay + t * dy)
+            k = np.argmin(d, axis=1)
+            rows = np.arange(len(k))
+            out[i:i + chunk] = (self.before[k] + t[rows, k] * self.seg[k]) * geodesy.R_MEAN_M
+        return out
+
+
+def _ruler(path) -> PathRuler:
+    return path if isinstance(path, PathRuler) else PathRuler(path)
+
+
 def _along_m(path, lat: float, lon: float) -> float:
-    """How far along the path, in metres on the mean sphere, its nearest point to (lat, lon) is."""
+    """How far along the path, in metres on the mean sphere, its nearest point to (lat, lon) is. path is a list of
+    (lat, lon) points or a PathRuler made from one."""
     return _closest_m(path, lat, lon)[1]
 
 
 def _closest_m(path, lat: float, lon: float) -> tuple[float, float]:
     """How far (lat, lon) is from the path, and how far along the path its nearest point is,
-    in metres on the mean sphere. Exact enough for the short distances it is used for."""
-    p = np.radians(np.asarray(path, dtype=np.float64).reshape(-1, 2))
-    lat1, lon1, lat2, lon2 = p[:-1, 0], p[:-1, 1], p[1:, 0], p[1:, 1]
-    seg = 2 * np.arcsin(np.sqrt(np.sin((lat2 - lat1) / 2) ** 2
-                                + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2))
-    # Each segment in a flat view round the point (x east, y north, in radians of the
-    # sphere), and the nearest point of each to it.
-    q_lat, q_lon = math.radians(lat), math.radians(lon)
-    x = ((p[:, 1] - q_lon + math.pi) % (2 * math.pi) - math.pi) * math.cos(q_lat)
-    y = p[:, 0] - q_lat
-    ax, ay, dx, dy = x[:-1], y[:-1], np.diff(x), np.diff(y)
-    length2 = dx * dx + dy * dy
-    t = np.clip(-(ax * dx + ay * dy) / np.where(length2 > 0, length2, 1.0), 0.0, 1.0)
-    d = np.hypot(ax + t * dx, ay + t * dy)
-    k = int(np.argmin(d))
-    return float(d[k]) * geodesy.R_MEAN_M, float(seg[:k].sum() + t[k] * seg[k]) * geodesy.R_MEAN_M
+    in metres on the mean sphere. Exact enough for the short distances it is used for. path is a list of (lat, lon)
+    points or a PathRuler made from one, which a search measuring many points along one path makes once."""
+    return _ruler(path).closest_m(lat, lon)
 
 
 def most_specific_first(areas, tiers: list[str] = ()) -> list[Area]:
@@ -1196,9 +1237,11 @@ class Store:
         import shapely
 
         pieces = [shapely.LineString(c) for c in path_pieces(path)]
+        ruler = PathRuler(path) if pieces else None   # measured along many times, made once (P5-T13q)
         if not pieces:
             return []
-        found: dict[tuple[int, int], Crossing] = {}
+        # Each crossing point, measured along the path all together at the end (P5-T13q).
+        met_at: list[tuple[tuple[int, int], Area, float, float]] = []
         skip = self.wide_skip(zoom_km)
         for p in self._used(skip):
             index = self._indexes[p]
@@ -1236,10 +1279,14 @@ class Store:
                             for point in shapely.get_coordinates(met).tolist():
                                 if self._hidden(p, area.layer, point[1], point[0], skip):
                                     continue   # a more detailed pack answers for this layer here (P4-T3a)
-                                along = _along_m(path, point[1], point[0])
-                                old = found.get((p, entry.feature))
-                                if old is None or along < old.along_m:
-                                    found[(p, entry.feature)] = Crossing(area, point[1], point[0], along)
+                                met_at.append(((p, entry.feature), area, point[1], point[0]))
+        found: dict[tuple[int, int], Crossing] = {}
+        if met_at:
+            alongs = ruler.along_many([m[2] for m in met_at], [m[3] for m in met_at]).tolist()
+            for (key, area, lat, lon), along in zip(met_at, alongs):
+                old = found.get(key)
+                if old is None or along < old.along_m:
+                    found[key] = Crossing(area, lat, lon, along)
         return sorted(_first_by_id(found.values()), key=lambda c: (c.along_m, c.area.id))
 
     def along_path(self, path, passed_m: float, layers=None, accept=None, cancelled=None,
@@ -1265,6 +1312,7 @@ class Store:
 
         path = [tuple(p) for p in path]
         pieces = [shapely.LineString(c) for c in path_pieces(path)]
+        ruler = PathRuler(path) if pieces else None   # P5-T13q
         if not pieces:
             return []
         lines = yield from self.crossed_lines_steps(path, layers=layers, accept=accept, zoom_km=zoom_km)
@@ -1315,9 +1363,9 @@ class Store:
                                 continue
                             key = (p, entry.feature)
                             if entry.kind == tiles.POINTS:
-                                self._passed_point(data, i, key, path, passed_m, wanted, accept, near, skip)
+                                self._passed_point(data, i, key, ruler, passed_m, wanted, accept, near, skip)
                             elif key not in ends:
-                                self._passed_over(data, i, box, key, piece, path, wanted, accept, over, skip)
+                                self._passed_over(data, i, box, key, piece, ruler, wanted, accept, over, skip)
         out += _first_by_id(over.values(), last=True)
         out += _first_by_id(near.values())
         return sorted(out, key=lambda c: (c.along_m, c.area.id))

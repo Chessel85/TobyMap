@@ -18,6 +18,7 @@ import sys
 import threading
 import time
 import traceback
+from contextlib import contextmanager
 
 import numpy as np
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, Signal
@@ -274,6 +275,7 @@ class Drawer(QObject):
         self._busy = False
         self._in_progress = False   # a drawing begun and not finished, between its steps
         self._stopped = False
+        self._held = 0   # keys being answered: the drawing waits between its steps (P5-T13q)
         self.made = 0
         # The window's timer and the drawing share Python: let them take turns
         # often, so a held key's step is never kept waiting more than a moment.
@@ -291,6 +293,22 @@ class Drawer(QObject):
         with self._wake:
             return self._wanted is None and not self._busy and not self._in_progress
 
+    @contextmanager
+    def held(self):
+        """While a key is answered, the drawing waits after its current step, so the key's work has Python to itself
+        (P5-T13q). A drawing at a new place can take longer than the time between two presses of Up, and sharing
+        Python with it made each move two or three times as slow: a move round a county's border, which jumps
+        tens of kilometres, took up to half a second instead of a sixth. The drawing goes on after the key, or is
+        dropped for the newer one the key asks for."""
+        with self._wake:
+            self._held += 1
+        try:
+            yield
+        finally:
+            with self._wake:
+                self._held -= 1
+                self._wake.notify()
+
     def stop(self) -> None:
         with self._wake:
             self._stopped = True
@@ -303,7 +321,7 @@ class Drawer(QObject):
         drawing, ratio = None, 1.0
         while True:
             with self._wake:
-                while self._wanted is None and drawing is None and not self._stopped:
+                while (self._wanted is None and drawing is None or self._held) and not self._stopped:
                     self._wake.wait()
                 if self._stopped:
                     return
@@ -318,6 +336,9 @@ class Drawer(QObject):
                 if frame is None and drawing.still_due():
                     self.slow.emit()
                 if frame is not None:
+                    with self._wake:   # painting is one long step: it too waits for a key being answered
+                        while self._held and not self._stopped:
+                            self._wake.wait()
                     image = self._paint(frame, drawing.width, drawing.height, ratio)
                     drawing = None
             except Exception:   # a fault in one drawing never stops the map being drawn again
@@ -395,6 +416,10 @@ class MapWidget(QWidget):
     def follow_centre(self) -> None:
         """Tell a magnifier where the map centre is, the core's square (ACC-8, DP146)."""
         self.caret.place(self._session.focus_rect(self.width(), self.height()))
+
+    def drawing_held(self):
+        """A context in which the drawing waits, while a key is answered (P5-T13q)."""
+        return self._drawer.held()
 
     def drawing_done(self) -> bool:
         """Nothing waiting to be drawn or shown (for the tests)."""

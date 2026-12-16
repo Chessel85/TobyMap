@@ -26,6 +26,7 @@ import os
 import sys
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer, QUrl, Signal
@@ -143,11 +144,21 @@ class _Background(QObject):
 
     done = Signal(object, object)
 
-    def __init__(self, parent, session):
+    def __init__(self, parent, session, quiet: threading.Event | None = None):
         super().__init__(parent)
         self.session = session
         self.thread: threading.Thread | None = None
         self._stopping = threading.Event()
+        # Set when no key is being answered: the search waits between its steps while one is (P5-T13q).
+        self._quiet = quiet
+
+    def _cancelled(self) -> bool:
+        """Asked between the search's steps: whether to stop. While a key is answered, it waits first, for up to
+        a second at a time, so the key has Python to itself: the search for a move round a county's border was
+        still running when Up was pressed again, and made that move two or three times as slow."""
+        if self._quiet is not None:
+            self._quiet.wait(timeout=1.0)
+        return self._stopping.is_set()
 
     def start(self) -> None:
         if self._stopping.is_set():
@@ -167,7 +178,7 @@ class _Background(QObject):
 
     def _run(self, job) -> None:
         try:
-            found = self.session.crossed_search(job, cancelled=self._stopping.is_set)
+            found = self.session.crossed_search(job, cancelled=self._cancelled)
         except Exception:   # a damaged pack tile must never stop the window; the list stays empty
             problem_watch.report_caught()   # but it is written in the problem log (P4-T17b)
             found = None
@@ -313,7 +324,9 @@ class MainWindow(QMainWindow):
         self._drive_clock.due.connect(self._drive_step)
         self._beacon = _Beacon(self)
         self._humming = False   # the driving hum is looping (P5-T6f)
-        self._background = _Background(self, self.session)
+        self._keys_quiet = threading.Event()   # no key being answered (P5-T13q)
+        self._keys_quiet.set()
+        self._background = _Background(self, self.session, self._keys_quiet)
         self._report_names = _ReportNames(self, self.session)
         self._report_names.done.connect(lambda job, names: self.handle(self.session.report_names_finish(job, names)))
         self._background.done.connect(lambda job, found: self.handle(self.session.crossed_finish(job, found)))
@@ -703,7 +716,8 @@ class MainWindow(QMainWindow):
             self._held_seen = time.perf_counter()
             self._held_vk = event.nativeVirtualKey() if sys.platform == "win32" else 0
         line = self.details.textCursor().blockNumber() if region == "details" else None   # for Enter on a line
-        response = self.session.press(name, region, line=line)
+        with self._answering():   # the key's work first, then the drawing and the search (P5-T13q)
+            response = self.session.press(name, region, line=line)
         if response is None:
             return False
         self.handle(response, key_at=started)
@@ -785,8 +799,21 @@ class MainWindow(QMainWindow):
 
     # Commands and responses ---------------------------------------------
 
+    @contextmanager
+    def _answering(self):
+        """While a key is answered, the map's drawing and the search along the last move's path wait between their
+        steps, so the key has Python to itself (P5-T13q). Each goes on after it, or is dropped for the newer one
+        the key asks for."""
+        self._keys_quiet.clear()
+        try:
+            with self.map.drawing_held():
+                yield
+        finally:
+            self._keys_quiet.set()
+
     def dispatch_key(self, key: str, region: str) -> bool:
-        response = self.session.press(key, region)
+        with self._answering():   # P5-T13q
+            response = self.session.press(key, region)
         if response is None:
             return False
         self.handle(response)

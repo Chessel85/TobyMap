@@ -111,3 +111,50 @@ def test_a_held_key_still_down_keeps_stepping(qtbot, test_pack, tmp_path, monkey
     qtbot.wait(w.session.settings["repeat_delay_ms"] + 400)
     assert w.session.world.lat < stepped
     QApplication.sendEvent(w.map, QKeyEvent(QEvent.Type.KeyRelease, Qt.Key.Key_Down, Qt.KeyboardModifier.NoModifier, "", False))
+
+
+class _CountingDrawing:
+    """A drawing that is never finished, counting its steps."""
+
+    def __init__(self):
+        self.steps = 0
+        self.width = self.height = 10
+
+    def advance(self, _seconds):
+        self.steps += 1
+        time.sleep(0.001)
+        return None
+
+    def still_due(self):
+        return False
+
+    def keep_over_newer(self):
+        return True
+
+
+class _DrawingSession:
+    def __init__(self):
+        self.drawing = _CountingDrawing()
+
+    def start_drawing(self, width, height):
+        return self.drawing
+
+
+def test_the_drawing_waits_while_a_key_is_answered(qtbot):
+    """P5-T13q: a drawing at a new place shared Python with the next key, and made a move round a county's border
+    two or three times as slow. While a key is answered the drawing takes no step; after it, it goes on."""
+    from desktop.map_widget import Drawer
+
+    session = _DrawingSession()
+    drawer = Drawer(session)
+    try:
+        drawer.request(10, 10, 1.0)
+        qtbot.waitUntil(lambda: session.drawing.steps > 0, timeout=2000)
+        with drawer.held():
+            time.sleep(0.05)   # the step under way when the key came finishes
+            before = session.drawing.steps
+            time.sleep(0.1)
+            assert session.drawing.steps == before
+        qtbot.waitUntil(lambda: session.drawing.steps > before, timeout=2000)
+    finally:
+        drawer.stop()

@@ -456,10 +456,15 @@ class PackWriter:
         for g in sorted(per):
             self._put(f"holds/{g}", _json(per[g]))
 
-    def add_search(self, buckets: int, records: dict[int, list[list]], rows: int) -> None:
+    def add_search(self, buckets: int, records: dict[int, list[list]], rows: int, words=None) -> None:
         """Write the search index (P3-T8a, architecture 7.9): record search/B holds the rows filed under the
         prefixes that mapcore.search.bucket puts in B, as a JSON list. The manifest gets search: {"buckets",
-        "rows"}, so the reader knows how many records there are."""
+        "rows"}, so the reader knows how many records there are.
+
+        words, if given, is the word list (P5-T13aw, mapdata.stages.search_index.filed): (word list records,
+        {record: entries}, word groups, {group: rows}). Record searchl/L holds a word list record's entries, and
+        searchw/G a word group's rows, as JSON lists; the manifest's search gets "words": {"lists", "groups"}.
+        The rows are the same as in search/B, so they are not checked again."""
         if self.numbers is None:
             raise PackWriteError("add_features comes before the search index")
         if self.search is not None:
@@ -472,6 +477,17 @@ class PackWriter:
                 raise PackWriteError(f"the search index names features not in the pack: {', '.join(unknown[:5])}")
             self._put(f"search/{b}", _json(records[b]))
         self.search = {"buckets": int(buckets), "rows": int(rows)}
+        if words is not None:
+            lists_n, lists, groups_n, groups = words
+            for k in sorted(lists):
+                if not 0 <= k < lists_n:
+                    raise PackWriteError(f"word list record {k} is not one of the {lists_n}")
+                self._put(f"searchl/{k}", _json(lists[k]))
+            for g in sorted(groups):
+                if not 0 <= g < groups_n:
+                    raise PackWriteError(f"word group {g} is not one of the {groups_n}")
+                self._put(f"searchw/{g}", _json(groups[g]))
+            self.search["words"] = {"lists": int(lists_n), "groups": int(groups_n)}
 
     def _entries(self, entries, exact: bool, level: int) -> bytes:
         if self.numbers is None:
@@ -635,7 +651,7 @@ class Pack:
         self._table_tried = False
         self._table_lock = threading.Lock()
         self.table_problem: DamagedRecord | None = None   # set when the feature table is damaged
-        self._search: OrderedDict[int, list] = OrderedDict()
+        self._search: OrderedDict[str, list] = OrderedDict()   # search records read, by record name
         self._network: dict | None = None
         self._network_kept: OrderedDict[str, network.NetworkTile] = OrderedDict()
         self._network_lock = threading.Lock()
@@ -1044,21 +1060,42 @@ class Pack:
     def search_rows(self, b: int) -> list[list]:
         """The rows of search record b (mapcore.search.ROW). The last SEARCH_KEPT records read are kept, so
         typing on reads each record once, and the memory they take stays small."""
-        if b in self._search:
-            self._search.move_to_end(b)
-            return self._search[b]
+        return self._search_record(f"search/{b}", rows=True)
+
+    @property
+    def search_words(self) -> dict | None:
+        """The word list's size, {"lists", "groups"} (P5-T13aw); None for a pack written without it, which is
+        searched by its prefix records."""
+        words = (self.manifest.get("search") or {}).get("words")
+        return words if isinstance(words, dict) and words.get("lists") and words.get("groups") else None
+
+    def search_word_list(self, k: int) -> list[list]:
+        """Word list record k: [word, how many rows, word group, where its rows start], sorted by word."""
+        return self._search_record(f"searchl/{k}", rows=False)
+
+    def search_group(self, g: int) -> list[list]:
+        """The rows of word group g (mapcore.search.ROW), each word's rows together, as its entry says."""
+        return self._search_record(f"searchw/{g}", rows=True)
+
+    def _search_record(self, key: str, rows: bool) -> list[list]:
+        """A search record, read once and kept: the last SEARCH_KEPT read are kept, so typing on reads each record
+        once, and the memory they take stays small. Rows have what the pack leaves out put back."""
+        if key in self._search:
+            self._search.move_to_end(key)
+            return self._search[key]
         from mapcore import search
 
-        rows = self.get_json(f"search/{b}") or []
-        for row in rows:   # what the pack leaves out to save space, put back (pack-format.md, search/B)
-            name = row[search.NAME]
-            if not row[search.KEY]:
-                row[search.KEY] = search.normalise(name)
-            row[search.DESCRIPTION] = f"{name}, {row[search.DESCRIPTION]}" if row[search.DESCRIPTION] else name
-        self._search[b] = rows
+        got = self.get_json(key) or []
+        if rows:
+            for row in got:   # what the pack leaves out to save space, put back (pack-format.md, search/B)
+                name = row[search.NAME]
+                if not row[search.KEY]:
+                    row[search.KEY] = search.normalise(name)
+                row[search.DESCRIPTION] = f"{name}, {row[search.DESCRIPTION]}" if row[search.DESCRIPTION] else name
+        self._search[key] = got
         while len(self._search) > SEARCH_KEPT:
             self._search.popitem(last=False)
-        return rows
+        return got
 
     def feature_by_id(self, identifier: str) -> dict | None:
         number = self.feature_number(identifier)

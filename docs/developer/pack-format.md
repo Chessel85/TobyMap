@@ -261,6 +261,15 @@ From 13 November 2026, in format 4 (P3-T8a, architecture 7.9): the search index.
 * Record search/B holds every row filed under a prefix whose CRC-32, as UTF-8, modulo N is B. A record with no rows is not stored. A search reads only the records of the prefixes of the words typed.
 * Each record is a JSON list of rows, sorted by plain name then identifier. A row is a list: the plain name, or "" when it is the English name made plain; the English name; the identifier; the layer; the importance, 0 to 1,000; the point's longitude and latitude, to 3 decimal places; the words that follow the name in the description that tells it apart, such as "Île-de-France, France" for "Paris, Île-de-France, France", or "" for none; and the name it is filed by when that is not the English name, else "". The reader puts the plain name and the whole description back. A row filed under two prefixes in two records is in both. A name with ä, ö or ü is also filed with ae, oe and ue, as it is often typed.
 
+### searchl/L and searchw/G, the word list
+
+From 17 December 2026, in format 5, no change of format number (P5-T13aw): the word list, which TobyMap after 2026.1.0 reads instead of search/B when a pack has it; search/B is still written, so TobyMap 2026.1.0 can search the same pack. The manifest's `search` gets `"words": {"lists": L, "groups": G}`.
+
+* A plain name is filed under its whole first word, and each later word of three letters or more that is not a small word (`mapcore.search.words_filed`).
+* Record searchw/G, a word group, is a JSON list of rows, in the same form as search/B. The words are taken in sorted order, and each word's rows are put one after another, a new group started when the next word's rows would take it past the bucket_rows setting (2,000). So a common word, such as "road" in England, has a group of its own.
+* Record searchl/L, a word list record, is a JSON list of entries [word, how many rows, word group, where its rows start in the group], sorted by word. A word is in record L when the CRC-32 of its first letter, as UTF-8, modulo L is L, so the words close to a word typed are in the same record.
+* A search works out, for each word typed, the words it starts and the words close to it, and reads only the rows of the rarest word typed, and of the rarest word of each way of parting what was typed into a name and a place (`mapcore.search.words_to_read`).
+
 ### tile/L/X/Y
 
 A pack tile of exact shapes, at tile level L, column X and row Y.

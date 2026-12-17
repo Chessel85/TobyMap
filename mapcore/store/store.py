@@ -1626,46 +1626,84 @@ class Store:
                 n = pack.search_buckets
                 if not n:
                     continue
-                for pref in query.prefixes:
-                    try:
-                        rows = pack.search_rows(search.bucket(pref, n))
-                    except DamagedRecord as exc:
-                        self._note(exc)
+                for row in self._search_candidates(pack, query, n):
+                    key = row[search.KEY]
+                    if wanted is not None and row[search.LAYER] not in wanted:
                         continue
-                    lead = " " + pref
-                    for row in rows:
-                        key = row[search.KEY]
-                        # A record holds the rows of several prefixes; only this prefix's are looked at, so what
-                        # is found never depends on which prefixes share a record.
-                        if not (key.startswith(pref) or lead in key):
-                            continue
-                        if wanted is not None and row[search.LAYER] not in wanted:
-                            continue
-                        if row[search.ID].startswith(UNPARISHED_PREFIX):
-                            continue   # land in no parish is never searched for (P5-T8a, DP243)
-                        name, text = row[search.NAME], row[search.DESCRIPTION]
-                        got = query.match(key, text[len(name):] if text.startswith(name) else text)
-                        if got is None:
-                            continue
-                        if near is not None and not _within(row, near):
-                            continue
-                        level, similar = got
-                        metres = None
-                        if here is not None and row[search.LAT] is not None:
-                            metres = search.sphere_m(here[0], here[1], row[search.LAT], row[search.LON])
-                        order = search.rank_key(level, similar, row[search.IMPORTANCE], row[search.NAME],
-                                                row[search.ID], search.nearness(metres), row[search.LAYER], metres)
-                        mine = best.setdefault(row[search.ID], {})
-                        old = mine.get(p)
-                        if old is None or order < old[0]:
-                            mine[p] = (order, Found(
-                                p, row[search.ID], row[search.NAME], row[search.LAYER], row[search.IMPORTANCE],
-                                row[search.LAT], row[search.LON], row[search.DESCRIPTION], row[search.VIA],
-                                level, similar), metres)
+                    if row[search.ID].startswith(UNPARISHED_PREFIX):
+                        continue   # land in no parish is never searched for (P5-T8a, DP243)
+                    name, text = row[search.NAME], row[search.DESCRIPTION]
+                    got = query.match(key, text[len(name):] if text.startswith(name) else text)
+                    if got is None:
+                        continue
+                    if near is not None and not _within(row, near):
+                        continue
+                    level, similar = got
+                    metres = None
+                    if here is not None and row[search.LAT] is not None:
+                        metres = search.sphere_m(here[0], here[1], row[search.LAT], row[search.LON])
+                    order = search.rank_key(level, similar, row[search.IMPORTANCE], row[search.NAME],
+                                            row[search.ID], search.nearness(metres), row[search.LAYER], metres)
+                    mine = best.setdefault(row[search.ID], {})
+                    old = mine.get(p)
+                    if old is None or order < old[0]:
+                        mine[p] = (order, Found(
+                            p, row[search.ID], row[search.NAME], row[search.LAYER], row[search.IMPORTANCE],
+                            row[search.LAT], row[search.LON], row[search.DESCRIPTION], row[search.VIA],
+                            level, similar), metres)
         ranked = self._ranked(best)
         if inside is None:
             return list(itertools.islice(ranked, limit))
         return self._inside(ranked, inside, limit)
+
+    # Set False to search every pack by its prefix records, as packs without a word list are (tests compare them).
+    use_word_lists = True
+
+    def _search_candidates(self, pack, query, n: int):
+        """The rows of a pack a search looks at. With a word list (P5-T13aw), only the names of the rarest words
+        typed (mapcore.search.words_to_read), so "spring road" reads the names with "spring" or a word close to
+        it, not the million with "road". Otherwise the rows filed under each prefix typed. A row may come twice;
+        search keeps the better match of each feature."""
+        words = pack.search_words if self.use_word_lists else None
+        if words is None:
+            yield from self._prefix_rows(pack, query, n)
+            return
+        found: dict[str, list] = {}
+
+        def candidates(typed: str) -> list:
+            if typed not in found:
+                try:
+                    entries = pack.search_word_list(search.word_list_record(typed, words["lists"]))
+                except DamagedRecord as exc:
+                    self._note(exc)
+                    entries = []
+                found[typed] = search.close_words(typed, entries)
+            return found[typed]
+
+        for typed in search.words_to_read(query.words, lambda w: sum(e[1] for e in candidates(w))):
+            for _word, count, group, start in candidates(typed):
+                try:
+                    rows = pack.search_group(group)
+                except DamagedRecord as exc:
+                    self._note(exc)
+                    continue
+                yield from rows[start:start + count]
+
+    def _prefix_rows(self, pack, query, n: int):
+        """The rows filed under each prefix typed (P3-T8b), each prefix's only."""
+        for pref in query.prefixes:
+            try:
+                rows = pack.search_rows(search.bucket(pref, n))
+            except DamagedRecord as exc:
+                self._note(exc)
+                continue
+            lead = " " + pref
+            for row in rows:
+                key = row[search.KEY]
+                # A record holds the rows of several prefixes; only this prefix's are looked at, so what is found
+                # never depends on which prefixes share a record.
+                if key.startswith(pref) or lead in key:
+                    yield row
 
     def _ranked(self, best: dict):
         """The results, best first, from each feature's rows by pack, {id: {pack: (order, Found, metres from here)}}

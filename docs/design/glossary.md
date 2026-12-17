@@ -138,7 +138,7 @@ Older documents written before this glossary, such as architecture section 6 and
 * Pack manager: the dialog, on P, that lists the packs in the catalogue and installs, updates and removes them (PCK-2).
 * Relationship: something the pipeline works out between two features and stores in the pack, so the application never has to: which areas contain a feature, its neighbours and the length of each shared border, how much of an area another overlaps, and which lines cross an area, in order (AD-8, architecture 6.5). Not to be confused with an OSM relation.
 * Search index: the records in a pack that let the application find a feature by name, with accents, case and small misspellings ignored (SRB-1, architecture 7.9).
-* Word list: part of the search index planned in P5-T13aw. It holds every different word of the names in a pack, each with how many names have it and where those names are kept. A search starts from the rarest word typed, and finds misspellings by comparing what was typed with the words in this list instead of with every name.
+* Word list: part of the search index, added in P5-T13aw. It holds every different word of the names in a pack, each with how many names have it and where those names are kept. A search starts from the rarest word typed, and finds misspellings by comparing what was typed with the words in this list instead of with every name.
 * Fact: a piece of information about a feature with its source and date, such as "Population 67 million (Wikidata, 2024)" (DAT-7).
 
 ## Building packs

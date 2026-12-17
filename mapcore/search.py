@@ -115,6 +115,91 @@ def bucket(pref: str, buckets: int) -> int:
     return (zlib.crc32(pref.encode("utf-8")) & 0xFFFFFFFF) % max(1, buckets)
 
 
+# The word list (P5-T13aw) ------------------------------------------------------------------------------------------
+#
+# A pack with every street has nearly a million names filed under "roa", so reading the rows of each prefix typed
+# took seconds. The word list holds every word a name is filed under (words_filed), with how many names have it
+# and where they are kept: each word's names are kept together, in a group of rows. A search reads the word list
+# of each word typed (by its first letter, word_list_record), works out how many names each word typed could
+# match (its own and the words it starts, and words close to it, close_words), and reads only the names of the
+# rarest (words_to_read). For "spring road", about 7,000 names under "spring", not a million under "road". A
+# misspelt word, such as "sping", is matched with the close words of the list, such as "spring".
+
+CLOSE_WORD = 0.5        # the least similarity, in groups of three letters, for a word close to the one typed
+CLOSE_WORD_LENGTH = 2   # and the most letters longer or shorter
+
+
+def words_filed(key: str) -> list[str]:
+    """The words a plain name is filed under in the word list: its first word, and each later word of three
+    letters or more that is not a small word, as filed_under files their prefixes. In order, each once."""
+    words = key.split()
+    if not words:
+        return []
+    out = [words[0]]
+    for w in words[1:]:
+        if len(w) >= PREFIX and w not in SMALL_WORDS and w not in out:
+            out.append(w)
+    return out
+
+
+def word_list_record(word: str, lists: int) -> int:
+    """The word list record a word is in: by its first letter, so the words close to a word typed, which start
+    with the same letter, are in the same record."""
+    return (zlib.crc32(word[:1].encode("utf-8")) & 0xFFFFFFFF) % max(1, lists)
+
+
+def close_words(typed: str, entries) -> list:
+    """The entries of a word list (word, count, group, start) whose word could be the word typed: those it starts,
+    as "winch" starts "winchester", and, for a word of three letters or more, those close to it, as "sping" is to
+    "spring". entries are one record's, sorted by word, all starting with the typed word's first letter."""
+    from bisect import bisect_left
+
+    out = []
+    i = bisect_left(entries, [typed])
+    while i < len(entries) and entries[i][0].startswith(typed):
+        out.append(entries[i])
+        i += 1
+    if len(typed) < PREFIX:
+        return out
+    seen = {e[0] for e in out}
+    grams = trigrams(typed)
+    for e in entries:
+        w = e[0]
+        if (w[:1] == typed[:1] and w not in seen and abs(len(w) - len(typed)) <= CLOSE_WORD_LENGTH
+                and similarity(typed, w, grams) >= CLOSE_WORD):
+            out.append(e)
+    return out
+
+
+def words_to_read(words: list[str], cost) -> list[str]:
+    """The words typed whose names a search reads (P5-T13aw), from cost(word), how many names that word could
+    match. Every name that can match as well as by its words holds each word typed that is not a word for the
+    kind of feature or a small word, so one is enough: the rarest. A name typed with where it is after it
+    ("spring road southampton", P4-T17l) holds only the words of the name, the first word always among them, so
+    for each way of parting what was typed into a name and a place, the rarest word of the name is read too. A word
+    no name could match is passed over, as a name close to all that was typed is found by the others."""
+    def ready(w: str) -> bool:
+        return len(w) >= PREFIX and w not in SMALL_WORDS
+
+    eligible = [w for w in words if ready(w)] or words[:1]
+    plain = [w for w in eligible if w not in KIND_WORDS] or eligible
+
+    def rarest(among) -> str | None:
+        found = [(cost(w), w) for w in among if cost(w) > 0]
+        return min(found)[1] if found else None
+
+    out = []
+    first = rarest(plain) or rarest(eligible)
+    if first:
+        out.append(first)
+    for k in range(1, len(words)):
+        head = [w for w in words[:k] if ready(w) and w not in KIND_WORDS]
+        w = rarest(head)
+        if w and w not in out:
+            out.append(w)
+    return out
+
+
 def trigrams(key: str) -> set[str]:
     """The groups of three letters of a plain name, with two spaces before and one after, so the start counts
     more than the end, as a misspelling is more often at the end."""

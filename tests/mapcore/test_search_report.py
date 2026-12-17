@@ -121,8 +121,10 @@ def test_a_search_by_name_keeps_at_most_its_limit(europe, monkeypatch):
     monkeypatch.setattr(session_mod, "SEARCH_REPORT_LIMIT", 500)
     europe.run("search.query", text="a")
     every = set(europe.search_found)
-    assert len(every) == 39
-    # Only 10 put into words: the rest are kept as the index gives them, the same 39.
+    # 31 with the word list (P5-T13aw): the names with a word starting with "a". The prefix records also gave 8
+    # whose only such word is a small word, such as Trinidad and Tobago, which shared a record with "a" by chance.
+    assert len(every) == 31
+    # Only 10 put into words: the rest are kept as the index gives them, the same 31.
     assert len(europe.search("a", limit=5)) == 5
     assert set(europe.search_found) == every
 

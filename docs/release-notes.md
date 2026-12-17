@@ -8,28 +8,20 @@ This is the first version of TobyMap published on GitHub. It holds everything fr
 
 * TobyMap-2026.1.0-setup.exe installs TobyMap for Windows, with a Start menu entry.
 * TobyMap-2026.1.0-portable.zip is the same program, to unzip and run from any folder.
-* Neither holds a map. When TobyMap starts with no pack, it offers to download the World pack. Press P at any time to open the pack manager, where the World and England packs can be installed, updated and removed.
+* Neither holds a map. When TobyMap starts with no pack, it offers to download the World pack. Press P at any time to open the pack manager, where packs can be installed, updated and removed.
 
 ### The packs
 
-* World, 1,156 MB: countries and their divisions, seas, rivers, lakes, motorways and main railways, cities and towns, for the whole world.
-* England, 1,746 MB: every street, path, park, point of interest and administrative level in England, with the road, river and border network. It needs the World pack, and works with it: inside England you hear its detail, and outside it the world's.
+Each pack has its own GitHub release, named "Map pack:" and the place, so you download only the ones you want.
+
+* World, 1,156 MB: countries and their divisions, seas, rivers, lakes, motorways and main railways, cities and towns, for the whole world. Everyone needs it.
+* England, 1,746 MB, optional: every street, path, park, point of interest and administrative level in England, with the road, river and border network. It works with the World pack: inside England you hear its detail, and outside it the world's.
 
 ### What is in it, since Phase 2
 
 * Phase 3: Details and Wikipedia, hierarchy mode, the world tree and browsing by category, disputed and unclaimed areas, names in other languages, and more controls for sighted users.
 * Phase 4: regional packs with street detail, opened together with the World pack; the pack manager; bookmarks, bookmark lists and measuring from a bookmark; territorial waters; corrections by rule; and the Information panel's groups, such as Contained by, Overlapping and Passed over.
 * Phase 5: network mode, on N, moving junction to junction along roads, rivers, the coast and borders, with roundabouts, dual carriageways and motorway exits; stopping at bus stops, crossings, bridges and other points of interest; following a river to the sea; distance along a road; driving, with Ctrl+Up, its hum and clicks; and quicker search.
-
-### Known problems
-
-These come from your Phase 5 desktop checklist of 17 December 2026, and are planned for the next phase.
-
-* Search in the England pack can take several seconds for a common word, such as "spring road" (P5-T13aw).
-* Look around (L) in network mode can play a sound from a different side from the direction it says (checklist 8.11).
-* Turning round on the M4 by the Prince of Wales Bridge can come to a dead end (checklist 16.6).
-* While driving, too much is said by the screen reader, a point of interest can be missed, and the spatial voice can be cut off after part of a word (checklist 11.9 and 12.6).
-* The web version is not published yet: its packs need hosting on Hugging Face, which is left for later.
 
 ## Version 0.1.0, Phase 2: orientation, layers and sound (for your acceptance)
 

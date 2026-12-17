@@ -63,5 +63,6 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 ## Left over from Phase 5
 
 * P5-T11b: the World pack installed by the pack manager from the release. The packs are published for the desktop; trying it is a step for your next checklist.
-* The web version's packs on Hugging Face, and the web version on GitHub Pages: parked at your word of 17 December 2026.
+* The web version's packs on Hugging Face, and the web version on GitHub Pages: parked at your word of 17 December 2026. What it needs: a Hugging Face account of yours with a dataset for the packs, and a write key made once; the packs and the catalogue put there (a browser page cannot read GitHub release files, and GitHub Pages holds at most 1 GB, less than the World pack); the web catalogue address set; GitHub Pages switched on; the Pages workflow changed to publish the page without a pack; and the web checklist done in Firefox first.
+* The pack manager should make sure everyone has the World pack (your note of 17 December 2026): installing a pack with street detail, such as England, while the World pack is missing should install the World pack first, or offer to, and removing the World pack while another pack needs it should be refused or warned. The catalogue already says which packs each one needs ("depends"), but nothing acts on it yet.
 * P5-T12b and P5-T12c, the web and sighted checklists, were not done.

@@ -41,7 +41,6 @@ Steps marked "Possible fault" are things I noticed while writing this checklist.
 
 You don't need to report these.
 
-* A motorway junction's name is said in small letters after the distance, such as "1.3 kilometres to stoneham, junction 5" in place of "Stoneham, junction 5". The same for "hedge End" and "park Gate". I found it while writing this checklist, and will fix it.
 * At the staggered crossroads of West End Road and Mersham Gardens you still hear "West End Road behind." at the end. The tidy-up (P5-T13g) was meant to leave it out. Seen on 16 December, not yet looked into.
 * On West End Road, two junctions with the slip roads of the A3024 say "Primary road on the right. Primary road on the right.". These slip roads have no name or number in OpenStreetMap.
 * Round Portsmouth Harbour the border changes between Portsmouth and the English Channel every few metres, so Up stops about 30 times there. That is how the areas meet in the pack, and it is your question DP298.
@@ -100,7 +99,7 @@ At scale 250 metres and step 50 metres. This is Spring Road and Chessel Avenue i
 * 5.3 Press Right again. You hear "Ahead, Bitterne Road, one way, with the traffic, 110 metres, to Maybray King Way." Press N to leave network mode.
 * 5.4 P5-T13c. Travel along Thomas Lewis Way in network mode, as you did before. Up no longer stops where Thomas Lewis Way is the only road ahead and behind. It still stops where a side road joins; one of them is also named Thomas Lewis Way.
 * 5.5 P5-T13e. Go to 50.9495,-1.395, by the M27 near Chilworth. Enter M27 from Nearby and press N. You hear "Network mode. M27, 1.3 kilometres ahead to Slip road to A335, Southampton, Airport and Eastleigh, in Eastleigh."
-* 5.6 Press Up. You hear "1.3 kilometres to Stoneham, junction 5, exit to A335, Southampton, Airport and Eastleigh. Slip road to A335, Southampton, Airport and Eastleigh ahead. M27 continues ahead." then "Eastleigh, Hampshire". (Stoneham is said in small letters for now; see "Things I already know about".)
+* 5.6 Press Up. You hear "1.3 kilometres to Stoneham, junction 5, exit to A335, Southampton, Airport and Eastleigh. Slip road to A335, Southampton, Airport and Eastleigh ahead. M27 continues ahead." then "Eastleigh, Hampshire". Stoneham has its capital letter (P5-T13as).
 * 5.7 Press Up again. You go on to the next exit: "5.9 kilometres to Hedge End, junction 7, exit to A334, Botley and Hedge End." and the rest. Travel stops only where you can leave.
 * 5.8 Press Right until you hear the slip road, said by where it goes, such as "Ahead, Slip road to A334, Botley and Hedge End", with its length and where it leads. It is not said as "primary road" or "one way".
 * 5.9 Press N to leave network mode. Go to 50.9495,-1.395 again, enter M27 from Nearby, press N, then Right to turn round. You hear "M27, 1.3 kilometres along, 3.6 kilometres to Slip road, in Nursling and Rownhams."

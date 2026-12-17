@@ -669,7 +669,8 @@ network:
   # Stopped part way along a link, and turning round there: "Spring Road, 100 metres along, 40 metres to Catherines
   # Close." {along} is how far behind the last junction is.
   # Travel arrived (P5-T13f): the distance moved first, "94 metres to junction of Peartree Avenue and Brownlow
-  # Avenue." or "77 metres to bus stop, Bitterne Shops." {place} is what is said on arrival, its first letter lower case.
+  # Avenue." or "77 metres to bus stop, Bitterne Shops." {place} is what is said on arrival, its first letter lower
+  # case unless it starts with a name: "1.3 kilometres to Stoneham, junction 5" (P5-T13as).
   moved: "{distance} to {place}"
   part_way: "{line}, {along} along, {distance} to {where}."
   # Travel stopped at a stop point (P5-T3b, NAV-6): "Bus stop, Spring Road (Stop B), 60 metres along Spring Road."

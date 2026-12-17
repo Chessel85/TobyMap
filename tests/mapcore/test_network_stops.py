@@ -209,6 +209,19 @@ def test_up_stops_at_each_point_beside_the_road_said_with_its_side(town):
     assert "Long Road" in said[-1] and len(said) == 3
 
 
+def test_a_named_point_beside_the_road_keeps_its_capital_after_the_distance(town):
+    """P5-T13as: a point's own name is said as it is written, "300 metres to Royal Mail box, post box, on the
+    right.", while a point named only by its kind starts small, "300 metres to post box"."""
+    _start_of_long_road(town)
+    _beside_only(town)
+    post_box = town.store.feature("osm:n9200000006")
+    post_box.record["names"] = {"en": "Royal Mail box"}
+    post_box.record["name"] = "Royal Mail box"
+    said = _walk(town)
+    assert said[0] == "300 metres to Royal Mail box, post box, on the right."
+    assert said[1] == "300 metres to bin, on the left."
+
+
 def test_a_point_beside_the_road_is_the_current_feature_and_space_says_it(town):
     _start_of_long_road(town)
     _beside_only(town)

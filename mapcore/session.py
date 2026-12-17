@@ -6341,7 +6341,7 @@ class MapSession:
             else:
                 said = self._network_arrive(went.junction, went.came, went.heading, area_before=area_before)
             if not border:
-                said = self._moved_said(went.distance_m, said)
+                said = self._moved_said(went.distance_m, said, name=getattr(went.junction, "name", None))
         else:
             facing = (went.heading + 180.0) % 360.0 if backwards else went.heading
             state.on(went.link.id, went.along_m, went.forwards != backwards, facing)
@@ -6757,11 +6757,12 @@ class MapSession:
         self._panel_cache = None
         return Response(redraw=True, panel_stale=True, details_stale=True).speak(self._part_way_said(link), ASSERTIVE)
 
-    def _moved_said(self, distance_m: float, said: str) -> str:
+    def _moved_said(self, distance_m: float, said: str, name: str | None = None) -> str:
         """What is said on arriving, led by the distance moved (P5-T13f): "94 metres to junction of Peartree Avenue
-        and Brownlow Avenue. ..." """
-        return say("network.moved", distance=words.distance_text(distance_m, self._units()),
-                   place=said[:1].lower() + said[1:])
+        and Brownlow Avenue. ..." The application's own first word starts small; name, when said starts with it,
+        keeps its capital: "1.3 kilometres to Stoneham, junction 5, ..." (P5-T13as)."""
+        place = said if name and said.startswith(str(name)) else said[:1].lower() + said[1:]
+        return say("network.moved", distance=words.distance_text(distance_m, self._units()), place=place)
 
     def _stop_said(self, link, stop, moved_m: float | None = None) -> str:
         """A stop point travel stopped at (P5-T3b, NAV-6): "Bus stop, Spring Road (Stop B), 60 metres along Spring
@@ -6775,9 +6776,12 @@ class MapSession:
         behind = network_mode.ahead(self.store.network, link, state.along_m, not state.towards_end, state.classes)
         t = templates()["network"]["stop_kinds"]
         key = stop.category.replace(" ", "_")
+        name = None   # a name of its own, which keeps its capital after the distance moved (P5-T13as)
         if stop.category == "beside":   # a point beside the road, by its name as the Names setting says it (P5-T13t)
             area = self.store.feature(stop.feature) if stop.feature else None
             what = str(area.name) if area is not None else (stop.words or "")
+            if area is not None and what.casefold() != str(area.record.get("type") or "").casefold():
+                name = what   # not a point named only by its kind, such as "Post box"
         elif stop.category == "pedestrian crossing":
             what = t["crossing_kinds"].get(stop.words or "", t["pedestrian_crossing"])
         elif stop.words:
@@ -6791,7 +6795,7 @@ class MapSession:
         if side is not None:   # a bus stop's or a point's side of the road, the way you travel (P5-T13k, P5-T13t)
             what = say("network.stop_side", what=what, side=templates()["network_sides"][side])
         if moved_m is not None:   # travel stopped here: the distance moved first (P5-T13f)
-            return self._moved_said(moved_m, f"{what}.")
+            return self._moved_said(moved_m, f"{what}.", name=name)
         return say("network.stop", what=what, along=words.distance_text(behind.distance_m, self._units()), line=line)
 
     def _stop_side(self, link, stop, forwards: bool) -> str | None:

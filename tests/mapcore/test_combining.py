@@ -11,7 +11,7 @@ import pytest
 import yaml
 
 from mapcore.packs import tiles
-from mapcore.packs.pack import Pack
+from mapcore.packs.pack import Pack, version_tuple
 from mapcore.store import Store
 from mapcore.store.packs_combined import Coverage, coverage_of, detail_order
 
@@ -250,4 +250,6 @@ def test_a_regional_pack_is_refused_by_older_applications(name):
     """An application older than P4-T3a would read a regional pack as a world pack (design 2.4)."""
     settings = yaml.safe_load((REPO / "mapdata" / "config" / "packs" / f"{name}.yaml").read_text(encoding="utf-8"))
     version = (REPO / "version.txt").read_text(encoding="utf-8").strip()
-    assert settings["app_versions"]["from"] == version == "0.1.1"
+    assert settings["app_versions"]["from"] == "0.1.1"
+    # This application is that version or later, so it opens the pack (2026.1.0, the first release).
+    assert version_tuple(version) >= version_tuple("0.1.1")

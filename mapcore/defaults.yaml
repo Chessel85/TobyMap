@@ -52,7 +52,7 @@ beacon:
 # Where the list of packs that can be downloaded is read from (P4-T6d, PCK-2). The web address is left empty until
 # the web packs are hosted (P4-T6h); the page can be given one with ?catalogue= for local serving.
 packs:
-  catalogue_url_desktop: https://github.com/Chessel85/TobyMap/releases/download/packs-test/catalogue.json
+  catalogue_url_desktop: https://github.com/Chessel85/TobyMap/releases/download/packs/catalogue.json
   catalogue_url_web: ""
 
 # The pack tiles kept decoded, in megabytes, for each platform (P4-T3h). One view at 100 km over England with the

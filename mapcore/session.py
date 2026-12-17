@@ -6154,6 +6154,8 @@ class MapSession:
             onward = network_mode.ahead(nets, on.link, on.along_m, True, classes)
             back = network_mode.ahead(nets, on.link, on.along_m, False, classes)
             towards_end = onward.distance_m <= back.distance_m
+            if on.link.one_way is not None and found.network_type == "roads" and classes is not None:
+                towards_end = on.link.one_way == "forwards"   # a one-way road faces the traffic's way (P5-T13at)
             go = onward if towards_end else back
             heading = on.link.bearing_at(on.along_m, towards_end)
             state = NetworkState(found.network_type, w.orientation, link=on.link.id, along_m=on.along_m,
@@ -6298,6 +6300,11 @@ class MapSession:
             if end is None:
                 return Response().earcon("blocked")
             link, along, forwards = end.link, (0.0 if end.at_start else end.link.length_m), end.at_start
+            # Up back the way you came along a carriageway of a pair: along the other one, with its traffic (P5-T13at)
+            other = network_mode.other_carriageway(nets, link, along, forwards) \
+                if not back and self._keeps_to_traffic(state) else None
+            if other is not None:
+                link, along, forwards = other[0].link, other[0].along_m, other[1]
         else:
             link = nets.link(state.link)
             if link is None:
@@ -6742,20 +6749,39 @@ class MapSession:
     def _network_turn_round(self, clockwise: bool | None = None) -> Response:
         """Left or Right part way along a link: turn round to face the other way along it, and hear where it leads
         now (user experience description 5.5). The beacon goes round over the turn time, clockwise for Right
-        (P5-T2i)."""
+        (P5-T2i). On one carriageway of a dual carriageway or motorway you cross to the other, at the point beside
+        you, going with its traffic, so the exits ahead are the ones you can take (P5-T13at)."""
         w, state, nets = self.world, self.world.network, self.store.network
         link = nets.link(state.link)
         if link is None:
             return Response().earcon("blocked")
         towards_end = not state.towards_end
-        heading = link.bearing_at(state.along_m, towards_end)
-        state.on(link.id, state.along_m, towards_end, heading)
+        along = state.along_m
+        other = network_mode.other_carriageway(nets, link, along, towards_end) \
+            if self._keeps_to_traffic(state) else None
+        if other is not None:
+            on, towards_end = other
+            feature = self.current_feature
+            link, along = on.link, on.along_m
+            lat, lon = link.point_at(along)
+            self._go_to(lat, lon, None, None)
+            if feature is not None:   # the road stays current: its other carriageway's own feature, if it has one
+                self.set_current_feature(link.feature if link.feature and self.store.feature(link.feature)
+                                         is not None else feature.id)
+        heading = link.bearing_at(along, towards_end)
+        state.on(link.id, along, towards_end, heading)
         if network_mode.is_border(state.network_type):   # the area you go round is now on your other side
             state.area, state.area_left = network_mode.kept(state.area, state.area_left, link, towards_end)
         self._turning = (w.heading, clockwise)
         w.face(heading)
         self._panel_cache = None
         return Response(redraw=True, panel_stale=True, details_stale=True).speak(self._part_way_said(link), ASSERTIVE)
+
+    @staticmethod
+    def _keeps_to_traffic(state) -> bool:
+        """Whether travel keeps to the way the traffic goes on one-way roads (P5-T13at): on roads, where only roads
+        show. Entered on a footpath, every link shows and you may walk either way along a one-way street."""
+        return state.network_type == "roads" and state.classes is not None
 
     def _moved_said(self, distance_m: float, said: str, name: str | None = None) -> str:
         """What is said on arriving, led by the distance moved (P5-T13f): "94 metres to junction of Peartree Avenue

@@ -523,6 +523,7 @@ Left and Right go round the links:
 * Unnamed roads and paths are said by their kind: service road, track, footpath, cycle path, bridleway, steps (DP273): "Left, footpath, 60 metres, to Spring Road."
 * One-way streets can be travelled both ways, and the direction is said: "Right, Market Street, one way, against the traffic, 120 metres, to High Street.", or "one way, with the traffic". (DP269.)
 * A dual carriageway is one road, said once as "dual carriageway", where its two sides run side by side.
+* On roads you keep to the traffic where a road has two carriageways (P5-T13at). Turning round part way along a motorway or dual carriageway puts you on the other carriageway, at the point beside you, going with its traffic, so the exits ahead are the ones you could take: "M27, 1.3 kilometres along, 3.7 kilometres to Slip road to Rownhams services." Up on "Back, M27, the way you came" at a junction does the same. Entering part way along a one-way road faces the way the traffic goes. A one-way street with no other carriageway can still be travelled both ways, as above. Each carriageway keeps its own direction from the map, so this works the same where traffic keeps left or right. On footpaths, where every link shows, none of this applies.
 
 #### Directions
 

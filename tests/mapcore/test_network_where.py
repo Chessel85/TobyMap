@@ -128,13 +128,16 @@ def test_details_at_a_roundabout_numbers_the_exits(town):
 
 
 def test_details_part_way_along_a_link(town):
+    """Entered 100 metres along Narrow Street, you face the way the traffic goes, not the nearer end (P5-T13at)."""
     _enter(town, "Narrow Street", 100)
     assert town.details().split("\n") == [
-        "Narrow Street, one way, against the traffic",
+        "Narrow Street, one way, with the traffic",
         "Type: residential street",
         "Length: 400 metres",
-        "Ahead, 100 metres to Church Road.",
-        "Behind, 300 metres to Church Road."]
+        "Ahead, 300 metres to Church Road.",
+        "Behind, 100 metres to Church Road."]
+    town.run("move.east")   # turned round: no other carriageway, so against the traffic on Narrow Street
+    assert town.details().split("\n")[0] == "Narrow Street, one way, against the traffic"
 
 
 def test_details_follow_turning_round(town):

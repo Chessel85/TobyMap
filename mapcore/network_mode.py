@@ -41,7 +41,8 @@ is one of them, else the carriageway that leads away with the traffic (one-way r
 travelled). So the place where a single road splits into the pair is passed through, as a name change point is, and
 Left and Right never offer the road twice. A roundabout's exits are in the order the traffic goes, so exit_number()
 counts them from the one after the way you came in. is_staggered() says whether a merged junction is a staggered
-crossroads: two or more junctions on one road, not a road crossing a dual carriageway.
+crossroads: two or more junctions on one road, not a road crossing a dual carriageway. other_carriageway() is where
+turning round on one carriageway of a pair puts you: on the other, going with its traffic (P5-T13at).
 
 P5-T2n, the edge of the street detail (DP271, design 7): travel passes from a regional pack's edge point into the pack
 that carries the line on (Networks.join), and travel along a less detailed pack's link, such as the world pack's main
@@ -171,6 +172,42 @@ def _twin(end: LinkEnd, ends: list[LinkEnd]) -> LinkEnd | None:
                 and _off(f.bearing, end.bearing) <= PAIR_SAME_WAY_DEG and _split_pair(end, f):
             return f
     return None
+
+
+OTHER_CARRIAGEWAY_M = 100.0   # the other carriageway of a pair is looked for this near when you turn round (P5-T13at)
+
+
+def other_carriageway(nets, link: Link, along_m: float, towards_end: bool,
+                      within_m: float = OTHER_CARRIAGEWAY_M) -> tuple[OnLink, bool] | None:
+    """Where to be after turning round part way along one carriageway of a dual carriageway or motorway (P5-T13at):
+    the nearest point on the other carriageway, and whether to go towards its end, which is the way its traffic goes.
+    None where you would already go with the traffic along link, or there is no other carriageway nearby, as on a
+    one-way street, so you stay on link.
+
+    The other carriageway is one way, its traffic going within PAIR_SAME_WAY_DEG of the way you now face, and either
+    the build named the two as partners or it is the same road: the same number, or with none the same name, and the
+    same class. The partner number alone is not enough, as the two are cut into links at different places, so the
+    partner may not reach where you are. Each carriageway keeps its own one-way direction from the map, so this is
+    the same where traffic keeps left or right."""
+    if link.one_way is None or (link.one_way == "forwards") == towards_end:
+        return None
+    lat, lon = link.point_at(along_m)
+    heading = link.bearing_at(along_m, towards_end)
+    slip = getattr(link, "slip", False)
+
+    def accept(c: Link) -> bool:
+        if c is None or c.id.number == link.id.number or c.one_way is None or getattr(c, "slip", False) != slip:
+            return False
+        paired = (link.partner and c.id.number == link.partner) or c.partner == link.id.number
+        same = c.link_class == link.link_class and (c.ref == link.ref if link.ref else bool(link.name)
+                                                    and c.name == link.name)
+        if not (paired or same):
+            return False
+        along, _away = c.locate(lat, lon)
+        return _off(c.bearing_at(along, c.one_way == "forwards"), heading) <= PAIR_SAME_WAY_DEG
+
+    on = nets.nearest(lat, lon, link.id.network_type, within_m=within_m, pack=link.id.pack, accept=accept)
+    return None if on is None else (on, on.link.one_way == "forwards")
 
 
 def _split_pair(a: LinkEnd, b: LinkEnd) -> bool:

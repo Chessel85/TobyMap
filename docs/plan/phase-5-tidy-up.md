@@ -147,6 +147,7 @@ To leave the M4 in Wales, the world pack needs the motorway and trunk road slip 
 * P5-T13ap, Opus: England and the world built again, once, with every change above that touches a pack (P5-T13a if needed, P5-T13d, P5-T13e, P5-T13n if needed). Only the stages whose fingerprints change run again; checked before each run. Announced to you before the laptop gets sluggish, run from a manualRun bat file with the run switch and a stall watch.
 * P5-T13aq, Sonnet: The Phase 5 tidy-up desktop checklist: a step for each work item here, with the words as built, the checklist mistakes put right (11.7 is a normal move after driving stops, not driving; 14.6's coast sentence; 14.13's buttons), and steps 12.1 and 16.8.
 * P5-T13as, Opus: A name after the distance moved keeps its capital letter: "1.3 kilometres to Stoneham, junction 5", not "stoneham" (checklist 5.6, found in P5-T13aq).
+* P5-T13at, Opus: Turning round on a motorway or dual carriageway puts you on the other carriageway, going with the traffic, so travel stops at the exits, not at each joining slip road; the same for Up back the way you came at a junction; entering part way along a one-way road faces the traffic's way (checklist 5.10 and 16.7, found in P5-T13aq; the PO, 17 December).
 * P5-T13ar, Sonnet: The rest of P5-T12 as planned: the web checklist (P5-T12b), the sighted checklist (P5-T12c), continuous integration green and the phase report (P5-T12d). Then P5-T11, the test release, if you agree.
 
 ## Passed with nothing to do

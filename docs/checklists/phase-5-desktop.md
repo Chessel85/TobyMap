@@ -18,6 +18,7 @@ Steps marked "Possible fault" are things I noticed while writing this checklist.
 * A river says upstream or downstream, and where it divides (P5-T13l, P5-T13n).
 * Roundabout exits are numbered from your left, and a road with a traffic island is one exit (P5-T13a, P5-T13b).
 * Motorway junctions are said with their number and where the exit goes (P5-T13e).
+* Turning round on a motorway or dual carriageway puts you on the other carriageway, going with the traffic, and entering part way along a one-way road faces the way the traffic goes (P5-T13at).
 * Bus stops say their side of the road (P5-T13k), and Up can also stop beside the road (P5-T13t).
 * Driving's sound is changed: no crackle, a lower quieter hum, even clicks, and a sound on stopping (P5-T13v to P5-T13z). Points of interest are named as you drive past (P5-T13aa).
 
@@ -92,7 +93,7 @@ At scale 250 metres and step 50 metres. This is Spring Road and Chessel Avenue i
 * 4.9 P5-T13a. Press Up. You come to the mini roundabout you reported, from Athelstan Road: "110 metres to mini roundabout, 3 exits. First exit, Peartree Avenue on the left. Second exit, Peartree Avenue on the right." The first exit is now on your left. The three exits count the road you came in on, as a way to turn back.
 * 4.10 Press N to leave network mode.
 
-## 5. A dual carriageway and motorways (P5-T2g, P5-T2m, P5-T13c, P5-T13e)
+## 5. A dual carriageway and motorways (P5-T2g, P5-T2m, P5-T13c, P5-T13e, P5-T13at)
 
 * 5.1 Go to 50.91601,-1.366243. Enter Bitterne Road from Nearby and press N. You hear "Network mode. Junction of Maybray King Way, Bitterne Road and Bitterne Road West. Maybray King Way ahead. Bitterne Road ahead. Bitterne Road West behind."
 * 5.2 Press Right until you hear "Ahead, Maybray King Way, dual carriageway, 430 metres, to primary road." Its two carriageways are said once, as one road.
@@ -102,8 +103,9 @@ At scale 250 metres and step 50 metres. This is Spring Road and Chessel Avenue i
 * 5.6 Press Up. You hear "1.3 kilometres to Stoneham, junction 5, exit to A335, Southampton, Airport and Eastleigh. Slip road to A335, Southampton, Airport and Eastleigh ahead. M27 continues ahead." then "Eastleigh, Hampshire". Stoneham has its capital letter (P5-T13as).
 * 5.7 Press Up again. You go on to the next exit: "5.9 kilometres to Hedge End, junction 7, exit to A334, Botley and Hedge End." and the rest. Travel stops only where you can leave.
 * 5.8 Press Right until you hear the slip road, said by where it goes, such as "Ahead, Slip road to A334, Botley and Hedge End", with its length and where it leads. It is not said as "primary road" or "one way".
-* 5.9 Press N to leave network mode. Go to 50.9495,-1.395 again, enter M27 from Nearby, press N, then Right to turn round. You hear "M27, 1.3 kilometres along, 3.6 kilometres to Slip road, in Nursling and Rownhams."
-* 5.10 Possible fault: press Up a few times. Each Up stops at "Junction of M27 and Slip road. M27 continues ahead. Slip road ahead.", with a distance first. Turning round part way keeps you on the same carriageway, so you now travel against the traffic, and each slip road that joins the motorway stops you, with no name or number. I think turning round should put you on the other carriageway, going with the traffic, where you would hear the exits. Tell me what you think. Press N to leave network mode.
+* 5.9 P5-T13at. Press N to leave network mode. Go to 50.9495,-1.395 again, enter M27 from Nearby, press N, then Right to turn round. You cross to the other carriageway, going with its traffic, and hear "M27, 1.3 kilometres along, 3.7 kilometres to Slip road to Rownhams services, in Nursling and Rownhams."
+* 5.10 P5-T13at. Press Up four times. You stop only at the exits, each with its name: "3.7 kilometres to Rownhams Services, exit to Rownhams services.", then Rownhams, junction 3, Ower, junction 2, and Cadnam, junction 1, each with where its exit goes.
+* 5.11 P5-T13at. Press Right until you hear "Back, M27, the way you came.", then press Up. You go back east on the other carriageway, with its traffic, and hear "4.1 kilometres to Ower, junction 2, exit to A36, A326, Salisbury, Romsey and Fawley." and the rest, not a slip road with no name. Press N to leave network mode.
 
 ## 6. The Network tab in Settings (P5-T2f, P5-T2h, P5-T2i, P5-T2j, P5-T13s, P5-T13t)
 
@@ -253,9 +255,9 @@ Places now end "..., Great Britain, British Isles, Europe".
 * 16.3 Go to 49.4565,-2.5366, in St Peter Port. You hear "Near Saint Peter Port. St Peter Port, Guernsey, Channel Islands, British Isles, Europe", by the same rule as Malta.
 * 16.4 P5-T8e. Go to 51.06,-1.31, press Shift+1, go to British Isles, and press Enter. You go to its centre, in the Irish Sea, and hear "British Isles." and the place. Press F2.
 * 16.5 P5-T13e. Go to 51.5755,-2.6935, by the M4's Prince of Wales Bridge. Enter M4 from Nearby and press N. You hear "Network mode. M4, 2.1 kilometres ahead to Slip road to M49, The South West and Avonmouth and Prince of Wales Bridge, in Territorial waters of the United Kingdom."
-* 16.6 Press Right to face Wales. You hear "M4, 2.1 kilometres along, 6.3 kilometres to Slip road, in Monmouthshire."
-* 16.7 Possible fault: press Up twice. The first says "6.3 kilometres to junction of M4 and Slip road. M4 continues ahead. Slip road ahead." and the second "2.3 kilometres to rogiet, junction 23. M4 continues ahead. M48 behind." As in 5.10, turning round keeps you on the carriageway you entered on, going against the traffic, so the slip roads joining it stop you. Tell me what you think.
-* 16.8 P5-T13d. Keep pressing Up towards Newport, about six more times, until "3.4 kilometres to junction of M4 and Slip road. M4 continues ahead. Slip road ahead." in Newport.
-* 16.9 Press Right until you hear "Ahead, Slip road, 310 metres, to the end of the main roads."
-* 16.10 P5-T13d. Press Up. You hear "310 metres to end of the main roads. High Cross Interchange is not in your packs." The world pack holds the slip roads now, but not the roads they lead to. To go on into the streets you need a regional pack of Wales: that is your question DP296.
+* 16.6 P5-T13at. Press Right to face Wales. You cross to the westbound carriageway and hear "M4, 2.1 kilometres along, 6.2 kilometres to Slip road, in Monmouthshire."
+* 16.7 P5-T13at. Press Up three times. You hear "6.2 kilometres to junction of M4 and Slip road. Slip road ahead. M4 continues ahead." and the place, then "2.5 kilometres to junction of M4 and M48. M48 behind. M4 continues ahead.", then "1.3 kilometres to Magor, junction 23A, exit to A4810, Magor and Caldicot." and the rest. Going with the traffic, travel stops at exits, not where slip roads join.
+* 16.8 P5-T13d. Keep pressing Up towards Newport, five more times, through Coldra, junction 24, Caerleon Interchange, junction 25, Grove Park, junction 25A, and Malpas Interchange, junction 26, until "2.7 kilometres to High Cross, junction 27, exit to B4591 High Cross."
+* 16.9 Press Right until you hear "Ahead, Slip road to B4591 High Cross, 560 metres, to the end of the main roads."
+* 16.10 P5-T13d. Press Up. You hear "560 metres to end of the main roads. High Cross Interchange is not in your packs." The world pack holds the slip roads now, but not the roads they lead to. To go on into the streets you need a regional pack of Wales: that is your question DP296.
 * 16.11 The edge of the street detail (P5-T2n, P5-T13ao) is not ready to check. Leaving England on a smaller road that the world pack does not hold, you hear "End of the street detail. Only main roads beyond here." It is heard on the B4356 west of Whitton in Powys, but there Nearby offers a B4356 that N cannot enter, so I will find you an easier way in.

@@ -1,0 +1,26 @@
+# The local levels record for the United States (DP306), in the same form as local_levels.yaml, whose header explains
+# each setting. A pack names it with the local-areas stage's setting "record: local_levels_us.yaml". It is kept apart
+# from local_levels.yaml so that adding a country does not change the England pack's fingerprint, which would build
+# its local-areas stage and every stage after it again.
+
+countries:
+  osm:r148838:
+    name: United States
+    districts: [8]
+    parishes: [10]
+    district_tier: city
+    parish_tier: neighbourhood
+    types:
+      city: city
+      town: town
+      village: village
+      neighborhood: neighbourhood
+    gap_name: Area with no neighbourhood
+    gap_type: area with no neighbourhood
+    why: >-
+      Written on 17 December 2026 for the Louisville and San Diego packs, from OpenStreetMap's wiki on admin_level in
+      the United States: level 4 the states, level 6 the counties (the counties record), level 7 civil townships in
+      some states (none in Kentucky or California), level 8 the cities, towns and villages, and level 10 the
+      neighbourhoods some cities map, such as San Diego's and Louisville's. Land in no city, unincorporated land, is
+      in no district. Not yet checked on the planet file: the first build's report shows how many areas each level
+      holds, and this record is corrected from it.

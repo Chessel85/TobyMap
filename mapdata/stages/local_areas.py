@@ -55,10 +55,12 @@ SLIVER_WIDTH_M = 200.0
 
 # The record -----------------------------------------------------------------------------------------------------
 
-def record_path() -> Path:
+def record_path(stage: dict | None = None) -> Path:
+    """The record a stage uses: its setting record, a file in mapdata/config, or local_levels.yaml. A pack outside
+    the United Kingdom names its own, so adding a country does not change England's fingerprint (DP306)."""
     from mapdata.paths import CONFIG_DIR
 
-    return CONFIG_DIR / RECORD
+    return CONFIG_DIR / ((stage or {}).get("record") or RECORD)
 
 
 def load_record(path: Path | None = None) -> dict:
@@ -82,7 +84,7 @@ def load_record(path: Path | None = None) -> dict:
 
 def fingerprint_extra(stage: dict) -> dict:
     """The record is part of what the stage reads, so changing it reads the areas again."""
-    return {"local_levels": record_path().read_text(encoding="utf-8")}
+    return {"local_levels": record_path(stage).read_text(encoding="utf-8")}
 
 
 def type_words(designation: str | None, entry: dict, layer: str) -> str:
@@ -440,7 +442,7 @@ def run(ctx) -> None:
     s = ctx.settings
     rules = Rules(float(s.get("sliver_km2", SLIVER_KM2)), float(s.get("sliver_width_m", SLIVER_WIDTH_M)),
                   float(s.get("tolerance_m", TOLERANCE_M)))
-    record = load_record()
+    record = load_record(record_path(ctx.settings))
     countries = record["countries"]
     levels = sorted({lv for e in countries.values() for layer in LAYERS for lv in e.get(layer) or []})
     if not levels:

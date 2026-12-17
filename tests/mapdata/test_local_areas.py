@@ -137,6 +137,18 @@ def test_the_stage_reads_the_record_in_its_fingerprint():
     assert "local_levels" in local_areas.fingerprint_extra({"stage": "local-areas"})
 
 
+def test_a_pack_can_name_its_own_record_without_changing_englands_fingerprint():
+    # DP306: the US packs use local_levels_us.yaml, so adding the United States does not make England's
+    # local-areas stage, and every stage after it, run again.
+    england = local_areas.fingerprint_extra({"stage": "local-areas"})
+    assert england == {"local_levels": (CONFIG_DIR / "local_levels.yaml").read_text(encoding="utf-8")}
+    stage = {"stage": "local-areas", "record": "local_levels_us.yaml"}
+    assert local_areas.record_path(stage) == CONFIG_DIR / "local_levels_us.yaml"
+    assert local_areas.fingerprint_extra(stage) != england
+    us = local_areas.load_record(local_areas.record_path(stage))["countries"]["osm:r148838"]
+    assert us["districts"] == [8] and us["parishes"] == [10] and us["gap_name"]
+
+
 # The stage, on the regional test pack ---------------------------------------------------------------------------
 
 def _stage(test_region_pack, kind: str):

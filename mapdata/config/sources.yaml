@@ -219,6 +219,22 @@ sources:
     licence: GPL-3.0, the repository's own, as it holds no outside data
     attribution: Made by TobyMap as a box of four corners
 
+  louisville-outline:
+    name: The outline of the Louisville pack, a .poly file made by TobyMap (DP306)
+    about: A box of about 48 by 43 kilometres round Jefferson County, Kentucky, which is Louisville Metro, with a little of Indiana across the Ohio River, typed by hand. It only chooses the pack tiles the pack covers; no shape of it goes into a pack.
+    repo: tests/samples/outlines/louisville.poly
+    date: 2026-12-17
+    licence: GPL-3.0, the repository's own, as it holds no outside data
+    attribution: Made by TobyMap as a box of four corners
+
+  san-diego-outline:
+    name: The outline of the San Diego pack, a .poly file made by TobyMap (DP306)
+    about: A box of about 37 by 51 kilometres round the city of San Diego, California, from Del Mar and Poway to the border with Mexico, with La Jolla, Chula Vista, La Mesa and El Cajon, typed by hand. It only chooses the pack tiles the pack covers; no shape of it goes into a pack.
+    repo: tests/samples/outlines/san-diego.poly
+    date: 2026-12-17
+    licence: GPL-3.0, the repository's own, as it holds no outside data
+    attribution: Made by TobyMap as a box of four corners
+
   sample-outline:
     name: The test region's outline, a .poly file made by TobyMap from the sample boxes (P4-T0e)
     repo: tests/samples/outlines/test-region.poly

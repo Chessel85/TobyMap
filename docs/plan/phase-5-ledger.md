@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-5.md. The plan's tick boxes say what is do
 
 ## Current state
 
+17 to 18 December 2026, overnight: P5-T13aw, the search word list, at the PO's word ("a universal approach for the detailed packs"; the laptop free overnight). Code and tests done (67233a7): tests/mapcore/test_search_words.py; on a made-up pack "spring road" never reads the 20,001 names with "road". Louisville and San Diego built again (write and the stages after match only) and replaced in their releases; "Bardstown Road" 812 to 282 ms with the World pack. England: the local-areas change for DP306 and the pack reader's change meant 14 of its 25 stages run again (osm-streets onwards), not 2; the build was stopped and restarted once so each stage runs once. Version 2026.1.1 prepared, to release when CI is green. The pack versions stay 0.1.0, as changing a pack's version builds every stage again, so the pack manager does not offer the new packs as updates to anyone who installed them on 17 December: remove and install again.
+
 17 December 2026, late: at the PO's word, each pack has its own GitHub release (pack-world, pack-england, pack-louisville, pack-san-diego); the release "packs", now titled "Map pack list", holds only catalogue.json, listing all four. The Louisville and San Diego packs were built (about 8 minutes each), tried with the World pack and published: docs/plan/dp306-us-packs.md. The release notes no longer list known problems. Five tests that used 99.0.0 as a newer TobyMap now use 99999.0.0 (CI failed on them after 2026.1.0).
 
 17 December 2026, night: the PO stopped testing after their second run of the Phase 5 desktop checklist, and asked for a release. Done:

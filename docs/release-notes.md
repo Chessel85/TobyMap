@@ -1,5 +1,11 @@
 # TobyMap release notes
 
+## Version 2026.1.1, quicker search (18 December 2026)
+
+* Search in a pack with street detail is much quicker. TobyMap now reads only the names that have the rarest word you typed, so "spring road" in England reads the names with "spring", not the nearly a million with "road". A misspelt word, such as "sping road", still finds Spring Road (P5-T13aw).
+* The England, Louisville and San Diego packs were built again with the word list this needs. The World pack does not need it yet, and is searched as before.
+* Version 2026.1.0 can still search the new packs, the slower way.
+
 ## Version 2026.1.0, the first public release (17 December 2026)
 
 This is the first version of TobyMap published on GitHub. It holds everything from Phases 1 to 5. Versions are now numbered by year: 2026.1.0 is the first release of 2026.

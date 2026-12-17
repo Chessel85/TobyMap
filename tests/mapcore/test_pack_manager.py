@@ -115,10 +115,10 @@ def test_install_hands_the_entry_to_the_shell(bare):
 
 def test_an_incompatible_pack_is_refused_with_a_clear_message(bare):
     bare.run("packs.manager_open")
-    bare.run("packs.manager_listing", text=text(entry("old", title="Old map", app_versions={"from": "99.0.0"})))
+    bare.run("packs.manager_listing", text=text(entry("old", title="Old map", app_versions={"from": "99999.0.0"})))
     r = bare.run("packs.manager_install", index=0)
     assert r.install is None
-    assert said(r).startswith("Old map needs TobyMap 99.0.0 or later") and "was not downloaded" in said(r)
+    assert said(r).startswith("Old map needs TobyMap 99999.0.0 or later") and "was not downloaded" in said(r)
     bare.run("packs.manager_listing", text=text(entry("gone", title="Gone", app_versions={"from": "0.1.0", "before": "0.1.1"})))
     r = bare.run("packs.manager_install", index=0)
     assert r.install is None and "was made for versions of TobyMap before 0.1.1" in said(r)
@@ -186,8 +186,8 @@ def test_first_run_without_a_readable_catalogue_says_how_to_get_one(bare):
 
 
 def test_first_run_does_not_offer_a_world_pack_this_version_cannot_use(bare):
-    r = bare.run("packs.first_run", text=text(entry("world", title="World", app_versions={"from": "99.0.0"})))
-    assert r.dialog is None and "needs TobyMap 99.0.0" in said(r)
+    r = bare.run("packs.first_run", text=text(entry("world", title="World", app_versions={"from": "99999.0.0"})))
+    assert r.dialog is None and "needs TobyMap 99999.0.0" in said(r)
 
 
 # A newer pack, offered once at start (P4-T6e) ------------------------------------------------------------
@@ -229,7 +229,7 @@ def test_the_declined_version_survives_a_new_session(test_pack):
 def test_nothing_is_offered_for_an_incompatible_or_current_pack_or_an_unreadable_catalogue(s):
     p = s.store.packs[0]
     name = p.manifest["name"]
-    r = s.run("packs.update_offer", text=text(entry(name, version="9999.1.1", app_versions={"from": "99.0.0"})))
+    r = s.run("packs.update_offer", text=text(entry(name, version="9999.1.1", app_versions={"from": "99999.0.0"})))
     assert r.dialog is None and not r.announcements
     assert s.run("packs.update_offer", text=text(entry(name, version=p.manifest["version"]))).dialog is None
     for bad in ("", "not json"):

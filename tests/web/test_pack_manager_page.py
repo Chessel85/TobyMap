@@ -131,11 +131,11 @@ def test_install_update_and_remove_from_the_pack_manager(page, manager_site):
 def test_a_pack_this_version_cannot_use_is_refused_with_the_reason(page, manager_site):
     url, handler, stand = manager_site
     stand.whole = stand.ranges = 0
-    handler.catalogue = _catalogue(url, stand, app_versions={"from": "99.0.0"})
+    handler.catalogue = _catalogue(url, stand, app_versions={"from": "99999.0.0"})
     app = open_app(page, url, state=HAMPSHIRE, query=f"?catalogue={url}/catalogue.json")
     _open_manager(app)
     app.click("#pm-install")
-    refused = ("Test world needs TobyMap 99.0.0 or later, and this is TobyMap")
+    refused = ("Test world needs TobyMap 99999.0.0 or later, and this is TobyMap")
     app.wait_for_function("(text) => window.tobymap.announcements.some(a => a.text.startsWith(text))", arg=refused)
     assert "was not downloaded" in [t for t in _texts(app) if t.startswith(refused)][0]
     assert stand.whole == 0 and _stored(app) == []

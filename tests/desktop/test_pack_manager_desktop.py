@@ -132,13 +132,13 @@ def test_an_incompatible_pack_is_refused_with_a_clear_message(qtbot, tmp_path, m
     internet = Internet({})
     w = make_window(qtbot, tmp_path, monkeypatch, internet)
     internet.files = {w.session.defaults["packs"]["catalogue_url_desktop"]:
-                      catalogue(data, pack_name, app_versions={"from": "99.0.0"})}
+                      catalogue(data, pack_name, app_versions={"from": "99999.0.0"})}
     lines = []
     original = w.handle
     w.handle = lambda r, *a, **k: (lines.extend(x["text"] for x in r.announcements), original(r, *a, **k))[1]
     box = open_manager(w, qtbot)
     press_install(box, qtbot)
-    assert lines[-1].startswith("Test map needs TobyMap 99.0.0 or later") and "was not downloaded" in lines[-1]
+    assert lines[-1].startswith("Test map needs TobyMap 99999.0.0 or later") and "was not downloaded" in lines[-1]
     assert not w.session.store.packs
     assert not list(storage.packs_folder(tmp_path).glob("*.pack*"))
     assert len(internet.asked) == 1   # only the catalogue was read

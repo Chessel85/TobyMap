@@ -139,7 +139,7 @@ def test_a_pack_for_earlier_applications_only_is_refused():
 
 
 def test_an_unknown_application_version_is_not_checked():
-    later = selfcheck.build({**selfcheck.MANIFEST, "app_versions": {"from": "99.0"}})
+    later = selfcheck.build({**selfcheck.MANIFEST, "app_versions": {"from": "99999.0"}})
     assert open_bytes(later, app_version="unknown").manifest["name"] == "selfcheck"
     assert pack.Pack(MemorySource(later), check_app=False).manifest["name"] == "selfcheck"
 

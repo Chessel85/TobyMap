@@ -109,9 +109,9 @@ def test_too_many_bytes_is_damaged_too(qtbot, tmp_path):
 def test_an_incompatible_pack_is_refused_before_downloading(window, qtbot, tmp_path):
     internet = Internet(b"never")
     lines = listen(window)
-    assert not window.install_pack(entry_for(b"never", app_versions={"from": "99.0"}), opener=internet)
+    assert not window.install_pack(entry_for(b"never", app_versions={"from": "99999.0"}), opener=internet)
     assert internet.asked == []
-    assert lines and "needs TobyMap 99.0 or later" in lines[0] and "not downloaded" in lines[0]
+    assert lines and "needs TobyMap 99999.0 or later" in lines[0] and "not downloaded" in lines[0]
     assert not storage.packs_folder(tmp_path).exists() or not any(storage.packs_folder(tmp_path).iterdir())
 
 

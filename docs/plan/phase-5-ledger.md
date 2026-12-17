@@ -4,6 +4,14 @@ The record of work on docs/plan/phase-5.md. The plan's tick boxes say what is do
 
 ## Current state
 
+17 December 2026, night: the PO stopped testing after their second run of the Phase 5 desktop checklist, and asked for a release. Done:
+
+* Version 2026.1.0 released on GitHub (tag v2026.1.0, at 198f20f), with TobyMap-2026.1.0-setup.exe and TobyMap-2026.1.0-portable.zip; the built program's self-test passed. Release notes in docs/release-notes.md. P5-T11c.
+* The World and England packs, with catalogue.json, published as the GitHub release "packs" (not a pre-release, not marked latest). The desktop's catalogue address now points there (mapcore/defaults.yaml), checked by reading the live catalogue back. Desktop only: Hugging Face and the web version are parked, at the PO's word. P5-T11a done by hand, as `mapdata publish` is not written; P5-T11b (installing from it with the pack manager) is a step for the next checklist.
+* The checklist notes and toDo.txt carried into docs/plan/phase-6-carried.md, with DP300 to DP306.
+* DP306: settings for two packs, louisville and san-diego (one reading box per pack, so not one pack as the PO first chose), with local_levels_us.yaml. Not built: manualRun6.bat builds them when the laptop is free.
+* Not done from Phase 5: P5-T12b and P5-T12c (web and sighted checklists), the rest of P5-T13aw.
+
 17 December 2026, latest: P5-T13av done: "West End Road behind." is no longer said at the crossroads with Mersham Gardens. Checklist step 11.11 checks it.
 
 17 December 2026, later still: P5-T13au done: after Down, Spring Road is said at the Spring Road crossroads. Checklist steps 2.12 and 2.13 check it.

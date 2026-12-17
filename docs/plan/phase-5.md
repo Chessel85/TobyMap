@@ -368,7 +368,7 @@ Work items:
 
 * [ ] P5-T11a `mapdata publish`: a pack, its checksum and the catalogue put on a GitHub pre-release, with an identical copy on Hugging Face, after asking you. Opus.
 * [ ] P5-T11b The base pack installed from the test release by the pack manager, on the desktop and in the web version (Phase 4's exit check). Opus.
-* [ ] P5-T11c At the phase's end, the question whether to publish a release (DP110), with the installer, the portable zip and release notes. Sonnet.
+* [x] P5-T11c At the phase's end, the question whether to publish a release (DP110), with the installer, the portable zip and release notes. Sonnet. Done 17 December 2026: version 2026.1.0 on GitHub, at the PO's request; the World and England packs in the release "packs" for the desktop (see the ledger).
 
 ## P5-T12 Checklists, continuous integration and the report
 

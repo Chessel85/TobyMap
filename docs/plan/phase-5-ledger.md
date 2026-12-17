@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-5.md. The plan's tick boxes say what is do
 
 ## Current state
 
+17 December 2026, late: at the PO's word, each pack has its own GitHub release (pack-world, pack-england, pack-louisville, pack-san-diego); the release "packs", now titled "Map pack list", holds only catalogue.json, listing all four. The Louisville and San Diego packs were built (about 8 minutes each), tried with the World pack and published: docs/plan/dp306-us-packs.md. The release notes no longer list known problems. Five tests that used 99.0.0 as a newer TobyMap now use 99999.0.0 (CI failed on them after 2026.1.0).
+
 17 December 2026, night: the PO stopped testing after their second run of the Phase 5 desktop checklist, and asked for a release. Done:
 
 * Version 2026.1.0 released on GitHub (tag v2026.1.0, at 198f20f), with TobyMap-2026.1.0-setup.exe and TobyMap-2026.1.0-portable.zip; the built program's self-test passed. Release notes in docs/release-notes.md. P5-T11c.

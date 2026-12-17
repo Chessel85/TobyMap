@@ -174,6 +174,7 @@ class Query:
         self.grams = trigrams(self.key)
         self.prefixes = looked_up(self.key)
         self.core = without_kind(self.key)
+        self._core_words = self.core.split()
         # The name typed with where it is after it, "Edinburgh, Scotland" (P4-T17l): the first words as the name,
         # the rest as words of the row's description after its name, the longest name first.
         self._heads: list | None = None
@@ -191,25 +192,38 @@ class Query:
         got = self._match(key)
         if (got is not None and got[0] >= WORDS) or not where or len(self.words) < 2:
             return got
-        places = normalise(where).split()
+        # The head's match first: it is quick, and few rows pass it, so the description is made plain only for
+        # those. A search with a common word, such as "spring road", looks at nearly a million rows filed under
+        # "roa", and making each description plain took seconds (P5-T13aw).
+        places = None
         for head, tail in self.heads():
+            found = head._match(key)
+            if found is None or found[0] < WORDS:
+                continue
+            if places is None:
+                places = normalise(where).split()
             if all(any(p.startswith(w) for p in places) for w in tail):
-                found = head._match(key)
-                if found is not None and found[0] >= WORDS:
-                    return found
+                return found
         return got
 
     def _match(self, key: str) -> tuple[int, float] | None:
+        # Each test after the first is tried only when a quick one shows it can pass (P5-T13aw): a name is the
+        # same without its kind words only if every word of the core is in it, and every word typed starts a word
+        # of it only if each is in it. So a row of a common word's prefix, such as the million under "roa", is
+        # seldom split into words.
         q = self.key
         if not q:
             return None
-        if key == q or without_kind(key) == self.core:
+        if key == q:
+            return SAME, 1.0
+        if all(w in key for w in self._core_words) and without_kind(key) == self.core:
             return SAME, 1.0
         if key.startswith(q):
             return STARTS, 1.0
-        names = key.split()
-        if all(any(n.startswith(w) for n in names) for w in self.words):
-            return WORDS, 1.0
+        if all(w in key for w in self.words):
+            names = key.split()
+            if all(any(n.startswith(w) for n in names) for w in self.words):
+                return WORDS, 1.0
         if abs(len(key) - len(q)) > max(3, len(q) // 2):
             return None
         s = similarity(q, key, self.grams)

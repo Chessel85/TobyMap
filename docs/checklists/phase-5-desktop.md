@@ -13,6 +13,8 @@ Steps marked "Possible fault" are things I noticed while writing this checklist.
 ## What changed since your first run
 
 * Down says every road at the junction it goes back to, the road you first came in along too (P5-T13au).
+* A name after the distance moved keeps its capital letter, such as "1.3 kilometres to Stoneham, junction 5" (P5-T13as).
+* At a staggered crossroads, another part of the road you came along that leaves behind you is no longer said, as "West End Road behind." at Mersham Gardens (P5-T13av).
 * Up and Down now say the distance moved first, such as "89 metres to junction of Peartree Avenue and Brownlow Avenue." (P5-T13f). Space says where you are without a distance.
 * Down goes back the way you came but keeps the way you face (P5-T13h).
 * Borders and the coast say each side from the way you face, not "on the other side" (P5-T13o, P5-T13r).
@@ -44,6 +46,8 @@ Steps marked "Possible fault" are things I noticed while writing this checklist.
 You don't need to report these.
 
 * On West End Road, two junctions with the slip roads of the A3024 say "Primary road on the right. Primary road on the right.". These slip roads have no name or number in OpenStreetMap.
+* Further along West End Road, two bus stops with no name are said "bus stop, Bus stop, on the left." I saw it while timing, and will look into it.
+* Going west on the M4 from the Prince of Wales Bridge (16.7), travel still stops twice before Magor: where the M48 joins from behind, as the M48 is a motorway and not a slip road, and at a slip road that has no name or signs in the world pack.
 * Round Portsmouth Harbour the border changes between Portsmouth and the English Channel every few metres, so Up stops about 30 times there. That is how the areas meet in the pack, and it is your question DP298.
 
 ## 1. Starting (PLT-4, NFR-3)
@@ -256,7 +260,7 @@ Places now end "..., Great Britain, British Isles, Europe".
 * 16.4 P5-T8e. Go to 51.06,-1.31, press Shift+1, go to British Isles, and press Enter. You go to its centre, in the Irish Sea, and hear "British Isles." and the place. Press F2.
 * 16.5 P5-T13e. Go to 51.5755,-2.6935, by the M4's Prince of Wales Bridge. Enter M4 from Nearby and press N. You hear "Network mode. M4, 2.1 kilometres ahead to Slip road to M49, The South West and Avonmouth and Prince of Wales Bridge, in Territorial waters of the United Kingdom."
 * 16.6 P5-T13at. Press Right to face Wales. You cross to the westbound carriageway and hear "M4, 2.1 kilometres along, 6.2 kilometres to Slip road, in Monmouthshire."
-* 16.7 P5-T13at. Press Up three times. You hear "6.2 kilometres to junction of M4 and Slip road. Slip road ahead. M4 continues ahead." and the place, then "2.5 kilometres to junction of M4 and M48. M48 behind. M4 continues ahead.", then "1.3 kilometres to Magor, junction 23A, exit to A4810, Magor and Caldicot." and the rest. Going with the traffic, travel stops at exits, not where slip roads join.
+* 16.7 P5-T13at. Press Up three times. You hear "6.2 kilometres to junction of M4 and Slip road. Slip road ahead. M4 continues ahead." and the place, then "2.5 kilometres to junction of M4 and M48. M48 behind. M4 continues ahead.", then "1.3 kilometres to Magor, junction 23A, exit to A4810, Magor and Caldicot." and the rest. Going with the traffic, travel stops at exits, not where slip roads join. The first two stops are the two in "Things I already know about".
 * 16.8 P5-T13d. Keep pressing Up towards Newport, five more times, through Coldra, junction 24, Caerleon Interchange, junction 25, Grove Park, junction 25A, and Malpas Interchange, junction 26, until "2.7 kilometres to High Cross, junction 27, exit to B4591 High Cross."
 * 16.9 Press Right until you hear "Ahead, Slip road to B4591 High Cross, 560 metres, to the end of the main roads."
 * 16.10 P5-T13d. Press Up. You hear "560 metres to end of the main roads. High Cross Interchange is not in your packs." The world pack holds the slip roads now, but not the roads they lead to. To go on into the streets you need a regional pack of Wales: that is your question DP296.

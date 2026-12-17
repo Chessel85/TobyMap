@@ -43,7 +43,6 @@ Steps marked "Possible fault" are things I noticed while writing this checklist.
 
 You don't need to report these.
 
-* At the staggered crossroads of West End Road and Mersham Gardens you still hear "West End Road behind." at the end. The tidy-up (P5-T13g) was meant to leave it out. Seen on 16 December, not yet looked into.
 * On West End Road, two junctions with the slip roads of the A3024 say "Primary road on the right. Primary road on the right.". These slip roads have no name or number in OpenStreetMap.
 * Round Portsmouth Harbour the border changes between Portsmouth and the English Channel every few metres, so Up stops about 30 times there. That is how the areas meet in the pack, and it is your question DP298.
 
@@ -185,7 +184,7 @@ The River Test, from Romsey to Southampton Water.
 * 11.8 Press Ctrl+Up again, then Ctrl+M. The hum and the clicks are silenced with every other sound. Press Ctrl+M again, then any arrow key to stop.
 * 11.9 P5-T13aa. Drive north at 2 steps a second in the streets of Bitterne for a minute. As you pass a point of interest, such as a post box or a shop, you hear its ding, then its name in the spatial voice from where it is, usually beside or just behind you. Only the nearest is named, so the words never fall behind.
 * 11.10 In Settings, Movement tab, uncheck "Say points of interest while driving" and press OK. Drive again: you hear the dings but no names. Check it again afterwards.
-* 11.11 Go to 50.9150,-1.3610. Enter West End Road from Nearby and press N. Press Ctrl+Up. You hear "Driving ahead, 2 steps a second." It drives along West End Road, past the junctions where West End Road carries on, and stops at "Staggered crossroads of West End Road and Mersham Gardens." and the roads there, with no distance moved first.
+* 11.11 Go to 50.9150,-1.3610. Enter West End Road from Nearby and press N. Press Ctrl+Up. You hear "Driving ahead, 2 steps a second." It drives along West End Road, past the junctions where West End Road carries on, and stops at "Staggered crossroads of West End Road and Mersham Gardens. Mersham Gardens on the left. West End Road continues ahead.", with no distance moved first. P5-T13av: "West End Road behind." is no longer said at the end.
 * 11.12 The drive has stopped. Press Up: this is an ordinary move in network mode, not driving. You hear "120 metres to staggered crossroads of West End Road, unclassified road, Chichester Road and Montgomery Road." and the roads. Press N to leave network mode.
 * 11.13 In Settings, Earcons tab, switch off "Driving hum" and press OK. Drive again: the clicks play but no hum. Switch it back on.
 * 11.14 P5-T13x. Three new hums are made from the low one you liked, with other intervals between its tones: hum-low-1-single-tone.wav (one tone, no interval), hum-low-2-octave.wav and hum-low-3-fifth.wav, in the sounds\samples folder. Choose each in turn as the Driving hum's own sound file in the Earcons tab, and tell me which you like. If the folder lacks them, run `.venv\Scripts\python.exe tools\make_hum_samples.py` first.

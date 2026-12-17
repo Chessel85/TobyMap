@@ -149,6 +149,7 @@ To leave the M4 in Wales, the world pack needs the motorway and trunk road slip 
 * P5-T13as, Opus: A name after the distance moved keeps its capital letter: "1.3 kilometres to Stoneham, junction 5", not "stoneham" (checklist 5.6, found in P5-T13aq).
 * P5-T13at, Opus: Turning round on a motorway or dual carriageway puts you on the other carriageway, going with the traffic, so travel stops at the exits, not at each joining slip road; the same for Up back the way you came at a junction; entering part way along a one-way road faces the traffic's way (checklist 5.10 and 16.7, found in P5-T13aq; the PO, 17 December).
 * P5-T13au, Opus: After Down, every road at the junction is said, the road you had first come into it along among them, as Spring Road at the Spring Road crossroads; Space says the same until you move (checklist 2.13, the PO, 17 December).
+* P5-T13av, Opus: At the staggered crossroads of West End Road and Mersham Gardens, "West End Road behind." is no longer said: P5-T13g's rule never took effect, as it looked for the word "behind" where the direction is kept as "back" (checklist known problems, 11.11).
 * P5-T13ar, Sonnet: The rest of P5-T12 as planned: the web checklist (P5-T12b), the sighted checklist (P5-T12c), continuous integration green and the phase report (P5-T12d). Then P5-T11, the test release, if you agree.
 
 ## Passed with nothing to do

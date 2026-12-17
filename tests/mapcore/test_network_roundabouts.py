@@ -200,6 +200,23 @@ def test_arriving_at_a_staggered_crossroads_never_says_behind(town):
         assert "behind" not in said
 
 
+def test_a_second_link_of_the_road_you_came_along_leaving_behind_is_not_said(town):
+    """The staggered crossroads of West End Road and Mersham Gardens on England (P5-T13av): West End Road is two
+    links behind you there, the one you came along and another 5 degrees from it. Neither is said; Up said
+    "West End Road behind." as the rule P5-T13g added compared the direction's key, "back", with "behind"."""
+    n = iter(range(1, 100))
+
+    def end(name, bearing):
+        link = SimpleNamespace(name=name, ref=None, link_class="road", partner=0, slip=False, flows=False,
+                               id=SimpleNamespace(number=next(n), pack=0, network_type="roads"), one_way=None)
+        return SimpleNamespace(link=link, at_start=True, bearing=bearing, far=link.id.number)
+    ends = (end("West End Road", 23), end("West End Road", 199), end("West End Road", 204),
+            end("Mersham Gardens", 289))
+    j = SimpleNamespace(kind="merged", ends=ends, id=SimpleNamespace(network_type="roads", pack=0, number=0))
+    said = town._junction_said(j, ends[2], 24.0, ("road",))
+    assert said.endswith("Mersham Gardens on the left. West End Road continues ahead.")
+
+
 def test_a_road_crossing_a_dual_carriageway_is_not_a_staggered_crossroads(town):
     j = _junction(town, "Cross Road", "Bypass")
     assert j.kind == "merged" and not network_mode.is_staggered(j, ("road",))

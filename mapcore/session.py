@@ -7071,7 +7071,7 @@ class MapSession:
         # crossroads (P5-T13g); it stays in Details and among the links Right and Left go round, as "Back".
         away = sorted((e for e in ends if e is not came and not (
             came_name is not None and network_mode._line_name(e.link) == came_name
-            and formats.turn_word(formats.relative_bearing(e.bearing, arrival)) == "behind")),
+            and formats.turn_word(formats.relative_bearing(e.bearing, arrival)) == "back")),
             key=lambda e: (e.bearing - behind) % 360.0)
         said = []
         divide = network_mode.divides(junction, classes) is not None   # each channel with its way (P5-T13n)

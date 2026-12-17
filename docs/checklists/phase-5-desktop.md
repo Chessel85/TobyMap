@@ -12,6 +12,7 @@ Steps marked "Possible fault" are things I noticed while writing this checklist.
 
 ## What changed since your first run
 
+* Down says every road at the junction it goes back to, the road you first came in along too (P5-T13au).
 * Up and Down now say the distance moved first, such as "89 metres to junction of Peartree Avenue and Brownlow Avenue." (P5-T13f). Space says where you are without a distance.
 * Down goes back the way you came but keeps the way you face (P5-T13h).
 * Borders and the coast say each side from the way you face, not "on the other side" (P5-T13o, P5-T13r).
@@ -66,8 +67,8 @@ At scale 250 metres and step 50 metres. This is Spring Road and Chessel Avenue i
 * 2.9 P5-T13f. Press Up. You hear "89 metres to junction of Peartree Avenue and Brownlow Avenue. Peartree Avenue continues ahead. Brownlow Avenue on the right."
 * 2.10 Press Space. You hear the junction without a distance, "Junction of Peartree Avenue and Brownlow Avenue. Peartree Avenue continues ahead. Brownlow Avenue on the right.", then "Southampton, England, United Kingdom, Great Britain".
 * 2.11 Press F4 for Details. It says "Junction of Peartree Avenue and Brownlow Avenue", then each road: "Peartree Avenue, tertiary road, 89 metres, behind, the way you came.", "Peartree Avenue, tertiary road, 94 metres, ahead, to Angel Crescent." and "Brownlow Avenue, residential street, 170 metres, on the right, to Redlands Drive." Press F2 to go back to the map.
-* 2.12 P5-T13h. Press Down. You go back to the staggered crossroads but still face the way you faced, north-east, as stepping backwards does. You hear "89 metres to staggered crossroads of Peartree Avenue, Spring Road, Chessel Avenue and Little Lances Hill. Chessel Avenue on the left. Little Lances Hill on the left. Peartree Avenue ahead. Peartree Avenue behind." then "Residential area".
-* 2.13 Possible fault: in 2.12 Spring Road is not said, because it is the way you first came into the crossroads. Tell me if you want it said after Down.
+* 2.12 P5-T13h, P5-T13au. Press Down. You go back to the staggered crossroads but still face the way you faced, north-east, as stepping backwards does. You hear every road there, Spring Road too: "89 metres to staggered crossroads of Peartree Avenue, Spring Road, Chessel Avenue and Little Lances Hill. Chessel Avenue on the left. Little Lances Hill on the left. Peartree Avenue ahead. Spring Road on the right. Peartree Avenue behind." then "Residential area".
+* 2.13 P5-T13au. Press Space. You hear the same roads, Spring Road among them, without the distance, then the place.
 * 2.14 Press Up. You go forward again to "89 metres to junction of Peartree Avenue and Brownlow Avenue."
 * 2.15 Press N. You hear "Left network mode. North-fixed."
 * 2.16 Walk somewhere in or near Southampton that you know, in network mode. Tell me anything wrong, missing, or said oddly.

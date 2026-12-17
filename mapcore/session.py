@@ -6411,7 +6411,8 @@ class MapSession:
         the last stretch of it running heading: you still face the way you did, back along that link, and it is
         Up's choice, so Up takes you forward again (P5-T13h). The way behind you, which Down goes on along, is the
         way you had come into this junction, where the route behind you says so; else the link Up would choose
-        were you to turn round, if any. The roads are said from the way you face."""
+        were you to turn round, if any. The roads are said from the way you face, every one of them, the way behind
+        you among them, as the road you came back along is ahead (P5-T13au)."""
         state = self.world.network
         facing = (heading + 180.0) % 360.0
         ahead = Way(came.link.id, came.at_start)
@@ -6421,10 +6422,10 @@ class MapSession:
         else:
             behind_end = network_mode.arrival_choice(junction, came, heading, state.classes)
             behind = None if behind_end is None else Way(behind_end.link.id, behind_end.at_start)
-        state.at(junction.id, facing, came=behind, chosen=ahead)
+        state.at(junction.id, facing, came=behind, chosen=ahead, backwards=True)
         self.world.face(facing)
         self._panel_cache = None
-        return self._junction_said(junction, behind_end, facing, state.classes)
+        return self._junction_said(junction, None, facing, state.classes)
 
     # Borders (P5-T2l; DP275, DP279; user experience description 5.5) ------------------------------------------
     # You go round the area you chose, keeping it on the same side; each border is said by the area on the other
@@ -6891,7 +6892,8 @@ class MapSession:
             return self._border_here(it)
         if state.network_type == "coast":   # P5-T13r
             return self._coast_here(it)
-        came = network_mode.end_of_way(it, state.came)
+        # after Down, every road, as Down said them (P5-T13au)
+        came = None if state.backwards else network_mode.end_of_way(it, state.came)
         return self._junction_said(it, came, state.arrival, state.classes)
 
     def _border_here(self, junction) -> str:

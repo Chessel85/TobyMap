@@ -80,6 +80,23 @@ def test_down_again_goes_back_over_the_route(town):
     assert town.world.network.junction == start and _off(town.world.heading, 90) < 2
 
 
+def test_down_says_every_road_at_the_junction_it_goes_back_to(town):
+    """Down back to Top Road's junction says Bend Lane too, the road you had first come into it along, as the
+    road you came back along is ahead of you; Space says the same (P5-T13au, checklist 2.13)."""
+    _at_bend_lane_dead_end(town)
+    town.run("move.north")
+    town.run("move.east")
+    town.run("move.north")
+    r = town.run("move.south")
+    assert after_moving(r) == ["Junction of Top Road and Bend Lane. Top Road behind. Top Road ahead. "
+                               "Bend Lane on the right."]
+    assert spoken(town.run("where.am_i"))[0].startswith(
+        "Junction of Top Road and Bend Lane. Top Road behind. Top Road ahead. Bend Lane on the right.")
+    assert town.store.network.link(town.world.network.came.link).name == "Bend Lane"   # Down still goes on back
+    r = town.run("move.north")                     # Up says the way you came into the dead end as before
+    assert after_moving(r) == ["Dead end. Top Road ends here."]
+
+
 def test_down_part_way_along_goes_back_facing_the_same_way(town):
     _on(town, _link(town, "Beech Road"), 250)       # facing the dead end, 33 metres ahead
     town.run("network.toggle")

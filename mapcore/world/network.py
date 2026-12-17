@@ -68,6 +68,9 @@ class NetworkState:
     # The route behind you, for Down to go back over junction by junction (P5-T13h): for each junction Up left,
     # newest last, (the junction, the way you had come into it, the way you left it by).
     trail: list = field(default_factory=list)
+    # Arrived at this junction by Down (P5-T13au): every road there is said, the way you came among them, as the
+    # road you came back along is ahead of you
+    backwards: bool = False
 
     def __post_init__(self):
         if (self.junction is None) == (self.link is None):
@@ -77,10 +80,12 @@ class NetworkState:
     def at_junction(self) -> bool:
         return self.junction is not None
 
-    def at(self, junction: "JunctionId", arrival: float, came: Way | None = None, chosen: Way | None = None) -> None:
-        """Arrive at a junction, facing arrival, having come along came."""
+    def at(self, junction: "JunctionId", arrival: float, came: Way | None = None, chosen: Way | None = None,
+           backwards: bool = False) -> None:
+        """Arrive at a junction, facing arrival, having come along came; backwards when you came by Down."""
         self.junction, self.link, self.along_m, self.stop = junction, None, 0.0, None
         self.arrival, self.came, self.chosen = float(arrival) % 360.0, came, chosen
+        self.backwards = bool(backwards)
 
     def on(self, link: "LinkId", along_m: float, towards_end: bool, arrival: float) -> None:
         """Stop part way along a link, facing along it towards its end or its start. Part way along there is no
@@ -88,6 +93,7 @@ class NetworkState:
         self.junction, self.link, self.stop = None, link, None
         self.along_m, self.towards_end = max(0.0, float(along_m)), bool(towards_end)
         self.arrival, self.came, self.chosen = float(arrival) % 360.0, None, None
+        self.backwards = False
 
     def copy(self) -> "NetworkState":
         """A copy to put back, such as at the end of a scratch journey (P5-T2k)."""

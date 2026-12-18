@@ -46,7 +46,7 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 
 ## Speed and the map
 
-* Search in a pack with every street is slow, up to 19 seconds for "spring road" on England (P5-T13aw). The first part is done in 2026.1.0; the word list and England built again are still to do.
+* Search in a pack with every street was slow, up to 19 seconds for "spring road" on England (P5-T13aw). Done on 18 December 2026: about half a second now. Left: "church lane" still takes 0.6 to 0.9 seconds, and "high street" and "church lane" list main roads before the streets of that name nearby.
 * Wishlist: the map should be drawn several times a second at any scale. You saw it slow with countries, continents, islands, enclaves and exclaves, oceans and seas, bays and straits, rivers, lakes, groups of islands, and cities and towns on.
 * Wishlist: Choke Canyon Reservoir, 81 square kilometres, is drawn at a scale of 1,000 kilometres with 2,390 kilometres across in view. Should the smallest size rule leave it out (DP303)?
 

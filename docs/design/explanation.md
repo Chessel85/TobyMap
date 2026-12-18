@@ -332,6 +332,37 @@ Building the same pack twice from the same sources gives exactly the same file, 
 
 The world pack covers the whole world. Other packs can be added. A pack can cover a smaller area, such as Great Britain, and hold other layers, such as roads, and both are stored in the same way, as records, pack tiles and tile entries. Where two installed packs cover the same place, the application uses the more detailed one there (AD-14). The section "How several packs work together" explains this.
 
+## Where packs and their files are kept
+
+A pack is always one file, such as world.pack. Nothing inside it is a folder: its parts are records, as "What is inside a pack" explains. The folders are on the computer, and there are two separate sets: the ones TobyMap uses while you explore, and the ones mapdata uses to build packs.
+
+### TobyMap's own folder
+
+On Windows this is C:\Users\<your name>\AppData\Roaming\TobyMap. It holds:
+
+* packs: the packs TobyMap opens when it starts, one file each, such as world.pack and louisville.pack. The Pack manager downloads into here and removes from here. You can move it to another drive from the Pack manager. Only files ending in .pack are opened, so a renamed copy such as world.pack.4nov-old is left alone.
+* settings.json: your settings, and where you were when TobyMap closed.
+* bookmarks.geojson: your bookmarks.
+* problems.log: faults TobyMap noted, for finding what went wrong.
+
+Starting TobyMap with --pack and a file or folder uses that instead of the packs folder, for that run only. It takes one file or one folder, so to open two packs this way, both must be in one folder.
+
+### The data folder, where packs are built
+
+On the PO's laptop this is E:\osmdata, shared with the PO's own files. mapdata writes only inside its tobymap folder there, which holds:
+
+* downloads: the sources as downloaded, one folder for each, such as the planet file, Natural Earth, Wikidata and the land polygons. A build only reads them.
+* working: one folder for each pack, holding one folder for each stage of its build, such as 19-relationships followed by a fingerprint. Each keeps that stage's results, so a later build whose stage has the same fingerprint skips the stage. A stage whose settings, sources or code change gets a new folder with a new fingerprint; the old one is kept, because mapdata never deletes. The writing stage's folder holds the pack itself as first written.
+* output: one folder for each pack, holding the finished pack and its checksum file, the build log, the console file, and the quality report with its lists. This is the copy that is published.
+* browse: a copy of a world pack kept apart from the builds, so it can be explored, with browseWorld.bat, while a new one is being built.
+* created files.txt: the created files list, every file mapdata has made, so it overwrites only its own files.
+
+### How a pack gets from one to the other
+
+A build writes the pack into its stage folder in working, then copies it to output. Publishing uploads the copy in output to its release on GitHub and updates the catalogue. The Pack manager reads the catalogue and downloads the pack into TobyMap's packs folder. The packs folder is never filled from the data folder, unless you copy a pack there yourself.
+
+The Pack manager offers an update only when the catalogue gives a pack a higher version number than the one installed. A pack rebuilt and published under the same number is not offered, so an older copy can stay in the packs folder unnoticed. On 18 December 2026 this happened with the World pack: the copy in the packs folder was from 6 November and had no continents, so the World list had nothing under World but Disputed areas and Unclaimed areas.
+
 ## How TobyMap measures the Earth and moves you on it
 
 This is the core's geodesy. It is the arithmetic that every other part of the application relies on when it deals with a position. It isn't about map data: it doesn't know about countries or seas. It answers questions about points on the Earth.

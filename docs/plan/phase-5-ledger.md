@@ -4,6 +4,14 @@ The record of work on docs/plan/phase-5.md. The plan's tick boxes say what is do
 
 ## Current state
 
+18 December 2026, evening: a chat with the PO about learning a new place, from trying the Louisville pack. No code changed. Discussion points 311 to 329 (category "Learning a place") are open for the PO to answer, probably on 19 December. Found in the Louisville pack while answering:
+
+* Louisville the city covers about 870 of Jefferson County's 1,020 km2; about 80 small cities make up the rest, most of them holes in its outline. Its Bordering group lists 84 items: 80 cities sharing its border and 4 that nearly touch. Bordering shows only the current feature's own layer, and has no limit of 25 and no Run report (DP316 to DP318).
+* The neighbourhoods layer (admin level 10) is empty: all 117 parishes are "Area with no neighbourhood". The neighbourhood names (Portland, Germantown, Okolona and others) are points in the villages layer, mostly as hamlets.
+* Ctrl+Shift+F does not offer the villages layer, because villages is in the relationships stage's light_layers, which no area counts (DP325).
+* Stopping at tripoints is fixed in mapcore/network_mode.py STOP_KINDS, with no setting (DP322).
+* Going round Jefferson County worked by Search for a neighbouring county, then Bordering, Jefferson County, "Its border", Enter, then N.
+
 18 December 2026: P5-T13aw done. England built again with the search word list and published. Nothing is running.
 
 * The build: restarted at 09:03 from a detached pwsh supervisor with 3 workers and nothing else heavy alongside; it carried on from osm-places and finished the 11 stages in 4 hours 56 minutes, never short of memory (the writing stage's largest, 11 GB, with 7 GB free). Check places 45 of 45, network check places 12 of 12. The search index line: "a word list of 200,014 words, in 11 word list records and 1,788 word groups".

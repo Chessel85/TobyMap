@@ -411,6 +411,7 @@ Inside mapdata/:
 ---
 
 ## 11. Developer documentation
+* docs/developer/releasing.md: how TobyMap versions are numbered (year.release.fix), how they relate to pack formats, and the steps for a release.
 * docs/developer/phase-1-implementation.md: how the Phase 1 code stands: modules, tests, tools and the decisions made while building.
 
 * Core architecture notes

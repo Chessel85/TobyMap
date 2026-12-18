@@ -99,6 +99,11 @@ Older documents written before this glossary, such as architecture section 6 and
 ## Packs
 
 * Pack: one file of map data that the application reads (AD-5).
+* Format number: the number at the start of a pack that says how it is laid out and what its records mean. It goes up for any change to what a pack holds. TobyMap refuses a pack in a format it does not know.
+* Pack version: which edition of a pack this is, as year.format.update, such as 2026.6.3: the year it was written, its format number, and how many times its data has been updated since the year or format last changed. Always say "pack version", never "version" alone.
+* TobyMap version: the version of the application, as year.release.fix, such as 2026.2.0: the year of the release, the count of releases that year that bring something new, and the count of fixes to that release (docs/developer/releasing.md). A TobyMap that reads a new pack format is always a new release, never a fix. Always say "TobyMap version", never "version" alone, so it is not confused with a pack version.
+* Checksum: a 64-character code worked out from every byte of a pack, kept beside it in a file ending .sha256. Any change to the pack gives a different code, so it shows whether a download arrived whole.
+* Sample pack: a small pack kept in the tests for each format TobyMap reads, holding every kind of record. It is never built again. The release tests check TobyMap's answers from it.
 * Record: one named, compressed item in a pack, such as the manifest, the list of areas, or one pack tile. The application reads a pack one record at a time, from disk or later over the internet.
 * Directory: the list at the end of a pack of every record's name, where it starts and how long it is. A reader reads it first, then only the records it needs.
 * Manifest: the record that describes a pack: its name, sources, licence, and how it is laid out.

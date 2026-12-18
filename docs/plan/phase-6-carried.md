@@ -68,3 +68,14 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 * The web version should ask the browser to keep its packs (navigator.storage.persist), so a browser short of disk space does not delete a downloaded pack (P4-T6c left it out).
 * The pack manager should make sure everyone has the World pack (your note of 17 December 2026): installing a pack with street detail, such as England, while the World pack is missing should install the World pack first, or offer to, and removing the World pack while another pack needs it should be refused or warned. The catalogue already says which packs each one needs ("depends"), but nothing acts on it yet.
 * P5-T12b and P5-T12c, the web and sighted checklists, were not done.
+
+## Pack versions and formats (18 December 2026)
+
+* The plan in docs/plan/pack-versions-plan.md, agreed with you on 18 December 2026:
+  * pack versions as year.format.update, set by mapdata
+  * formats 1 to 4 scrapped, and format 6 as the new baseline, with every part always present
+  * sample packs and release tests for each format TobyMap reads
+  * a record in each pack of how it was built
+  * `mapdata publish`
+  * telling you when a newer pack or TobyMap is out
+* Its order of work is in the plan. DP307 to DP310 are open. TobyMap's own version numbering, year.release.fix, is in docs/developer/releasing.md.

@@ -139,10 +139,30 @@ def checked(field_id: str, value):
     return int(number) if number == int(number) else number
 
 
+def reference_areas_checked(items) -> list[dict]:
+    """Reference areas as kept (P6-T12, DP311): each {"id", "name", "km2"}, with a feature identifier, a name and a
+    size above 0; anything else is left out, and an identifier is kept once."""
+    out, seen = [], set()
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        identifier, name, km2 = item.get("id"), item.get("name"), item.get("km2")
+        if not (isinstance(identifier, str) and identifier and isinstance(name, str) and name
+                and isinstance(km2, (int, float)) and not isinstance(km2, bool) and km2 > 0) or identifier in seen:
+            continue
+        seen.add(identifier)
+        out.append({"id": identifier, "name": name, "km2": float(km2)})
+    return out
+
+
 class Settings:
     def __init__(self, values: dict | None = None, keys: dict | None = None, layers: dict | None = None,
-                 view: str | None = None, views: dict | None = None, keymap: str | None = None):
+                 view: str | None = None, views: dict | None = None, keymap: str | None = None,
+                 reference_areas: list | None = None):
         self.values = defaults()
+        # Your reference areas (P6-T12, DP311): [{"id", "name", "km2"}], each kept with its name and size, so it
+        # works when its pack is not open.
+        self.reference_areas: list[dict] = reference_areas_checked(reference_areas)
         # The map view in use, a built-in one's id or the name of one of the user's, and the user's own views,
         # by name: {"name": {"base": "political", "layers": {layer id: {field: value}}}} (P3-T23, DP198).
         self.view: str | None = view if isinstance(view, str) and view else None
@@ -192,9 +212,11 @@ class Settings:
     def to_dict(self) -> dict:
         return {"values": dict(self.values), "keys": dict(self.keys), "keymap": self.keymap,
                 "layers": {k: dict(v) for k, v in self.layers.items()},
-                "view": self.view, "views": {k: dict(v) for k, v in self.views.items()}}
+                "view": self.view, "views": {k: dict(v) for k, v in self.views.items()},
+                "reference_areas": [dict(r) for r in self.reference_areas]}
 
     @classmethod
     def from_dict(cls, d: dict | None) -> "Settings":
         d = d or {}
-        return cls(d.get("values"), d.get("keys"), d.get("layers"), d.get("view"), d.get("views"), d.get("keymap"))
+        return cls(d.get("values"), d.get("keys"), d.get("layers"), d.get("view"), d.get("views"), d.get("keymap"),
+                   d.get("reference_areas"))

@@ -19,3 +19,6 @@ keys:
   # The pack manager (P6-T10b, DP314): Ctrl+Shift+P opens a private window in Firefox and a page cannot stop it, so
   # Alt+Shift+P, free like Alt+Shift+W and Alt+Shift+H.
   packs.manager_open: Alt+Shift+P
+  # Reference areas (P6-T12): Ctrl+Shift+R reloads the page without its cache in Chrome, Edge and Firefox, so
+  # Alt+Shift+R, as for the pack manager.
+  reference.dialog_open: Alt+Shift+R

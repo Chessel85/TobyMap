@@ -1160,6 +1160,38 @@ def test_information_panel_items_are_on_one_line(app):
         .every(e => getComputedStyle(e).whiteSpace === 'nowrap')""")
 
 
+# Reference areas (P6-T12; DP311, ACC-7) -----------------------------------------------------------
+
+def test_shift_r_adds_and_alt_shift_r_opens_the_reference_areas_with_remove_held_until_ok(app):
+    before = len(said(app))
+    app.keyboard.press("Shift+R")
+    wait_said(app, before + 1)
+    assert said(app)[-1] == "Kent added to reference areas, 2,580 square kilometres."
+    app.keyboard.press("Alt+Shift+R")   # Ctrl+Shift+R reloads the page in the browsers
+    app.wait_for_function("document.getElementById('referencedialog').open && document.activeElement.id === 'reference-list'")
+    options = lambda: app.eval_on_selector_all("#reference-list option", "els => els.map(e => e.textContent)")
+    assert options() == ["Kent, 2,580 square kilometres"]
+    assert app.get_attribute("#reference-remove", "aria-disabled") == "false"
+    before = len(said(app))
+    app.click("#reference-remove")
+    wait_said(app, before + 1)
+    assert said(app)[-1] == "Kent removed. OK keeps the change."
+    assert options()[0].startswith("No reference areas.") and app.get_attribute("#reference-remove", "aria-disabled") == "true"
+    app.click("#reference-cancel")   # Cancel: Kent is still there
+    app.wait_for_function("!document.getElementById('referencedialog').open")
+    app.keyboard.press("Alt+Shift+R")
+    app.wait_for_function("document.getElementById('referencedialog').open && document.activeElement.id === 'reference-list'")
+    assert options() == ["Kent, 2,580 square kilometres"]
+    app.click("#reference-remove")
+    app.wait_for_function("document.getElementById('reference-remove').getAttribute('aria-disabled') === 'true'")
+    app.click("#reference-ok")
+    app.wait_for_function("!document.getElementById('referencedialog').open")
+    app.keyboard.press("Alt+Shift+R")
+    app.wait_for_function("document.getElementById('referencedialog').open && document.activeElement.id === 'reference-list'")
+    assert options()[0].startswith("No reference areas.")
+    app.click("#reference-cancel")
+
+
 # The map views dialog (P4-T14g; ACC-7) ---------------------------------------------------------
 
 def open_views(app):

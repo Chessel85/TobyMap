@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QHBoxLayout, 
 
 from desktop import problem_watch, storage
 from desktop.announcer import Announcer
-from desktop.dialogs import BookmarkDialog, BookmarkListDialog, BookmarkManagerDialog, ConfirmBox, HistoryDialog, InputDialog, LayersDialog, ListDialog, PackManagerDialog, QueryDialog, ReportDialog, save_text_file, SearchDialog, SettingsDialog, SoundsDialog, TextDialog, ViewsDialog, WorldTreeDialog
+from desktop.dialogs import BookmarkDialog, BookmarkListDialog, BookmarkManagerDialog, ConfirmBox, HistoryDialog, InputDialog, LayersDialog, ListDialog, PackManagerDialog, QueryDialog, ReferenceAreasDialog, ReportDialog, save_text_file, SearchDialog, SettingsDialog, SoundsDialog, TextDialog, ViewsDialog, WorldTreeDialog
 from desktop.keys import key_name, system
 from desktop.map_widget import MapWidget
 from desktop.panel_tree import PanelTree
@@ -1135,6 +1135,10 @@ class MainWindow(QMainWindow):
             box = ViewsDialog(self, dialog, run=self.session.run,
                               speak=lambda text: self.announcer.speak(text, "assertive"))
             box.accepted.connect(lambda b=box: self._carry_out_answer([self.session.run(dialog["apply"], index=b.row)]))
+        elif kind == "reference_areas":   # Ctrl+Shift+R (P6-T12): removals held until OK
+            box = ReferenceAreasDialog(self, dialog, run=self.session.run,
+                                       speak=lambda text: self.announcer.speak(text, "assertive"))
+            box.accepted.connect(lambda: self._carry_out_answer([self.session.run(dialog["apply"])]))
         elif kind == "input":
             box = InputDialog(self, dialog, submit=lambda text: self.session.run(dialog["submit"], text=text))
             box.accepted.connect(lambda b=box: self._carry_out_answer([b.response]))

@@ -49,7 +49,7 @@ menus:
   - label: Tools
     access: T
     items: [bookmark.open, bookmark.manager_open, bookmark.list_open, measure.to, measure.start_here,
-            measure.along, packs.manager_open, wikipedia.open]
+            measure.along, reference.add, reference.dialog_open, packs.manager_open, wikipedia.open]
   - label: Speech
     access: S
     items: [speech.repeat, sound.mute, verbosity.next, verbosity.previous, speech.braille_test]
@@ -133,6 +133,12 @@ commands:
   # from the manager's Open list button and from the Map menu, on the list used last.
   - {name: bookmark.manager_open, label: Bookmark manager, region: global}
   - {name: bookmark.list_open, label: Bookmark list, region: global}
+  # Reference areas (P6-T12, DP311; INF-1): Shift+R adds the area you are in, on the map only, so the Information panel's
+  # first-letter search keeps R; Ctrl+Shift+R opens the dialog. Its Remove and OK have no key.
+  - {name: reference.add, label: Add the area you are in to the reference areas, region: map}
+  - {name: reference.dialog_open, label: Reference areas, region: global}
+  - {name: reference.remove, label: Remove the chosen reference area, region: global, pointer: true}
+  - {name: reference.apply, label: Keep the changes to the reference areas, region: global, pointer: true}
   # The pack manager (P4-T6d; PCK-2): Ctrl+Shift+P, as P is where you are within an area (P6-T10b, DP314). Its buttons and the offer of the world pack at the first start have no key.
   - {name: packs.manager_open, label: Pack manager, region: global}
   - {name: packs.manager_listing, label: The packs again, region: global, pointer: true}

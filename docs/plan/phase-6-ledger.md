@@ -4,6 +4,14 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+19 December 2026: P6-T12 done: reference areas.
+
+* Kept in Settings.reference_areas, saved with the settings as "reference_areas" ([{"id", "name", "km2"}]); a damaged entry is left out. Reset all settings keeps them, as it keeps bookmarks (decided by Claude Code: they are your own work, like bookmarks).
+* Shift+R adds the area P is about (_position_area), so P and Shift+R always mean the same area.
+* The comparison picks the reference area nearest in size by how many times one is the other (the log of the ratio). Its words are in templates.yaml, reference: the plan's list from a tenth to one and a half; "twice" for 2 (the plan said whole numbers; "twice" reads better than "2 times"); whole numbers above, rounded as distances are (14, 40, 120, 1,200); below a tenth, ordinals in words rounded to the ten and then the hundred ("a fiftieth", "an eighteenth", "a two hundredth", "a thousandth"), and "less than a thousandth of" below that. "Half" is "half of", and the larger ones end "the size of", so each reads as a sentence: "About 3 times the size of Hampshire."
+* Keys: Shift+R everywhere; Ctrl+Shift+R on the desktop (Cmd+Shift+R on a Mac); Alt+Shift+R in browsers on Windows, Control+Shift+R in Mac browsers, as browsers reload on Ctrl+Shift+R (Cmd+Shift+R). Not tried whether a page can stop the reload: the safe choice was a key no browser uses. The key maps' guard on how many keys a derived key map lists went from 16 to 20.
+* The dialog: kind "reference_areas", like the map views dialog: the core keeps a draft; reference.remove changes it and returns the list (Response.reference_areas); reference.apply keeps it; Cancel runs nothing. Desktop ReferenceAreasDialog, web openReferenceAreas. Tests: tests/mapcore/test_reference_areas.py (43), tests/desktop/test_reference_areas_desktop.py (5), and one browser test in tests/web/test_shell_page.py, passed in Chromium and Firefox on this laptop.
+
 19 December 2026: P6-T11 done: Details' width and height, the line after the area line, from geodesy.box_size_m. Tests in tests/mapcore/test_width_height.py: a box at the equator, one at 60 to 62 north, Fiji's across the 180 degree line, and in Details Hampshire, Uganda, Norway, Fiji, Chukotka and in miles. Every test that reads Details still passes (13 files, 406 tests).
 
 19 December 2026: P6-T10 done: P says where you are within an area.

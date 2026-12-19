@@ -932,6 +932,58 @@ class ViewsDialog(QDialog):
         self.list.setFocus()
 
 
+class ReferenceAreasDialog(QDialog):
+    """The Reference areas dialog (P6-T12, DP311; ACC-7): the list, smallest first, Remove, OK and Cancel. The core
+    keeps the changes in a copy: Remove changes only that, and OK (reference.apply, run by the window) keeps them;
+    Cancel, Escape or the window's close button runs nothing. Remove is unavailable on the line saying there are
+    none: it stays in the Tab order and NVDA says "unavailable". Every word comes from the core."""
+
+    def __init__(self, parent, dialog: dict, run, speak=None):
+        super().__init__(parent)
+        self._dialog, self._run, self._speak = dialog, run, speak
+        self.items: list[dict] = []
+        words = dialog["words"]
+        self.setWindowTitle(dialog["title"])
+        layout = QVBoxLayout(self)
+        help_label = QLabel(dialog["help"])
+        help_label.setWordWrap(True)
+        layout.addWidget(help_label)
+        self.list = QListWidget()
+        self.list.setAccessibleName(words["list"])
+        self.list.setAccessibleDescription(dialog["help"])
+        layout.addWidget(self.list)
+        (self.remove_button,) = button_row(layout, [words["remove"]], default=False, cls=UnavailableButton)
+        self.remove_button.on_press(self.remove)
+        self.list.currentRowChanged.connect(lambda _row: self._mark_buttons())
+        self.ok_button, self.cancel_button = button_row(layout, [words["ok"], words["cancel"]])
+        self.ok_button.clicked.connect(self.accept)
+        self.cancel_button.clicked.connect(self.reject)
+        self.fill(dialog["listing"])
+        self.resize(480, 360)
+        self.list.setFocus()
+
+    def fill(self, listing: dict) -> None:
+        self.items = listing["items"]
+        self.list.clear()
+        self.list.addItems([i["label"] for i in self.items])
+        self.list.setCurrentRow(listing["current"])
+        self._mark_buttons()
+
+    def _mark_buttons(self) -> None:
+        row = self.list.currentRow()
+        self.remove_button.set_available(0 <= row < len(self.items) and self.items[row].get("removable", False))
+
+    def remove(self) -> None:
+        response = self._run(self._dialog["remove"], index=self.list.currentRow())
+        if response.reference_areas is None:   # nothing to remove
+            return
+        self.fill(response.reference_areas)
+        self.list.setFocus()   # first: the screen reader stops speaking as the focus moves, so the words follow it
+        if self._speak is not None:
+            for a in response.announcements:
+                self._speak(a["text"])
+
+
 def save_text_file(parent, spec: dict) -> str | None:
     """The standard Save box for the core's Response.save_file (P4-T9d): the text is written as UTF-8 with LF line
     ends. Returns what the core says (saved, or could not be saved), or None on Cancel."""

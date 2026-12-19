@@ -34,3 +34,6 @@ keys:
   # The pack manager (P6-T10b): Option+Shift+P types a character on a Mac, and Cmd+Shift+P opens a private window in
   # Firefox and Safari: Control+Shift+P.
   packs.manager_open: Ctrl+Shift+P
+  # Reference areas (P6-T12): Cmd+Shift+R reloads the page in Mac browsers, and Option+Shift+R types a character:
+  # Control+Shift+R.
+  reference.dialog_open: Ctrl+Shift+R

@@ -179,11 +179,11 @@ Requirements: INF-1, PLT-5 (persistent settings), ACC-7 (standard accessible con
 
 Needs first: nothing.
 
-* [ ] P6-T12a: tests first: adding, adding twice, the list in order of size, the nearest ratio, never comparing an area with itself, each wording from a fiftieth to 40 times, nothing said with an empty list, and the list kept between sessions. Opus.
-* [ ] P6-T12b: the reference list in the core: kept in the settings, with name, size and feature identifier; the comparison and its words in templates.yaml; the Details line after width and height. Opus.
-* [ ] P6-T12c: the commands "reference.add" (Shift+R) and "reference.dialog_open" (Ctrl+Shift+R) in the command list and key maps, in the Tools menu; check Ctrl+Shift+R in each browser and choose another browser key where needed. Make keymap.csv again. Sonnet.
-* [ ] P6-T12d: the Reference areas dialog: the core says what it holds; the desktop and web shells show it, with Remove, OK and Cancel, changes held until OK. Opus.
-* [ ] P6-T12e: the user experience description and the release notes. Sonnet.
+* [x] P6-T12a: tests first: adding, adding twice, the list in order of size, the nearest ratio, never comparing an area with itself, each wording from a fiftieth to 40 times, nothing said with an empty list, and the list kept between sessions. Opus.
+* [x] P6-T12b: the reference list in the core: kept in the settings, with name, size and feature identifier; the comparison and its words in templates.yaml; the Details line after width and height. Opus.
+* [x] P6-T12c: the commands "reference.add" (Shift+R) and "reference.dialog_open" (Ctrl+Shift+R) in the command list and key maps, in the Tools menu; check Ctrl+Shift+R in each browser and choose another browser key where needed. Make keymap.csv again. Sonnet.
+* [x] P6-T12d: the Reference areas dialog: the core says what it holds; the desktop and web shells show it, with Remove, OK and Cancel, changes held until OK. Opus.
+* [x] P6-T12e: the user experience description and the release notes. Sonnet.
 
 Done when: the Python and browser tests pass, and you can add, compare and remove reference areas in both versions.
 

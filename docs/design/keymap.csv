@@ -37,6 +37,10 @@ Layers,anywhere,Ctrl+Shift+L,Shift+Cmd+L,Ctrl+Shift+L,Shift+Cmd+L,None known,No 
 Map views,anywhere,Ctrl+Shift+V,Shift+Cmd+V,Ctrl+Shift+V,Shift+Cmd+V,None known,No problem known.
 Bookmark manager,anywhere,Ctrl+Shift+B,Shift+Cmd+B,Ctrl+Shift+B,Shift+Cmd+B,None known,No problem known.
 Bookmark list,anywhere,No key,No key,No key,No key,None known,No problem known.
+Add the area you are in to the reference areas,the map,Shift+R,Shift+R,Shift+R,Shift+R,None known,No problem known.
+Reference areas,anywhere,Ctrl+Shift+R,Shift+Cmd+R,Alt+Shift+R,Ctrl+Shift+R,None known,No problem known.
+Remove the chosen reference area,anywhere,No key,No key,No key,No key,None known,No problem known.
+Keep the changes to the reference areas,anywhere,No key,No key,No key,No key,None known,No problem known.
 Pack manager,anywhere,Ctrl+Shift+P,Shift+Cmd+P,Alt+Shift+P,Ctrl+Shift+P,None known,No problem known.
 The packs again,anywhere,No key,No key,No key,No key,None known,No problem known.
 Install the chosen pack,anywhere,No key,No key,No key,No key,None known,No problem known.

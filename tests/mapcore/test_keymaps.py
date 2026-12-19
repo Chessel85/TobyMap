@@ -44,7 +44,7 @@ def test_other_key_maps_list_only_the_keys_that_differ():
     full = keymaps.own_keys("windows-desktop")
     assert len(full) > 60
     for name in ("windows-browser", "mac-desktop", "mac-browser", "alternative"):
-        assert len(keymaps.own_keys(name)) <= 16, name
+        assert len(keymaps.own_keys(name)) <= 20, name   # 16 until P6-T10 and P6-T12 added two browser keys each
 
 
 def test_the_windows_keys_are_as_they_were():
@@ -57,7 +57,9 @@ def test_the_windows_keys_are_as_they_were():
     assert browser["drive.faster"] == "Alt+Page Up" and browser["drive.slower"] == "Alt+Page Down"   # P5-T6d
     assert browser["map.curtain"] == "Alt+Shift+H" and desktop["map.curtain"] == "Ctrl+Shift+H"   # P5-T13aj
     assert browser["packs.manager_open"] == "Alt+Shift+P" and desktop["packs.manager_open"] == "Ctrl+Shift+P"   # P6-T10b
-    own = ("wikipedia.open", "focus.menu", "drive.faster", "drive.slower", "map.curtain", "packs.manager_open")
+    assert browser["reference.dialog_open"] == "Alt+Shift+R" and desktop["reference.dialog_open"] == "Ctrl+Shift+R"   # P6-T12
+    own = ("wikipedia.open", "focus.menu", "drive.faster", "drive.slower", "map.curtain", "packs.manager_open",
+           "reference.dialog_open")
     assert {c: k for c, k in browser.items() if c not in own} == {c: k for c, k in desktop.items() if c not in own}
 
 

@@ -215,6 +215,8 @@ class Response:
     scan: dict | None = None
     # The view manager's list (P3-T28h): {"items": [{"id", "label", "own"}], "current"}, after each Add, Rename or Delete.
     views: dict | None = None
+    # The Reference areas dialog's list (P6-T12): {"items": [{"id", "label", "removable"}], "current"}, after Remove.
+    reference_areas: dict | None = None
     # The bookmarks file's new text, whenever the bookmarks change (P4-T8a, USR-5): the shell writes it, safely,
     # to its bookmarks file. None when they have not changed. Reset all settings never sets it (DP209).
     bookmarks: str | None = None
@@ -540,6 +542,10 @@ class MapSession:
             "where.heading": self._heading,
             "where.visible": self._visible,
             "where.position": self._position,
+            "reference.add": self._reference_add,
+            "reference.dialog_open": self._reference_open,
+            "reference.remove": self._reference_remove,
+            "reference.apply": self._reference_apply,
             "focus.map": lambda **a: Response(focus={"region": "map"}),
             "focus.panel": self._focus_panel,
             "focus.details": lambda **a: Response(focus={"region": "details"}, details_stale=True),
@@ -828,6 +834,7 @@ class MapSession:
             merged.found = r.found or merged.found
             merged.branch = r.branch or merged.branch
             merged.views = r.views or merged.views   # the view manager's list (P3-T28h), as the web version runs
+            merged.reference_areas = r.reference_areas or merged.reference_areas   # P6-T12
             merged.bookmarks = r.bookmarks if r.bookmarks is not None else merged.bookmarks   # the newest file (P4-T8a)
             merged.bookmarks_damaged |= r.bookmarks_damaged
             merged.bookmark_lists = r.bookmark_lists or merged.bookmark_lists
@@ -3526,6 +3533,9 @@ class MapSession:
                 width, height = geodesy.box_size_m(rec["bbox"])
                 lines.append(say("details.size_across", width=words.distance_text(width, self.settings["units"]),
                                  height=words.distance_text(height, self.settings["units"])))
+            compared = self._reference_compared(area)
+            if compared:
+                lines.append(compared)
             rel = self.store.relationships(area.id)
             if rel.get("outline_km"):   # the whole border, land and coast (P3-T24f, DP201)
                 units = self.settings["units"]
@@ -5291,6 +5301,78 @@ class MapSession:
         if not bbox:
             return 0.0
         return min(POSITION_CENTRE_MAX_M, POSITION_CENTRE_SHARE * max(geodesy.box_size_m(bbox)))
+
+    # Reference areas (P6-T12, DP311; INF-1, PLT-5, ACC-7) ----------------------------------------------------------
+
+    def _reference_sorted(self, items=None) -> list[dict]:
+        """The reference areas smallest first, as the dialog lists them."""
+        return sorted(self.settings.reference_areas if items is None else items, key=lambda r: (r["km2"], r["name"]))
+
+    def _reference_add(self, **_a) -> Response:
+        """Shift+R: the area P is about, the current feature when it is an area, otherwise the smallest area here,
+        goes into the reference areas, kept with your settings with its name, size and feature identifier. On one
+        already there, it says so and changes nothing."""
+        self.areas = self._here()
+        area = self._position_area()
+        if area is None or not getattr(area, "area_km2", 0):
+            return Response().earcon("blocked").speak(say("reference.none"), ASSERTIVE)
+        if any(r["id"] == area.id for r in self.settings.reference_areas):
+            return Response().speak(say("reference.already", name=area.name), ASSERTIVE)
+        self.settings.reference_areas = self._reference_sorted(
+            self.settings.reference_areas + [{"id": area.id, "name": area.name, "km2": float(area.area_km2)}])
+        return Response(settings_changed=True, details_stale=True).speak(
+            say("reference.added", name=area.name, size=words.area_text(area.area_km2, self._units())), ASSERTIVE)
+
+    def _reference_compared(self, area) -> str | None:
+        """Details' comparison (DP311): the area's size against the reference area whose size is nearest to it, by
+        how many times one is the other, never itself: "About a quarter of Hampshire." None with no other reference
+        area, or for an area with no size."""
+        km2 = getattr(area, "area_km2", 0) or 0
+        others = [r for r in self.settings.reference_areas if r["id"] != area.id]
+        if km2 <= 0 or not others:
+            return None
+        nearest = min(others, key=lambda r: abs(math.log(km2 / r["km2"])))
+        return say("reference.compare", ratio=words.size_ratio_text(km2 / nearest["km2"]),
+                   name=words.name_after_of(nearest["name"]))
+
+    def _reference_open(self, **_a) -> Response:
+        """Ctrl+Shift+R: the Reference areas dialog, a list smallest first with Remove, OK and Cancel. Remove changes
+        a copy (the draft); OK keeps it (reference.apply), and Cancel runs nothing, so nothing has changed."""
+        self._reference_draft: list[dict] | None = [dict(r) for r in self._reference_sorted()]
+        words_ = {k: say(f"reference.{k}") for k in ("list", "remove")} | {"ok": say("ui.ok"), "cancel": say("ui.cancel")}
+        return Response(dialog={"kind": "reference_areas", "title": say("reference.title"),
+                                "help": say("reference.help"), "words": words_, "remove": "reference.remove",
+                                "apply": "reference.apply", "listing": self._reference_listing(0)})
+
+    def _reference_listing(self, current: int) -> dict:
+        """The draft as the dialog lists it: each "Isle of Wight, 380 square kilometres", or one line saying there
+        are none, which Remove cannot be pressed on."""
+        draft = getattr(self, "_reference_draft", None) or []
+        if not draft:
+            return {"items": [{"id": "", "label": say("reference.empty"), "removable": False}], "current": 0}
+        items = [{"id": r["id"], "removable": True,
+                  "label": say("reference.item", name=r["name"], size=words.area_text(r["km2"], self._units()))}
+                 for r in draft]
+        return {"items": items, "current": max(0, min(current, len(items) - 1))}
+
+    def _reference_remove(self, index: int = -1, **_a) -> Response:
+        """Remove: the reference area at this place in the list, from the draft. The list then stands on the next, or
+        the one before the last. On the line saying there are none, or nothing, it does nothing."""
+        draft = getattr(self, "_reference_draft", None)
+        if not draft or not 0 <= index < len(draft):
+            return Response()
+        gone = draft.pop(index)
+        return Response(reference_areas=self._reference_listing(index)).speak(
+            say("reference.removed", name=gone["name"]), ASSERTIVE)
+
+    def _reference_apply(self, **_a) -> Response:
+        """OK: the draft becomes your reference areas. Nothing changed says nothing and saves nothing."""
+        draft = getattr(self, "_reference_draft", None)
+        self._reference_draft = None
+        if draft is None or draft == self._reference_sorted():
+            return Response()
+        self.settings.reference_areas = draft
+        return Response(settings_changed=True, details_stale=True)
 
     def _place_with_town(self) -> str:
         """The place as Space says it: "Near Winchester. Hampshire, England, ..." when a town is near. Space and
@@ -7654,9 +7736,11 @@ class MapSession:
         the shell to forget what it keeps itself, such as the web's own sound files; it then saves,
         as settings_changed asks, which writes the new installation's settings."""
         keep = {"map_size": self.map_size, "trace": self.trace, "bookmarks": self.bookmarks}   # bookmarks stay (DP209)
+        references = self.settings.reference_areas   # your reference areas stay, as bookmarks do (P6-T12)
         self.__init__(platform=self.platform, store=self.store, clock=self.clock, system=self.system)
         for name, value in keep.items():
             setattr(self, name, value)
+        self.settings.reference_areas = references
         self.areas = self._here()
         r = Response(redraw=True, panel_stale=True, details_stale=True, settings_changed=True, action="reset")
         return r.speak(say("reset.done", place=self._place_text()), ASSERTIVE)

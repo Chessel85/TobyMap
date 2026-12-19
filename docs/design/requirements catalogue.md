@@ -386,6 +386,7 @@ The high level requirements document stays the product owner's own statement of 
   * After restarting, the location, heading, zoom, step size, orientation, movement mode, active layers and all settings are restored.
   * The settings file can be exported and imported.
   * From Phase 4, bookmarks and bookmark lists are kept too (USR-1, USR-3). Reset all settings does not remove them (DP209).
+  * From Phase 6, your reference areas are kept with the settings, and Reset all settings does not remove them either (DP311, P6-T12).
 
 ---
 
@@ -450,6 +451,7 @@ The high level requirements document stays the product owner's own statement of 
   * Dialogs, lists and trees use native or correctly roled controls with labels.
   * Every dialog has a Close or Cancel button.
   * The non-map interface meets WCAG 2.2 level AA.
+  * The Reference areas dialog lists them smallest first, with Remove, OK and Cancel; a removal is held until OK, and Cancel leaves the list as it was. Remove is unavailable, but still reached by Tab, when there are none (DP311, P6-T12).
 
 ### ACC-8 Works with magnifiers
 * Outcome: A partially sighted user can use Windows Magnifier, ZoomText or macOS Zoom, and the magnified view follows the location as it moves.
@@ -863,6 +865,7 @@ The high level requirements document stays the product owner's own statement of 
   * A command opens the Wikipedia article in the default browser, which needs a connection.
   * P says where you are within the current area, or the smallest area you are in when the current feature is not an area: the distance and compass direction from its centre, or "At the centre of" within 2 percent of its width or height and never more than 500 metres, then the distance and direction of its nearest edge, measured on its real shape. Outside the area it says "Outside" with the nearest edge; with no area, "Not in an area." (DP314, P6-T10)
   * Details gives an area's width east to west and height north to south after its size, from its bounding box, the width along the box's middle latitude: Fiji, across the 180 degree line, is about 500 kilometres east to west, not 35,000. (DP312, P6-T11)
+  * Shift+R adds the area you are in to your reference areas, with its size. Details then compares the current area's size with the reference area nearest to it in size, never itself: "About a quarter of Hampshire." With no reference areas it says nothing of them. (DP311, P6-T12)
 
 ### INF-2 Neighbours of an area
 * Outcome: A user can list the areas that border the current area. For each one they hear the length of the shared border, or, if it does not touch, the distance and bearing to the nearest point.

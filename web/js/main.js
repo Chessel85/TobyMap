@@ -17,7 +17,7 @@ import { WorkerClient } from "./worker_client.js";
 const $ = (id) => document.getElementById(id);
 const mapEl = $("map"), mapArea = $("map-area"), canvas = $("canvas"), treeEl = $("tree"), details = $("details");
 const dialog = $("dialog"), dialogTitle = $("dialog-title"), dialogText = $("dialog-text"), dialogClose = $("dialog-close");
-const settingsDialog = $("settings"), keyDialog = $("keydialog"), inputDialog = $("inputdialog"), layersDialog = $("layersdialog"), viewsDialog = $("viewsdialog"), bookmarkDialog = $("bookmarkdialog"), bookmarkManagerDialog = $("bookmarkmanagerdialog"), bookmarkListDialog = $("bookmarklistdialog"), packManagerDialog = $("packmanagerdialog"), searchDialog = $("searchdialog"), treeDialog = $("treedialog"), queryDialog = $("querydialog"), reportDialog = $("reportdialog"), messageBox = $("messagebox");
+const settingsDialog = $("settings"), keyDialog = $("keydialog"), inputDialog = $("inputdialog"), layersDialog = $("layersdialog"), viewsDialog = $("viewsdialog"), referenceDialog = $("referencedialog"), bookmarkDialog = $("bookmarkdialog"), bookmarkManagerDialog = $("bookmarkmanagerdialog"), bookmarkListDialog = $("bookmarklistdialog"), packManagerDialog = $("packmanagerdialog"), searchDialog = $("searchdialog"), treeDialog = $("treedialog"), queryDialog = $("querydialog"), reportDialog = $("reportdialog"), messageBox = $("messagebox");
 const REGIONS = ["map", "panel", "details"];  // Tab never reaches the menu bar (DP93)
 const STORAGE_KEY = "tobymap";
 // The bookmarks file (P4-T8a, USR-5, DP219): all the bookmark lists, as the core's GeoJSON text, in the
@@ -498,7 +498,7 @@ function moveRegion(step) {
 }
 
 function openModal() {
-  return dialog.open || settingsDialog.open || keyDialog.open || inputDialog.open || layersDialog.open || viewsDialog.open || bookmarkDialog.open || bookmarkManagerDialog.open || bookmarkListDialog.open || packManagerDialog.open || searchDialog.open || treeDialog.open || queryDialog.open || reportDialog.open || messageBox.open;
+  return dialog.open || settingsDialog.open || keyDialog.open || inputDialog.open || layersDialog.open || viewsDialog.open || referenceDialog.open || bookmarkDialog.open || bookmarkManagerDialog.open || bookmarkListDialog.open || packManagerDialog.open || searchDialog.open || treeDialog.open || queryDialog.open || reportDialog.open || messageBox.open;
 }
 
 document.addEventListener("keydown", (e) => {
@@ -568,7 +568,7 @@ function tabbable(container) {
 }
 
 function trapTab(e) {  // keep focus inside a dialog
-  const open = [messageBox, settingsDialog, inputDialog, layersDialog, viewsDialog, bookmarkListDialog, bookmarkManagerDialog, packManagerDialog, bookmarkDialog, searchDialog, treeDialog, queryDialog, reportDialog, dialog].find((d) => d.open);   // the top one first
+  const open = [messageBox, settingsDialog, inputDialog, layersDialog, viewsDialog, referenceDialog, bookmarkListDialog, bookmarkManagerDialog, packManagerDialog, bookmarkDialog, searchDialog, treeDialog, queryDialog, reportDialog, dialog].find((d) => d.open);   // the top one first
   const items = tabbable(open);
   const i = items.indexOf(document.activeElement);
   e.preventDefault();
@@ -614,6 +614,7 @@ function openDialog(d) {
   if (d.kind === "input") return openInput(d);
   if (d.kind === "layers") return openLayers(d);
   if (d.kind === "views") return openViews(d);
+  if (d.kind === "reference_areas") return openReferenceAreas(d);
   if (d.kind === "bookmark") return openBookmark(d);
   if (d.kind === "bookmark_manager") return openBookmarkManager(d);
   if (d.kind === "pack_manager") return openPackManager(d);
@@ -888,6 +889,69 @@ function openLayers(d) {
   showList();
   box.showModal();
   focusLayer();
+}
+
+// The reference areas (P6-T12, DP311; ACC-7): the list smallest first, Remove, OK and Cancel. The core keeps the
+// changes in a copy; Remove changes only that, OK sends reference.apply, which keeps them, and Cancel, or Escape,
+// sends nothing. Remove is unavailable on the line saying there are none: it stays in the Tab order with
+// aria-disabled, so a screen reader says "unavailable", and a press does nothing. Every word comes from the core.
+function openReferenceAreas(d) {
+  const box = referenceDialog;
+  const words = d.words;
+  let items = d.listing.items;
+  let current = d.listing.current;
+  let list = null;
+  const run = (name, args) => {
+    const { width, height } = mapSize();
+    return client.send({ type: "run", commands: [[name, args]], width, height });
+  };
+  const show = () => {
+    const body = focusModeBody(box);
+    box.setAttribute("aria-label", d.title);
+    const title = document.createElement("h2");
+    title.textContent = d.title;
+    const help = document.createElement("p");
+    help.id = "reference-help";
+    help.textContent = d.help;
+    list = document.createElement("select");
+    list.id = "reference-list";
+    list.size = Math.max(2, Math.min(items.length, 10));
+    list.setAttribute("aria-label", words.list);
+    list.setAttribute("aria-describedby", "reference-help");
+    for (const item of items) {
+      const o = document.createElement("option");
+      o.textContent = item.label;
+      list.appendChild(markWhole(o, item.label));
+    }
+    list.selectedIndex = current;
+    const message = document.createElement("p");
+    message.id = "reference-message";
+    const remove = button(words.remove, () => {
+      if (remove.getAttribute("aria-disabled") === "true") return;
+      run(d.remove, { index: current }).then((r) => {
+        if (!r.response.reference_areas) return;
+        items = r.response.reference_areas.items;
+        current = r.response.reference_areas.current;
+        show();   // the focus back on the list first, so the words follow it
+        for (const a of r.response.announcements) if (a.channel !== "braille") {
+          $("reference-message").textContent = a.text;
+          speak(a.text, "assertive");
+        }
+      }).catch(showError);
+    }, "reference-remove");
+    const mark = () => remove.setAttribute("aria-disabled", String(!(items[current] || {}).removable));
+    list.addEventListener("change", () => { current = list.selectedIndex; mark(); });
+    mark();
+    const ok = button(words.ok, () => {
+      run(d.apply, {}).then((r) => closeWithAnswer(box, [r])).catch(showError);
+    }, "reference-ok");
+    const cancel = button(words.cancel, () => box.close(), "reference-cancel");
+    body.append(title, help, list, message, remove, ok, cancel);
+    list.focus();
+  };
+  show();
+  box.showModal();
+  list.focus();
 }
 
 // The map views (P3-T23, P3-T28h, P4-T14g; ACC-7): a list open on the view in use, Add, Save changes, Rename and
@@ -1632,6 +1696,14 @@ bookmarkDialog.addEventListener("keydown", (e) => {
   $("bookmark-ok").click();
 });
 
+// Enter in the reference areas list presses OK; on a button it presses that button (P6-T12).
+referenceDialog.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.target.tagName === "BUTTON") return;
+  e.preventDefault();
+  e.stopPropagation();   // the dialog may close at once; the document handler must not see this Enter as the map's
+  $("reference-ok").click();
+});
+
 // Enter in the views list presses OK; on a button it presses that button; in the name field it is that form's OK.
 viewsDialog.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.target.tagName === "BUTTON" || e.target.id === "views-name") return;
@@ -2153,6 +2225,7 @@ settingsDialog.addEventListener("close", afterClose);
 inputDialog.addEventListener("close", afterClose);
 layersDialog.addEventListener("close", afterClose);
 viewsDialog.addEventListener("close", afterClose);
+referenceDialog.addEventListener("close", afterClose);
 bookmarkDialog.addEventListener("close", afterClose);
 bookmarkManagerDialog.addEventListener("close", afterClose);
 packManagerDialog.addEventListener("close", (e) => { packManagerRefresh = null; afterClose(e); });

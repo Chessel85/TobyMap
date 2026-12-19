@@ -112,6 +112,48 @@ def area_text(km2: float, system: str = "metric") -> str:
     return f"{number} {_unit(unit, number)}"
 
 
+def size_ratio_text(ratio: float) -> str:
+    """How many times one area's size is another's, in words (P6-T12, DP311): from a tenth to one and a half, the
+    nearest of templates.yaml's list, by how many times one is the other; from there to ten and beyond, a whole
+    number, "40 times the size of", but "twice"; below a tenth, a fraction in words, "a fiftieth of", rounded to its
+    tens and then its hundreds; below a thousandth, "less than a thousandth of"."""
+    import math
+
+    t = templates()["reference"]
+    if ratio >= 1.0:
+        best = min(t["ratios"], key=lambda r: abs(math.log(ratio / r[0])))
+        whole = round(ratio)
+        if whole >= 2 and abs(math.log(ratio / whole)) < abs(math.log(ratio / best[0])):
+            return t["twice"] if whole == 2 else t["times"].format(count=f"{_round_count(whole):,}")
+        return best[1]
+    n = round(1.0 / ratio)
+    if n <= 10:
+        return min(t["ratios"], key=lambda r: abs(math.log(ratio / r[0])))[1]
+    return _fraction(n, t)
+
+
+def _round_count(n: int) -> int:
+    """A whole number of times, rounded as a distance is: to the ten from 20, to two figures from 100."""
+    if n < 20:
+        return n
+    digits = len(str(n)) - 2
+    return int(round(n, -digits)) if digits > 0 else int(round(n, -1))
+
+
+def _fraction(n: int, t: dict) -> str:
+    """"a fiftieth of": n to the ten from 20, to the hundred from 100."""
+    if n > 20:
+        n = int(round(n, -1)) if n < 100 else int(round(n, -2))
+    if n > 1000:
+        return t["fraction_least"]
+    if n < 100 or n == 1000:
+        ordinal = t["ordinals"][n]
+    else:
+        ordinal = t["hundreds"][n // 100] + t["ordinals"][100]
+    article = t["article_an"] if n in t["an_before"] else t["article"]
+    return t["fraction"].format(article=article, ordinal=ordinal)
+
+
 def date_text(date: str) -> str:
     """A date as said: "2020", "March 2020" or "1 March 2020", from "2020", "2020-03" or "2020-03-01" (P3-T2b)."""
     parts = date.split("-") if not date.startswith("-") else [date]

@@ -58,6 +58,9 @@ keys:
   views.open: Ctrl+Shift+V
   # The bookmark manager (P4-T8e); the bookmark list dialog has no key.
   bookmark.manager_open: Ctrl+Shift+B
+  # Reference areas (P6-T12, DP311).
+  reference.add: Shift+R
+  reference.dialog_open: Ctrl+Shift+R
   # The pack manager (P4-T6d, PCK-2): Ctrl+Shift+P, as P is where you are within an area (P6-T10b, DP314).
   packs.manager_open: Ctrl+Shift+P
   # Themes and isolate (VIS-2).

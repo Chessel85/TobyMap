@@ -985,6 +985,51 @@ views:
   name_empty: "Type a name for the view."
   name_taken: "There is already a view called {name}. Type another name."
 
+# Reference areas (P6-T12, DP311): areas you choose to compare sizes with. Shift+R adds the area P is about; Ctrl+Shift+R
+# opens the dialog. Details compares the current area with the reference area nearest it in size. {name} in
+# compare is said as after "of": "the Isle of Wight".
+reference:
+  added: "{name} added to reference areas, {size}."
+  already: "{name} is already a reference area."
+  none: "Not in an area."
+  compare: "About {ratio} {name}."
+  # The ratios from a tenth to ten times; each is the nearest of these to the true ratio, measured by how many times
+  # one is the other.
+  ratios:
+    - [0.1, "a tenth of"]
+    - [0.2, "a fifth of"]
+    - [0.25, "a quarter of"]
+    - [0.3333333333, "a third of"]
+    - [0.5, "half of"]
+    - [0.6666666667, "two thirds of"]
+    - [0.75, "three quarters of"]
+    - [1.0, "the same size as"]
+    - [1.5, "one and a half times the size of"]
+  # Above one and a half, to ten times, and beyond, in whole numbers: "about 3 times the size of", "about 40 times the
+  # size of". Below a tenth, a fraction in words: "about a fiftieth of".
+  twice: "twice the size of"
+  times: "{count} times the size of"
+  fraction: "{article} {ordinal} of"
+  fraction_least: "less than a thousandth of"
+  article: "a"
+  article_an: "an"
+  # Ordinals for a fraction below a tenth: from 11 to 20 each, then the tens, then the hundreds as a number before
+  # "hundredth": "a two hundredth".
+  ordinals: {11: eleventh, 12: twelfth, 13: thirteenth, 14: fourteenth, 15: fifteenth, 16: sixteenth, 17: seventeenth,
+             18: eighteenth, 19: nineteenth, 20: twentieth, 30: thirtieth, 40: fortieth, 50: fiftieth, 60: sixtieth,
+             70: seventieth, 80: eightieth, 90: ninetieth, 100: hundredth, 1000: thousandth}
+  hundreds: {1: "", 2: "two ", 3: "three ", 4: "four ", 5: "five ", 6: "six ", 7: "seven ", 8: "eight ", 9: "nine "}
+  # The ordinals that take "an": an eleventh, an eighteenth, an eightieth, an eight hundredth.
+  an_before: [11, 18, 80, 800]
+  # The dialog (Ctrl+Shift+R). Remove is held until OK, as in the other dialogs; Cancel leaves the list as it was.
+  title: "Reference areas"
+  help: "The areas Details compares sizes with, smallest first. Remove takes the area chosen out of the list. OK keeps the changes, and Cancel leaves the list as it was. Shift+R on the map adds the area you are in."
+  list: "Reference areas"
+  item: "{name}, {size}"
+  empty: "No reference areas. Close this, then press Shift+R on the map to add the area you are in."
+  remove: "Remove"
+  removed: "{name} removed. OK keeps the change."
+
 # Reset all settings, a button in Settings after Cancel (P2-T18h): as on a new installation on a new computer.
 reset:
   title: Reset all settings

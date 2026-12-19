@@ -329,7 +329,7 @@ def move_setup(qtbot, tmp_path, monkeypatch, test_pack, free=10_000_000_000):
 def test_the_pack_manager_says_the_free_space_in_the_packs_folder(qtbot, tmp_path, monkeypatch, test_pack):
     w, old, new, said_ = move_setup(qtbot, tmp_path, monkeypatch, test_pack, free=12_300_000_000)
     box = open_manager(w, qtbot)
-    assert box.space.text() == f"Packs folder: {old}. 12.3 gigabytes free."
+    qtbot.waitUntil(lambda: box.space.text() == f"Packs folder: {old}. 12.3 gigabytes free.", timeout=10000)   # the folder can follow the catalogue (Mac)
     assert box.move_button.text() == "Move packs folder"
 
 
@@ -399,6 +399,6 @@ def test_with_pack_the_pack_manager_says_the_folder_given_and_it_is_in_the_tab_o
     monkeypatch.setenv("TOBYMAP_PACKS", str(given))
     w.free_space = lambda folder: 10_000_000_000
     box = open_manager(w, qtbot)
-    assert box.space.text() == f"Packs folder: {given}. 10.0 gigabytes free."
+    qtbot.waitUntil(lambda: box.space.text() == f"Packs folder: {given}. 10.0 gigabytes free.", timeout=10000)   # the folder can follow the catalogue (Mac)
     assert box.space.isReadOnly()
     assert box.space.focusPolicy() & Qt.FocusPolicy.TabFocus

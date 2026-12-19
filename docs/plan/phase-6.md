@@ -213,6 +213,63 @@ When batch 1 is done, I will write a short checklist in docs/checklists/phase-6-
 * Ctrl+Shift+R and the Reference areas dialog: its order, removing one, and Cancel keeping it.
 * The Louisville quality report's list of areas whose centre is outside them.
 
+### Batch 1 results
+
+You worked through the checklist on 19 December 2026. Your notes are in docs/checklists/phase-6-batch-1-results.md. Every step passed. The work below comes from your notes.
+
+What I found when I looked into your questions:
+
+* **Crestwood is not a fault.** Its outline is one part with no holes, but it is bent: it fills only 59 percent of the outline you would get by stretching a band round it. So its middle falls 58 metres outside it. Hillview fills 44 percent, Indian Hills 65 and Watterson Park 61.
+* **Why there are so many.** The Louisville pack has about 8,400 areas, and 294 of them, about 1 in 30, have their middle outside them. Most are bent or ring-shaped: 173 fill less than half of the band round them. Most are only just outside: for 263 the middle is less than 50 metres from the edge, for 28 it is 50 to 200 metres, and for 3 more than 200 metres.
+* **The named centre.** It is a point a mapper places by hand in OpenStreetMap, to say where the area's name should be shown. Nothing works it out from the outline, but mappers usually put it near the middle. Jefferson County's is about 1 kilometre from its middle.
+* **P and the current feature.** P is about the current feature whenever that is an area, as you hoped. When you have not chosen one, the current feature is the first area that Space names, here Louisville. Only when the current feature is not an area, such as a road in network mode, does P use the smallest area you are in.
+
+#### P6-T13f: "the size of" after every fraction (DP311)
+
+Your note at 8.3: "About three quarters of England" should be "About three quarters the size of England". Each fraction gets the same ending, so every comparison reads the same way:
+
+* "About a fifth the size of Wales."
+* "About half the size of England."
+* "About a fiftieth the size of Kentucky."
+* "Less than a thousandth the size of" for the smallest.
+
+The words are in templates.yaml under reference. The tests that hold them change first. Sonnet.
+
+#### P6-T13g: the quality report says it plainly (DP313)
+
+Your notes at 9.1, 9.2 and 9.5. The first sentence is rewritten, as you agreed, and the section gives the counts in the text itself, so the CSV file is not needed to understand it. For the Louisville pack it will read:
+
+* "294 areas have a centroid that falls outside them. None of them has a named or admin centre inside it, so for all of them the centroid is the centre, and Enter takes you just outside them."
+* Where some are put right, the second sentence becomes, for example: "For 12 of them, the named or admin centre is inside, and is the centre. For the other 282, the centroid is the centre, and Enter takes you just outside them."
+* "By layer: land use 195, lakes 55, parks and public spaces 26, schools and colleges 10, districts and boroughs 4, parishes and communities 4."
+* "How far outside the edge: 263 within 50 metres, 28 from 50 to 200 metres, 3 more than 200 metres."
+* Then the list of areas, as now, with the CSV file for the full list.
+
+The words follow the glossary. Tests first. Then the report is written again from Louisville's kept stage folders with `mapdata report louisville`, so no pack is built. Sonnet.
+
+#### P6-T13h: "The centre of an area" in docs/design/explanation.md
+
+Your questions at 4, 5.2, 9.3 and in "Things I already know about". A new section in plain words:
+
+* What the centroid is: the balance point of the area's largest part, the "geometric centre".
+* Why a bent or ring-shaped area's centroid can fall outside it, with Crestwood as the example.
+* What the named centre and the admin centre are, and where they come from.
+* Your centre rule, named "the centre rule (DP313)", step by step, so the checklists can name it.
+* The Louisville numbers above.
+
+Sonnet.
+
+#### DP330: the areas left with their centre outside
+
+Your centre rule leaves 294 Louisville areas with their centre just outside them, and Enter takes you there. The plan said we would decide, once we saw the numbers, whether this matters. DP330 asks whether to add a last step: where the centroid is outside and there is no named or admin centre inside, use the point inside the area nearest to the centroid. This was the rule before P6-T13. If you agree, it is one change in the writing stage, and it goes into the format 6 rebuild with no extra build.
+
+#### Order
+
+1. P6-T13f, P6-T13g and P6-T13h, in any order. None of them rebuilds a pack.
+2. DP330 when you have answered it.
+
+Done when: the Python tests and continuous integration pass, Louisville's report is written again with the new words, and the explanation is in docs/design/explanation.md.
+
 # Part 2: pack versions and formats
 
 Agreed with you on 18 December 2026, revised the same day after your answers. It covers knowing how each pack was built, whether a TobyMap can read it and use it correctly, and whether a newer one is out. Your answers to DP307 to DP310 are in "Your decisions" at the end of this part.
@@ -500,6 +557,7 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 ## Checklist writing
 
 * 12.1 had too much in one step. Steps must be broken up into smaller ones.
+* Batch 1, section 4: "by your rule" did not say which one: "by which rule? I've made lots of rules." A checklist names each rule it refers to, such as "the centre rule (DP313)", and says in a few words what the rule does.
 
 ## Left over from Phase 5
 

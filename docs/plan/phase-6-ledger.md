@@ -14,9 +14,11 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 19 December 2026, later: the batch 1 checklist written, docs/checklists/phase-6-batch-1.md, with the words the core said with the rebuilt Louisville, World and England packs. One possible fault in it: 9.2, the quality report's "For 0, the named or admin centre..." reads awkwardly when the count is nothing. The PO's results go in docs/checklists/phase-6-batch-1-results.md.
 
+19 December 2026, evening: the PO's batch 1 results read (docs/checklists/phase-6-batch-1-results.md): every step passed. Planned from them, in the plan's "Batch 1 results": P6-T13f ("the size of" after every fraction), P6-T13g (the quality report's section in plain words, with counts by layer and by distance outside), P6-T13h (explanation.md, "The centre of an area"), and DP330 (a last step for the centre rule: the nearest point inside). Checked first: Crestwood is one part with no holes, filling 59 percent of its convex hull, its centroid 58 metres outside; of the 294, 173 fill under half their hull and 263 are within 50 metres of the edge. Not a fault.
+
 Next:
 
-1. The PO works through the batch 1 checklist.
+1. P6-T13f, P6-T13g and P6-T13h, when the PO asks.
 2. Check continuous integration is green. The P6-T10 to P6-T12 runs failed on two test faults, fixed in a27e7a4: the browser pack manager tests pressed P (now position), and a desktop test expected Ctrl+Shift+P on the Mac runner, where it is Shift+Cmd+P.
    Also on the Mac runner, a different pack manager space test failed in two runs (the packs folder line read empty): the folder is filled in after the catalogue, so on a slow machine the line can still be empty. The two space tests now wait for the line, for up to 10 seconds.
 

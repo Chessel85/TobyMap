@@ -4,14 +4,21 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-19 December 2026: P6-T13a to P6-T13d done; P6-T13e (Louisville's rebuild) waits for the PO's word, as it reads the planet file.
+19 December 2026, afternoon: P6-T13e done, at the PO's word: Louisville built again and put in the PO's desktop packs folder. Not published.
+
+* Built in 2 minutes 33 seconds: named-centres 2 seconds, write 2 minutes 6 seconds, checks 6 seconds; every other stage kept. 22.90 MB, sha256 7ccd6090...829679.
+* named-centres' first real run on the planet file worked unchanged: 462 areas from relations, 32 named centres, 14 admin centres. Jefferson County: named centre "Jefferson" (38.1787, -85.6645) and admin centre Louisville (38.2542, -85.7594). Louisville the city: named centre Louisville, the same downtown point; no admin centre.
+* Details for Jefferson County, from downtown: "Named centre: Jefferson, 12 kilometres south-east." and "Admin centre: Louisville, 190 metres north-west." Louisville: "Named centre: Louisville, 190 metres north-west." Louisville's own centre is its centroid, close to the county's named centre, 12 km from downtown, as the centroid is inside it; P at the county's named centre says "At the centre of Louisville."
+* Areas whose centre is outside them: 294, every one with no named or admin centre, so none was put right by rule 2. By layer: 195 land use, 55 lakes (many ponds and two creeks mapped as water areas), 26 parks and public spaces, 10 schools and colleges, 4 cities (Crestwood, Hillview, Indian Hills, Watterson Park) and their 4 "Area with no neighbourhood" parts. Full list: louisville quality areas whose centre is outside them.csv in the output folder.
+* The PO's old copy is kept beside the new one as louisville.pack.18dec-old in the desktop packs folder, which TobyMap does not open.
 
 Next, in a fresh session (the PO will ask for it):
 
-1. P6-T13e: build Louisville again: `.venv\Scripts\python.exe -m mapdata build louisville`. Its kept stage folders (E: working folder, louisville) mean only named-centres, write and checks run. named-centres reads the planet file in its own process (about 24 GB mapped until it ends); arm a stall watch. Its GeoDesk part has run only on a stand-in: if it fails, read the traceback, fix named_centres.read_job, and run again. Then read "louisville quality report.txt", section "Areas whose centre is outside them", note here which areas fall outside, check Details for Jefferson County and Louisville says both centres, and copy the pack into the PO's desktop packs folder. Not published.
-2. The batch 1 checklist, docs/checklists/phase-6-batch-1.md, from the plan's "Batch 1 checklist" list, with the words the rebuilt pack really says. One check to a step.
-3. Check continuous integration is green. The P6-T10 to P6-T12 runs failed on two test faults, fixed in a27e7a4: the browser pack manager tests pressed P (now position), and a desktop test expected Ctrl+Shift+P on the Mac runner, where it is Shift+Cmd+P.
+1. The batch 1 checklist, docs/checklists/phase-6-batch-1.md, from the plan's "Batch 1 checklist" list, with the words the rebuilt pack really says. One check to a step.
+2. Check continuous integration is green. The P6-T10 to P6-T12 runs failed on two test faults, fixed in a27e7a4: the browser pack manager tests pressed P (now position), and a desktop test expected Ctrl+Shift+P on the Mac runner, where it is Shift+Cmd+P.
    Also on the Mac runner, a different pack manager space test failed in two runs (the packs folder line read empty): the folder is filled in after the catalogue, so on a slow machine the line can still be empty. The two space tests now wait for the line, for up to 10 seconds.
+
+19 December 2026: P6-T13a to P6-T13d done.
 
 * The stage "named-centres" (mapdata/stages/named_centres.py), just before write in louisville, england, san-diego and world: for each area whose identifier is an OpenStreetMap relation, its first "label" and "admin_centre" node members, with name:en or name. Read from the planet file in its own process, by reading box, with the queries a[boundary] and a[place]; only the pack's own relations kept. Its GeoDesk part (relation members, their role, lon, lat and tags) is tested on a stand-in only: GeoDesk's member API is used as documented and has not yet run on the planet file. P6-T13e is its first real run.
 * The test pack reads a sample file instead, tests/samples/named-centres.json (Hampshire with both, Kent with an admin centre and a nameless named centre), as the raw samples hold no relation members. Source sample-named-centres.

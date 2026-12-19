@@ -862,6 +862,7 @@ The high level requirements document stays the product owner's own statement of 
   * The details for France include the area, population and capital.
   * A command opens the Wikipedia article in the default browser, which needs a connection.
   * P says where you are within the current area, or the smallest area you are in when the current feature is not an area: the distance and compass direction from its centre, or "At the centre of" within 2 percent of its width or height and never more than 500 metres, then the distance and direction of its nearest edge, measured on its real shape. Outside the area it says "Outside" with the nearest edge; with no area, "Not in an area." (DP314, P6-T10)
+  * Details gives an area's width east to west and height north to south after its size, from its bounding box, the width along the box's middle latitude: Fiji, across the 180 degree line, is about 500 kilometres east to west, not 35,000. (DP312, P6-T11)
 
 ### INF-2 Neighbours of an area
 * Outcome: A user can list the areas that border the current area. For each one they hear the length of the shared border, or, if it does not touch, the distance and bearing to the nearest point.

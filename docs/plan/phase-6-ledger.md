@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+19 December 2026: P6-T11 done: Details' width and height, the line after the area line, from geodesy.box_size_m. Tests in tests/mapcore/test_width_height.py: a box at the equator, one at 60 to 62 north, Fiji's across the 180 degree line, and in Details Hampshire, Uganda, Norway, Fiji, Chukotka and in miles. Every test that reads Details still passes (13 files, 406 tests).
+
 19 December 2026: P6-T10 done: P says where you are within an area.
 
 * The command where.position, on P on the map, in the Orientation aids menu. Tests in tests/mapcore/test_position.py (not test_session.py, to keep that file to its own subjects).

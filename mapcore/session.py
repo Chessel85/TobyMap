@@ -3522,6 +3522,10 @@ class MapSession:
         layer = self.layers.get(area.layer)
         if layer is None or layer.geometry == "area":   # a line or a point has no area (P2-T5)
             lines.append(say("details.area", value=words.area_text(area.area_km2, self.settings["units"])))
+            if rec.get("bbox"):   # its width and height, from its bounding box (P6-T11, DP312)
+                width, height = geodesy.box_size_m(rec["bbox"])
+                lines.append(say("details.size_across", width=words.distance_text(width, self.settings["units"]),
+                                 height=words.distance_text(height, self.settings["units"])))
             rel = self.store.relationships(area.id)
             if rel.get("outline_km"):   # the whole border, land and coast (P3-T24f, DP201)
                 units = self.settings["units"]

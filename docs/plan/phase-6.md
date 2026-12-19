@@ -168,8 +168,8 @@ Requirements: INF-1. A new acceptance criterion is added for width and height.
 
 Needs first: nothing.
 
-* [ ] P6-T11a: tests first: an area's width and height, one near the equator, one far north such as a Norwegian county, and one across the 180 degree line such as Fiji or Chukotka; the approved words. Sonnet.
-* [ ] P6-T11b: a function in mapcore/geo/geodesy.py for a box's width at its middle latitude and its height, and the Details line after the area line. Sonnet.
+* [x] P6-T11a: tests first: an area's width and height, one near the equator, one far north such as a Norwegian county, and one across the 180 degree line such as Fiji or Chukotka; the approved words. Sonnet.
+* [x] P6-T11b: a function in mapcore/geo/geodesy.py for a box's width at its middle latitude and its height, and the Details line after the area line. Sonnet.
 
 Done when: the Python tests pass, and Details says it for every area in the desktop and web versions.
 

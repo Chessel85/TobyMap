@@ -4,6 +4,8 @@
 
 * P says where you are within an area: "3.2 kilometres north-west of the centre of Jefferson County. Nearest edge 80 metres north." Near the centre it says "At the centre of", and outside the area, "Outside" (P6-T10, DP314).
 * Reference areas: Shift+R adds the area you are in to a list of areas you know, and Details then compares the size of each area with the nearest of them: "About a quarter of Hampshire." Ctrl+Shift+R opens the list, where you can remove them; Alt+Shift+R in a browser on Windows (P6-T12, DP311).
+* Details says an area's named centre and admin centre, from OpenStreetMap, with how far and which way each is: "Admin centre: Winchester, 400 metres north-west." Only packs built again have them: for now, the Louisville trial pack (P6-T13, DP313).
+* An area's centre follows one rule everywhere: the middle of its largest part, or where that is outside the area its named or admin centre. An area with neither inside it keeps its middle, so Enter can take you just outside it (P6-T13, DP313).
 * Details gives an area's width and height after its size: "About 86 kilometres east to west and 75 kilometres north to south." (P6-T11, DP312).
 * The pack manager is now on Ctrl+Shift+P, as P is taken. In a browser on Windows it is Alt+Shift+P, as Firefox keeps Ctrl+Shift+P for a private window.
 

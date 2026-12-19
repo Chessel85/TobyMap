@@ -421,26 +421,52 @@ def feature_record(record: dict, geom) -> dict:
     out.setdefault("width_km", round(max(across, up) / 1000, 3))
     out.setdefault("colour", None)  # worked out from P1-T4 (AD-19)
     if "point" not in out:
-        centre = area_centre(geom)   # an area's centre (P4-T17ad); a line's point is on the line
-        if centre is None:
+        # An area's centre, by the PO's rule (P6-T13, DP313, AD-21); a line's point is on the line.
+        found = centre_and_rule(geom, record.get("named_centre"), record.get("admin_centre"))
+        if found is None:
             point = shapely.point_on_surface(geom)
             centre = (point.x, point.y)
+        else:
+            centre, rule = found
+            if rule != CENTROID:   # its centroid is outside it: which rule gave the centre, for the quality report
+                out["centre_from"] = rule
         out["point"] = [round(centre[0], 7), round(centre[1], 7)]
     out.setdefault("parents", [record["parent"]] if record.get("parent") else [])
     return out
 
 
-def area_centre(geom) -> tuple[float, float] | None:
-    """An area's centre, as (lon, lat): the centroid of its largest part (P4-T17ad, the PO's decision of
-    30 November 2026). For an area of one part, the centroid of the whole; for the United Kingdom, of Great
-    Britain. Where the centroid falls outside the part, as for a crescent-shaped bay or a country's territorial
-    waters along its coast, the point used is inside the part, near the centroid: the middle of the part's
-    width there. So Enter, which goes to it, never leaves you outside the area. None for a shape with no area.
+# Which rule gave an area's centre (P6-T13, DP313): its centroid, inside it; or, its centroid being outside, its named
+# centre, its admin centre, or the centroid anyway, as the named or admin centre was outside too, or it had neither.
+CENTROID = "centroid"
+FROM_NAMED = "named centre"
+FROM_ADMIN = "admin centre"
+OUTSIDE_TOO = "outside too"
+FROM_NEITHER = "neither"
 
-    The centroid is found on an equal-area map (Lambert's cylindrical, true to scale at the middle of the
-    area's latitudes), so a large area's centre is not pulled towards the pole as it would be in degrees, and
-    the largest part is the largest on the ground. A shape split at the 180 degree line is in parts already
-    (AD-17), so each part's longitudes run on."""
+
+def area_centre(geom, named=None, admin=None) -> tuple[float, float] | None:
+    """An area's centre, as (lon, lat), by centre_and_rule. None for a shape with no area."""
+    found = centre_and_rule(geom, named, admin)
+    return None if found is None else found[0]
+
+
+def centre_and_rule(geom, named=None, admin=None):
+    """An area's centre, as ((lon, lat), rule), by the PO's rule for every area (P6-T13, DP313, AD-21):
+
+    1. the centroid of its largest part (P4-T17ad); for the United Kingdom, of Great Britain;
+    2. if that falls outside the largest part, its named centre, OpenStreetMap's "label" member, or failing that its
+       admin centre, its "admin_centre" member, each only when it is inside the area;
+    3. otherwise the centroid anyway, though it is outside.
+
+    named and admin are {"point": [lon, lat], "name": ...} or None; areas not from OpenStreetMap have neither. The
+    rule is CENTROID, FROM_NAMED, FROM_ADMIN, OUTSIDE_TOO (a named or admin centre outside the area too) or
+    FROM_NEITHER (it had none). The old rule, a point moved inside near the centroid, is gone. None for a shape with
+    no area.
+
+    The centroid is found on an equal-area map (Lambert's cylindrical, true to scale at the middle of the area's
+    latitudes), so a large area's centre is not pulled towards the pole as it would be in degrees, and the largest
+    part is the largest on the ground. A shape split at the 180 degree line is in parts already (AD-17), so each
+    part's longitudes run on."""
     parts = [p for p in shapely.get_parts(geom) if shapely.get_type_id(p) == 3 and not p.is_empty]
     if not parts:
         return None
@@ -453,29 +479,18 @@ def area_centre(geom) -> tuple[float, float] | None:
     flats = [shapely.transform(p, to_flat) for p in parts]
     part = max(flats, key=lambda p: p.area)
     centre = part.centroid
-    if not part.contains(centre):
-        centre = _inside_near(part, centre)
-    x, y = centre.x, centre.y
-    return math.degrees(x / k), math.degrees(math.asin(max(-1.0, min(1.0, y * k))))
-
-
-def _inside_near(part, outside):
-    """A point inside the part near a point outside it: from the outside point, past the nearest point of the
-    part's edge and on into the part, the middle of the stretch inside. Any point inside it if that fails."""
-    edge = shapely.Point(shapely.get_coordinates(shapely.shortest_line(part, outside))[0])
-    dx, dy = edge.x - outside.x, edge.y - outside.y
-    length = math.hypot(dx, dy)
-    if length > 0:
-        west, south, east, north = part.bounds
-        reach = math.hypot(east - west, north - south) / length
-        ray = shapely.LineString([(outside.x, outside.y), (edge.x + dx * reach, edge.y + dy * reach)])
-        stretches = [s for s in shapely.get_parts(shapely.intersection(ray, part)) if shapely.get_type_id(s) == 1]
-        if stretches:
-            first = min(stretches, key=lambda s: s.distance(edge))
-            middle = first.interpolate(0.5, normalized=True)
-            if part.contains(middle):
-                return middle
-    return shapely.point_on_surface(part)
+    centroid = (math.degrees(centre.x / k), math.degrees(math.asin(max(-1.0, min(1.0, centre.y * k)))))
+    if part.contains(centre):
+        return centroid, CENTROID
+    given = False
+    for rule, member in ((FROM_NAMED, named), (FROM_ADMIN, admin)):
+        point = (member or {}).get("point")
+        if not point:
+            continue
+        given = True
+        if shapely.intersects(geom, shapely.Point(point[0], point[1])):
+            return (float(point[0]), float(point[1])), rule
+    return centroid, OUTSIDE_TOO if given else FROM_NEITHER
 
 
 def full_manifest(manifest: dict) -> dict:

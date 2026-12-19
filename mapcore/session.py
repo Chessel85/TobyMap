@@ -3536,6 +3536,7 @@ class MapSession:
             compared = self._reference_compared(area)
             if compared:
                 lines.append(compared)
+            lines += self._centre_lines(rec)
             rel = self.store.relationships(area.id)
             if rel.get("outline_km"):   # the whole border, land and coast (P3-T24f, DP201)
                 units = self.settings["units"]
@@ -5322,6 +5323,26 @@ class MapSession:
             self.settings.reference_areas + [{"id": area.id, "name": area.name, "km2": float(area.area_km2)}])
         return Response(settings_changed=True, details_stale=True).speak(
             say("reference.added", name=area.name, size=words.area_text(area.area_km2, self._units())), ASSERTIVE)
+
+    def _centre_lines(self, rec: dict) -> list[str]:
+        """Details' named centre and admin centre (P6-T13c, DP313), where the pack holds them: each with its name, or
+        its coordinates, and its distance and direction from where you are, as Nearby says them."""
+        w, out = self.world, []
+        for key in ("named_centre", "admin_centre"):
+            member = rec.get(key) or {}
+            point = member.get("point")
+            if not point:
+                continue
+            lon, lat = point
+            name = member.get("name") or words.coordinates_text(lat, lon, self.settings["coordinates"])
+            distance, bearing, _ = geodesy.inverse(w.lat, w.lon, lat, lon)
+            if distance < HERE_M:
+                out.append(say(f"details.{key}_here", name=name))
+            else:
+                out.append(say(f"details.{key}", name=name, distance=words.distance_text(distance, self._units()),
+                               direction=words.direction_text(bearing, self.settings["bearing"],
+                                                              describer.words_facing(w, self.settings))))
+        return out
 
     def _reference_compared(self, area) -> str | None:
         """Details' comparison (DP311): the area's size against the reference area whose size is nearest to it, by

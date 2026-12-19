@@ -238,6 +238,10 @@ stages:
   # Each point and line given the widest scale at which it is shown, so a view holds about per_view features of one
   # layer (the layer files); ranked by the importance record, mapdata/config/importance.yaml (P4-T17bh, DP237).
   - stage: shown-from
+  # Each area's named centre and admin centre, its relation's "label" and "admin_centre" members, for its centre and
+  # for Details (P6-T13, DP313). Just before the writing stage, so adding it builds only these two again.
+  - stage: named-centres
+    source: planet
   - stage: write
     # The network records at tile level 10, about 24 by 20 kilometres in England, as the world's links are long and
     # few (P5-T1j, design 2.6).

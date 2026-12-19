@@ -1,5 +1,11 @@
 # Architecture and High Level Design
 
+Version 0.14, 19 December 2026. AD-21, the centre of an area (DP313, P6-T13).
+
+## Changes in version 0.14
+
+* AD-21: one rule for the centre of every area, worked out by the pipeline, with the named and admin centres from OpenStreetMap.
+
 Version 0.13, 7 December 2026. Updated for network mode as the PO described it in the notes on roadRoaming.md and DP260 to DP282.
 
 ## Changes in version 0.13
@@ -225,6 +231,9 @@ The pipeline gives each area a colour number so that no two neighbours in the sa
 
 ### AD-20 The Windows installer comes first
 A Windows installer is built from Phase 0 onwards, using PyInstaller and NSIS as RecallScore does. The automatic tests still run on macOS for every change, so nothing Windows-only creeps in (PLT-2), but Mac downloads are not produced until a Mac tester is found.
+
+### AD-21 One rule for the centre of every area
+An area's centre, the point Enter goes to, Within measures to and P measures from, is worked out by the pipeline's writing stage, by one rule for every area (DP313, P6-T13): the centroid of its largest part, found on an equal-area map; if that falls outside the largest part, the area's named centre (its OpenStreetMap relation's "label" member), or failing that its admin centre (its "admin_centre" member), if it is inside the area; otherwise the centroid anyway, though it is outside. The named and admin centres are read by their own stage, "named-centres", just before the writing stage, so adding them builds only those two stages again. The pack keeps both, with their names, for Details. The writing stage marks each area whose centroid is outside it with the rule that gave its centre, and the quality report lists them. Areas not from OpenStreetMap, such as Natural Earth's seas, have no named or admin centre. This replaces P4-T17ad's point moved inside near the centroid.
 
 ---
 

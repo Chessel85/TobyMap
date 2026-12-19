@@ -62,4 +62,7 @@ stages:
   # The correction rules (P4-T4a, DMT-4): the test pack's own file has none; the tests add their own.
   - stage: corrections
     file: tests/samples/corrections.yaml
+  # The named and admin centres (P6-T13), from a sample file.
+  - stage: named-centres
+    source: sample-named-centres
   - stage: write

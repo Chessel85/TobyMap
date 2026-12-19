@@ -261,6 +261,12 @@ details:
   area: "Area: {value}"
   # Width and height (P6-T11, DP312): the bounding box's, all parts together, the width along its middle latitude.
   size_across: "About {width} east to west and {height} north to south."
+  # The named centre and admin centre (P6-T13c, DP313): OpenStreetMap's "label" and "admin_centre" points, each with
+  # its name, or its coordinates where it has none, and its distance and direction from you.
+  named_centre: "Named centre: {name}, {distance} {direction}."
+  admin_centre: "Admin centre: {name}, {distance} {direction}."
+  named_centre_here: "Named centre: {name}, here."
+  admin_centre_here: "Admin centre: {name}, here."
   # Facts from Wikidata, each with its source and date (P3-T2b, INF-1, DAT-7). The date is the fact's own, such
   # as a census's; a fact with none is dated by when it was fetched. The published area is not shown: the area
   # measured from the shape is, above (P3-T19d, checklist 4.6).

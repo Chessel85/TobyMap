@@ -1,0 +1,43 @@
+{
+  "osm:r172799": {
+    "named_centre": {
+      "point": [
+        -1.2513,
+        51.0751
+      ],
+      "name": "Hampshire"
+    },
+    "admin_centre": {
+      "point": [
+        -1.3134,
+        51.0629
+      ],
+      "name": "Winchester"
+    }
+  },
+  "osm:r172385": {
+    "admin_centre": {
+      "point": [
+        0.5221,
+        51.272
+      ],
+      "name": "Maidstone"
+    },
+    "named_centre": {
+      "point": [
+        0.75,
+        51.2
+      ],
+      "name": null
+    }
+  },
+  "osm:r999999999": {
+    "named_centre": {
+      "point": [
+        0.0,
+        0.0
+      ],
+      "name": "Not in the test pack"
+    }
+  }
+}

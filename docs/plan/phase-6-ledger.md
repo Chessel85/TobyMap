@@ -4,6 +4,16 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+19 December 2026: P6-T13a to P6-T13d done; P6-T13e (Louisville's rebuild) waits for the PO's word, as it reads the planet file.
+
+* The stage "named-centres" (mapdata/stages/named_centres.py), just before write in louisville, england, san-diego and world: for each area whose identifier is an OpenStreetMap relation, its first "label" and "admin_centre" node members, with name:en or name. Read from the planet file in its own process, by reading box, with the queries a[boundary] and a[place]; only the pack's own relations kept. Its GeoDesk part (relation members, their role, lon, lat and tags) is tested on a stand-in only: GeoDesk's member API is used as documented and has not yet run on the planet file. P6-T13e is its first real run.
+* The test pack reads a sample file instead, tests/samples/named-centres.json (Hampshire with both, Kent with an admin centre and a nameless named centre), as the raw samples hold no relation members. Source sample-named-centres.
+* The writing stage's rule (pack_write.centre_and_rule): the centroid of the largest part; if outside, the named centre, then the admin centre, each only if inside the area; else the centroid. The old "move it inside" (_inside_near) is gone. Each area whose centroid is outside is marked centre_from: named centre, admin centre, outside too, or neither. The pack keeps named_centre and admin_centre in the feature record (docs/developer/pack-format.md); no format number change yet, as the core does without them (format 6 is Part 2's).
+* In the test pack 7 areas now keep a centroid outside them, all from coarse outlines: Natural Earth's Croatia, Haiti, Israel, Norway and Vietnam, and Fiji's Eastern region and Kadavu. Enter on them goes just outside, by the PO's rule.
+* Details: "Named centre: Hampshire, 4.4 kilometres east." and "Admin centre: Winchester, 400 metres north-west.", after the width and height and the reference comparison; coordinates where there is no name; "here" within a metre.
+* The quality report's new section, "Areas whose centre is outside them", with its CSV file; the short line counts those whose named or admin centre was used.
+* AD-21 in the architecture (version 0.14).
+
 19 December 2026: P6-T12 done: reference areas.
 
 * Kept in Settings.reference_areas, saved with the settings as "reference_areas" ([{"id", "name", "km2"}]); a damaged entry is left out. Reset all settings keeps them, as it keeps bookmarks (decided by Claude Code: they are your own work, like bookmarks).

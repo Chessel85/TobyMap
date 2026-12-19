@@ -215,4 +215,5 @@ def test_the_stage_comes_just_before_the_writing_stage_in_each_real_pack():
 
     for name in ("world", "england", "great-britain", "hampshire-isle-of-wight", "trial-western-europe"):
         kinds = [st["stage"] for st in load_pack(name).stages]
-        assert kinds[kinds.index("write") - 1] == "shown-from", name
+        # Only the named-centres stage comes between (P6-T13): it adds no feature and moves no point or line.
+        assert kinds[kinds.index("write") - 2:kinds.index("write")] == ["shown-from", "named-centres"], name

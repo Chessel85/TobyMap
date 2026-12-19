@@ -158,6 +158,15 @@ sources:
     licence: ODbL 1.0
     attribution: © OpenStreetMap contributors
 
+  # The label and admin_centre members of a few relations in the test pack (P6-T13a), in the named-centres stage's
+  # sample form, as the raw samples hold no relation members.
+  sample-named-centres:
+    name: OpenStreetMap, the named and admin centres of a few areas, test samples (P6-T13)
+    repo: tests/samples/named-centres.json
+    date: 2026-12-19
+    licence: ODbL 1.0
+    attribution: © OpenStreetMap contributors
+
   sample-osm-raw:
     name: OpenStreetMap objects with their tags, three small areas of Hampshire, test samples (P4-T0e)
     repo: tests/samples/osm-raw

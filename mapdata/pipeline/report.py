@@ -14,6 +14,8 @@ folder, and the pack itself:
 * matches with the world pack, for a regional pack: the match stage's matches.csv and match.json (P4-T1h);
 * size by layer: the pack, measured as tools/pack_layers.py does (mapdata/pipeline/pack_size.py);
 * shown from scale: the shown-from stage's "shown from.json" (P4-T17bh);
+* areas whose centre is outside them: the pack's feature records, each marked by the writing stage with the rule that
+  gave its centre (P6-T13d);
 * the network: the network stage's network.json, its counts and the places it lists to check, and the checks stage's
   network check places (P5-T1k);
 * differences from the last build: a small summary of each build, kept beside the pack, compared with the one the
@@ -58,6 +60,7 @@ def file_names(pack: str) -> dict[str, str]:
         "rules": f"{base} correction rules.csv",
         "world matches": f"{base} matches with the world pack.csv",
         "size": f"{base} size by layer.csv",
+        "centres": f"{base} areas whose centre is outside them.csv",
         "shown from": f"{base} shown from scale.csv",
         "network counts": f"{base} network counts.csv",
         "network places": f"{base} network places.csv",
@@ -226,7 +229,7 @@ def read_pack(target: Path) -> dict:
     with Pack(target, check_app=False) as p:
         layers = {layer["id"]: {"name": layer["name"], "geometry": layer.get("geometry", "area"), "features": {}}
                   for layer in p.layers}
-        nameless = []
+        nameless, outside = [], []
         for n in range(p.manifest["features"]["count"]):
             f = p.feature(n)
             layers.setdefault(f["layer"], {"name": f["layer"], "geometry": "area", "features": {}})
@@ -234,8 +237,35 @@ def read_pack(target: Path) -> dict:
             layers[f["layer"]]["features"][f["id"]] = name
             if not name or name == f["id"]:
                 nameless.append({"identifier": f["id"], "layer": layers[f["layer"]]["name"], "kind": f.get("type", "")})
+            if f.get("centre_from"):   # its centroid is outside it (P6-T13d, DP313)
+                outside.append({"identifier": f["id"], "name": name, "layer": layers[f["layer"]]["name"],
+                                "centre": CENTRE_WORDS.get(f["centre_from"], f["centre_from"])})
         built = p.manifest["built"]
-    return {"layers": layers, "nameless": nameless, "built": built}
+    return {"layers": layers, "nameless": nameless, "built": built, "outside": outside}
+
+
+# What gave the centre of an area whose centroid is outside it (P6-T13d): the writing stage's centre_from.
+CENTRE_WORDS = {
+    "named centre": "its named centre is used",
+    "admin centre": "its admin centre is used, as it has no named centre inside it",
+    "outside too": "its named or admin centre is outside it too, so its centroid is used, outside it",
+    "neither": "it has no named or admin centre, so its centroid is used, outside it",
+}
+
+
+def centres_section(outside: list[dict], csv_name: str) -> tuple[str, list[str]]:
+    """The short line and the lines of the section "Areas whose centre is outside them" (P6-T13d, DP313)."""
+    n = len(outside)
+    used = sum(1 for r in outside if r["centre"] in (CENTRE_WORDS["named centre"], CENTRE_WORDS["admin centre"]))
+    short = f"Areas whose centroid is outside them: {n:,}, of which {used:,} have a named or admin centre inside."
+    if not n:
+        return short, ["No area's centroid is outside it."]
+    lines = [f"{plural(n, 'area')} {'has its' if n == 1 else 'have their'} centroid outside {'it' if n == 1 else 'them'}. "
+             f"For {used:,}, the named or admin centre inside is the centre; for the rest the centroid is, so Enter "
+             "goes just outside them."]
+    lines += examples([f"{r['name'] or r['identifier']} ({r['identifier']}, {r['layer']}): {r['centre']}." for r in
+                       sorted(outside, key=lambda r: (r["layer"], r["name"]))], csv_name)
+    return short, lines
 
 
 def pack_identity(target: Path) -> str:
@@ -684,6 +714,12 @@ def make_report(pack_name: str, title: str, target: Path, stage_folders: list[tu
     write_csv(out_dir / names["world matches"], WORLD_MATCH_COLUMNS,   # only the headings, for a pack not matched
               sorted(world_matches["rows"] if world_matches else [], key=lambda r: order.get(r["how"], 3)), ledger)
     section("Matches with the world pack", lines)
+
+    # 6c Areas whose centre is outside them (P6-T13d, DP313)
+    line, lines = centres_section(data.get("outside", []), names["centres"])
+    short.append(line)
+    write_csv(out_dir / names["centres"], ["identifier", "name", "layer", "centre"], data.get("outside", []), ledger)
+    section("Areas whose centre is outside them", lines)
 
     # 7 Size by layer
     rows = sorted(({"layer": d["name"], "features": len(d["features"]), "megabytes": round(size["by layer"].get(k, 0) / 1e6, 3),

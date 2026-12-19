@@ -95,6 +95,8 @@ STAGES = {
                              ("mapdata.stages.corrections",)),
     "wikidata": StageKind("taking the facts of each feature from Wikidata", "mapdata.stages.wikidata",
                           ("mapdata.stages.wikidata",)),
+    "named-centres": StageKind("reading each area's named centre and admin centre", "mapdata.stages.named_centres",
+                               ("mapdata.stages.named_centres", "mapdata.stages.osm_source")),
     "checks": StageKind("looking up the check places in the pack", "mapdata.stages.checks",
                         ("mapdata.stages.checks", "mapdata.stages.lookup")),
     "write": StageKind("writing the pack", "mapdata.stages.write",

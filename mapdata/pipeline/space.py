@@ -41,6 +41,8 @@ STAGE_MB = {
     "corrections": (50, 1.0),
     # The features record written again; the shapes and relationships linked (P4-T17aa).
     "official-names": (50, 1.0),
+    # The same, with each area's named and admin centre added (P6-T13).
+    "named-centres": (50, 1.0),
     "wikidata": (20, 3.6), "checks": (10, 0.1), "write": (100, 2.2),
 }
 UNKNOWN_STAGE_MB = (100, 2.0)

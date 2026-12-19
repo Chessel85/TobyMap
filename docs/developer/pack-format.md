@@ -130,7 +130,9 @@ Each feature record holds, in Phase 1 (architecture 6.4):
 * width_km: its width, for the size rule (NAV-13).
 * shown_from_km (optional, P4-T17bh, DP237): for a point or a line, its shown from scale in kilometres, the widest scale at which the application shows it, from the build's shown-from stage. Rounded up to a whole metre, so 100 yards is 0.092. A record without it is shown at every scale, as in a pack written before.
 * colour: its colour number (AD-19).
-* point: longitude and latitude of a point on its land.
+* point: longitude and latitude of a point on its land. For an area, its centre (AD-21, P6-T13): the centroid of its largest part; where that is outside the part, its named centre, else its admin centre, if inside the area; else the centroid, outside it.
+* named_centre and admin_centre (optional, P6-T13, DP313): an area's OpenStreetMap "label" and "admin_centre" members, each `{"point": [lon, lat], "name": ...}`, name null where OpenStreetMap gives none. Details says them. A pack written before has neither, and Details leaves them out.
+* centre_from (optional, P6-T13): only on an area whose centroid is outside its largest part, which rule gave its centre: "named centre", "admin centre", "outside too" (the named or admin centre is outside the area too, so the centroid is used) or "neither". Read by the quality report.
 * parents: the identifiers of the areas that contain it.
 
 The writer refuses a feature record that lacks any of these, or an identifier given twice. More fields may be added; readers ignore those they don't know.

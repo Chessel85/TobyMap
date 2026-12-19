@@ -1,6 +1,6 @@
 """The pack manager in the web version (P4-T6d; PCK-2, PCK-4, PCK-5, ACC-7), in Chromium and Firefox.
 
-P opens the pack manager. The catalogue comes from a stand-in on the local test server (the page is given its address
+Alt+Shift+P opens the pack manager (P until P6-T10). The catalogue comes from a stand-in on the local test server (the page is given its address
 with ?catalogue=, as the web packs are not hosted yet), and the pack from the same stand-in as in the download tests.
 Install downloads the pack into the browser's private storage and opens it, Update replaces it, Remove asks and then
 deletes the file, and a pack this version cannot use is refused with the reason said.
@@ -58,7 +58,7 @@ def _catalogue(url, stand, version=None, **change):
 
 def _open_manager(app):
     app.focus("#map")
-    app.keyboard.press("p")
+    app.keyboard.press("Alt+Shift+P")   # P6-T10b: the pack manager, as P is position
     app.wait_for_selector("#packmanagerdialog[open]")
     app.wait_for_function("document.querySelectorAll('#pm-list li').length > 0 && "
                           "document.getElementById('pm-note').textContent !== 'Reading the list of packs.'",
@@ -145,7 +145,7 @@ def test_an_unreadable_catalogue_is_said_and_the_dialog_still_opens(page, manage
     url, handler, stand = manager_site
     app = open_app(page, url, state=HAMPSHIRE, query=f"?catalogue={url}/missing.json")
     app.focus("#map")
-    app.keyboard.press("p")
+    app.keyboard.press("Alt+Shift+P")   # P6-T10b: the pack manager, as P is position
     app.wait_for_selector("#packmanagerdialog[open]")
     said = "The list of packs could not be read. Only the packs you have installed are shown."
     app.wait_for_function("(text) => window.tobymap.announcements.some(a => a.text.startsWith(text))", arg=said,

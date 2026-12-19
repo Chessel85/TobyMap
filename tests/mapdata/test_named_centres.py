@@ -71,7 +71,9 @@ def test_the_section_says_plainly_what_each_centre_is():
 
 def test_with_no_named_or_admin_centre_inside_it_says_none_has_one():
     rows = [_row(f"osm:w{n}", "Pond", "Lakes", "nearest inside", 10.0 * n) for n in range(1, 8)]
-    lines = report.centres_section(rows, "the csv")[1]
+    short, lines = report.centres_section(rows, "the csv")
+    assert short == "Areas whose centroid is outside them: 7. None takes a named or admin centre; all 7 the nearest " \
+                    "point inside."
     assert lines[1] == ("None of them has a named or admin centre inside it, so for all of them the centre is the "
                         "nearest point inside, a little in from the edge.")
     assert lines[2] == "By layer: Lakes 7."

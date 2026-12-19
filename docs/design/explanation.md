@@ -1218,6 +1218,8 @@ The Louisville trial pack, built on 19 December 2026, has about 8,400 areas. For
 * 195 land use areas, 55 lakes, 26 parks and public spaces, 10 schools and colleges, and 4 small cities with their "Area with no neighbourhood" parts.
 * None of them has a named or admin centre inside it.
 * Most are only just outside: for 263 the centroid is less than 50 metres from the edge, for 28 it is 50 to 200 metres, and for 3 more than 200 metres.
+* So step 4 gives all 294 their centre. Each centre is then within 50 metres of its centroid for 225 of them, 50 to 200 metres for 60, and 200 metres to 1 kilometre for 9. These distances are a little more than how far the centroid is outside, as the centre is also moved 25 metres in from the edge. Where an area narrows near its centroid, the nearest place wide enough is further off: Hillview's centre is 896 metres from its centroid.
+* After Enter on Crestwood, P says "At the centre of Crestwood. Nearest edge 25 metres south-west."
 
 The build's quality report has a section, "Areas whose centroid is outside them", with these counts and a list of the areas.
 

@@ -295,6 +295,9 @@ def centres_section(outside: list[dict], csv_name: str) -> tuple[str, list[str]]
         return "Areas whose centroid is outside them: 0.", ["No area's centroid is outside it."]
     short = (f"Areas whose centroid is outside them: {n:,}. {given:,} {'takes its' if given == 1 else 'take their'} "
              f"named or admin centre, {nearest + kept:,} the nearest point inside.")
+    if not given and not kept:
+        short = (f"Areas whose centroid is outside them: {n:,}. None takes a named or admin centre; all {n:,} the "
+                 "nearest point inside.")
     if kept:
         short = (f"Areas whose centroid is outside them: {n:,}. {given:,} {'takes its' if given == 1 else 'take their'}"
                  f" named or admin centre, {nearest:,} the nearest point inside, {kept:,} the centroid.")

@@ -263,12 +263,19 @@ Sonnet.
 
 Your centre rule leaves 294 Louisville areas with their centre just outside them, and Enter takes you there. The plan said we would decide, once we saw the numbers, whether this matters. DP330 asks whether to add a last step: where the centroid is outside and there is no named or admin centre inside, use the point inside the area nearest to the centroid. This was the rule before P6-T13. If you agree, it is one change in the writing stage, and it goes into the format 6 rebuild with no extra build.
 
+Your answer: "Yes, move to the nearest point inside. Inside, not on the perimeter." The point is moved in from the edge by 25 metres, or for a small area a twentieth of the square root of its area. The pack keeps the centroid beside the centre, so the quality report can say how far apart they are. Section 6c's words changed to match: as every centre is now inside its area, the section is "Areas whose centroid is outside them", and it says how far each centre is from its centroid, not how far outside the edge.
+
 #### Order
 
 1. P6-T13f, P6-T13g and P6-T13h, in any order. None of them rebuilds a pack.
 2. DP330 when you have answered it.
 
 Done when: the Python tests and continuous integration pass, Louisville's report is written again with the new words, and the explanation is in docs/design/explanation.md.
+
+* [x] P6-T13f: "the size of" after every fraction. 19 December 2026.
+* [x] P6-T13g: the quality report's section in plain words, with counts by layer and by distance from the centroid. 19 December 2026.
+* [x] P6-T13h: "The centre of an area" in docs/design/explanation.md. 19 December 2026.
+* [x] DP330: the nearest point inside, in the writing stage; Louisville built again with it and put in your packs folder. 19 December 2026.
 
 # Part 2: pack versions and formats
 

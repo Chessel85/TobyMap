@@ -56,7 +56,29 @@ Update the pack offered,anywhere,No key,No key,No key,No key,None known,No probl
 Download the world pack,anywhere,No key,No key,No key,No key,None known,No problem known.
 Next colour theme,the map,T,T,T,T,None known,No problem known.
 Previous colour theme,the map,Shift+T,Shift+T,Shift+T,Shift+T,None known,No problem known.
-Isolate the current area,the map,Ctrl+I,Cmd+I,Ctrl+I,Cmd+I,None known,No problem known.
+Shape mode,anywhere,Ctrl+I,Cmd+I,Ctrl+I,Cmd+I,None known,No problem known.
+Zoom out in shape mode,anywhere,Page Up,Page Up,Page Up,Page Up,None known,No problem known.
+Zoom in in shape mode,anywhere,Page Down,Page Down,Page Down,Page Down,None known,No problem known.
+Move the view north,anywhere,Shift+Up,Shift+Up,Shift+Up,Shift+Up,None known,No problem known.
+Move the view south,anywhere,Shift+Down,Shift+Down,Shift+Down,Shift+Down,None known,No problem known.
+Move the view west,anywhere,Shift+Left,Shift+Left,Shift+Left,Shift+Left,None known,No problem known.
+Move the view east,anywhere,Shift+Right,Shift+Right,Shift+Right,Shift+Right,None known,No problem known.
+Show the whole area again,anywhere,Home,Home,Home,Home,None known,No problem known.
+"Measure on: the whole area, the largest part, or the largest part and the parts near it",anywhere,C,C,C,C,None known,No problem known.
+"Measure on, the other way round",anywhere,Shift+C,Shift+C,Shift+C,Shift+C,None known,No problem known.
+Say every measure,anywhere,M,M,M,M,None known,No problem known.
+Say the measure Long or round,anywhere,1,1,1,1,None known,No problem known.
+"Say the measure Compact, solid and smooth",anywhere,2,2,2,2,None known,No problem known.
+Say the measure Tapering,anywhere,3,3,3,3,None known,No problem known.
+Say the measure Balance,anywhere,4,4,4,4,None known,No problem known.
+Say the measure Parts,anywhere,5,5,5,5,None known,No problem known.
+Say the measure Coast and border,anywhere,6,6,6,6,None known,No problem known.
+Say the measure Widest point,anywhere,7,7,7,7,None known,No problem known.
+Hide or show the Information panel in shape mode,anywhere,H,H,H,H,None known,No problem known.
+Scan the row above,anywhere,Up,Up,Up,Up,None known,No problem known.
+Scan the row below,anywhere,Down,Down,Down,Down,None known,No problem known.
+"Scan every row, top to bottom",anywhere,Enter,Enter,Enter,Enter,None known,No problem known.
+Say the scan row in words,anywhere,W,W,W,W,None known,No problem known.
 Map curtain,anywhere,Ctrl+Shift+H,Shift+Cmd+H,Alt+Shift+H,Ctrl+Shift+H,None known,No problem known.
 Reset all settings,anywhere,No key,No key,No key,No key,None known,No problem known.
 Look around,the map,L,L,L,L,None known,No problem known.

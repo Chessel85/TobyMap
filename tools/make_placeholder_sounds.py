@@ -52,9 +52,13 @@ TONES = {
     "layer_poi": [(1040, 0.05), (1040, 0.05)],
     "beacon": [],   # made by make_beacon_samples.soft_whump instead (P2-T16h)
     "drive_hum": [],   # made by make_hum_samples.soft_whine instead, a loop (P5-T6f)
+    # P6-T27: shape mode's scan. Each sample of a row is 50 ms, so the tones last as long and run into each other.
+    "scan_land": [(880, 0.05)],
+    "scan_outside": [(220, 0.05)],
+    "scan_edge": [(2400, 0.008)],
 }
 VOLUME = 0.35
-SOFTER: dict[str, float] = {}   # earcons quieter than VOLUME
+SOFTER: dict[str, float] = {"scan_outside": 0.2}   # earcons quieter than VOLUME
 
 
 def samples(tones, volume: float = VOLUME) -> list[int]:

@@ -1,0 +1,399 @@
+"""Shape mode's commands, for the session (P6-T26; TCH-5, DP331 to DP334, VIS-2, ACC-7).
+
+MapSession takes these in as a mixin, so session.py keeps only the hooks: the "shape" key region in place of the
+map's, the drawing, the Information panel's groups, and the background work. Everything said comes from
+templates.yaml, under shape_mode and shape.
+
+Shape mode never moves you: the view has its own camera (ShapeMode), and leaving it is back where you were. A jump
+while in it, such as Go to coordinates, leaves it.
+"""
+from __future__ import annotations
+
+from mapcore.commands import registry
+from mapcore.describe import say, templates
+from mapcore.describe import words
+from mapcore.geo import geodesy
+from mapcore.shape import measures as M
+from mapcore.shape import scan as S
+from mapcore.shape.mode import WAIT_S, ZOOM_FACTOR, ShapeMode, work
+
+ASSERTIVE, POLITE = "assertive", "polite"
+PARTS_LISTED = 200            # the Parts group lists the largest this many
+SHAPE_GROUPS = ("shape_measures", "shape_choice", "shape_parts")
+CHOICE_CYCLE = ("whole", "largest", "near")
+# Commands of the map that mean the same in shape mode, from a menu: the zoom keys zoom the view.
+SHAPE_INSTEAD = {"zoom.in": "shape.zoom_in", "zoom.out": "shape.zoom_out"}
+PAN = {"north": 0.0, "east": 90.0, "south": 180.0, "west": 270.0}
+
+
+class ShapeCommands:
+    """The shape mode half of MapSession: needs its store, settings, map_size, clock and Response."""
+
+    def _shape_handlers(self) -> dict:
+        h = {
+            "shape.toggle": self._shape_toggle,
+            "shape.zoom_in": lambda **a: self._shape_zoom(1 / ZOOM_FACTOR),
+            "shape.zoom_out": lambda **a: self._shape_zoom(ZOOM_FACTOR),
+            "shape.fit": self._shape_fit,
+            "shape.choice": lambda **a: self._shape_choice_step(+1),
+            "shape.choice_back": lambda **a: self._shape_choice_step(-1),
+            "shape.measures": self._shape_say_measures,
+            "shape.panel": self._shape_panel_toggle,
+            "shape.row_up": lambda **a: self._shape_row(-1),
+            "shape.row_down": lambda **a: self._shape_row(+1),
+            "shape.scan_all": self._shape_scan_all,
+            "shape.row_words": self._shape_row_words,
+        }
+        for word, bearing in PAN.items():
+            h[f"shape.pan_{word}"] = (lambda b=bearing, w=word, **a: self._shape_pan(b, w))
+        for n in range(1, len(M.MEASURE_KEYS) + 1):
+            h[f"shape.measure_{n}"] = (lambda n=n, **a: self._shape_say_measures(number=n))
+        return h
+
+    # What the shells need ------------------------------------------------------------------------------------
+
+    def shape_view(self) -> dict | None:
+        """For the shells, after every response: None outside shape mode; else {"panel": shown or hidden, "close":
+        the Close button's words}. The web page uses it to read the shape region's keys while the map has focus."""
+        if self.shape is None:
+            return None
+        return {"panel": self.shape.panel_shown, "close": say("ui.shape_close"), "name": self.shape.area.name}
+
+    def _shape_across(self) -> str:
+        return words.distance_text(self.shape.across_m(self.map_size[0]), self._units())
+
+    # Entering and leaving ------------------------------------------------------------------------------------
+
+    def _shape_area(self):
+        """The current area: the current feature if it is an area, else the first area said here."""
+        feature = self.current_feature if self.current_bookmark is None else None
+        if feature is not None and self._geometry(feature) == "area" and feature.record.get("bbox") is not None:
+            return feature
+        first = self._first_said_here()
+        return first if first is not None and first.record.get("bbox") is not None else None
+
+    def _shape_toggle(self, **_a):
+        if self.shape is not None:
+            return self._shape_leave()
+        area = self._shape_area()
+        if area is None:
+            return self.Response().speak(say("shape_mode.none"), ASSERTIVE)
+        if self.driving is not None:
+            self._drive_forget()
+        self._shape_gen += 1
+        self.shape = ShapeMode(area=area, gen=self._shape_gen)
+        self.shape.fit(*self.map_size)
+        self.selected = None
+        r = self.Response(redraw=True, panel_stale=True, menus_changed=True)
+        text = say("shape_mode.entered", name=area.name, across=self._shape_across())
+        done = self._shape_work(r)
+        if done:
+            text += " " + self.shape.described[0]["words"] if self.shape.described else ""
+        else:
+            text += " " + say("shape_mode.working")
+        text += " " + say("shape_mode.hint", measures=self._key_said("shape.measures"),
+                          leave=self._key_said("shape.toggle"))
+        return r.speak(text, ASSERTIVE)
+
+    def _shape_leave(self, said: bool = True):
+        self.shape = None
+        self._shape_job = None
+        self._shape_gen += 1
+        r = self.Response(redraw=True, panel_stale=True, details_stale=True, menus_changed=True)
+        return r.speak(say("shape_mode.left"), ASSERTIVE) if said else r
+
+    # The work -------------------------------------------------------------------------------------------------
+
+    def _shape_work(self, r) -> bool:
+        """Start working out the measures for the choice of parts, and do it at once if it takes under WAIT_S;
+        else the rest is handed to the shell's background worker (r.background). True when done."""
+        s = self.shape
+        s.measures, s.described = None, []
+        s.run = work(self.store, s.area, s.shape, s.choice, s.part)
+        end = self.clock() + WAIT_S
+        try:
+            while self.clock() < end:
+                next(s.run)
+        except StopIteration as finished:
+            self._shape_done(finished.value)
+            return True
+        self._shape_job = {"shape": True, "gen": s.gen, "run": s.run}
+        r.background = True
+        return False
+
+    def _shape_done(self, result) -> None:
+        s = self.shape
+        s.run = None
+        s.shape, s.measures = result
+        if s.measures is None:
+            s.described = []
+            return
+        if s.choice == "part" and s.part is not None:
+            s.part = s.measures.part
+        s.described = M.describe(s.measures, self._units(), self.settings["coordinates"])
+        self._panel_cache = None
+
+    def shape_job_steps(self, job: dict):
+        """The background work, as steps, for the web's worker (crossed_more)."""
+        return job["run"]
+
+    def shape_job_search(self, job: dict, cancelled=None):
+        """The background work at once, on the desktop's thread: the result, or None when stopped or stale."""
+        run = job["run"]
+        try:
+            while True:
+                if cancelled is not None and cancelled() or self.shape is None or self.shape.gen != job["gen"]:
+                    run.close()
+                    return None
+                next(run)
+        except StopIteration as finished:
+            return finished.value
+
+    def shape_job_finish(self, job: dict, result):
+        """The background work is done: the panel fills in, and the first measure is said."""
+        s = self.shape
+        if result is None or s is None or s.gen != job["gen"] or s.run is not job["run"]:
+            return self.Response()
+        self._shape_done(result)
+        r = self.Response(panel_stale=True)
+        text = say("shape_mode.ready", name=s.area.name)
+        if s.described:
+            text += " " + s.described[0]["words"]
+        return r.speak(text, POLITE)
+
+    def _shape_not_ready(self):
+        return self.Response().speak(say("shape_mode.still_working", name=self.shape.area.name), ASSERTIVE)
+
+    # The view -------------------------------------------------------------------------------------------------
+
+    def _shape_zoom(self, factor: float):
+        if not self.shape.zoom(factor):
+            return self.Response().speak(say("shape_mode.closest" if factor < 1 else "shape_mode.widest"), ASSERTIVE)
+        return self.Response(redraw=True).speak(say("shape_mode.view", across=self._shape_across()), ASSERTIVE)
+
+    def _shape_pan(self, bearing: float, word: str):
+        direction = words.point_text({"north": "N", "east": "E", "south": "S", "west": "W"}[word])
+        if not self.shape.pan(bearing, self.map_size[0]):
+            return self.Response().speak(say("shape_mode.edge", direction=direction), ASSERTIVE)
+        return self.Response(redraw=True).speak(say("shape_mode.moved", direction=direction), ASSERTIVE)
+
+    def _shape_fit(self, **_a):
+        self.shape.fit(*self.map_size)
+        return self.Response(redraw=True).speak(say("shape_mode.fit", across=self._shape_across()), ASSERTIVE)
+
+    def _shape_panel_toggle(self, **_a):
+        s = self.shape
+        s.panel_shown = not s.panel_shown
+        r = self.Response()
+        if not s.panel_shown:
+            r.focus = {"region": "map"}
+        return r.speak(say("shape_mode.panel_shown" if s.panel_shown else "shape_mode.panel_hidden"), ASSERTIVE)
+
+    # The choice of parts and the measures ----------------------------------------------------------------------
+
+    def _shape_choice_words(self) -> str:
+        s = self.shape
+        t = templates()["shape_mode"]
+        if s.choice == "part":
+            return t["choices"]["part"].format(number=s.part)
+        if s.choice == "near" and s.measures is not None:
+            return t["near_count"].format(count=s.measures.parts - 1)
+        return t["choices"][s.choice]
+
+    def _shape_choose(self, choice: str, part: int | None = None):
+        s = self.shape
+        if s.working:
+            return self._shape_not_ready()
+        s.choice, s.part = choice, part
+        r = self.Response(panel_stale=True)
+        done = self._shape_work(r)
+        text = say("shape_mode.measuring", what=self._shape_choice_words())
+        text += " " + (s.described[0]["words"] if done and s.described else say("shape_mode.working"))
+        return r.speak(text, ASSERTIVE)
+
+    def _shape_choice_step(self, step: int):
+        s = self.shape
+        now = CHOICE_CYCLE.index(s.choice) if s.choice in CHOICE_CYCLE else (0 if step > 0 else 1)
+        return self._shape_choose(CHOICE_CYCLE[(now + step) % len(CHOICE_CYCLE)])
+
+    def _shape_say_measures(self, number: int | None = None, **_a):
+        s = self.shape
+        if s.working:
+            return self._shape_not_ready()
+        if not s.described:
+            return self.Response().speak(say("shape_mode.none"), ASSERTIVE)
+        chosen = s.described if number is None else [s.described[number - 1]]
+        return self.Response().speak(" ".join(d["words"] for d in chosen), ASSERTIVE)
+
+    # The scan (P6-T27) ------------------------------------------------------------------------------------------
+
+    def _shape_rows(self) -> int:
+        return max(S.ROWS_MIN, min(S.ROWS_MAX, int(self.settings["shape_scan_rows"])))
+
+    def _shape_scan_row(self, number: int) -> S.Row:
+        s = self.shape
+        if s.land is None:
+            s.land = S.land_of(s.shape)
+        w, h = self.map_size
+        return S.row(s.shape, s.land, s.camera(), w, h, number, self._shape_rows())
+
+    def _shape_scan_ready(self):
+        """None when the scan can play, else the response that says why not."""
+        if self.shape.working or self.shape.shape is None:
+            return self._shape_not_ready()
+        if self.settings["mute"]:
+            return self.Response().speak(say("shape_mode.muted"), ASSERTIVE)
+        return None
+
+    def _shape_notes(self, rows: list[S.Row], sweep_s: float, gap_s: float) -> list[dict]:
+        """Every note of the rows' sweeps, one row after another, as placed sounds for the players (AD-10)."""
+        from mapcore.sound.scene import place
+
+        files = {e: self.earcon_file(e) for e in (S.LAND, S.OUTSIDE, S.EDGE)}
+        on = {e: self.earcon_on(e) for e in files}
+        out = []
+        for i, row in enumerate(rows):
+            for sound, at_s, direction in S.notes(row, i * (sweep_s + gap_s), sweep_s):
+                if not on[sound]:
+                    continue
+                placed = place(sound, direction % 360.0, 0.0, 0.0, 1.0, self.curve(),
+                               self.settings["sound_mode"]).to_dict()
+                placed["file"] = files[sound]
+                placed["gain"] *= files[sound]["gain"]
+                placed["at_s"] = at_s
+                out.append(placed)
+        return out
+
+    def _shape_row(self, step: int):
+        s = self.shape
+        not_ready = self._shape_scan_ready()
+        if not_ready is not None:
+            return not_ready
+        rows = self._shape_rows()
+        if s.row is None:
+            s.row = 1 if step > 0 else rows
+        elif not 1 <= s.row + step <= rows:
+            s.row = min(s.row, rows)
+            return self.Response().speak(say("shape_mode.row_top" if step < 0 else "shape_mode.row_bottom"), ASSERTIVE)
+        else:
+            s.row = min(s.row + step, rows)
+        return self.Response(sweep=self._shape_notes([self._shape_scan_row(s.row)], S.ROW_S, 0.0))
+
+    def _shape_scan_all(self, **_a):
+        not_ready = self._shape_scan_ready()
+        if not_ready is not None:
+            return not_ready
+        rows = [self._shape_scan_row(n) for n in range(1, self._shape_rows() + 1)]
+        return self.Response(sweep=self._shape_notes(rows, S.WHOLE_ROW_S, S.WHOLE_GAP_S))
+
+    def _shape_row_text(self, row: S.Row, rows: int) -> str:
+        t = templates()["shape_mode"]
+        runs = row.runs
+        n = len(row.inside)
+        if not runs:
+            what = t["row_no_land"]
+        elif runs == [(0, n)]:
+            what = t["row_all_land"]
+        else:
+            parts = []
+            for i, (first, after) in enumerate(runs):
+                start, end = S.share_words(first, after, n)
+                parts.append((t["row_land"] if i == 0 else t["row_and"]).format(start=start, end=end))
+            what = "".join(parts)
+        return t["row_words"].format(number=row.number, rows=rows, what=what)
+
+    def _shape_row_words(self, **_a):
+        s = self.shape
+        if s.working or s.shape is None:
+            return self._shape_not_ready()
+        if s.row is None:
+            return self.Response().speak(say("shape_mode.no_row", key=self._key_said("shape.row_down")), ASSERTIVE)
+        rows = self._shape_rows()
+        s.row = min(s.row, rows)
+        return self.Response().speak(self._shape_row_text(self._shape_scan_row(s.row), rows), ASSERTIVE)
+
+    # The Information panel --------------------------------------------------------------------------------------
+
+    def _shape_groups(self) -> list[dict]:
+        """The Information panel in shape mode: the measures, the choice of parts, and the parts, largest first."""
+        s = self.shape
+        t = templates()["shape_mode"]
+        name = s.area.name
+        measures = [{"id": f"shape:measure:{d['key']}", "label": t["measure_item"].format(**d), "level": 1,
+                     "name": d["title"], "distance_m": 0.0, "bearing_deg": 0.0} for d in s.described]
+        empty = t["empty_working"] if s.working else say("shape_mode.none")
+        groups = [{"id": "shape_measures", "label": self._count_label(t["groups"]["measures"].format(name=name),
+                                                                       measures),
+                   "items": measures, "empty": empty, "filled": True}]
+        choices = []
+        for c in CHOICE_CYCLE + (("part",) if s.choice == "part" else ()):
+            what = t["choices"][c].format(number=s.part) if c == "part" else t["choices"][c]
+            label = t["chosen"].format(what=what) if c == s.choice else what
+            choices.append({"id": f"shape:choice:{c}", "label": words.sentence_start(label), "level": 1,
+                            "name": what, "distance_m": 0.0, "bearing_deg": 0.0})
+        groups.append({"id": "shape_choice", "label": t["groups"]["choice"], "items": choices, "empty": None,
+                       "filled": True})
+        parts = []
+        if s.shape is not None and s.shape.parts:
+            first = s.shape.parts[0]
+            for p in s.shape.parts[:PARTS_LISTED]:
+                area = words.area_text(p.area_km2, self._units())
+                if p.number == 1:
+                    label = t["part_first"].format(area=area)
+                else:
+                    dist, bearing, _back = geodesy.inverse(first.lat, first.lon, p.lat, p.lon)
+                    label = t["part_item"].format(number=p.number, area=area,
+                                                  distance=words.distance_text(dist, self._units()),
+                                                  direction=words.direction_text(bearing, self.settings["bearing"]))
+                if s.choice == "part" and p.number == s.part:
+                    label = t["chosen"].format(what=label)
+                parts.append({"id": f"shape:part:{p.number}", "label": label, "level": 1, "name": label,
+                              "distance_m": 0.0, "bearing_deg": 0.0})
+            if len(s.shape.parts) > PARTS_LISTED:
+                parts.append({"id": "heading:shape:more", "label": t["parts_listed"].format(
+                    shown=PARTS_LISTED, count=f"{len(s.shape.parts):,}"), "level": 1, "name": "", "distance_m": 0.0,
+                    "bearing_deg": 0.0})
+        groups.append({"id": "shape_parts", "label": self._count_label(t["groups"]["parts"].format(name=name),
+                                                                        [p for p in parts if not p["id"].startswith("heading:")]),
+                       "items": parts, "empty": empty, "filled": True})
+        return groups
+
+    def _shape_panel_go(self, item: str):
+        """Enter on an item of shape mode's panel: a choice, or a part, is measured; a measure is said."""
+        kind, _sep, value = item[len("shape:"):].partition(":")
+        if kind == "choice" and value in CHOICE_CYCLE:
+            return self._shape_choose(value)
+        if kind == "part" and value.isdigit():
+            return self._shape_choose("part", int(value))
+        if kind == "measure" and value in M.MEASURE_KEYS:
+            return self._shape_say_measures(number=M.MEASURE_KEYS.index(value) + 1)
+        return self.Response()
+
+    def _shape_go_to_group(self, group: str):
+        """Shift and a number in shape mode: the shape groups in order, the first three numbers."""
+        ids = list(SHAPE_GROUPS)
+        try:
+            index = registry.panel_groups().index(group)
+        except ValueError:
+            index = 0
+        gid = ids[min(index, len(ids) - 1)]
+        self.panel_at_group = gid
+        return self.Response(focus={"region": "panel", "group": gid, "heading": True}, panel_stale=True)
+
+    # The drawing ----------------------------------------------------------------------------------------------
+
+    def _shape_theme(self) -> dict:
+        """The colours shape mode draws with: the area in one colour on a plain background, its outline in the
+        same colour, high contrast (VIS-2). The colours are the high contrast dark theme's yellow outline on black;
+        P6-T28 makes them a choice."""
+        from mapcore.render import themes
+
+        t = dict(themes.theme("high_contrast_dark"))
+        fg, bg = t["current_outline"], t["ocean"]
+        t["land"] = [fg] * len(t["land"])
+        t["plain_land"] = fg
+        t["physical"] = {k: fg for k in (t.get("physical") or {})}
+        t["ocean"] = t["background"] = t["light_water"] = bg
+        t["border"] = fg
+        t["current_tint_alpha"] = 0.0
+        return t

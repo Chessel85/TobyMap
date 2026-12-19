@@ -52,12 +52,21 @@ from mapcore.world.network import NetworkState, Way
 from mapcore.world.state import nearest_index
 from mapcore import network_mode
 from mapcore import network_along
+from mapcore.shape.commands import SHAPE_INSTEAD, ShapeCommands
 
 CROSSED_STEP_S = 0.02   # the web's search along a path runs this long, then looks for a key (P4-T17bf), as a drawing does
 
 DEFAULTS_FILE = Path(__file__).resolve().parent / "defaults.yaml"
 SPEECH, BRAILLE = "speech", "braille"
 ASSERTIVE, POLITE = "assertive", "polite"
+
+
+def _region_of(name: str) -> str | None:
+    """A command's region in the command list, or None for a name that is not in it."""
+    try:
+        return registry.by_name(name).region
+    except KeyError:
+        return None
 PLACE_LIMIT = 1000   # places kept in the location history (NAV-10, DP142, DP158)
 PHYSICAL_LAYERS = ("islands", "island-groups", "mountain-ranges", "physical-regions")   # said by size together (P5-T8d, DP250)
 # Network types whose links are lines of their own, a road or a river: travel makes the link's feature current
@@ -97,7 +106,7 @@ HALF_WORLD_M = geodesy.A_M * math.pi   # no point on the Earth is further than t
 CONTAINS_KIND = {"sea-places": "seas"}
 SCAN_GAP_S = 0.3   # the pause after one item's label before the next item's sound
 TURN_FRAME_S = 0.025   # a network turn places the beacon this often, 10 times in the 0.25 seconds at first (P5-T2i)
-REGIONS = ("map", "panel", "details", "menu")
+REGIONS = ("map", "panel", "details", "menu", "shape")
 # Holding an arrow key (DP129, DP140). The shells step on a timer of their own, at
 # the times the core gives, so the clicks never wait for the map to be drawn.
 PANEL_SETTLE_S = 0.5    # the panel and Details wait this long after the last move (P4-T16b)
@@ -215,6 +224,10 @@ class Response:
     # item starts, the shell calls MapSession.scan_item(index) and handles its response; at the end,
     # scan_item(None). A response with stop_voice stops the scan too, as it stops the voice.
     scan: dict | None = None
+    # Shape mode's scan (P6-T27, AD-10): the notes of a sweep, each a placed sound with "at_s", when it starts in
+    # seconds from now. The shell plays every one at its time, in place of a sweep still playing; [] stops a sweep
+    # playing; None leaves it.
+    sweep: list | None = None
     # The view manager's list (P3-T28h): {"items": [{"id", "label", "own"}], "current"}, after each Add, Rename or Delete.
     views: dict | None = None
     # The Reference areas dialog's list (P6-T12): {"items": [{"id", "label", "removable"}], "current"}, after Remove.
@@ -352,7 +365,9 @@ def outlined(record: dict, setting: str) -> bool:
     return True
 
 
-class MapSession:
+class MapSession(ShapeCommands):
+    Response = Response   # for the shape mode commands (mapcore.shape.commands)
+
     def __init__(self, platform: str = "desktop", packs=None, store=None, settings: dict | None = None,
                  saved_state: dict | None = None, clock=time.perf_counter, start_at: str | None = None,
                  system: str = "windows", bookmarks: str | None = None):
@@ -514,7 +529,11 @@ class MapSession:
         self._beacon_mark: tuple | None = None  # (the setting's value, the bookmark it means), to follow a rename (P4-T8g)
         self._beacon_near: bool | None = None   # the beacon is on and silent near the North Pole (P2-T9)
         self._turning: tuple | None = None      # (the way you faced, clockwise or None) as a network turn began (P5-T2i)
-        self.isolated: str | None = None        # the one feature shown, with Isolate (VIS-2)
+        # Shape mode (P6-T26, TCH-5): its state while it is on, else None; gen tells its background work apart.
+        self.shape = None
+        self._shape_gen = 0
+        self._shape_job: dict | None = None
+        self._sweeping = False   # a sweep of shape mode's scan may be playing (P6-T27)
         # Look around (P3-T11a): the items of the scan playing, (area, lat, lon, label), and the one the
         # shell is playing now, for Enter. Any other command ends it.
         self._scan: list[tuple] = []
@@ -598,7 +617,7 @@ class MapSession:
             "verbosity.previous": lambda **a: self._verbosity_step(-1),
             "theme.next": lambda **a: self._theme_step(+1),
             "theme.previous": lambda **a: self._theme_step(-1),
-            "isolate.toggle": self._isolate_toggle,
+            **self._shape_handlers(),
             "map.curtain": self._map_curtain,
             "beacon.toggle": self._beacon_toggle,
             "beacon.bookmark": self._beacon_from_bookmark,
@@ -759,6 +778,16 @@ class MapSession:
         if name == "network.scratch_end" and self._scratch is None:
             return Response()   # the shells send it each time Shift is let go: with no scratch journey, nothing (P5-T2k)
         started = self.clock()
+        if self.shape is not None:   # shape mode (P6-T26): the map's commands do not work in it
+            if name in SHAPE_INSTEAD:
+                name = SHAPE_INSTEAD[name]
+            elif _region_of(name) == "map" and (not registry.by_name(name).pointer or name.startswith("map.")):
+                # A box's answer, such as Go to's, still works, and leaves shape mode as a jump does.
+                return self._record(name, Response().speak(
+                    say("shape_mode.not_here", key=self._key_said("shape.toggle")), ASSERTIVE))
+        elif _region_of(name) == "shape":
+            return Response()   # a shape mode command outside shape mode, as from a test: nothing
+        shape_place = (self.world.lat, self.world.lon) if self.shape is not None else None
         handler = self._handlers[name]  # KeyError for an unknown command
         if self.driving is not None and name in DRIVE_STOPS:
             handler = self._drive_end   # while driving, a movement key only stops it (NAV-14)
@@ -771,6 +800,19 @@ class MapSession:
             r = handler(**args)
             if self._network_left:   # a jump left network mode: said first (DP283)
                 r = self._left_network_said(r)
+            if shape_place is not None and self.shape is not None and shape_place != (self.world.lat, self.world.lon):
+                self._shape_leave(said=False)   # a jump while in shape mode leaves it, said first
+                r.redraw = r.panel_stale = r.menus_changed = True
+                left = say("shape_mode.left")
+                said = next((a for a in r.announcements if a["channel"] == SPEECH), None)
+                if said is not None:
+                    said["text"] = f"{left} {said['text']}"
+                else:
+                    r.speak(left, ASSERTIVE)
+            if shape_place is not None and r.sweep is None and self._sweeping:
+                r.sweep = []   # any other key in shape mode, or leaving it, stops a sweep (P6-T27)
+            if shape_place is not None:
+                self._sweeping = bool(r.sweep)
             r = self._record(name, r, started)
         finally:
             self._pressed_in = "map"
@@ -852,12 +894,15 @@ class MapSession:
             merged.report = r.report or merged.report
             merged.report_names |= r.report_names
             merged.scan = r.scan if r.stop_voice else (r.scan or merged.scan)   # a later key stops an earlier scan
+            merged.sweep = r.sweep if r.sweep is not None else merged.sweep
         return merged
 
     def press(self, key: str, region: str = "map", line: int | None = None) -> Response | None:
         """A key pressed in a region ("map", "panel", "details" or "menu").
         Returns None when the key is not one of ours, so the shell lets it through.
         In the key describer nothing is carried out: the key is only described."""
+        if region == "map" and self.shape is not None:
+            region = "shape"   # shape mode's keys in place of the map's (P6-T26)
         command = self.command_for_key(key, region)
         if self.describing:
             if command is not None and command.name == "help.describer":
@@ -876,6 +921,9 @@ class MapSession:
         with only their standard job in a list or text, such as Tab or Down in the
         Information panel, are not described."""
         commands = registry.commands_for_key(self.platform, key, self.keys())
+        # Shape mode's keys take the map's place while it is on, and are not the map's otherwise (P6-T26).
+        hidden = "map" if self.shape is not None else "shape"
+        commands = [c for c in commands if c.region != hidden] or commands
         key = self.key_text(key)
         if not commands:
             return say("describer.unassigned", key=key)
@@ -1011,23 +1059,26 @@ class MapSession:
         # A copy of the place: on the desktop the map is drawn in a thread of its
         # own while the held key steps on (P2-T14).
         v = self.settings
+        if self.shape is not None:   # shape mode: the area alone, from its own camera (P6-T26)
+            frame = yield from self._shape_drawing_steps(width, height)
+            return frame
         world = copy.copy(self.world)
         layers = self.visible.shown_layers(world.zoom_m)
         yield
         blank = v["map_curtain"]   # the map curtain is closed (P4-T17ax, P5-T13aj): a plain background, no drawing work
-        limit, trimmed = (None, False) if self.isolated or blank else self._limit(world, width, height, layers)
+        limit, trimmed = (None, False) if blank else self._limit(world, width, height, layers)
         frame = yield from self._scene.steps(world, width, height, current=current, highlight=self.selected,
                                   centre_cross=v["centre_cross"],
                                   layers=layers, limit=limit,
                                   min_widths=self.visible.min_widths(world.zoom_m),
-                                  interval=self._interval(), theme=self.theme(), isolate=self.isolated,
+                                  interval=self._interval(), theme=self.theme(),
                                   # Names are left out while a key is held, and drawn on the release.
                                   names=v["map_names"] and self.holding is None,
                                   label_scale=v["label_size"] / 100.0, heading_up=v["heading_up"],
                                   special_layers=frozenset(layer.id for layer in self.layers.layers()
                                                            if layer.line_style == "special"),
                                   fills=self._fills(), paint=self._paint(layers),
-                                  bookmarks=() if self.isolated or blank else self._bookmarks_drawn(world.zoom_m),
+                                  bookmarks=() if blank else self._bookmarks_drawn(world.zoom_m),
                                   blank=blank, network=self._network_marks())
         # Bookmarks join the drawing's limit (P4-T17ba5, DP236): those left out make it trimmed too.
         marks_trimmed = bool(frame.get("bookmarks_trimmed", False))
@@ -1035,6 +1086,20 @@ class MapSession:
         self.drawing_trimmed = trimmed   # the status line says so (P3-T24a)
         self.bookmarks_trimmed = marks_trimmed
         memory.settle()   # what the drawing read is kept out of full garbage collections (P3-T24a)
+        self.last_frame = {k: frame[k] for k in ("project_ms", "choose_ms", "projecting_ms", "points")}
+        return frame
+
+    def _shape_drawing_steps(self, width: int, height: int):
+        """Shape mode's drawing (P6-T26, TCH-5, AD-6): only its area, from the view's camera, filled and outlined in
+        shape mode's colours, with nothing else: no names, bookmarks, cross or network marks."""
+        s = self.shape
+        frame = yield from self._scene.steps(s.camera(), width, height, current=s.area.id, highlight=None,
+                                             centre_cross=False, layers=None, limit=None, min_widths=None,
+                                             interval=self._interval(), theme=self._shape_theme(),
+                                             isolate=s.area.id, names=False, heading_up=False,
+                                             fills=self._fills(), paint=None, bookmarks=(), blank=False, network=None)
+        frame["trimmed"] = False
+        self.drawing_trimmed = self.bookmarks_trimmed = False
         self.last_frame = {k: frame[k] for k in ("project_ms", "choose_ms", "projecting_ms", "points")}
         return frame
 
@@ -1403,6 +1468,8 @@ class MapSession:
         group that can be opened. Opening it, the shell asks again with it in open."""
         if open is not None:
             self.panel_open = frozenset(open)
+        if self.shape is not None:   # shape mode's groups (P6-T26)
+            return self._shape_groups()
         wanted = self.panel_open | ({self.panel_at_group} if self.panel_at_group else set())
         if self._crossed_waiting is not None and self._crossed_wanted():
             # Passed over opened: the last move's search, kept while it was closed, is done now (DP234).
@@ -1537,6 +1604,8 @@ class MapSession:
     def _go_to_group(self, group: str) -> Response:
         """Shift and a number: go to that group (INF-10, DP109). The focus is then in it, so a lazy
         group is filled, whether or not the shell has it open yet."""
+        if self.shape is not None:
+            return self._shape_go_to_group(group)
         self.panel_at_group = group
         # On the group's heading, opened, so its count is heard first (P3-T19c, checklist 6.3).
         return Response(focus={"region": "panel", "group": group, "heading": True}, panel_stale=True)
@@ -3745,7 +3814,10 @@ class MapSession:
         return keymaps.resolve(self.settings.keymap, self.platform, self.system)
 
     def command_for_key(self, key: str, region: str = "map"):
-        """The command a key runs in a region, with the keys in use; None when the key is not one of ours."""
+        """The command a key runs in a region, with the keys in use; None when the key is not one of ours. In shape
+        mode the map has shape mode's keys in place of its own (P6-T26)."""
+        if region == "map" and self.shape is not None:
+            region = "shape"
         return registry.command_for_key(self.platform, key, region, self.keys())
 
     def key_text(self, key: str) -> str:
@@ -3788,7 +3860,7 @@ class MapSession:
         """Whether each menu item with a tick is on, by command name."""
         return {"step.link": bool(self.world.link), "sound.mute": bool(self.settings["mute"]),
                 "help.describer": bool(self.describing), "beacon.toggle": bool(self.settings["beacon_on"]),
-                "isolate.toggle": self.isolated is not None, "map.curtain": bool(self.settings["map_curtain"]),
+                "shape.toggle": self.shape is not None, "map.curtain": bool(self.settings["map_curtain"]),
                 "mode.toggle": self.world.movement_mode == "hierarchy",
                 "network.toggle": self.world.movement_mode == "network"}
 
@@ -4062,7 +4134,9 @@ class MapSession:
         return label
 
     def map_label(self) -> str:
-        """The map region's accessible name: the place under the centre."""
+        """The map region's accessible name: the place under the centre; in shape mode, its area (P6-T26)."""
+        if self.shape is not None:
+            return say("shape_mode.map_label", name=self.shape.area.name)
         return say("map_label", place=self._place_text())
 
     def words(self) -> dict:
@@ -4273,6 +4347,8 @@ class MapSession:
     def crossed_job(self) -> dict | None:
         """The search waiting to be done, taken, or None. Call on the shell's own thread."""
         job, self._crossed_job = self._crossed_job, None
+        if job is None and self._shape_job is not None:   # shape mode's measures (P6-T26), after any search
+            job, self._shape_job = self._shape_job, None
         return job
 
     def crossed_search(self, job: dict, cancelled=None) -> list | None:
@@ -4280,6 +4356,8 @@ class MapSession:
         None when a newer move or jump has come since, or `cancelled` says to stop."""
         from mapcore.store.store import Cancelled
 
+        if job.get("shape"):
+            return self.shape_job_search(job, cancelled)
         zoom = job["zoom_m"]
 
         def stale() -> bool:
@@ -4300,6 +4378,8 @@ class MapSession:
 
     def _crossed_steps(self, job: dict):
         """The search along the job's path as steps (Store.along_path_steps), for crossed_more."""
+        if job.get("shape"):
+            return self.shape_job_steps(job)
         zoom = job["zoom_m"]
 
         leave_out = job.get("leave_out", ())
@@ -4316,7 +4396,9 @@ class MapSession:
         worker, which asks again only when no key is waiting. A response with background set means there is more
         to do; a move or a jump since makes the core drop the old search and start the new one. So a key pressed
         during a long search is answered after at most one part, as the desktop's thread is stopped."""
-        if self._crossed_run is not None and self._crossed_run[0]["gen"] != self._crossed_gen:
+        if self._crossed_run is not None and (
+                self._crossed_run[0]["gen"] != self._crossed_gen if not self._crossed_run[0].get("shape")
+                else self.shape is None or self.shape.gen != self._crossed_run[0]["gen"]):
             self._crossed_run[1].close()
             self._crossed_run = None
         if self._crossed_run is None:
@@ -4339,13 +4421,19 @@ class MapSession:
                 self._drive_search = None
             raise
         self._crossed_run = None
-        return self.crossed_finish(job, found)
+        r = self.crossed_finish(job, found)
+        r.background |= self._shape_job is not None   # shape mode's measures, waiting behind the search (P6-T26)
+        return r
 
     def crossed_finish(self, job: dict, found: list | None) -> Response:
         """The search is done: the list replaces the last one, and the earcon says something
         was added, if it is switched on. Nothing is spoken (ANN-2). Call on the shell's thread.
         A drive's search for points of interest (P5-T6c) dings for each point it passed and adds it to the list; the
         search after a drive dings for the points the drive had not dinged for yet."""
+        if job.get("shape"):
+            r = self.shape_job_finish(job, found)
+            r.background |= self._shape_job is not None or self._crossed_job is not None
+            return r
         if job.get("drive"):
             return self._drive_ding_finish(job, found)
         if found is None or job["gen"] != self._crossed_gen:
@@ -5762,6 +5850,9 @@ class MapSession:
         one Within's distance is measured to (P4-T17ad); a line to the place its item is about, the
         nearest point or where it was crossed. The focus stays in the panel, on the heading of the
         group the item was in, as the group's items change with the place (P4-T14e)."""
+        if self.shape is not None:   # shape mode's panel (P6-T26)
+            chosen = item or (self.panel_item if self.panel_on_item else None) or ""
+            return self._shape_panel_go(chosen) if chosen.startswith("shape:") else Response()
         if is_report_line(item or (self.panel_item if self.panel_on_item else None)):   # P4-T17ba1, DP227
             return self._reports.open(item=item or self.panel_item)
         item_id = item or (self.panel_item if self.panel_on_item else None) or ""
@@ -7804,7 +7895,7 @@ class MapSession:
         self.settings.set("verbosity", preset)
         return Response(settings_changed=True).speak(say(f"verbosity.{preset}"), ASSERTIVE)
 
-    # Themes, the map display setting and isolate (P2-T12; VIS-2, DP108) -------------------
+    # Themes and the map display setting (P2-T12; VIS-2, DP108); Isolate went in P6-T26 -------------------
 
     def _theme_step(self, direction: int) -> Response:
         """T and Shift+T: the next or previous theme, said by name."""
@@ -7835,22 +7926,6 @@ class MapSession:
             self._scene = None
         key = "display.draw_off" if self.settings["map_curtain"] else "display.draw_on"
         return Response(redraw=True, settings_changed=True).speak(say(key), ASSERTIVE)
-
-    def _isolate_toggle(self, **_a) -> Response:
-        """Isolate: only the current feature and its outline, and again to show everything (VIS-2)."""
-        if self.isolated is not None:
-            return self._isolate_off()
-        if not self.areas:
-            return Response().speak(say("display.isolate_none"), ASSERTIVE)
-        smallest = self._first_said_here()
-        self.isolated = smallest.id
-        return Response(redraw=True).speak(say("display.isolated", name=smallest.name, key=self._key_said("isolate.toggle")), ASSERTIVE)
-
-    def _isolate_off(self, **_a) -> Response:
-        if self.isolated is None:
-            return Response()
-        self.isolated = None
-        return Response(redraw=True).speak(say("display.isolate_off"), ASSERTIVE)
 
     def _settings_open(self, **_a) -> Response:
         return Response(dialog={"kind": "settings", "title": say("settings.title")})

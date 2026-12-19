@@ -490,10 +490,10 @@ Requirements: VIS-2 (isolate becomes shape mode), the new shape requirement, ACC
 
 Needs first: P6-T25.
 
-* [ ] P6-T26a: tests first: Ctrl+I enters shape mode on the current area and says so; it starts on the whole area, fitted to the window; zoom and move work within it; the panel lists the measures; choosing the largest part, the largest part with the parts near it, or one part changes them; Close and Ctrl+I leave it, back where you were; no area here says so; the approved words. Opus.
-* [ ] P6-T26b: the core: the shape mode commands and their region in registry.yaml and every key map; the session's shape mode state; the shape list for the view (AD-6); the panel's groups. Isolate's command, words and tests removed. Opus.
-* [ ] P6-T26c: the desktop and web shells: the view in place of the map, the panel, the hide or show key, the Close button. Opus.
-* [ ] P6-T26d: tools/make_key_list.py run again; the user experience description gains a section on shape mode; docs/design/explanation.md gains "How TobyMap describes a shape". Update the release notes. Sonnet.
+* [x] P6-T26a: tests first: Ctrl+I enters shape mode on the current area and says so; it starts on the whole area, fitted to the window; zoom and move work within it; the panel lists the measures; choosing the largest part, the largest part with the parts near it, or one part changes them; Close and Ctrl+I leave it, back where you were; no area here says so; the approved words. Opus.
+* [x] P6-T26b: the core: the shape mode commands and their region in registry.yaml and every key map; the session's shape mode state; the shape list for the view (AD-6); the panel's groups. Isolate's command, words and tests removed. Opus.
+* [x] P6-T26c: the desktop and web shells: the view in place of the map, the panel, the hide or show key, the Close button. Opus.
+* [x] P6-T26d: tools/make_key_list.py run again; the user experience description gains a section on shape mode; docs/design/explanation.md gains "How TobyMap describes a shape". Update the release notes. Sonnet.
 
 Done when: the Python tests and continuous integration pass.
 
@@ -503,10 +503,10 @@ Requirements: the new shape requirement; TCH-1's tones (high inside, low outside
 
 Needs first: P6-T26.
 
-* [ ] P6-T27a: tests first: each row's samples for a made-up shape; Up and Down move by a row and stop at the first and last; the rows cover what is in view; the whole-shape key plays every row; the row said in words; the number of rows as a setting; the approved words. Opus.
-* [ ] P6-T27b: the core: the scan rows, their samples, pan and timing, in the sound scene (AD-10). Opus.
-* [ ] P6-T27c: the desktop and web players play the sweep unchanged; sounds made with the sound tools, nothing large committed. Opus.
-* [ ] P6-T27d: the user experience description and the release notes. Sonnet.
+* [x] P6-T27a: tests first: each row's samples for a made-up shape; Up and Down move by a row and stop at the first and last; the rows cover what is in view; the whole-shape key plays every row; the row said in words; the number of rows as a setting; the approved words. Opus.
+* [x] P6-T27b: the core: the scan rows, their samples, pan and timing, in the sound scene (AD-10). Opus.
+* [x] P6-T27c: the desktop and web players play the sweep unchanged; sounds made with the sound tools, nothing large committed. Opus.
+* [x] P6-T27d: the user experience description and the release notes. Sonnet.
 
 Done when: the Python tests and continuous integration pass.
 

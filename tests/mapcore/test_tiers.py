@@ -133,10 +133,12 @@ def test_the_regions_are_painted_in_colours_over_their_country_with_the_country_
     assert spoken(session.press("Space"))[0].endswith("England, United Kingdom")
 
 
-def test_with_region_borders_off_an_isolated_region_is_still_painted(session):
+def test_with_region_borders_off_a_region_in_shape_mode_is_still_painted(session):
+    from mapcore.shape.mode import ShapeMode
+
     _at(session, 500000)
-    session.run("panel.select", item=BRITTANY)
-    session.isolated = BRITTANY
+    session.shape = ShapeMode(area=session.store.feature(BRITTANY), gen=1)   # shape mode on Brittany (P6-T26)
+    session.shape.fit(800, 600)
     frame = session.scene(800, 600)
     from mapcore.render.scene import CLEAR_STYLE
 

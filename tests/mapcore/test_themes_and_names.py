@@ -1,4 +1,4 @@
-"""Themes, the map display setting, isolate, names on the map and heading-up
+"""Themes, the map display setting, shape mode (once isolate), names on the map and heading-up
 (P2-T12; VIS-1, VIS-2, VIS-3, VIS-5, SCP-2, AD-17, AD-19, DP108)."""
 import itertools
 
@@ -139,46 +139,16 @@ def test_a_refused_colour_is_said(session):
                          "contrast of a high contrast theme, so the theme's own colour is used."]
 
 
-# P2-T12c Isolate --------------------------------------------------------------------
+# P2-T12c Isolate, now shape mode (P6-T26) --------------------------------------------------------
 
-def test_the_isolated_and_describer_messages_name_the_keys_as_they_are_now(test_pack):
+def test_the_shape_mode_and_describer_messages_name_the_keys_as_they_are_now(test_pack):
     s = MapSession(packs=[test_pack], saved_state=dict(FIJI))
     s.start()
-    s.run("keys.remap", command="isolate.toggle", key="Ctrl+J")
+    s.run("keys.remap", command="shape.toggle", key="Ctrl+J")
     s.run("keys.remap", command="help.describer", key="Ctrl+K")
-    assert "Press Ctrl+J again" in spoken(s.press("Ctrl+J"))[0]
+    assert spoken(s.press("Ctrl+J"))[0].endswith("Ctrl+J to leave.")
+    s.press("Ctrl+J")
     assert "Press Ctrl+K again to leave" in spoken(s.press("Ctrl+K"))[0]
-    s.store.close()
-
-
-def test_isolating_fiji_shows_one_compact_shape_across_the_180_degree_line(test_pack):
-    s = MapSession(packs=[test_pack], saved_state=dict(FIJI))
-    s.start()
-    everything = s.scene(W, H)
-    r = s.press("Ctrl+I")
-    fiji = s.areas[0]
-    assert spoken(r) == [f"Isolated: {fiji.name}. Only it is on the map. Press Ctrl+I again to show everything."]
-    assert s.toggles()["isolate.toggle"]
-    frame = s.scene(W, H)
-    assert frame["shape_area"] and set(frame["shape_area"]) == {fiji.id}
-    assert len(set(everything["shape_area"])) > 1
-    xy = frame["coords"].reshape(-1, 2)
-    # Both sides of the line are drawn, next to each other, not at opposite edges of the map.
-    assert xy[:, 0].min() < W / 2 < xy[:, 0].max()
-    assert xy[:, 0].max() - xy[:, 0].min() < W / 2
-    assert frame["current"]   # its outline
-    r = s.press("Ctrl+I")
-    assert spoken(r) == ["Showing everything."] and not s.toggles()["isolate.toggle"]
-    assert len(set(s.scene(W, H)["shape_area"])) > 1
-    s.store.close()
-
-
-def test_isolate_with_no_area_says_so(test_pack):
-    s = MapSession(packs=[test_pack], saved_state={"lat": 0.0, "lon": -150.0, "zoom_m": 1000, "step_m": 1000})
-    s.start()
-    if s.areas:
-        pytest.skip("the test pack has an area here")
-    assert spoken(s.press("Ctrl+I")) == ["No area here to isolate."]
     s.store.close()
 
 

@@ -1,0 +1,190 @@
+"""The scan of shape mode (P6-T27; TCH-5, TCH-1, AD-10): each scan row heard as a sweep from left to right, a high
+tone over land, a low tone outside, a click at the edge, panned across; Up and Down by a row, stopping at the first
+and last; the rows covering what is in view; every row played; the row in words; the number of rows a setting."""
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import shapely
+
+from mapcore.session import MapSession
+from mapcore.shape import measures as M
+from mapcore.shape import scan
+
+KENT = {"lat": 51.2, "lon": 1.2, "zoom_m": 100000, "step_m": 25000}
+W, H = 800, 600
+
+
+def spoken(response):
+    return [a["text"] for a in response.announcements if a["channel"] == "speech"]
+
+
+# Made-up shapes --------------------------------------------------------------------------------------------------
+
+def _square_shape(half_deg=1.0):
+    return M.prepare([shapely.box(-half_deg, -half_deg, half_deg, half_deg)], neighbours=[])
+
+
+def _camera(zoom_m):
+    return SimpleNamespace(lat=0.0, lon=0.0, zoom_m=zoom_m, heading=0.0, orientation="north-fixed")
+
+
+def test_a_row_through_a_square_is_land_in_the_middle_only():
+    shape = _square_shape()
+    land = scan.land_of(shape)
+    # 600 km at 300 px: the window is 1,600 km across, the square about 222 km.
+    middle = scan.row(shape, land, _camera(600_000), W, H, number=10, rows=20)
+    assert middle.number == 10 and len(middle.inside) == scan.SAMPLES
+    runs = middle.runs
+    assert len(runs) == 1
+    first, after = runs[0]
+    assert first > 0 and after < scan.SAMPLES
+    assert abs((first + after) / 2 - scan.SAMPLES / 2) <= 1   # centred
+    top = scan.row(shape, land, _camera(600_000), W, H, number=1, rows=20)
+    assert not top.inside.any()
+
+
+def test_the_rows_cover_what_is_in_view():
+    shape = _square_shape()
+    land = scan.land_of(shape)
+    # Zoomed in on the square's middle, every sample of every row is over land.
+    close = _camera(20_000)
+    assert all(scan.row(shape, land, close, W, H, n, 20).inside.all() for n in (1, 10, 20))
+
+
+def test_a_rows_notes_a_tone_for_each_sample_and_a_click_at_each_edge():
+    row = scan.Row(number=3, inside=np.array([False, False, True, True, False]))
+    notes = scan.notes(row, start_s=1.0, sweep_s=1.0)
+    sounds = [n[0] for n in notes]
+    assert sounds == [scan.OUTSIDE, scan.OUTSIDE, scan.EDGE, scan.LAND, scan.LAND, scan.EDGE, scan.OUTSIDE]
+    starts = [n[1] for n in notes]
+    assert starts == sorted(starts) and starts[0] == 1.0 and starts[-1] == pytest.approx(1.8)
+    assert notes[2][1] == notes[3][1] == pytest.approx(1.4)   # the click as the land begins
+    directions = [n[2] for n in notes if n[0] != scan.EDGE]
+    assert directions == sorted(directions)
+    assert directions[0] == pytest.approx(-scan.PAN_DEG + scan.PAN_DEG / 5)
+    assert directions[2] == pytest.approx(0.0)   # the middle sample straight ahead
+    assert row.runs == [(2, 4)]
+
+
+# In shape mode ------------------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def s(test_pack):
+    session = MapSession(packs=[test_pack], saved_state=dict(KENT))
+    session.start()
+    session.map_size = (W, H)
+    session.press("Ctrl+I")
+    while session.shape.working:
+        job = session.crossed_job()
+        session.crossed_finish(job, session.crossed_search(job))
+    yield session
+    session.store.close()
+
+
+def test_down_plays_the_top_row_then_the_next(s):
+    r = s.press("Down")
+    assert s.shape.row == 1
+    notes = r.sweep
+    assert notes and all(n["sound"] in (scan.LAND, scan.OUTSIDE, scan.EDGE) for n in notes)
+    tones = [n for n in notes if n["sound"] != scan.EDGE]
+    assert len(tones) == scan.SAMPLES
+    assert [n["at_s"] for n in notes] == sorted(n["at_s"] for n in notes)
+    assert tones[0]["pan"] < -0.9 and tones[-1]["pan"] > 0.9
+    assert all(n["file"]["event"] == n["sound"] for n in notes)
+    s.press("Down")
+    assert s.shape.row == 2
+
+
+def test_up_and_down_stop_at_the_first_and_last_rows(s):
+    s.press("Down")
+    r = s.press("Up")
+    assert s.shape.row == 1 and spoken(r) == ["The top row."] and not r.sweep
+    for _ in range(scan.ROWS_DEFAULT + 2):
+        r = s.press("Down")
+    assert s.shape.row == scan.ROWS_DEFAULT and spoken(r) == ["The bottom row."]
+
+
+def test_up_at_first_starts_at_the_bottom_row(s):
+    s.press("Up")
+    assert s.shape.row == scan.ROWS_DEFAULT
+
+
+def test_the_middle_rows_cross_the_area(s):
+    s.run("shape.row_down")
+    middle = scan.ROWS_DEFAULT // 2
+    s.shape.row = middle - 1
+    r = s.press("Down")
+    assert any(n["sound"] == scan.LAND for n in r.sweep)
+    assert any(n["sound"] == scan.EDGE for n in r.sweep)
+
+
+def test_enter_plays_every_row_top_to_bottom(s):
+    r = s.press("Enter")
+    tones = [n for n in r.sweep if n["sound"] != scan.EDGE]
+    assert len(tones) == scan.ROWS_DEFAULT * scan.SAMPLES
+    assert tones[scan.SAMPLES]["at_s"] == pytest.approx(scan.WHOLE_ROW_S + scan.WHOLE_GAP_S)
+    assert spoken(r) == []
+
+
+def test_w_says_the_row_in_words(s):
+    s.shape.row = scan.ROWS_DEFAULT // 2
+    text = spoken(s.press("W"))[0]
+    assert text.startswith(f"Row {scan.ROWS_DEFAULT // 2} of {scan.ROWS_DEFAULT}: land from ")
+    assert text.endswith(" percent across.")
+    s.shape.row = 1
+    assert spoken(s.press("W"))[0].startswith("Row 1 of 20: ")
+    s.shape.row = None
+    assert spoken(s.press("W")) == ["No row yet. Press Down for the top row."]
+
+
+def test_row_words_for_made_up_rows(s):
+    t = s._shape_row_text
+    assert t(scan.Row(4, np.zeros(32, bool)), 20) == "Row 4 of 20: no land."
+    assert t(scan.Row(4, np.ones(32, bool)), 20) == "Row 4 of 20: land all the way across."
+    inside = np.zeros(32, bool)
+    inside[8:16] = True
+    inside[24:28] = True
+    assert t(scan.Row(4, inside), 20) == "Row 4 of 20: land from 25 to 50 percent across, and from 75 to 88 percent across."
+
+
+def test_the_number_of_rows_is_a_setting(s):
+    s.settings.values["shape_scan_rows"] = 10
+    s.shape.row = 9
+    s.press("Down")
+    assert s.shape.row == 10
+    assert spoken(s.press("Down")) == ["The bottom row."]
+    r = s.press("Enter")
+    assert len([n for n in r.sweep if n["sound"] != scan.EDGE]) == 10 * scan.SAMPLES
+    s.settings.values["shape_scan_rows"] = 5
+    s.press("Up")
+    assert s.shape.row == 5   # fewer rows: the row is kept inside them
+
+
+def test_muted_the_scan_says_so(s):
+    s.settings.values["mute"] = True
+    r = s.press("Down")
+    assert spoken(r) == ["Sound is muted, so the scan has nothing to play."] and not r.sweep
+
+
+def test_any_other_key_stops_a_sweep_and_leaving_does_too(s):
+    s.press("Enter")
+    assert s.press("1").sweep == []
+    s.press("Down")
+    assert s.press("Ctrl+I").sweep == []
+    assert s.press("Space").sweep is None   # outside shape mode, nothing to stop
+
+
+def test_the_scan_waits_for_the_measures(s, monkeypatch):
+    s.press("Ctrl+I")
+    monkeypatch.setattr("mapcore.shape.commands.WAIT_S", 0.0)
+    s.press("Ctrl+I")
+    assert s.shape.working
+    assert spoken(s.press("Down")) == [f"Still working out the shape of {s.shape.area.name}."]
+
+
+def test_the_earcons_are_listed():
+    from mapcore.describe import earcon_list
+
+    events = {e["event"] for e in earcon_list()}
+    assert {scan.LAND, scan.OUTSIDE, scan.EDGE} <= events

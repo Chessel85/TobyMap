@@ -138,7 +138,10 @@ class Window:
             if shape is None or shape.is_empty:
                 continue
             if shapely.get_type_id(shape) not in (0, 4):   # not a point or points
-                shape = shapely.segmentize(shape, step)
+                try:
+                    shape = shapely.segmentize(shape, step)
+                except shapely.errors.GEOSException:
+                    pass   # a part of one point, as some GEOS builds refuse (Pyodide, Canada): tested as it is
             try:
                 if self._outline.intersects(shapely.transform(shape, project)):
                     return True

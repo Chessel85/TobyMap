@@ -1251,3 +1251,41 @@ On a road, railway or river, P says the line and the next junction each way befo
 The next junction each way is the one network mode's Up would stop at: the next place with a choice, so a place where a road only bends, or a slip road only joins, is passed through. The distance is along the line, the way you would travel; the direction is straight to the junction from where you are, by your directions setting, as Nearby's. The nearer is said first. At a junction, it is said first, with "here", and the next junction along the same road each way after it. A road that ends says "Dead end".
 
 Junctions are named as network mode names them: "Junction 5, exit to Eastleigh and Southampton Airport", "Junction of Spring Road and Catherines Close", "Roundabout, 4 exits".
+
+## How TobyMap describes a shape
+
+Shape mode (Ctrl+I) says how long an area is, how compact, where it is widest and so on. This section says how those words are found.
+
+### Flattening the outline fairly
+
+The Earth is round, so an outline has to be flattened before it can be measured. TobyMap flattens each area onto a flat sheet centred on the area itself, in a way that keeps every area its true size (an equal-area projection). Areas near the poles are not stretched, as they are on many world maps, and an area that crosses the 180 degree line, such as Fiji, stays in one piece.
+
+### Two copies of the outline
+
+The outline is read at a level of detail suited to the area's size: about a thousandth of its length, so Canada's outline is read with less detail than Kent's. The number of parts and the area are measured on this copy.
+
+A second copy is smoothed to a two-hundredth of the area's length, and the measures of the edge are taken on it. Without this, a country with a very detailed coast would seem ragged only because its coast was drawn in more detail. A two-hundredth was chosen by trying several on Norway, Wales, Kansas and Chile.
+
+### The measures
+
+* Long or round: the smallest rectangle, turned to any angle, that holds the whole area. Its long side gives the length and the way the area runs, and its short side the width.
+* Compact: how close the area is to a circle of the same size, from its area and the length of its smoothed edge. A circle is 1; a long thin area is near 0.
+* Solid: how much of the smallest shape without dents that holds the area (its convex hull) the area fills. Deep bays and inlets make it less solid.
+* Smooth or indented: how much longer the edge is than the edge of that dent-free shape.
+* Tapering: the area is cut into ten slices across its long side, and the widths of the slices are compared from one end to the other.
+* Balance: how much of the area is in its northern half against its southern half, and its western against its eastern.
+* Parts: the separate pieces of land, such as islands, largest first, with each as a share of the largest. Slivers thinner than 5 metres, left where the outline was cut up for storing, are left out.
+* Coast and border wiggliness: the edge is walked with a measuring stick, and compared with the length found with a stick eight times longer. A smooth edge gives about 1; a ragged coast like Norway's gives much more. The edge that touches a neighbouring area is the border; the rest is the coast.
+* Widest point: the centre of the largest circle that fits inside the area, and how wide that circle is.
+
+### Turning numbers into words
+
+Each measure is turned into plain words by fixed limits, such as "long and narrow" when the area is at least three times as long as it is wide, or "sprawling" when it fills less than half of its dent-free shape. The words come first, and the numbers follow for anyone who wants them. Every word is in TobyMap's word list, so it can be changed in one place.
+
+### Choosing the parts
+
+The measures can be taken on the whole area, on its largest part alone, on the largest part with the parts near it (within a tenth of its length), or on any one part. Measuring the largest part of Scotland, for example, leaves out its islands.
+
+### Speed
+
+The measures are worked out once, when shape mode opens or the choice changes, never while stepping on the map. Most areas take well under a second. A very large outline, such as Canada's, takes about two seconds, so it is worked out in the background, as Passed over is, and TobyMap says when it is ready.

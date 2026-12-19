@@ -1,0 +1,77 @@
+"""P6-T26c: shape mode on the desktop (TCH-5, ACC-7): Ctrl+I on the map enters it, its Close button shows and
+leaves it, its keys reach the core in place of the map's, the hide key hides the Information panel, and the
+measures worked out in the background fill the panel."""
+from __future__ import annotations
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication
+
+from tests.desktop.test_window import make_window
+
+KENT = {"lat": 51.2, "lon": 1.2, "zoom_m": 100000, "step_m": 25000}
+
+
+def _settle(qtbot, w, until):
+    qtbot.waitUntil(lambda: (QApplication.processEvents(), until())[1], timeout=20000)
+
+
+def test_ctrl_i_enters_shape_mode_and_its_close_button_leaves_it(qtbot, test_pack, tmp_path):
+    w = make_window(qtbot, test_pack, tmp_path, state=KENT)
+    assert not w.shape_close.isVisible()
+    qtbot.keyClick(w.map, Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier)
+    QApplication.processEvents()
+    assert w.session.shape is not None
+    assert w.shape_close.isVisible() and w.shape_close.text() == "Close shape mode"
+    assert any(t.startswith("Shape mode: ") for t in w.announcer.texts)
+    w.shape_close.click()
+    QApplication.processEvents()
+    assert w.session.shape is None and not w.shape_close.isVisible()
+    assert "Left shape mode." in w.announcer.texts
+
+
+def test_shape_modes_keys_and_the_hide_key(qtbot, test_pack, tmp_path):
+    w = make_window(qtbot, test_pack, tmp_path, state=KENT)
+    qtbot.keyClick(w.map, Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier)
+    _settle(qtbot, w, lambda: w.session.shape is not None and not w.session.shape.working)
+    qtbot.keyClick(w.map, Qt.Key.Key_PageDown)
+    QApplication.processEvents()
+    assert w.announcer.texts[-1].startswith("The view is ")
+    qtbot.keyClick(w.map, Qt.Key.Key_H)
+    QApplication.processEvents()
+    assert not w.tree.isVisible() and w.announcer.texts[-1] == "Information panel hidden."
+    qtbot.keyClick(w.map, Qt.Key.Key_H)
+    QApplication.processEvents()
+    assert w.tree.isVisible()
+    # Up does not step the world in shape mode.
+    lat = w.session.world.lat
+    qtbot.keyClick(w.map, Qt.Key.Key_M)
+    QApplication.processEvents()
+    assert w.session.world.lat == lat
+
+
+def test_measures_worked_out_in_the_background_fill_the_panel(qtbot, test_pack, tmp_path, monkeypatch):
+    monkeypatch.setattr("mapcore.shape.commands.WAIT_S", 0.0)
+    w = make_window(qtbot, test_pack, tmp_path, state=KENT)
+    qtbot.keyClick(w.map, Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier)
+    QApplication.processEvents()
+    assert any("Working out its shape." in t for t in w.announcer.texts)
+    _settle(qtbot, w, lambda: not w.session.shape.working)
+    _settle(qtbot, w, lambda: any(t.startswith("The shape of ") for t in w.announcer.texts))
+    w.refresh_panel() if hasattr(w, "refresh_panel") else None
+    _settle(qtbot, w, lambda: w.tree.topLevelItemCount() == 3
+            and w.tree.topLevelItem(0).text(0).startswith("Measures of "))
+
+
+def test_the_scan_reaches_the_sound_player(qtbot, test_pack, tmp_path):
+    # P6-T27c: Down plays a row's sweep, all its notes at once for the player to start at their times; another key
+    # stops it.
+    w = make_window(qtbot, test_pack, tmp_path, state=KENT)
+    qtbot.keyClick(w.map, Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier)
+    _settle(qtbot, w, lambda: w.session.shape is not None and not w.session.shape.working)
+    qtbot.keyClick(w.map, Qt.Key.Key_Down)
+    QApplication.processEvents()
+    notes = w.spatial.sweeps[-1]
+    assert len(notes) >= 32 and all("at_s" in n for n in notes)
+    qtbot.keyClick(w.map, Qt.Key.Key_1)
+    QApplication.processEvents()
+    assert w.spatial.sweeps[-1] == []

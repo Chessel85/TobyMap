@@ -328,6 +328,12 @@ tabs:
         label: Also speak spatial labels through the screen reader
         kind: yes_no
         default: false
+      - id: shape_scan_rows   # P6-T27: the scan rows the view is cut into in shape mode
+        label: "Scan rows in shape mode"
+        kind: number
+        default: 20
+        min: 5
+        max: 60
       # The orientation beacon (P2-T9, SON-10). B switches it too. Pins join the target in Phase 4.
       - id: beacon_on
         label: Orientation beacon on

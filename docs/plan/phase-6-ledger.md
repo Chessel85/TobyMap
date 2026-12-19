@@ -4,6 +4,28 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+20 December 2026, early morning: P6-T26 (shape mode) and P6-T27 (the scan) done and pushed. The PO asked to stop after P6-T27, so P6-T28 and P6-T29 are next.
+
+### To pick up next
+
+1. Check continuous integration for this commit. The browser tests were run locally in both browsers for shape mode only; the full browser suite was not.
+2. Finish the browser timings of P6-T25c with tools/time_shape.py: `.venv\Scripts\python.exe tools\time_shape.py web <world.pack>` (Canada, Russia, the United States; --areas, --browser). Norway in Chromium: shape mode said in 0.65 s, measures in 0.91 s. Canada stalled because the page failed at start-up there, before Ctrl+I: Nearby's window test (mapcore/render/window.py, meets) hit "point array must contain 0 or >1 elements" from shapely.segmentize in Pyodide's GEOS. That was there before batch 3; segmentize is now in a try, but the fix is not yet tried in a browser. The probe script .scratch/probe_canada.py (not in git) prints what is said every 5 seconds. Note the times here when done.
+3. P6-T28: colours, brightness and turning the view (DP332: turning is a choice in the panel). The plan: settings for the shape mode colours and brightness in an OK and Cancel dialog, too-close colours refused; turning by the long side's bearing (Measures.long_bearing) as the camera's heading, drawn heading-up; a thicker outline by the theme's current_width; ten slice lines (measures SLICES, slice_from and slice_to) drawn as NaN-separated polylines through the network marks. ShapeCommands._shape_theme is where the colours come from now (the high contrast dark yellow on black).
+4. P6-T29: the checklist, docs/checklists/phase-6-batch-3.md, on the United States, Scotland, Italy, Norway and Kentucky.
+
+### What P6-T26 and P6-T27 built
+
+* mapcore/shape/mode.py: ShapeMode, the view's own camera (fit, zoom, pan within the area's box), the work generator (outline, neighbours, prepare, measure).
+* mapcore/shape/commands.py: the ShapeCommands mixin of MapSession: Ctrl+I in and out, the "shape" key region that takes the map's place (the session translates map to shape in press and command_for_key, and refuses the map's own commands with "Not in shape mode"), zoom, pan, fit, the choice of parts, the measures, the panel's three groups, H, and the scan. A jump leaves shape mode. Large areas are worked out in the background through the Passed over job pipeline (crossed_job, crossed_search, crossed_finish, crossed_more), marked job["shape"].
+* mapcore/shape/scan.py: the scan rows over the view as drawn (globe.from_screen on view_for of the shape camera), 32 samples a row, notes with their start times and directions. Response.sweep carries the placed notes, each with at_s; [] stops a sweep. Desktop: SpatialPlayer.sweep mixes them into one tagged sound. Web: sounds.playSweep starts each at its time.
+* Earcons scan_land, scan_outside, scan_edge, made by tools/make_placeholder_sounds.py. Setting shape_scan_rows (Sound tab, 5 to 60, 20 at first).
+* The key describer leaves out shape mode's keys outside shape mode, and the map's inside it.
+* Desktop: the Close shape mode button above the map, the panel hidden by H (window._apply_shape). Web: #shape-close, applyShape, and the page reads registry.keymap.shape while the map has focus in shape mode (bridge out["shape"]).
+* Isolate removed: its command, words and tests; VIS-2's isolate criterion marked retired.
+* Desktop times on the world pack (tools/time_shape.py desktop): Canada 1.6 s to shape mode said, 1.9 s to the measures; Russia 0.4; the United States 0.4 and 0.44; Norway 0.46.
+* Tests: tests/mapcore/test_shape_mode.py (20), test_shape_scan.py (15), tests/desktop/test_shape_mode_desktop.py (4), a sweep test in test_spatial_player.py, tests/web/test_shape_mode_page.py. All of tests/mapcore passed (2,627).
+* Requirements: TCH-5, TCH-1, VIS-2, ACC-7, AD-10.
+
 19 December 2026, late night: batch 3 begun (DP331 to DP334). P6-T24 (glossary) and P6-T25 (the measures) done.
 
 * P6-T25b: mapcore/shape/measures.py, with Store.outline (an area's whole outline: the coarsest drawing level holding it whose tolerance is allowed, else the exact pack tiles). Each shape is measured in a Lambert azimuthal equal-area projection centred on the mean of its points on the sphere, so Fiji across the 180 degree line is one shape. Before projecting, points are added along edges longer than 0.1 degrees: a pack tile's edge is straight in longitude and latitude but bows when projected, which first left a slit 480 kilometres long and up to 9 kilometres wide inside Kansas. Holes under 20 metres wide on average (slits along tile cuts) and parts under 5 metres wide are dropped. The neighbours (relationships' "next", same layer) part the coast from the land border: a stretch of the evenly spaced outline within two tolerances of one is border. They are kept in an STRtree, never joined: joined, Argentina, Bolivia, Peru and the Southern Patagonian Ice Field made Chile "No coast".

@@ -14,6 +14,9 @@
 - {event: beyond_view, file: beyond-view.wav, label: Beyond the view, meaning: "A sound from beyond the view, when Sounds beyond the view is set to a fixed tone.", phase: 2}
 - {event: item_direction, file: item-direction.wav, label: Item's direction, meaning: "Played from an item's direction, before its name, in Hear its direction, when its layer has no sound of its own.", phase: 2}
 - {event: network_link, file: network-link.wav, label: Link's direction, meaning: "Played from the direction of each link, a road, railway, river or border, as Right and Left go round a junction in network mode, before its words.", phase: 5}
+- {event: scan_land, file: scan-land.wav, label: "Scan: land", meaning: "A high tone in shape mode's scan, where the row is over the area's land.", phase: 6}
+- {event: scan_outside, file: scan-outside.wav, label: "Scan: outside", meaning: "A low, quieter tone in shape mode's scan, where the row is outside the area.", phase: 6}
+- {event: scan_edge, file: scan-edge.wav, label: "Scan: edge", meaning: "A click in shape mode's scan, where the row crosses the area's edge.", phase: 6}
 - {event: drive_hum, file: drive-hum.wav, label: Driving hum, meaning: "A low, quiet hum from straight ahead while driving, like an electric car. Its pitch rises with the speed.", phase: 5}
 - {event: line_crossing, file: line-crossing.wav, label: Line crossed, meaning: "Crossing a line of a layer that has a crossing sound.", phase: 2}
 - {event: meridian_crossed, file: meridianCrossed.wav, label: Meridian crossed, meaning: "Crossing the prime meridian or the 180 degree meridian.", phase: 2}

@@ -63,10 +63,33 @@ keys:
   reference.dialog_open: Ctrl+Shift+R
   # The pack manager (P4-T6d, PCK-2): Ctrl+Shift+P, as P is where you are within an area (P6-T10b, DP314).
   packs.manager_open: Ctrl+Shift+P
-  # Themes and isolate (VIS-2).
+  # Themes (VIS-2).
   theme.next: T
   theme.previous: Shift+T
-  isolate.toggle: Ctrl+I
+  # Shape mode (P6-T26, TCH-5): Ctrl+I, Isolate's key (DP334), and its own keys on the map while it is on.
+  shape.toggle: Ctrl+I
+  shape.zoom_out: Page Up
+  shape.zoom_in: Page Down
+  shape.pan_north: Shift+Up
+  shape.pan_south: Shift+Down
+  shape.pan_west: Shift+Left
+  shape.pan_east: Shift+Right
+  shape.fit: Home
+  shape.choice: C
+  shape.choice_back: Shift+C
+  shape.measures: M
+  shape.measure_1: "1"
+  shape.measure_2: "2"
+  shape.measure_3: "3"
+  shape.measure_4: "4"
+  shape.measure_5: "5"
+  shape.measure_6: "6"
+  shape.measure_7: "7"
+  shape.panel: H
+  shape.row_up: Up
+  shape.row_down: Down
+  shape.scan_all: Enter
+  shape.row_words: W
   # Map curtain (P5-T13aj).
   map.curtain: Ctrl+Shift+H
   # Look around (SON-4, INF-10).

@@ -7,7 +7,8 @@
 #   name: the command name the shells send to the core
 #   label: the words used in menus, help and the key describer
 #   region: "map" (only when the map has focus), "panel" (only in the
-#     Information panel) or "global" (anywhere)
+#     Information panel), "shape" (only when the map has focus in shape mode, in place of the map's;
+#     P6-T26, TCH-5) or "global" (anywhere)
 #   platforms: desktop, web or both
 #   latest_only: if keys arrive faster than they can be handled, only the
 #     latest of these is carried out (ANN-3)
@@ -29,7 +30,7 @@ menus:
   - label: Map
     access: M
     items: [zoom.out, zoom.in, "-", mode.toggle, network.toggle, layers.open, views.open, theme.next, theme.previous,
-            isolate.toggle, map.curtain, "-", settings.open, "-", app.exit]
+            shape.toggle, map.curtain, "-", settings.open, "-", app.exit]
   - label: Navigation
     access: N
     items: [move.north, {command: move.east, when: [fixed]}, move.south, move.west,
@@ -153,10 +154,37 @@ commands:
   - {name: packs.update_offer, label: Offer a newer pack, region: global, pointer: true}
   - {name: packs.update_offer_update, label: Update the pack offered, region: global, pointer: true}
   - {name: packs.first_run_download, label: Download the world pack, region: global, pointer: true}
-  # Themes and isolate (VIS-2): your keys, from the key list. Escape is kept for the screen reader and the browser.
+  # Themes (VIS-2): your keys, from the key list. Escape is kept for the screen reader and the browser.
   - {name: theme.next, label: Next colour theme, region: map}
   - {name: theme.previous, label: Previous colour theme, region: map}
-  - {name: isolate.toggle, label: Isolate the current area, region: map, toggle: true}
+  # Shape mode (P6-T26; TCH-5, DP331 to DP334): Ctrl+I, the key Isolate had, which it replaces. Global, so it leaves shape
+  # mode from the Information panel too; its Close button sends it as well (ACC-7).
+  - {name: shape.toggle, label: Shape mode, region: global, toggle: true}
+  # Shape mode's own keys, on the map while it is on (region shape): the map's keys do not work there.
+  - {name: shape.zoom_out, label: Zoom out in shape mode, region: shape}
+  - {name: shape.zoom_in, label: Zoom in in shape mode, region: shape}
+  - {name: shape.pan_north, label: Move the view north, region: shape}
+  - {name: shape.pan_south, label: Move the view south, region: shape}
+  - {name: shape.pan_west, label: Move the view west, region: shape}
+  - {name: shape.pan_east, label: Move the view east, region: shape}
+  - {name: shape.fit, label: Show the whole area again, region: shape}
+  # What the measures are worked out on: the whole area, the largest part, the largest part and the parts near it.
+  - {name: shape.choice, label: "Measure on: the whole area, the largest part, or the largest part and the parts near it", region: shape}
+  - {name: shape.choice_back, label: "Measure on, the other way round", region: shape}
+  - {name: shape.measures, label: Say every measure, region: shape}
+  - {name: shape.measure_1, label: "Say the measure Long or round", region: shape}
+  - {name: shape.measure_2, label: "Say the measure Compact, solid and smooth", region: shape}
+  - {name: shape.measure_3, label: "Say the measure Tapering", region: shape}
+  - {name: shape.measure_4, label: "Say the measure Balance", region: shape}
+  - {name: shape.measure_5, label: "Say the measure Parts", region: shape}
+  - {name: shape.measure_6, label: "Say the measure Coast and border", region: shape}
+  - {name: shape.measure_7, label: "Say the measure Widest point", region: shape}
+  - {name: shape.panel, label: Hide or show the Information panel in shape mode, region: shape}
+  # The scan (P6-T27): each scan row a sweep from left to right, high over land, low outside, a click at the edge.
+  - {name: shape.row_up, label: "Scan the row above", region: shape}
+  - {name: shape.row_down, label: "Scan the row below", region: shape}
+  - {name: shape.scan_all, label: "Scan every row, top to bottom", region: shape}
+  - {name: shape.row_words, label: "Say the scan row in words", region: shape}
   # Map curtain, closed or open (P4-T17ax, R9; P5-T13aj, was Draw the map). Ticked when the map is not drawn.
   - {name: map.curtain, label: Map curtain, region: global, toggle: true}
   # Every setting back to a new installation's, after a yes in a message box (P2-T18h). Sent by the Reset all

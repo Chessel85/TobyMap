@@ -369,6 +369,13 @@ class MainWindow(QMainWindow):
         left_layout = QVBoxLayout(left)
         left_layout.setContentsMargins(0, 0, 0, 0)
         left_layout.setSpacing(0)
+        # Shape mode's Close button (P6-T26, ACC-7): shown only in shape mode, above the map. Ctrl+I does the same.
+        self.shape_close = QPushButton(self.words["shape_close"])
+        self.shape_close.setObjectName("shape_close")
+        self.shape_close.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.shape_close.clicked.connect(lambda _=False: self.dispatch("shape.toggle"))
+        self.shape_close.setVisible(False)
+        left_layout.addWidget(self.shape_close, 0)
         left_layout.addWidget(self.map, 1)
         self.controls = QWidget()
         controls_layout = QVBoxLayout(self.controls)
@@ -853,6 +860,10 @@ class MainWindow(QMainWindow):
             self._play(event)
         for placed in response.sounds:
             self._play_placed(placed)
+        if response.sweep is not None:   # shape mode's scan (P6-T27): played, or a sweep playing stopped
+            _played, custom_failed = self.spatial.sweep(response.sweep)
+            if response.sweep:
+                self._tell_placed_problems(response.sweep[0], custom_failed)
         if response.voice:
             self._say(response.voice, self.spatial.last_end if response.voice["after"] and response.sounds else None)
         self._beacon.update(response.beacon, response.turn)
@@ -885,6 +896,7 @@ class MainWindow(QMainWindow):
             self._registry = self.session.registry()
             self._build_menus()
         self._refresh_toggles()
+        self._apply_shape()
         if response.focus and not focus_first:
             self._apply_focus(response.focus)
         if response.dialog:
@@ -917,6 +929,16 @@ class MainWindow(QMainWindow):
         if response.report_names:
             self._report_names.start()
         self._arm_drive()
+
+    def _apply_shape(self) -> None:
+        """Shape mode (P6-T26): its Close button shown, and the Information panel hidden when its key hides it. The
+        core says how things are after every response; the map's keys are shape mode's in the core itself."""
+        view = self.session.shape_view()
+        self.shape_close.setVisible(view is not None)
+        hide = view is not None and not view["panel"]
+        if hide and self.tree.hasFocus():
+            self.map.setFocus()
+        self.tree.setVisible(not hide)
 
     def drawing_shown(self) -> None:
         """A new drawing of the map is on the screen: the status line may now say some small areas are not

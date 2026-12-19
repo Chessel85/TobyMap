@@ -183,6 +183,31 @@ export async function playPlaced(p, scan = false) {
   }
 }
 
+// Shape mode's scan (P6-T27, AD-10): every note of the core's sweep, placed as the core says and started at its
+// at_s on the sound card's clock, in place of a sweep still playing. No notes stops it. sweeps is for the tests.
+let sweepSources = [];
+let sweepGen = 0;
+export const sweeps = [];
+export async function playSweep(notes) {
+  const gen = ++sweepGen;
+  for (const s of sweepSources) { try { s.stop(); } catch (e) { /* already ended */ } }
+  sweepSources = [];
+  sweeps.push(notes.length);
+  if (!notes.length) return;
+  try {
+    const buffers = await Promise.all(notes.map((p) => bufferFor(p.file)));
+    if (gen !== sweepGen) return;   // another sweep, or a stop, while loading
+    const t0 = audio().currentTime + 0.05;
+    notes.forEach((p, i) => {
+      const source = connectPlaced(buffers[i], p);
+      source.start(t0 + p.at_s);
+      sweepSources.push(source);
+    });
+  } catch (e) {
+    // No sound file or no audio: nothing to do; the scan is only a help.
+  }
+}
+
 export function stopScan() {
   scanGen += 1;
   if (scanSource) { try { scanSource.stop(); } catch (e) { /* already ended */ } }

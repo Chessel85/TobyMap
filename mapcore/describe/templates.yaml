@@ -60,6 +60,9 @@ ui:
   sound_files: "Sound files (*.wav)"
   file_unreadable: "{file} could not be read as a WAV sound file, so the sound is not changed."
   loading: "Loading TobyMap. This can take a few seconds the first time."
+  # Shape mode (P6-T26): its region's name in F1 help, and its Close button (ACC-7).
+  shape: Shape mode
+  shape_close: Close shape mode
 
 panel:
   within: Within
@@ -299,7 +302,7 @@ beacon:
   # The beacon's source can be a bookmark (P4-T8g, SON-10).
   from_bookmark: "Beacon now comes from the bookmark {name}."
   bookmark_lost: "The bookmark {name} is no longer shown, so the beacon now comes from the North Pole."
-# Themes, the map display setting and isolate (P2-T12; VIS-2, DP108).
+# Themes and the map display setting (P2-T12; VIS-2, DP108). Isolate went in P6-T26: shape mode does what it did.
 map:
   # A drawing that has taken more than 2 seconds, said once (P3-T24a, DP202).
   still_drawing: "Still drawing the map"
@@ -307,9 +310,6 @@ map:
 display:
   theme: "{theme} theme."
   colour_refused: "{what}: that colour is too close to the colours around it for the 7 to 1 contrast of a high contrast theme, so the theme's own colour is used."
-  isolated: "Isolated: {name}. Only it is on the map. Press {key} again to show everything."
-  isolate_off: "Showing everything."
-  isolate_none: "No area here to isolate."
   draw_on: "Map drawn."
   draw_off: "Map not drawn."
 
@@ -409,6 +409,7 @@ describer:
     map: on the map
     panel: in the Information panel
     details: in Details
+    shape: in shape mode
 
 diagnostics:
   title: Diagnostics
@@ -1919,3 +1920,50 @@ shape:
     no_coast: "no coast"
     no_border: "no land border"
     widest: "A circle {across} across, centred at {at}."
+
+# Shape mode (P6-T26; TCH-5, DP331 to DP334): entering, leaving, the view and the Information panel's groups.
+shape_mode:
+  entered: "Shape mode: {name}. North at the top; the view is {across} across."
+  working: "Working out its shape."
+  hint: "Press {measures} for every measure, {leave} to leave."
+  ready: "The shape of {name} is worked out."
+  still_working: "Still working out the shape of {name}."
+  left: "Left shape mode."
+  none: "No area here for shape mode."
+  not_here: "Not in shape mode. Press {key} to leave it."
+  map_label: "Shape mode: {name}"
+  view: "The view is {across} across."
+  closest: "The view can go no closer."
+  widest: "The view can go no wider."
+  moved: "View moved {direction}."
+  edge: "The view is at the {direction} edge of the area."
+  fit: "The whole area again. The view is {across} across."
+  measuring: "Measuring {what}."
+  choices:
+    whole: "the whole area"
+    largest: "the largest part"
+    near: "the largest part and the parts near it"
+    part: "part {number}"
+  near_count: "the largest part and the {count} parts near it"
+  chosen: "{what}, chosen"
+  panel_hidden: "Information panel hidden."
+  panel_shown: "Information panel shown."
+  groups:
+    measures: "Measures of {name}"
+    choice: "Measure on"
+    parts: "Parts of {name}"
+  measure_item: "{title}: {words} {numbers}"
+  part_first: "Part 1, the largest: {area}"
+  part_item: "Part {number}: {area}, {distance} {direction} of the largest part"
+  parts_listed: "The largest {shown} of {count} parts are listed."
+  empty_working: "Working out the shape."
+  # The scan (P6-T27).
+  row_top: "The top row."
+  row_bottom: "The bottom row."
+  row_words: "Row {number} of {rows}: {what}."
+  row_land: "land from {start} to {end} percent across"
+  row_and: ", and from {start} to {end} percent across"
+  row_no_land: "no land"
+  row_all_land: "land all the way across"
+  no_row: "No row yet. Press {key} for the top row."
+  muted: "Sound is muted, so the scan has nothing to play."

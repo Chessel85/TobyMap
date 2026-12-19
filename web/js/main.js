@@ -30,11 +30,12 @@ const client = new WorkerClient(new URL("../worker.js", import.meta.url));
 let registry = null, words = null, menubar = null, tree = null;
 let lastScene = null, returnFocus = null, describing = false, heldKey = null, lastSave = null;
 let toggles = {};   // the ticks of the menu items, from the core
+let shapeView = null;   // shape mode (P6-T26): null outside it, else {panel, close, name}, from the core
 
 // window.tobymap is for the browser tests and diagnostics only.
 window.tobymap = { announcements: log, earcons: sounds.played, heard: sounds.heard, clicks: sounds.clicks, ready: false, error: null,
   paints: 0, timings: [], drawings: [], placed: sounds.placed, turns: sounds.turns, hum: sounds.humState, limiter: sounds.limiterInfo, labels: voice.labels, voiceInfo: voice.info, voiceHalts: voice.counts, voiceState: voice.getState,
-  scanStarted: scan.started, scanPlaying: scan.playing,
+  scanStarted: scan.started, scanPlaying: scan.playing, sweeps: sounds.sweeps,
   // A search in the core, with its time in Pyodide (P3-T8b): for the tests and timing until the dialog comes (P3-T8c).
   search: (text, scope) => client.send({ type: "search", text, scope }),
   // Installing a pack from a catalogue entry (P4-T6c): for the browser tests until the pack manager (P4-T6d) uses it.
@@ -166,6 +167,7 @@ function handle(result, keyAt, held = false, named = false) {
     else if (sounds.humState.playing) sounds.stopHum(r.hum.stop);   // falling in pitch at a drive's end (P5-T13z)
   }
   if (r.scan) scan.start(r.scan);   // look around (P3-T11a)
+  if (r.sweep) sounds.playSweep(r.sweep);   // shape mode's scan (P6-T27); [] stops a sweep playing
   if (r.open_url) openUrl(r.open_url);
   if (r.remove_files && r.remove_files.length) client.send({ type: "remove_files", names: r.remove_files }).catch(showError);   // P4-T6d
   if (r.install) installEntry(r.install.entry, r.install.update).catch(showError);
@@ -192,6 +194,7 @@ function handle(result, keyAt, held = false, named = false) {
     toggles = result.toggles;
     if (menubar) menubar.setChecked(toggles);
   }
+  if ("shape" in result) applyShape(result.shape);
   if (result.save && result.save !== lastSave) {
     lastSave = result.save;
     try { localStorage.setItem(STORAGE_KEY, result.save); } catch (e) { /* private browsing: nothing is kept */ }
@@ -524,8 +527,10 @@ document.addEventListener("keydown", (e) => {
     client.send({ type: "press", key, region: region || "map", width, height }).then((r) => handle(r, keyAt)).catch(showError);
     return;
   }
-  // The region's own keys (the map's, or the Information panel's), then the keys that work anywhere.
-  const name = (region && registry.keymap[region] && registry.keymap[region][key]) || registry.keymap.global[key];
+  // The region's own keys (the map's, or the Information panel's), then the keys that work anywhere. In shape mode
+  // the map has shape mode's keys in place of its own (P6-T26).
+  const keysOf = region === "map" && shapeView ? "shape" : region;
+  const name = (keysOf && registry.keymap[keysOf] && registry.keymap[keysOf][key]) || registry.keymap.global[key];
   if (!name) return;
   e.preventDefault();
   if (registry.held.includes(name)) {
@@ -2838,8 +2843,21 @@ function showControls(c) {
   }
 }
 
+// Shape mode (P6-T26): its Close button, and the Information panel hidden when its key hides it.
+$("shape-close").addEventListener("click", () => { run("shape.toggle"); mapEl.focus(); });
+
+function applyShape(view) {
+  shapeView = view || null;
+  const close = $("shape-close");
+  close.hidden = !shapeView;
+  const hide = Boolean(shapeView && !shapeView.panel);
+  if (hide && treeEl.contains(document.activeElement)) mapEl.focus();
+  treeEl.hidden = hide;
+}
+
 function applyWords() {
   document.title = words.window_title;
+  $("shape-close").textContent = words.shape_close;
   treeEl.setAttribute("aria-label", words.panel);
   details.setAttribute("aria-label", words.details);
   $("menubar").setAttribute("aria-label", words.menu_bar);

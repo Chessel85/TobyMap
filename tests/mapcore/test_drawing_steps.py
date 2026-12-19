@@ -115,10 +115,14 @@ def test_the_limit_draws_the_largest_and_the_status_line_says_some_are_left_out(
     assert "not drawn" not in session.controls()["status"]
 
 
-def test_isolating_a_feature_is_never_limited(session, monkeypatch):
+def test_shape_mode_is_never_limited(session, monkeypatch):
+    # Shape mode (P6-T26) draws its one area, as Isolate did before it.
     import mapcore.session as session_mod
 
-    session.run("isolate.toggle")
+    session.map_size = (800, 600)
+    session.run("shape.toggle")
     monkeypatch.setattr(session_mod, "DRAW_LIMIT", 0)
     frame = session.scene(800, 600)
     assert not frame["trimmed"] and frame["shape_area"]
+    assert set(frame["shape_area"]) == {session.shape.area.id}
+    assert frame["current"]

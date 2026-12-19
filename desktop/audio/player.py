@@ -536,6 +536,28 @@ class SpatialPlayer:
         """Whether a sound with this tag is still playing or waiting to start, as look around's item sound."""
         return self.stream is not None and self.mixer.playing(tag)
 
+    def sweep(self, notes: list[dict]) -> tuple[bool, bool]:
+        """Shape mode's scan (P6-T27, AD-10): every note of the core's sweep, each placed as the core says and
+        started at its at_s, mixed into one sound that replaces a sweep still playing. No notes stops it."""
+        if not notes:
+            self.mixer.stop("sweep")
+            return False, False
+        if self.stream is None:
+            return False, False
+        rendered, failed = [], False
+        for placed in notes:
+            samples, custom_failed = self.render(placed)
+            failed |= custom_failed
+            if samples is not None:
+                rendered.append((round(placed["at_s"] * spatial.RATE), samples))
+        if not rendered:
+            return False, failed
+        out = np.zeros((max(start + len(s) for start, s in rendered), 2), dtype=np.float32)
+        for start, s in rendered:
+            out[start:start + len(s)] += s
+        self.mixer.add(out, "sweep")
+        return True, failed
+
     def stop(self, tag: str) -> None:
         self.mixer.stop(tag)
 
@@ -570,6 +592,14 @@ class RecordingSpatial:
 
     def playing(self, tag: str) -> bool:
         return tag in self.sounding
+
+    sweeps: list | None = None
+
+    def sweep(self, notes: list[dict]) -> tuple[bool, bool]:
+        if self.sweeps is None:
+            self.sweeps = []
+        self.sweeps.append(notes)
+        return bool(notes), False
 
     def stop(self, tag: str) -> None:
         self.sounding.discard(tag)

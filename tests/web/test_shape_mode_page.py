@@ -1,0 +1,45 @@
+"""Shape mode in the browser, in Chromium and Firefox (P6-T26c; TCH-5, ACC-7): Ctrl+I enters it, its keys reach
+the core in place of the map's, the Information panel shows its groups and hides with H, the scan's sweep reaches
+the player (P6-T27c), and the Close button leaves it."""
+import pytest
+
+from tests.web.test_shell_page import open_app, region, said
+
+pytest.importorskip("playwright")
+
+KENT = {"lat": 51.2, "lon": 1.2, "zoom_m": 100000, "step_m": 25000}
+
+
+def wait_for(app, text_start, timeout=60_000):
+    app.wait_for_function(
+        f"window.tobymap.announcements.some(a => a.text.startsWith({text_start!r}))", timeout=timeout)
+
+
+def test_shape_mode_in_the_browser(page, site_url):
+    app = open_app(page, site_url, state=KENT)
+    app.focus("#map")
+    assert app.evaluate("document.getElementById('shape-close').hidden")
+    app.keyboard.press("Control+i")
+    wait_for(app, "Shape mode: ")
+    assert app.evaluate("!document.getElementById('shape-close').hidden")
+    assert app.evaluate("document.getElementById('shape-close').textContent") == "Close shape mode"
+    # The panel shows shape mode's groups once the measures are worked out.
+    app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
+                          ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
+    app.keyboard.press("PageDown")   # shape mode's zoom, not the map's
+    wait_for(app, "The view is ")
+    app.keyboard.press("h")
+    wait_for(app, "Information panel hidden.")
+    assert app.evaluate("document.getElementById('tree').hidden")
+    app.keyboard.press("h")
+    wait_for(app, "Information panel shown.")
+    # The scan (P6-T27): Down plays the top row's sweep; another key stops it.
+    app.keyboard.press("ArrowDown")
+    app.wait_for_function("window.tobymap.sweeps.length && window.tobymap.sweeps.at(-1) >= 32")
+    app.keyboard.press("1")
+    app.wait_for_function("window.tobymap.sweeps.at(-1) === 0")
+    app.click("#shape-close")
+    wait_for(app, "Left shape mode.")
+    app.wait_for_function("document.getElementById('shape-close').hidden")
+    assert region(app) == "map"
+    assert "Left shape mode." in said(app)

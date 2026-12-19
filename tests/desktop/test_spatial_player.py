@@ -534,3 +534,23 @@ def test_the_player_loops_the_hum_placed_straight_ahead(tmp_path):
     assert np.abs(np.diff(out[:, 0])).max() < 0.03   # smooth through the join
     player.stop_hum()
     assert player.mixer.looping["stop"]
+
+
+def test_a_sweep_is_mixed_with_each_note_at_its_time_and_stopped_by_no_notes():
+    # Shape mode's scan (P6-T27): the notes of a sweep, each at its at_s, as one sound that replaces a sweep playing.
+    player = SpatialPlayer(folder=SOUNDS, open_stream=False)
+    player.stream = object()   # as if the device were open; nothing is played
+    notes = []
+    for at_s in (0.0, 0.25):
+        p = scene(90, 0, "stereo")
+        p["file"] = {"event": "blocked", "custom": None, "default": str(SOUNDS / "bump.wav")}
+        p["at_s"] = at_s
+        notes.append(p)
+    played, failed = player.sweep(notes)
+    assert played and not failed and player.mixer.playing("sweep")
+    one, _ = player.render(notes[0])
+    sweep = next(s for s, _start, tag, _x in player.mixer._playing if tag == "sweep")
+    assert len(sweep) == round(0.25 * spatial.RATE) + len(one)
+    assert np.allclose(sweep[:len(one) // 2], one[:len(one) // 2])
+    player.sweep([])
+    assert not player.mixer.playing("sweep")

@@ -1,6 +1,6 @@
 # Phase 6: learning a place, pack versions, and your notes from Phase 5
 
-Version 0.2, 19 December 2026. Written by Claude Code for the product owner (PO).
+Version 0.3, 19 December 2026. Written by Claude Code for the product owner (PO).
 
 This is the one plan for Phase 6. On 19 December 2026 it took in the two earlier Phase 6 files, which are now removed:
 
@@ -27,6 +27,7 @@ Task numbers: section 9 of "implementation plan.md" already uses P6-T1 to P6-T8.
 ## What is in this plan
 
 * Part 1: learning a place, in batches. Batch 1 is DP311 to DP314: size, shape, centre and position.
+  Batch 2 is DP315: at, on and near, and P on a road.
 * Part 2: pack versions and formats.
 * Part 3: carried from Phase 5: your checklist notes and wishlist of 17 December 2026.
 * Part 4: after batch 1.
@@ -276,6 +277,98 @@ Done when: the Python tests and continuous integration pass, Louisville's report
 * [x] P6-T13g: the quality report's section in plain words, with counts by layer and by distance from the centroid. 19 December 2026.
 * [x] P6-T13h: "The centre of an area" in docs/design/explanation.md. 19 December 2026.
 * [x] DP330: the nearest point inside, in the writing stage; Louisville built again with it and put in your packs folder. 19 December 2026.
+
+## Batch 2: at, on and near, and P on a road (DP315)
+
+This batch comes from your answer to DP315 on 19 December 2026. You described four ways of being somewhere:
+
+* **In an area:** "You are in Hampshire." The least that is useful. P then says where you are within it.
+* **On a network:** "You are on the M3. Junction 3 is 1.2 kilometres to the east." You asked whether P says this in network mode, or after choosing a road and jumping to it.
+* **At a point:** "You are at St Marys Church." Space should say this.
+* **Not at a point and not on a network:** the place is defined by what is near. As you move, almost every step should say what you are near: "Near St Marys Church", "Near the M3", "Near Eastleigh", "Near Fletching". It is the most significant feature, point or network, that is visible on the map.
+
+### What there is now
+
+* **In an area: done.** A step says the areas you move into; Space says them all; P says where you are within the current feature when it is an area, otherwise the smallest area you are in.
+* **On a network: partly.** Entering network mode says the road and the junction ahead, once, for the way you face: "Network mode. West End Road, 120 metres ahead to Spring Road and Chessel Avenue." P in network mode ignores the road and speaks about the smallest area. After choosing a road and jumping to it, P also speaks about the area. So P does not yet say "On the M3. Junction 3, 1.2 kilometres east."
+* **At a point: partly.** Space starts with "here" only when the point is also the current feature: "River Itchen, here. Near Winchester. Hampshire, ...". Standing at St Marys Church when it is not the current feature, Space does not name it.
+* **Near: narrow.** "Near" exists (P3-T28p, P4-T17am). Space says it first: "Near Winchester. Hampshire, England, United Kingdom". A step says it only when it changes: "Near Southampton". But it names only a city or a town, within a reach set by its population: 2 kilometres for a small town, 30 kilometres for London. It never names villages, hamlets, suburbs, churches or roads. So "Near Fletching", "Near St Marys Church" and "Near the M3" cannot happen, and Louisville said little.
+
+### What is planned
+
+One rule for Space and for each step, in this order:
+
+1. **At:** a visible point where you are: "At St Marys Church", whether or not it is the current feature.
+2. **On:** a visible road, railway or river where you are: "On the M3".
+3. **Near:** otherwise, the most significant visible point or line within a distance set by the scale: "Near Fletching".
+4. Then the areas, as now.
+
+And P on a road:
+
+* **P on a road** says the road and the nearest junction each way, then where you are within the area: "On the M3. Junction 3, 1.2 kilometres east. Junction 2, 3 kilometres west. 4 kilometres south of the centre of Hampshire." In network mode, and after choosing a road and jumping to it.
+
+### Decided by me
+
+* **Visible only.** A feature counts only where its layer is on and drawn at the current scale, as a place is said only where it is drawn (DP160). Switching layers off changes what is said.
+* **Most significant.** For points, the importance search already works out: population, kind, and how many Wikimedia sites have it (mapcore/search.py). For lines, the road's class, so a motorway comes before a lane; rivers and railways by the same importance as points. A tie goes to the nearer.
+* **How near is near.** Set by the scale: about a tenth of the width of the visible map. At 1 kilometre that finds a church or a hamlet; at 25 kilometres a town or a motorway. To be tried on Louisville and Hampshire at a few scales, and set so it feels right.
+* **"At" and "On".** Within the distance Nearby already calls "here" for points, and for lines within a few metres or a share of the step, whichever is more, so a step on a road at 25 kilometres still says "On the M3". To be set by trying it.
+* **Always the highest scoring.** "Near" is always the most significant feature within the distance at that moment. Nothing is kept from the step before, so what you hear is never out of date (your note of 19 December 2026). A step still says it only when it changes, as now, so a feature that stays the highest scoring is not said again. The checklist listens for how often it changes; if it is too often, the scoring is changed, not the rule.
+* **Nothing said twice.** No "Near" for a feature already said as an area, or as the current feature "here".
+* **Junction names.** Motorway junctions have their number, and name where OpenStreetMap gives one, from the network (P5-T13e): "Junction 3", "Chandler's Ford, junction 12". Other junctions are named by the roads that meet there, as now: "Junction of Spring Road and Catherines Close". At the end of a road: "Dead end, 300 metres west".
+* **Speed.** Looking for lines as well as points on every step costs more than towns alone. The step and the panel after it are timed with tools/time_tap.py and tools/time_nearby.py before and after, in both versions. If it is slower than the time allowed, the search is cut down, not the rule.
+* **Words.** Every word in templates.yaml. "At", "On" and "Near" go into the glossary first, with what each means.
+
+### What needs a pack rebuild
+
+Nothing. It works with the packs you have now.
+
+### Order of work
+
+1. P6-T20: the glossary words.
+2. P6-T21: At, On and Near, for Space and for each step.
+3. P6-T22: P on a road.
+4. The batch 2 checklist, for you.
+
+Task numbers start at P6-T20. P6-T14 to P6-T19 are kept for Part 2, which numbers its tasks when its work begins.
+
+### P6-T20: glossary words for batch 2
+
+Requirements: none new.
+
+* [ ] P6-T20a: add "At (a point)", "On (a line)", "Near" and "Most significant" to docs/design/glossary.md, with the rules above. Sonnet.
+
+Done when: the four entries are in the glossary, committed and pushed.
+
+### P6-T21: At, On and Near
+
+Requirements: LOC-5 (plain-language position: "the nearest notable settlement" widens to the most significant visible feature), LOC-1 (Where am I), ANN-1 (a step says what changed). A new acceptance criterion is added to LOC-5 in the requirements catalogue.
+
+Needs first: P6-T20.
+
+* [ ] P6-T21a: tests first, on the test pack: Space at a point that is not the current feature says "At"; on a road, "On"; elsewhere, "Near" with a village, a church and a road each chosen when it is the most significant; a feature whose layer is off is never said; the distance grows with the scale; a step says the highest scoring feature within the distance, and changes as soon as another scores higher; nothing said twice; the approved words. Opus.
+* [ ] P6-T21b: the core: describer.near_town gives way to a rule that picks At, On or Near from the visible points and lines, by importance and road class, within the scale's distance, always the highest scoring, with nothing kept from the step before; the session's _near_town and the step's change check use it; every word in templates.yaml. Opus.
+* [ ] P6-T21c: try the distances and the "At" and "On" reach on Louisville and Hampshire at 1, 2.5, 25 and 250 kilometres, and set them; note what was chosen and why in the ledger. Opus.
+* [ ] P6-T21d: time a step and the panel after it with tools/time_tap.py and tools/time_nearby.py, before and after, desktop and both browsers; if slower than allowed, make the search faster. Note the times in the ledger. Opus.
+* [ ] P6-T21e: the user experience description and docs/design/explanation.md gain a short section on At, On and Near: what is chosen, and why it changes. Update the release notes. Sonnet.
+
+Done when: the Python tests and continuous integration pass, and the times are no worse than allowed.
+
+### P6-T22: P on a road
+
+Requirements: INF-1 (feature details), NAV-5 (network mode). A new acceptance criterion for P on a road is added to INF-1.
+
+Needs first: P6-T20. It can go before or after P6-T21.
+
+* [ ] P6-T22a: tests first, on the test pack: P in network mode on a road part way between two junctions; at a junction; near a dead end; on a motorway with numbered junctions; after choosing a road and jumping to it outside network mode; the approved words. Opus.
+* [ ] P6-T22b: the session's P handler: when you are on the current feature and it is a line of the network, or in network mode, it says the road, the nearest junction each way with distance and direction, then where you are within the smallest area as now; every word in templates.yaml. Opus.
+* [ ] P6-T22c: the user experience description's section on P gains P on a road. Update the release notes. Sonnet.
+
+Done when: the Python tests and continuous integration pass.
+
+### Batch 2 checklist
+
+* [ ] P6-T23: a short checklist for you on Louisville and Hampshire: Space at a church, on a road and in the open; steps at a few scales, listening for how often "Near" changes; P on the M3 in network mode and after jumping to it. One check per step, "go to" with Ctrl+G. Sonnet.
 
 # Part 2: pack versions and formats
 
@@ -580,7 +673,7 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 The next batch is chosen with you. Likely candidates:
 
 * Your file "understandingShapes.txt", when you have written it.
-* The other "Learning a place" points, DP315 to DP329, once you have answered them.
+* The other "Learning a place" points, DP316 to DP329, once you have answered them. DP315 is batch 2.
 * Things from the batch 1 checklist.
 * Part 2, pack versions and formats, which brings the format 6 rebuild of every pack.
 * Items from Part 3.

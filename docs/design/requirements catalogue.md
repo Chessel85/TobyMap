@@ -1,6 +1,13 @@
 # Requirements Catalogue
 
-Version 0.26, 16 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.27, 19 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.27
+
+From batch 3 of Phase 6, understanding shapes (DP331 to DP334).
+
+* TCH-5, new: shape mode, which describes an area's shape in words and lets you scan it row by row in sound.
+* VIS-2: Isolate is retired; shape mode does what it did, on the same key (DP334).
 
 ## Changes in version 0.26
 
@@ -1167,6 +1174,21 @@ The high level requirements document stays the product owner's own statement of 
 * Priority: Should. Status: Proposed.
 * Acceptance criteria: Entering touch exploration tells the user how to pass touch through to the application. On Windows with NVDA this means turning off NVDA touch interaction with NVDA+Alt+T.
 
+### TCH-5 Shape mode: understand a shape
+* Outcome: A blind user can find out what shape an area is: long or round, compact or ragged, where it is widest, how many parts it has, and how its coast and borders run. They hear it in words, and can scan it row by row in sound. A partially sighted user sees it alone, in high contrast, filling the window.
+* Source: the PO's file "understandingShapes.txt", 19 December 2026; DP331 to DP334
+* Priority: Should. Status: Agreed (19 December 2026).
+* Built: Phase 6, batch 3 (P6-T25 to P6-T28).
+* Acceptance criteria:
+  * Ctrl+I (Cmd+I on a Mac) enters shape mode on the current area and says so; Ctrl+I again, or the Close button, leaves it, back where you were. Escape is never needed (ACC-7). With no area here, it says so (DP334).
+  * Shape mode starts on the whole area, at the scale that shows all of it, north at the top (DP331, DP332). Zoom and move work within it.
+  * Seven measures are said in words, with their numbers in the Information panel: long or round (the rotated rectangle's sides and the long side's direction), compact, solid and smooth, tapering (10 slices across the long side), balance, parts, the coast and the land border's wiggliness apart, and the widest point (the largest circle that fits inside).
+  * The measures are worked out on the whole area, the largest part, the largest part with the parts near it, or one part chosen from a list, largest first.
+  * Each shape is measured in an equal-area projection centred on itself, so an area across the 180 degree line, such as Fiji, is one shape. The measures that use the outline's length use a copy simplified to one two-hundredth of the long side, so a small and a large area are judged alike.
+  * The measures are worked out when shape mode opens or the choice of parts changes, never on a step. Where that takes longer than a moment, as for Canada, the panel fills in when they are ready, and keys are answered meanwhile.
+  * The scan: Down and Up move a row, each row played as a sweep from left to right, panned as it goes: a high tone over the area, a low tone outside, a click at each edge (TCH-1's tones). The rows cover what is in view, 20 by default, as a setting. One key plays every row; another says the row in words.
+  * Foreground and background colours and brightness are chosen in a dialog with OK and Cancel; colours too close together are refused. The view can be turned so the long side lies across, the outline drawn thicker, and the 10 slice lines drawn.
+
 ---
 
 ## 11. Visual map
@@ -1189,7 +1211,7 @@ The high level requirements document stays the product owner's own statement of 
 * Acceptance criteria:
   * The themes provided are standard, high contrast dark, high contrast light, and colour-blind safe.
   * Every text and outline colour in the high contrast themes has a contrast ratio of at least 7:1.
-  * "Isolate" shows only the current feature and its outline.
+  * "Isolate" showed only the current feature and its outline. Retired in Phase 6: shape mode (TCH-5) does what it did, on the same key (DP334).
   * A map display setting chooses the fill (different colours for neighbours, the default; one colour for all; or none, for outlines only), whether borders are drawn, and the colours of the fill, the borders and the current outline. The current feature's outline is always shown (DP108).
 
 ### VIS-3 Zoom and labels

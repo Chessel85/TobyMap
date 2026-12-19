@@ -2548,6 +2548,49 @@ class Store:
             found = [tuple(area.record["point"])]
         return found
 
+    def outline(self, area: Area, tolerance_m: float | None = None) -> tuple[list, float]:
+        """An area's whole outline, for shape mode (P6-T25): its shapes in longitude and latitude, as the pack tiles
+        cut them (join them to measure them), and the tolerance they were simplified to, 0 for the exact shapes.
+        With tolerance_m, the coarsest drawing level that holds the area and whose tolerance is at most that is read,
+        which for a large country is far fewer points; else, or when none fits, the exact pack tiles."""
+        record = area.record
+        own = record.get("bbox")
+        if own is None:
+            return [], 0.0
+        if tolerance_m is not None:
+            levels = sorted(self._indexes[area.pack].pack.drawing_levels.values(),
+                            key=lambda d: -d.get("tolerance_m", 0.0))
+            for draw in levels:
+                if draw.get("tolerance_m", 0.0) > tolerance_m or ("layers" in draw and area.layer not in draw["layers"]) \
+                        or record.get("area_km2", 0.0) < draw.get("min_km2", 0):
+                    continue
+                shapes = self._drawn_parts(area, draw)
+                if shapes:
+                    return shapes, float(draw.get("tolerance_m", 0.0))
+        whole = [(w, own[1], e, own[3]) for w, e in _intervals(own[0], own[2])]
+        return self._parts(area, whole), 0.0
+
+    def _drawn_parts(self, area: Area, draw: dict) -> list:
+        """An area's shapes from one drawing level's tiles over its box (outline)."""
+        index = self._indexes[area.pack]
+        level = draw["tile_level"]
+        own = area.record["bbox"]
+        out, seen = [], set()
+        for west, east in _intervals(own[0], own[2]):
+            x0, y0 = tiles.tile_of(west, own[1], level)
+            x1, y1 = tiles.tile_of(east, own[3], level)
+            for x, y in index.tiles_in("draw", draw["id"], x0, x1, y0, y1):
+                if (x, y) in seen:
+                    continue
+                seen.add((x, y))
+                data = self._tile(area.pack, "draw", draw["id"], x, y)
+                entries = list(data.by_feature.get(area.number, ()))
+                if entries:
+                    with self._shapes:
+                        geoms = data.shapes_of(entries, tiles.tile_box(level, x, y))
+                    out.extend(geoms[i] for i in entries)
+        return out
+
     def _parts(self, area: Area, boxes) -> list:
         """The shapes of a feature's parts, in longitude and latitude, from its pack tiles meeting the boxes
         (west, south, east, north, none across the 180 degree line). A pack tile it wholly covers is the tile's

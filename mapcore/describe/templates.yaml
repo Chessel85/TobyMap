@@ -1839,3 +1839,83 @@ report:
   # Name order and the filter need every name, read in the background after the report opens.
   waiting: "Reading the names. The list changes when they are read."
   ready: "Names read. {shown} of {count} items shown."
+
+# Shape mode's measures (P6-T25; DP331 to DP334). Each measure said in words first, its numbers in the panel.
+# The words are in the glossary: long side, compact, solid, indented, tapering, widest point.
+shape:
+  titles:
+    long: "Long or round"
+    character: "Compact, solid and smooth"
+    taper: "Tapering"
+    balance: "Balance"
+    fragments: "Parts"
+    wiggle: "Coast and border"
+    widest: "Widest point"
+  # 1. The long side of the rotated rectangle over its short side, and the way it runs.
+  long: "About {times} times as long as it is wide, running {runs}."
+  runs: "{one} to {other}"
+  no_long: "No clear long direction: about as wide as it is long."
+  # 2. The Polsby-Popper score, solidity and convexity, put together.
+  character:
+    sentence: "{body}, {edge}."
+    long_narrow: "Long and narrow"
+    compact: "Compact and blocky"
+    round: "Roughly as wide as it is long"
+    elongated: "Elongated"
+    fairly_compact: "Fairly compact"
+    sprawling: "Sprawling and broken up"
+    smooth: "with smooth borders"
+    ragged: "with a somewhat ragged outline"
+    indented: "with a heavily indented outline"
+    very_indented: "with a very heavily indented outline"
+    solid: "It fills only {percent} percent of a band stretched round it, so it has deep bays or gaps."
+  # 3. The width of land in 10 slices across the long side.
+  taper:
+    end: "the {point}"
+    middle: "the middle"
+    narrowing: "Widest in {wide_at}, about {wide}, narrowing to {narrow} in {narrow_at}."
+    widest: "Widest in {wide_at}, about {wide}, and narrowest in {narrow_at}, about {narrow}."
+    even: "About the same width all along, about {width}."
+    gaps: "Some slices across it have no land."
+  # 4. Which half of its box holds the most of its area.
+  balance:
+    half: "About {percent} percent of its area is in the {half} half."
+    both: "About {percent} percent of its area is in the {half} half, and {percent2} percent in the {half2} half."
+    even: "Its area is spread fairly evenly."
+  halves:
+    west: western
+    east: eastern
+    north: northern
+    south: southern
+  # 5. How many parts, the largest part's share, and the others in size bands.
+  fragments:
+    one: "One part."
+    many: "{count} parts. The largest is {percent} percent of the area."
+    others: "Others: {list}."
+    band: "{count} of {low} to {high}"
+    band_over: "{count} over {size}"
+    band_under: "{count} under {size}"
+  # 6. The outline's length over a smoothed outline's, coast and land border apart.
+  wiggle:
+    both: "The coast is {coast}; the land border is {border}."
+    coast_only: "All coast, {how}."
+    border_only: "No coast; the border is {how}."
+    outline: "The outline is {how}."
+    straight: "fairly straight"
+    somewhat: "somewhat indented"
+    heavily: "heavily indented"
+  # 7. The point furthest from the edge, and the circle that fits there.
+  widest: "At its widest, a circle {across} across fits inside."
+  # The numbers, in the panel after the words.
+  numbers:
+    long: "Long side {long}, short side {short}, {ratio} to 1, at {degrees} degrees."
+    character: "Compactness {compact}, solidity {solid}, convexity {convex}."
+    taper: "Widths in 10 slices from the {one} end to the {other} end: {widths}."
+    balance: "West {west}, east {east}, north {north}, south {south} percent."
+    fragments: "Area {area}. Parts: {count} of {total}, the largest {largest} percent."
+    wiggle: "{coast}; {border}; the whole outline {outline} times."
+    coast: "coast {times} times its smoothed length"
+    border: "land border {times} times"
+    no_coast: "no coast"
+    no_border: "no land border"
+    widest: "A circle {across} across, centred at {at}."

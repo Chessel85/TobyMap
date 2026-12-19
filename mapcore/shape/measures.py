@@ -1,0 +1,571 @@
+"""The measures of an area's shape, for shape mode (P6-T25; DP331 to DP334, docs/plan/phase-6.md batch 3).
+
+What shape is this area, for someone who cannot see it? Seven measures, each said in words first, with its
+numbers in the Information panel:
+
+1. Long or round: the long side of the smallest rectangle, turned to any angle, that holds the shape, over its
+   short side, and the long side's direction.
+2. Compact, solid and smooth: the Polsby-Popper score, solidity and convexity, put together in plain words.
+3. Tapering: the long side cut into 10 slices across, and the width of land in each.
+4. Balance: which half of the shape's box holds the most of its area.
+5. Fragments: how many parts, the largest part's share, and the others in size bands.
+6. Wiggliness: the outline's length over a smoothed outline's, for the coast and the land border apart.
+7. The widest point: the point furthest from the edge, and the circle that fits there.
+
+Measuring fairly:
+
+* Each shape is measured in a Lambert azimuthal equal-area projection centred on itself, so an area across the
+  180 degree line is one shape, and nothing is stretched near the poles. Areas are true; distances near enough
+  over one country.
+* Two copies of the outline. Area and the number of parts come from the outline as read. The measures that use
+  the outline's length come from a copy simplified to SIMPLIFY_SHARE of the shape's own long side, its points
+  re-spaced evenly at that distance, so the Isle of Wight and Great Britain are judged alike.
+
+Nothing here reads a pack: the session gives the outline (Store.outline) and the neighbours' outlines, which
+part the coast from the land border. Every word is in templates.yaml, under "shape".
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from mapcore.describe import say, templates
+from mapcore.describe import words as words_mod
+from mapcore.geo import formats
+
+EARTH_R = 6_371_008.8          # the mean radius, metres
+SIMPLIFY_SHARE = 1 / 200       # the simplified copy's tolerance and spacing, as a share of the long side (P6-T25c)
+SMOOTH_FACTOR = 8              # the smoothed outline for wiggliness: this many times coarser again
+NEAR_SHARE = 0.1               # "the largest part and the parts near it": within this share of its size (its area's root)
+SLICES = 10                    # tapering
+NO_LONG_RATIO = 1.2            # below this, no clear long direction
+BALANCE_SHARE = 0.6            # a half holding at least this share of the area is said
+GRID_M = 1.0                   # the pack tiles' cuts are joined on a 1 metre grid
+SLIT_M = 20.0                  # a hole whose mean width is under this is a slit left along a pack tile's cut
+DENSIFY_DEG = 0.1              # points added along longer edges before projecting, as a long straight edge bows
+CRUMB_M = 5.0                  # a part whose mean width is under this is a crumb of a cut, not land
+BORDER_REACH = 2.0             # a stretch of outline this many tolerances from a neighbour is land border
+WIDEST_PARTS = 3               # the widest point is looked for in the largest parts only
+# The size bands of the parts other than the largest, in square kilometres, largest first.
+BANDS_KM2 = (10_000.0, 1_000.0, 100.0, 10.0, 1.0, 0.0)
+CHOICES = ("whole", "largest", "near", "part")
+
+
+class Projection:
+    """A Lambert azimuthal equal-area projection on the sphere, centred on (lat0, lon0): x east and y north in
+    metres near the centre."""
+
+    def __init__(self, lat0: float, lon0: float):
+        self.lat0, self.lon0 = lat0, lon0
+        self._s0, self._c0 = math.sin(math.radians(lat0)), math.cos(math.radians(lat0))
+
+    def forward(self, lonlat: np.ndarray) -> np.ndarray:
+        lon = np.radians(lonlat[:, 0] - self.lon0)
+        lat = np.radians(lonlat[:, 1])
+        sl, cl, cd = np.sin(lat), np.cos(lat), np.cos(lon)
+        k = np.sqrt(2.0 / np.maximum(1.0 + self._s0 * sl + self._c0 * cl * cd, 1e-12))
+        return np.column_stack([EARTH_R * k * cl * np.sin(lon), EARTH_R * k * (self._c0 * sl - self._s0 * cl * cd)])
+
+    def inverse(self, x: float, y: float) -> tuple[float, float]:
+        """(lat, lon) of a projected point."""
+        rho = math.hypot(x, y)
+        if rho < 1e-9:
+            return self.lat0, self.lon0
+        c = 2.0 * math.asin(min(1.0, rho / (2.0 * EARTH_R)))
+        sc, cc = math.sin(c), math.cos(c)
+        lat = math.asin(max(-1.0, min(1.0, cc * self._s0 + y * sc * self._c0 / rho)))
+        lon = self.lon0 + math.degrees(math.atan2(x * sc, rho * self._c0 * cc - y * self._s0 * sc))
+        return math.degrees(lat), (lon + 180.0) % 360.0 - 180.0
+
+
+def centre_of(geoms) -> tuple[float, float]:
+    """The middle of shapes in longitude and latitude, as the mean of their points on the unit sphere, so shapes
+    either side of the 180 degree line have their middle on it, not at 0 degrees."""
+    import shapely
+
+    xy = np.concatenate([shapely.get_coordinates(g) for g in geoms]) if len(geoms) else np.zeros((0, 2))
+    if not len(xy):
+        return 0.0, 0.0
+    lon, lat = np.radians(xy[:, 0]), np.radians(xy[:, 1])
+    v = np.array([np.mean(np.cos(lat) * np.cos(lon)), np.mean(np.cos(lat) * np.sin(lon)), np.mean(np.sin(lat))])
+    norm = float(np.linalg.norm(v))
+    if norm < 1e-12:
+        return float(np.mean(xy[:, 1])), float(np.mean(xy[:, 0]))
+    v /= norm
+    return math.degrees(math.asin(v[2])), math.degrees(math.atan2(v[1], v[0]))
+
+
+@dataclass
+class Part:
+    """One part of an area, in its projection: its number in the list of parts, largest first, from 1."""
+    number: int
+    area_km2: float
+    lat: float
+    lon: float
+    geom: object = field(repr=False)
+
+
+@dataclass
+class Shape:
+    """An area's outline joined into parts, in an equal-area projection centred on it."""
+    projection: Projection
+    parts: list[Part]
+    neighbours: object = None      # the neighbours' parts near it, projected, in a shapely STRtree; None when not known
+
+    @property
+    def area_km2(self) -> float:
+        return sum(p.area_km2 for p in self.parts)
+
+
+def prepare(geoms, neighbours=None) -> Shape:
+    """The parts of an area from its outline as read (shapes in longitude and latitude, cut by the pack tiles), in
+    its own projection, largest first. neighbours, when given, are the outlines of the areas beside it, of its own
+    layer: an empty list says it has none, so all its outline is coast."""
+    import shapely
+
+    geoms = [g for g in geoms if g is not None and not g.is_empty]
+    lat0, lon0 = centre_of(geoms)
+    proj = Projection(lat0, lon0)
+    flat = [_project(g, proj) for g in geoms if shapely.get_type_id(g) in (3, 6, 7)]
+    try:
+        joined = shapely.union_all(flat, grid_size=GRID_M) if flat else shapely.Polygon()
+    except shapely.errors.GEOSException:   # a slip in a shape as read: made valid first
+        joined = shapely.union_all(shapely.make_valid(np.array(flat, dtype=object)), grid_size=GRID_M)
+    polys = [_without_slits(p) for p in shapely.get_parts(joined)
+             if shapely.get_type_id(p) == 3 and p.area > 0 and 2.0 * p.area / p.length >= CRUMB_M]
+    polys.sort(key=lambda p: -p.area)
+    parts = []
+    for k, poly in enumerate(polys, 1):
+        at = poly.representative_point() if k > 1 else poly.point_on_surface()
+        lat, lon = proj.inverse(at.x, at.y)
+        parts.append(Part(k, poly.area / 1e6, lat, lon, poly))
+    near = None
+    if neighbours is not None:
+        # Only what lies near the area is kept, cut in longitude and latitude before it is projected, as a large
+        # neighbour, such as Russia beside Norway, reaches round the globe. Never joined: only distances are taken.
+        own = shapely.union_all([shapely.envelope(g) for g in geoms]).buffer(1.0).envelope if geoms else None
+        flat_n = []
+        for g in neighbours:
+            if g is None or g.is_empty:
+                continue
+            g = shapely.clip_by_rect(g, *own.bounds) if own is not None else g
+            if not g.is_empty:
+                flat_n.extend(p for p in shapely.get_parts(_project(g, proj)) if shapely.get_type_id(p) == 3)
+        near = shapely.STRtree(flat_n)
+    return Shape(proj, parts, near)
+
+
+def _project(geom, proj: Projection):
+    """A shape in longitude and latitude in the projection, with points added along its longer edges first: a pack
+    tile's edge is straight in longitude and latitude but bows when projected, which left a gap 480 kilometres long
+    and up to 9 kilometres wide between Kansas's pieces."""
+    import shapely
+
+    try:
+        geom = shapely.segmentize(geom, DENSIFY_DEG)
+    except shapely.errors.GEOSException:   # a broken crumb, as a cut can leave: its parts that are whole
+        geom = shapely.make_valid(geom)
+        geom = shapely.segmentize(geom, DENSIFY_DEG) if not geom.is_empty else geom
+    return shapely.transform(geom, proj.forward)
+
+
+def _without_slits(poly):
+    """A part with the slits the pack tiles' cuts can leave inside it taken out: holes under SLIT_M wide on
+    average, such as one 480 kilometres long and a few metres wide across Kansas."""
+    import shapely
+
+    holes = [r for r in poly.interiors if 2.0 * abs(shapely.Polygon(r).area) / max(r.length, 1e-9) >= SLIT_M]
+    return poly if len(holes) == len(poly.interiors) else shapely.Polygon(poly.exterior, holes)
+
+
+def chosen_parts(shape: Shape, choice: str = "whole", part: int | None = None) -> list[Part]:
+    """The parts the measures are worked out on: the whole area, the largest part, the largest part and the parts
+    near it (within NEAR_SHARE of its size), or one part by its number."""
+    import shapely
+
+    if not shape.parts:
+        return []
+    if choice == "largest":
+        return shape.parts[:1]
+    if choice == "part":
+        return [p for p in shape.parts if p.number == part] or shape.parts[:1]
+    if choice == "near":
+        first = shape.parts[0]
+        reach = NEAR_SHARE * math.sqrt(first.geom.area)
+        others = shape.parts[1:]
+        if not others:
+            return [first]
+        apart = shapely.distance(first.geom, np.array([p.geom for p in others], dtype=object))
+        return [first] + [p for p, d in zip(others, apart.tolist()) if d <= reach]
+    return list(shape.parts)
+
+
+@dataclass
+class Measures:
+    """The numbers of the seven measures, for the parts chosen. Lengths in metres, areas in square kilometres,
+    bearings in degrees clockwise from north."""
+    choice: str
+    part: int | None
+    parts_total: int
+    parts: int
+    area_km2: float
+    tolerance_m: float
+    long_m: float
+    short_m: float
+    ratio: float
+    long_bearing: float            # the long side's direction, 0 to 180
+    compact: float                 # Polsby-Popper
+    solid: float                   # area over the convex hull's
+    convex: float                  # the hull's perimeter over the simplified perimeter
+    slice_widths: list[float]      # from the end at slice_from to the end at slice_to
+    slice_from: float
+    slice_to: float
+    halves: dict[str, float]       # share of the area in the west, east, north and south halves of its box
+    largest_share: float
+    bands: list[tuple[float, float | None, int]]   # (from km2, to km2 or None, count), largest first
+    coast_wiggle: float | None
+    border_wiggle: float | None
+    outline_wiggle: float          # coast and border together
+    coast_share: float | None      # the share of the outline that is coast; None with the neighbours not known
+    widest_m: float                # the circle's diameter
+    widest_lat: float
+    widest_lon: float
+
+
+def _even_ring(ring, spacing: float) -> np.ndarray:
+    """A ring's points re-spaced evenly, about spacing apart, closed (the first point again at the end)."""
+    import shapely
+
+    length = ring.length
+    n = max(4, int(math.ceil(length / spacing)))
+    at = shapely.line_interpolate_point(ring, np.linspace(0.0, length, n, endpoint=False))
+    xy = shapely.get_coordinates(at)
+    return np.vstack([xy, xy[:1]])
+
+
+def _rings(geom, tolerance: float) -> list[np.ndarray]:
+    """The outline simplified to tolerance, its points re-spaced evenly at tolerance; parts that shrink to
+    nothing at that tolerance are left out."""
+    import shapely
+
+    simple = shapely.simplify(geom, tolerance, preserve_topology=True)
+    out = []
+    for poly in shapely.get_parts(simple):
+        if shapely.get_type_id(poly) != 3 or poly.area < tolerance * tolerance:
+            continue
+        for ring in [poly.exterior, *poly.interiors]:
+            if ring.length > 2 * tolerance:
+                out.append(_even_ring(ring, tolerance))
+    return out
+
+
+def _wiggles(rings: list[np.ndarray], near, reach: float) -> tuple[float, float, float, float]:
+    """The length of the coast and of the land border along the rings (points re-spaced evenly), and the length of
+    each smoothed: every SMOOTH_FACTOR-th point of each stretch of one kind kept, as a pair of dividers SMOOTH_FACTOR
+    times wider would walk it. A segment whose middle is within reach of a neighbour is land border; with near None,
+    all of it is counted as coast. Gives (coast, coast smoothed, border, border smoothed)."""
+    import shapely
+
+    totals = [0.0, 0.0, 0.0, 0.0]
+    for xy in rings:
+        n = len(xy) - 1
+        if near is None:
+            border = np.zeros(n, bool)
+        else:
+            mids = shapely.points((xy[1:] + xy[:-1]) / 2.0)
+            border = np.zeros(n, bool)
+            hits = near.query(mids, predicate="dwithin", distance=reach)
+            if hits.size:
+                border[np.unique(hits[0])] = True
+        # Stretches of one kind; a ring all of one kind is one stretch round.
+        starts = [0] + [i for i in range(1, n) if border[i] != border[i - 1]]
+        if len(starts) > 1 and border[0] == border[-1]:   # the last stretch runs on into the first
+            starts = starts[1:]
+            spans = list(zip(starts, starts[1:] + [starts[0] + n]))
+        else:
+            spans = list(zip(starts, starts[1:] + [n]))
+        for s, e in spans:
+            idx = np.arange(s, e + 1) % n
+            pts = xy[idx]
+            detailed = float(np.hypot(*(pts[1:] - pts[:-1]).T).sum())
+            keep = np.unique(np.append(np.arange(0, len(pts), SMOOTH_FACTOR), len(pts) - 1))
+            coarse = pts[keep]
+            smoothed = float(np.hypot(*(coarse[1:] - coarse[:-1]).T).sum())
+            k = 2 if border[s % n] else 0
+            totals[k] += detailed
+            totals[k + 1] += smoothed
+    return tuple(totals)
+
+
+def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Measures | None:
+    """The seven measures of the parts chosen, or None when the area has no parts."""
+    import shapely
+    from shapely import affinity
+
+    chosen = chosen_parts(shape, choice, part)
+    if not chosen:
+        return None
+    geom = shapely.multipolygons([p.geom for p in chosen]) if len(chosen) > 1 else chosen[0].geom
+    area = sum(p.geom.area for p in chosen)
+    # 1. The rotated rectangle.
+    rect = shapely.oriented_envelope(geom)
+    corners = shapely.get_coordinates(rect)[:4]
+    edges = corners[1:4] - corners[0:3]
+    sides = np.hypot(edges[:, 0], edges[:, 1])
+    k = int(np.argmax(sides[:2]))
+    long_m, short_m = float(sides[k]), float(sides[1 - k])
+    dx, dy = edges[k]
+    long_bearing = math.degrees(math.atan2(dx, dy)) % 180.0
+    ratio = long_m / short_m if short_m > 0 else math.inf
+    # The two copies: the simplified outline, re-spaced evenly, and a smoothed one.
+    tolerance = max(SIMPLIFY_SHARE * long_m, GRID_M)
+    rings = _rings(geom, tolerance)
+    perimeter = sum(float(np.hypot(*(xy[1:] - xy[:-1]).T).sum()) for xy in rings) or geom.length
+    # 2. Compact, solid and smooth.
+    hull = geom.convex_hull
+    compact = 4.0 * math.pi * area / (perimeter * perimeter) if perimeter > 0 else 0.0
+    solid = area / hull.area if hull.area > 0 else 1.0
+    convex = min(1.0, hull.length / perimeter) if perimeter > 0 else 1.0   # over 1 for scattered parts
+    # 3. Tapering: the shape turned so its long side lies along x, cut across into SLICES.
+    centre = rect.centroid
+    turned = affinity.rotate(shapely.simplify(geom, tolerance / 4.0, preserve_topology=True),
+                             -math.atan2(dy, dx), origin=centre, use_radians=True)
+    x0, y0, x1, y1 = turned.bounds
+    width = (x1 - x0) / SLICES
+    cuts = [shapely.box(x0 + i * width, y0 - 1.0, x0 + (i + 1) * width, y1 + 1.0) for i in range(SLICES)]
+    slice_widths = [float(shapely.intersection(turned, c).area / width) if width > 0 else 0.0 for c in cuts]
+    slice_to = math.degrees(math.atan2(dx, dy)) % 360.0
+    # 4. Balance, in the box of the shape with north at the top.
+    bx0, by0, bx1, by1 = geom.bounds
+    cx, cy = (bx0 + bx1) / 2.0, (by0 + by1) / 2.0
+    pad = 1.0
+    boxes = {"west": (bx0 - pad, by0 - pad, cx, by1 + pad), "east": (cx, by0 - pad, bx1 + pad, by1 + pad),
+             "north": (bx0 - pad, cy, bx1 + pad, by1 + pad), "south": (bx0 - pad, by0 - pad, bx1 + pad, cy)}
+    simple = shapely.simplify(geom, tolerance / 4.0, preserve_topology=True)
+    simple_area = simple.area or area
+    halves = {k: float(shapely.intersection(simple, shapely.box(*b)).area / simple_area) for k, b in boxes.items()}
+    # 5. Fragments.
+    largest = chosen[0].geom.area
+    bands = []
+    rest = [p.area_km2 for p in chosen[1:]]
+    for i, low in enumerate(BANDS_KM2):
+        high = BANDS_KM2[i - 1] if i else None
+        n = sum(1 for a in rest if a >= low and (high is None or a < high))
+        if n:
+            bands.append((low, high, n))
+    # 6. Wiggliness, coast and border apart.
+    near = shape.neighbours
+    coast_d, coast_s, border_d, border_s = _wiggles(rings, near, BORDER_REACH * tolerance)
+    coast_w = coast_d / coast_s if coast_s > 0 and coast_d > 0 else None
+    border_w = border_d / border_s if border_s > 0 and border_d > 0 else None
+    total_s = coast_s + border_s
+    outline_w = (coast_d + border_d) / total_s if total_s > 0 else 1.0
+    coast_share = None if near is None else (coast_d / (coast_d + border_d) if coast_d + border_d > 0 else 0.0)
+    # 7. The widest point, in the largest parts.
+    best = None
+    for p in chosen[:WIDEST_PARTS]:
+        poly = shapely.simplify(p.geom, tolerance / 2.0, preserve_topology=True)
+        if poly.is_empty or shapely.get_type_id(poly) != 3:
+            poly = p.geom
+        line = shapely.maximum_inscribed_circle(poly, tolerance / 4.0)
+        xy = shapely.get_coordinates(line)
+        radius = float(np.hypot(*(xy[1] - xy[0]))) if len(xy) > 1 else 0.0
+        if best is None or radius > best[0]:
+            best = (radius, float(xy[0][0]), float(xy[0][1]))
+    widest_lat, widest_lon = shape.projection.inverse(best[1], best[2])
+    return Measures(choice=choice, part=chosen[0].number if choice == "part" else None,
+                    parts_total=len(shape.parts), parts=len(chosen), area_km2=area / 1e6, tolerance_m=tolerance,
+                    long_m=long_m, short_m=short_m, ratio=ratio, long_bearing=long_bearing, compact=compact,
+                    solid=solid, convex=convex, slice_widths=slice_widths, slice_from=(slice_to + 180.0) % 360.0,
+                    slice_to=slice_to, halves=halves, largest_share=largest / area if area > 0 else 1.0,
+                    bands=bands, coast_wiggle=coast_w, border_wiggle=border_w, outline_wiggle=outline_w,
+                    coast_share=coast_share, widest_m=2.0 * best[0], widest_lat=widest_lat, widest_lon=widest_lon)
+
+
+# The words ---------------------------------------------------------------------------------------------------
+
+def _t() -> dict:
+    return templates()["shape"]
+
+
+def _point(bearing: float, points: int = 16) -> str:
+    return words_mod.point_text(formats.compass_point(bearing, points))
+
+
+def _direction_words(bearing: float) -> str:
+    """The long side's direction as both ways it runs: "north-north-east to south-south-west"."""
+    key = formats.compass_point(bearing % 180.0, 16)
+    if key == "S":
+        key = "N"
+    there = formats.compass_point((formats.POINTS_32.index(key) * 11.25 + 180.0) % 360.0, 16)
+    return say("shape.runs", one=words_mod.point_text(key), other=words_mod.point_text(there))
+
+
+def _times(ratio: float) -> str:
+    return formats.spoken_number(ratio) if ratio < 9.95 else str(int(round(ratio)))
+
+
+def _percent(share: float) -> str:
+    return str(int(round(100.0 * share)))
+
+
+def long_words(m: Measures) -> str:
+    if m.ratio < NO_LONG_RATIO:
+        return say("shape.no_long")
+    return say("shape.long", times=_times(m.ratio), runs=_direction_words(m.long_bearing))
+
+
+def character_words(m: Measures) -> str:
+    """Compact, solid and smooth, in plain words: "Compact and blocky, with smooth borders."."""
+    t = _t()["character"]
+    if m.ratio >= 3.0:
+        body = t["long_narrow"]
+    elif m.compact >= 0.6 and m.solid >= 0.9:
+        body = t["compact"]
+    elif m.ratio >= 2.0:
+        body = t["elongated"]
+    elif m.solid < 0.5:
+        body = t["sprawling"]
+    elif m.ratio < 1.5:
+        body = t["round"]
+    else:
+        body = t["fairly_compact"]
+    if m.convex >= 0.9:
+        edge = t["smooth"]
+    elif m.convex >= 0.75:
+        edge = t["ragged"]
+    elif m.convex >= 0.5:
+        edge = t["indented"]
+    else:
+        edge = t["very_indented"]
+    text = say("shape.character.sentence", body=body, edge=edge)
+    if m.solid < 0.85:
+        text += " " + say("shape.character.solid", percent=_percent(m.solid))
+    return text
+
+
+def _end_words(index: int, m: Measures) -> str:
+    if index <= 2:
+        return say("shape.taper.end", point=_point(m.slice_from, 8))
+    if index >= SLICES - 3:
+        return say("shape.taper.end", point=_point(m.slice_to, 8))
+    return _t()["taper"]["middle"]
+
+
+def taper_words(m: Measures, units: str = "metric") -> str:
+    widths = m.slice_widths
+    wide = int(np.argmax(widths))
+    with_land = [i for i, w in enumerate(widths) if w > 0]
+    narrow = min(with_land, key=lambda i: widths[i])
+    gaps = len(with_land) < len(widths)
+    if widths[narrow] > 0 and widths[wide] / widths[narrow] < 1.5:
+        text = say("shape.taper.even", width=words_mod.distance_text(sum(widths) / len(widths), units))
+    else:
+        where_wide, where_narrow = _end_words(wide, m), _end_words(narrow, m)
+        opposite = (wide <= 2 and narrow >= SLICES - 3) or (wide >= SLICES - 3 and narrow <= 2)
+        values = dict(wide_at=where_wide, wide=words_mod.distance_text(widths[wide], units),
+                      narrow_at=where_narrow, narrow=words_mod.distance_text(widths[narrow], units))
+        text = say("shape.taper.narrowing" if opposite else "shape.taper.widest", **values)
+    if gaps:
+        text += " " + say("shape.taper.gaps")
+    return text
+
+
+def balance_words(m: Measures) -> str:
+    """The half, west or east and north or south, that holds most of the area, where one holds BALANCE_SHARE."""
+    leaning = [max(((k, m.halves[k]) for k in pair), key=lambda kv: kv[1]) for pair in (("north", "south"),
+                                                                                         ("west", "east"))]
+    leaning = [(k, v) for k, v in leaning if v >= BALANCE_SHARE]
+    halves = _t()["halves"]
+    if not leaning:
+        return say("shape.balance.even")
+    if len(leaning) == 1:
+        return say("shape.balance.half", percent=_percent(leaning[0][1]), half=halves[leaning[0][0]])
+    (a, sa), (b, sb) = leaning
+    return say("shape.balance.both", percent=_percent(sa), half=halves[a], percent2=_percent(sb), half2=halves[b])
+
+
+def _band_words(low: float, high: float | None, n: int, units: str) -> str:
+    count = str(n)
+    if high is None:
+        return say("shape.fragments.band_over", count=count, size=words_mod.area_text(low, units))
+    if low <= 0.0:
+        return say("shape.fragments.band_under", count=count, size=words_mod.area_text(high, units))
+    return say("shape.fragments.band", count=count, low=words_mod.area_text(low, units).split(" ")[0],
+               high=words_mod.area_text(high, units))
+
+
+def fragment_words(m: Measures, units: str = "metric") -> str:
+    if m.parts == 1:
+        return say("shape.fragments.one")
+    text = say("shape.fragments.many", count=f"{m.parts:,}", percent=_percent(m.largest_share))
+    bands = [_band_words(low, high, n, units) for low, high, n in m.bands]
+    if bands:
+        text += " " + say("shape.fragments.others", list="; ".join(bands))
+    return text
+
+
+def _wiggle_word(ratio: float) -> str:
+    t = _t()["wiggle"]
+    if ratio < 1.1:
+        return t["straight"]
+    if ratio < 1.3:
+        return t["somewhat"]
+    return t["heavily"]
+
+
+def wiggle_words(m: Measures) -> str:
+    if m.coast_share is None:
+        return say("shape.wiggle.outline", how=_wiggle_word(m.outline_wiggle))
+    if m.border_wiggle is None:
+        return say("shape.wiggle.coast_only", how=_wiggle_word(m.coast_wiggle or 1.0))
+    if m.coast_wiggle is None:
+        return say("shape.wiggle.border_only", how=_wiggle_word(m.border_wiggle))
+    return say("shape.wiggle.both", coast=_wiggle_word(m.coast_wiggle), border=_wiggle_word(m.border_wiggle))
+
+
+def widest_words(m: Measures, units: str = "metric") -> str:
+    return say("shape.widest", across=words_mod.distance_text(m.widest_m, units))
+
+
+def _two(x: float) -> str:
+    return f"{x:.2f}"
+
+
+def numbers(m: Measures, units: str = "metric", coords: str = "decimal") -> dict[str, str]:
+    """Each measure's numbers, for the panel, by the measure's key."""
+    d = lambda metres: words_mod.distance_text(metres, units)   # noqa: E731
+    widths = ", ".join(d(w) for w in m.slice_widths)
+    coast = say("shape.numbers.coast", times=_two(m.coast_wiggle)) if m.coast_wiggle is not None \
+        else _t()["numbers"]["no_coast"]
+    border = say("shape.numbers.border", times=_two(m.border_wiggle)) if m.border_wiggle is not None \
+        else _t()["numbers"]["no_border"]
+    return {
+        "long": say("shape.numbers.long", long=d(m.long_m), short=d(m.short_m), ratio=_two(min(m.ratio, 999.0)),
+                    degrees=str(int(round(m.long_bearing)) % 180)),
+        "character": say("shape.numbers.character", compact=_two(m.compact), solid=_two(m.solid),
+                         convex=_two(m.convex)),
+        "taper": say("shape.numbers.taper", one=_point(m.slice_from, 8), other=_point(m.slice_to, 8), widths=widths),
+        "balance": say("shape.numbers.balance", **{k: _percent(v) for k, v in m.halves.items()}),
+        "fragments": say("shape.numbers.fragments", count=f"{m.parts:,}", area=words_mod.area_text(m.area_km2, units),
+                         total=f"{m.parts_total:,}", largest=_percent(m.largest_share)),
+        "wiggle": say("shape.numbers.wiggle", coast=words_mod.sentence_start(coast), border=border,
+                      outline=_two(m.outline_wiggle)),
+        "widest": say("shape.numbers.widest", across=d(m.widest_m),
+                      at=words_mod.coordinates_text(m.widest_lat, m.widest_lon, coords, m.tolerance_m)),
+    }
+
+
+MEASURE_KEYS = ("long", "character", "taper", "balance", "fragments", "wiggle", "widest")
+
+
+def describe(m: Measures, units: str = "metric", coords: str = "decimal") -> list[dict]:
+    """The seven measures in order: {"key", "title", "words", "numbers"} each."""
+    said = {"long": long_words(m), "character": character_words(m), "taper": taper_words(m, units),
+            "balance": balance_words(m), "fragments": fragment_words(m, units), "wiggle": wiggle_words(m),
+            "widest": widest_words(m, units)}
+    nums = numbers(m, units, coords)
+    titles = _t()["titles"]
+    return [{"key": k, "title": titles[k], "words": said[k], "numbers": nums[k]} for k in MEASURE_KEYS]

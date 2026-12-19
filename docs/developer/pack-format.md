@@ -132,7 +132,8 @@ Each feature record holds, in Phase 1 (architecture 6.4):
 * colour: its colour number (AD-19).
 * point: longitude and latitude of a point on its land. For an area, its centre (AD-21, P6-T13): the centroid of its largest part; where that is outside the part, its named centre, else its admin centre, if inside the area; else the centroid, outside it.
 * named_centre and admin_centre (optional, P6-T13, DP313): an area's OpenStreetMap "label" and "admin_centre" members, each `{"point": [lon, lat], "name": ...}`, name null where OpenStreetMap gives none. Details says them. A pack written before has neither, and Details leaves them out.
-* centre_from (optional, P6-T13): only on an area whose centroid is outside its largest part, which rule gave its centre: "named centre", "admin centre", "outside too" (the named or admin centre is outside the area too, so the centroid is used) or "neither". Read by the quality report.
+* centre_from (optional, P6-T13): only on an area whose centroid is outside its largest part, which rule gave its centre: "named centre", "admin centre", "nearest inside, outside too" (the named or admin centre is outside the area too, so the nearest point inside is used, DP330) or "nearest inside" (it has neither). Read by the quality report. Packs written before DP330 say "outside too" or "neither" instead, and kept the centroid, outside the area.
+* centroid (optional, DP330): only beside centre_from, the centroid of the largest part, `[lon, lat]`, outside the area. The quality report measures how far the centre is from it.
 * parents: the identifiers of the areas that contain it.
 
 The writer refuses a feature record that lacks any of these, or an identifier given twice. More fields may be added; readers ignore those they don't know.

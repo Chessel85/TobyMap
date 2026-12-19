@@ -1,7 +1,7 @@
 """P6-T12: reference areas (DP311; INF-1, PLT-5, ACC-7).
 
 Shift+R adds the area you are in, or the current feature, to a list kept with your settings; Details compares the
-current area with the reference area nearest it in size: "About a quarter of Hampshire." Ctrl+Shift+R opens the
+current area with the reference area nearest it in size: "About a quarter the size of Hampshire." Ctrl+Shift+R opens the
 Reference areas dialog: smallest first, Remove, OK and Cancel, with removals held until OK.
 """
 from __future__ import annotations
@@ -103,7 +103,7 @@ def test_details_compares_with_the_nearest_in_size_after_width_and_height(s):
     lines = s.details().splitlines()
     i = next(k for k, t in enumerate(lines) if t.endswith("north to south."))
     # 3,700 against 23,400 (6.3 times) and 249,000 (67 times): England is nearer; 1/6.3 is nearest a fifth
-    assert lines[i + 1] == "About a fifth of England."
+    assert lines[i + 1] == "About a fifth the size of England."
 
 
 def test_an_area_is_never_compared_with_itself(s):
@@ -117,7 +117,7 @@ def test_an_area_is_never_compared_with_itself(s):
 
 def test_the_name_is_said_as_after_of(s):
     _add(s, UK)
-    assert _details_line(s, ENGLAND) == "About an eleventh of the United Kingdom."   # 23,400 of 249,000
+    assert _details_line(s, ENGLAND) == "About an eleventh the size of the United Kingdom."   # 23,400 of 249,000
 
 
 def test_a_reference_area_is_compared_when_its_pack_is_not_open(s):
@@ -126,20 +126,23 @@ def test_a_reference_area_is_compared_when_its_pack_is_not_open(s):
 
 
 @pytest.mark.parametrize("ratio, said", [
-    (1 / 50, "a fiftieth of"), (1 / 18, "an eighteenth of"), (1 / 12, "a twelfth of"), (0.1, "a tenth of"),
-    (0.2, "a fifth of"), (0.25, "a quarter of"), (1 / 3, "a third of"), (0.5, "half of"),
-    (2 / 3, "two thirds of"), (0.75, "three quarters of"), (1.0, "the same size as"),
+    # P6-T13f: every fraction ends "the size of", as the whole numbers do (the PO, batch 1 results 8.3)
+    (1 / 50, "a fiftieth the size of"), (1 / 18, "an eighteenth the size of"), (1 / 12, "a twelfth the size of"),
+    (0.1, "a tenth the size of"), (0.2, "a fifth the size of"), (0.25, "a quarter the size of"),
+    (1 / 3, "a third the size of"), (0.5, "half the size of"),
+    (2 / 3, "two thirds the size of"), (0.75, "three quarters the size of"), (1.0, "the same size as"),
     (1.5, "one and a half times the size of"), (2.0, "twice the size of"), (3.0, "3 times the size of"),
     (10.0, "10 times the size of"), (14.0, "14 times the size of"), (40.0, "40 times the size of"),
-    (1 / 200, "a two hundredth of"), (1 / 80, "an eightieth of"), (1 / 1000, "a thousandth of"),
-    (1 / 5000, "less than a thousandth of"), (1234.0, "1,200 times the size of"),
+    (1 / 200, "a two hundredth the size of"), (1 / 80, "an eightieth the size of"),
+    (1 / 1000, "a thousandth the size of"),
+    (1 / 5000, "less than a thousandth the size of"), (1234.0, "1,200 times the size of"),
 ])
 def test_each_wording_from_a_fiftieth_to_40_times(ratio, said):
     assert words.size_ratio_text(ratio) == said
 
 
 def test_each_is_the_nearest_of_the_list(s):
-    assert words.size_ratio_text(0.3) == "a third of"   # nearer a third (1.11 times) than a quarter (1.2 times)
+    assert words.size_ratio_text(0.3) == "a third the size of"   # nearer a third (1.11 times) than a quarter (1.2 times)
     assert words.size_ratio_text(0.9) == "the same size as"
     assert words.size_ratio_text(1.3) == "one and a half times the size of"
     assert words.size_ratio_text(2.6) == "3 times the size of"
@@ -155,7 +158,7 @@ def test_the_list_is_kept_with_the_settings(s, test_pack):
     again.start()
     try:
         assert [r["name"] for r in again.settings.reference_areas] == ["Hampshire", "England"]
-        assert _details_line(again, HAMPSHIRE) == "About a fifth of England."
+        assert _details_line(again, HAMPSHIRE) == "About a fifth the size of England."
     finally:
         again.store.close()
 

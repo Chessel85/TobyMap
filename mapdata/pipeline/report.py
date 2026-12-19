@@ -14,8 +14,8 @@ folder, and the pack itself:
 * matches with the world pack, for a regional pack: the match stage's matches.csv and match.json (P4-T1h);
 * size by layer: the pack, measured as tools/pack_layers.py does (mapdata/pipeline/pack_size.py);
 * shown from scale: the shown-from stage's "shown from.json" (P4-T17bh);
-* areas whose centre is outside them: the pack's feature records, each marked by the writing stage with the rule that
-  gave its centre (P6-T13d);
+* areas whose centroid is outside them: the pack's feature records, each marked by the writing stage with the rule
+  that gave its centre, and its centroid (P6-T13d, P6-T13g, DP330);
 * the network: the network stage's network.json, its counts and the places it lists to check, and the checks stage's
   network check places (P5-T1k);
 * differences from the last build: a small summary of each build, kept beside the pack, compared with the one the
@@ -60,7 +60,7 @@ def file_names(pack: str) -> dict[str, str]:
         "rules": f"{base} correction rules.csv",
         "world matches": f"{base} matches with the world pack.csv",
         "size": f"{base} size by layer.csv",
-        "centres": f"{base} areas whose centre is outside them.csv",
+        "centres": f"{base} areas whose centroid is outside them.csv",
         "shown from": f"{base} shown from scale.csv",
         "network counts": f"{base} network counts.csv",
         "network places": f"{base} network places.csv",
@@ -239,32 +239,111 @@ def read_pack(target: Path) -> dict:
                 nameless.append({"identifier": f["id"], "layer": layers[f["layer"]]["name"], "kind": f.get("type", "")})
             if f.get("centre_from"):   # its centroid is outside it (P6-T13d, DP313)
                 outside.append({"identifier": f["id"], "name": name, "layer": layers[f["layer"]]["name"],
-                                "centre": CENTRE_WORDS.get(f["centre_from"], f["centre_from"])})
+                                "rule": f["centre_from"], "metres": _metres_apart(f.get("centroid"), f.get("point"))})
         built = p.manifest["built"]
     return {"layers": layers, "nameless": nameless, "built": built, "outside": outside}
 
 
-# What gave the centre of an area whose centroid is outside it (P6-T13d): the writing stage's centre_from.
+# What gave the centre of an area whose centroid is outside it (P6-T13d, P6-T13g): the writing stage's centre_from.
+# "outside too" and "neither" are from packs written before the nearest point inside (DP330), which kept the centroid.
 CENTRE_WORDS = {
     "named centre": "its named centre is used",
     "admin centre": "its admin centre is used, as it has no named centre inside it",
+    "nearest inside, outside too": "its named or admin centre is outside it too, so the nearest point inside is used",
+    "nearest inside": "it has no named or admin centre, so the nearest point inside is used",
     "outside too": "its named or admin centre is outside it too, so its centroid is used, outside it",
     "neither": "it has no named or admin centre, so its centroid is used, outside it",
 }
+CENTRE_GIVEN = ("named centre", "admin centre")
+CENTRE_KEPT = ("outside too", "neither")
+CENTRE_COLUMNS = ["identifier", "name", "layer", "centre", "metres from the centroid"]
+# How far each centre is from its centroid, in bands: (up to, in metres, words); the last has no upper end.
+CENTRE_BANDS = [(50.0, "within 50 metres"), (200.0, "from 50 to 200 metres"), (1000.0, "from 200 metres to 1 kilometre"),
+                (None, "more than 1 kilometre")]
+
+
+def _metres_apart(a, b) -> float | None:
+    """Metres between two [lon, lat] points, or None where either is missing."""
+    if not a or not b:
+        return None
+    from mapcore.geo import geodesy
+
+    return geodesy.distance_m(a[1], a[0], b[1], b[0])
+
+
+def _distance_words(m: float) -> str:
+    if m < 999.5:
+        return f"{round(m):,} metres" if round(m) != 1 else "1 metre"
+    return f"{round(m / 1000.0, 1):,g} kilometres"
+
+
+def centre_rows(outside: list[dict]) -> list[dict]:
+    """The CSV file's rows: the rule in words, and the distance from the centroid in whole metres."""
+    return [{**r, "centre": CENTRE_WORDS.get(r["rule"], r["rule"]),
+             "metres from the centroid": "" if r.get("metres") is None else round(r["metres"])} for r in outside]
 
 
 def centres_section(outside: list[dict], csv_name: str) -> tuple[str, list[str]]:
-    """The short line and the lines of the section "Areas whose centre is outside them" (P6-T13d, DP313)."""
+    """The short line and the lines of the section "Areas whose centroid is outside them" (P6-T13d, P6-T13g, DP313,
+    DP330): how many, what their centre is, how many in each layer, how far each centre is from its centroid, then
+    the areas. In plain sentences, as the PO asked."""
     n = len(outside)
-    used = sum(1 for r in outside if r["centre"] in (CENTRE_WORDS["named centre"], CENTRE_WORDS["admin centre"]))
-    short = f"Areas whose centroid is outside them: {n:,}, of which {used:,} have a named or admin centre inside."
+    given = sum(1 for r in outside if r["rule"] in CENTRE_GIVEN)
+    kept = sum(1 for r in outside if r["rule"] in CENTRE_KEPT)
+    nearest = n - given - kept
     if not n:
-        return short, ["No area's centroid is outside it."]
-    lines = [f"{plural(n, 'area')} {'has its' if n == 1 else 'have their'} centroid outside {'it' if n == 1 else 'them'}. "
-             f"For {used:,}, the named or admin centre inside is the centre; for the rest the centroid is, so Enter "
-             "goes just outside them."]
-    lines += examples([f"{r['name'] or r['identifier']} ({r['identifier']}, {r['layer']}): {r['centre']}." for r in
-                       sorted(outside, key=lambda r: (r["layer"], r["name"]))], csv_name)
+        return "Areas whose centroid is outside them: 0.", ["No area's centroid is outside it."]
+    short = (f"Areas whose centroid is outside them: {n:,}. {given:,} {'takes its' if given == 1 else 'take their'} "
+             f"named or admin centre, {nearest + kept:,} the nearest point inside.")
+    if kept:
+        short = (f"Areas whose centroid is outside them: {n:,}. {given:,} {'takes its' if given == 1 else 'take their'}"
+                 f" named or admin centre, {nearest:,} the nearest point inside, {kept:,} the centroid.")
+    one = n == 1
+    lines = [f"{plural(n, 'area')} {'has' if one else 'have'} a centroid that falls outside {'it' if one else 'them'}."]
+    rest = n - given
+    if one:
+        lines.append("It has a named or admin centre inside it, which is its centre." if given else
+                     "It has no named or admin centre inside it, so its centre is the nearest point inside, a little in "
+                     "from the edge." if nearest else
+                     "It has no named or admin centre inside it, and was written before the nearest point inside, so "
+                     "its centroid is its centre, and Enter goes just outside it.")
+    elif not given and not kept:
+        lines.append("None of them has a named or admin centre inside it, so for all of them the centre is the nearest "
+                     "point inside, a little in from the edge.")
+    elif not rest:
+        lines.append("All of them have a named or admin centre inside them, which is their centre.")
+    else:
+        text = (f"For {given:,} of them, the named or admin centre is inside, and is the centre." if given else
+                "None of them has a named or admin centre inside it.")
+        if nearest:
+            text += f" For {'the other ' if given else ''}{nearest:,}, the centre is the nearest point inside, a little " \
+                    "in from the edge."
+        if kept:
+            text += f" For the other {kept:,}, written before the nearest point inside, the centroid is the centre, " \
+                    "so Enter goes just outside them."
+        lines.append(text)
+    counts: dict[str, int] = {}
+    for r in outside:
+        counts[r["layer"]] = counts.get(r["layer"], 0) + 1
+    lines.append("By layer: " + ", ".join(f"{layer} {c:,}" for layer, c in
+                                           sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))) + ".")
+    far = [r["metres"] for r in outside if r.get("metres") is not None]
+    if far:
+        bands = []
+        low = 0.0
+        for top, words in CENTRE_BANDS:
+            c = sum(1 for m in far if m >= low and (top is None or m < top))
+            if c:
+                bands.append(f"{c:,} {words}")
+            low = top or low
+        lines.append("How far each centre is from its centroid: " + ", ".join(bands) + ".")
+
+    def item(r):
+        text = f"{r['name'] or r['identifier']} ({r['identifier']}, {r['layer']}): {CENTRE_WORDS.get(r['rule'], r['rule'])}"
+        if r.get("metres") is not None and r["rule"] not in CENTRE_KEPT:
+            text += f", {_distance_words(r['metres'])} from its centroid"
+        return text + "."
+    lines += examples([item(r) for r in sorted(outside, key=lambda r: (r["layer"], r["name"]))], csv_name)
     return short, lines
 
 
@@ -715,11 +794,11 @@ def make_report(pack_name: str, title: str, target: Path, stage_folders: list[tu
               sorted(world_matches["rows"] if world_matches else [], key=lambda r: order.get(r["how"], 3)), ledger)
     section("Matches with the world pack", lines)
 
-    # 6c Areas whose centre is outside them (P6-T13d, DP313)
+    # 6c Areas whose centroid is outside them (P6-T13d, P6-T13g, DP313, DP330)
     line, lines = centres_section(data.get("outside", []), names["centres"])
     short.append(line)
-    write_csv(out_dir / names["centres"], ["identifier", "name", "layer", "centre"], data.get("outside", []), ledger)
-    section("Areas whose centre is outside them", lines)
+    write_csv(out_dir / names["centres"], CENTRE_COLUMNS, centre_rows(data.get("outside", [])), ledger)
+    section("Areas whose centroid is outside them", lines)
 
     # 7 Size by layer
     rows = sorted(({"layer": d["name"], "features": len(d["features"]), "megabytes": round(size["by layer"].get(k, 0) / 1e6, 3),

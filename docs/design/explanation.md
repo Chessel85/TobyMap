@@ -1170,3 +1170,58 @@ A pack's points of interest are kept in layers of places, such as "Post boxes, b
 * A place right by a junction is left out, as Up stops at the junction anyway.
 * "Stops and crossings" is a layer too, so it appears in the new list. Checking it adds the crossings and stops that are mapped beside the road rather than on it, so you may hear a crossing twice close together. A bus stop is never said twice.
 * Many places means many stops: with "Shops, cafes and pubs" checked, a high street stops you at every shop.
+
+## The centre of an area
+
+### The short version
+
+Every area has one point that TobyMap treats as its centre. Enter on the area takes you there, Within measures to it, and P measures from it. The build works it out once for each area, by the centre rule (DP313, with DP330). The centre is always inside the area.
+
+### Words used in this section
+
+* Centroid, or geometric centre: the balance point of a shape. If you cut the shape out of card, it would balance on a pin at its centroid.
+* Largest part: an area with islands or other separate pieces of land has several parts. Only the largest counts for the centre, so the United Kingdom's centre is in Great Britain, not somewhere in the sea between its islands.
+* Named centre: a point a mapper has placed by hand in OpenStreetMap, to say where the area's name should be shown on a map. Its role in OpenStreetMap is "label".
+* Admin centre: the point OpenStreetMap gives as the area's seat of government, such as Winchester for Hampshire. Its role is "admin_centre".
+* Nearest point inside: the point inside an area that is nearest to its centroid, moved a little in from the edge.
+
+### The centre rule (DP313 and DP330)
+
+1. Take the centroid of the area's largest part. If it is inside the area, that is the centre. This is so for nearly every area.
+2. If the centroid falls outside the area, use the named centre, if the area has one and it is inside the area.
+3. Failing that, use the admin centre, if the area has one and it is inside the area.
+4. Failing that, use the nearest point inside. It is moved in from the edge by 25 metres, or by less for a small area, so it is never on the edge itself.
+
+Steps 2 and 3 come from DP313. Step 4 comes from your answer to DP330: "move to the nearest point inside. Inside, not on the perimeter."
+
+### How a centroid can be outside its own area
+
+A centroid is the balance point of the whole shape, so for a bent shape it can fall in the gap the shape bends round. Picture a letter C cut from card: it balances at a point in the open middle of the C, not on the card.
+
+Crestwood, a small city in Oldham County, Kentucky, is like this. Its outline is one piece with no holes, but it is bent. Stretch a band round its outline, and the city fills only 59 percent of the space inside the band. Its centroid falls 58 metres outside it. Other shapes that do this:
+
+* A ring, such as a strip of woodland round a field, or land use drawn round a park.
+* A crescent-shaped bay.
+* A long, curving lake or river channel drawn as a water area.
+* A strip of territorial waters along a coast, whose centroid falls on the land.
+
+### What the named centre is, and is not
+
+Nothing works the named centre out from the outline. A mapper puts it where they think the name belongs, usually near the middle as people think of it. Jefferson County's named centre is about 1 kilometre from its centroid. The United States' is in Kansas, 1,280 kilometres west of Louisville.
+
+Named and admin centres are found almost only on administrative areas, such as countries, counties and cities. Lakes, parks and land use areas very rarely have them. So for most areas whose centroid is outside them, step 4 gives the centre.
+
+### What the Louisville pack showed
+
+The Louisville trial pack, built on 19 December 2026, has about 8,400 areas. For 294 of them, about 1 in 30, the centroid falls outside the area:
+
+* 195 land use areas, 55 lakes, 26 parks and public spaces, 10 schools and colleges, and 4 small cities with their "Area with no neighbourhood" parts.
+* None of them has a named or admin centre inside it.
+* Most are only just outside: for 263 the centroid is less than 50 metres from the edge, for 28 it is 50 to 200 metres, and for 3 more than 200 metres.
+
+The build's quality report has a section, "Areas whose centroid is outside them", with these counts and a list of the areas.
+
+### Where to hear it
+
+* Details for an area says its named centre and admin centre, where it has them, with their names, distances and directions: "Named centre: Jefferson, 12 kilometres south-east."
+* P says how far you are from the centre, and in which direction: "At the centre of Jefferson County. Nearest edge 11 kilometres north-west."

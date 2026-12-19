@@ -116,7 +116,7 @@ def size_ratio_text(ratio: float) -> str:
     """How many times one area's size is another's, in words (P6-T12, DP311): from a tenth to one and a half, the
     nearest of templates.yaml's list, by how many times one is the other; from there to ten and beyond, a whole
     number, "40 times the size of", but "twice"; below a tenth, a fraction in words, "a fiftieth of", rounded to its
-    tens and then its hundreds; below a thousandth, "less than a thousandth of"."""
+    tens and then its hundreds; below a thousandth, "less than a thousandth the size of"."""
     import math
 
     t = templates()["reference"]

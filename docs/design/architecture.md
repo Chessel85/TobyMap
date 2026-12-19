@@ -1,6 +1,6 @@
 # Architecture and High Level Design
 
-Version 0.14, 19 December 2026. AD-21, the centre of an area (DP313, P6-T13).
+Version 0.15, 19 December 2026. AD-21, the centre of an area (DP313, P6-T13), with the nearest point inside (DP330).
 
 ## Changes in version 0.14
 
@@ -233,7 +233,7 @@ The pipeline gives each area a colour number so that no two neighbours in the sa
 A Windows installer is built from Phase 0 onwards, using PyInstaller and NSIS as RecallScore does. The automatic tests still run on macOS for every change, so nothing Windows-only creeps in (PLT-2), but Mac downloads are not produced until a Mac tester is found.
 
 ### AD-21 One rule for the centre of every area
-An area's centre, the point Enter goes to, Within measures to and P measures from, is worked out by the pipeline's writing stage, by one rule for every area (DP313, P6-T13): the centroid of its largest part, found on an equal-area map; if that falls outside the largest part, the area's named centre (its OpenStreetMap relation's "label" member), or failing that its admin centre (its "admin_centre" member), if it is inside the area; otherwise the centroid anyway, though it is outside. The named and admin centres are read by their own stage, "named-centres", just before the writing stage, so adding them builds only those two stages again. The pack keeps both, with their names, for Details. The writing stage marks each area whose centroid is outside it with the rule that gave its centre, and the quality report lists them. Areas not from OpenStreetMap, such as Natural Earth's seas, have no named or admin centre. This replaces P4-T17ad's point moved inside near the centroid.
+An area's centre, the point Enter goes to, Within measures to and P measures from, is worked out by the pipeline's writing stage, by one rule for every area (DP313, P6-T13): the centroid of its largest part, found on an equal-area map; if that falls outside the largest part, the area's named centre (its OpenStreetMap relation's "label" member), or failing that its admin centre (its "admin_centre" member), if it is inside the area; otherwise the nearest point inside the largest part to the centroid, moved in from its edge by up to 25 metres (a twentieth of the square root of the part's area for a small one), so it is never on the edge (DP330). Every area's centre is then inside it. The named and admin centres are read by their own stage, "named-centres", just before the writing stage, so adding them builds only those two stages again. The pack keeps both, with their names, for Details. The writing stage marks each area whose centroid is outside it with the rule that gave its centre, and keeps the centroid beside it, so the quality report lists them with how far the centre is from the centroid. Areas not from OpenStreetMap, such as Natural Earth's seas, have no named or admin centre. This replaces P4-T17ad's point moved inside near the centroid.
 
 ---
 

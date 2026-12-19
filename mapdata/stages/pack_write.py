@@ -428,20 +428,22 @@ def feature_record(record: dict, geom) -> dict:
             centre = (point.x, point.y)
         else:
             centre, rule = found
-            if rule != CENTROID:   # its centroid is outside it: which rule gave the centre, for the quality report
-                out["centre_from"] = rule
+            if rule != CENTROID:   # its centroid is outside it: which rule gave the centre, and the centroid, for the
+                out["centre_from"] = rule   # quality report (DP330)
+                out["centroid"] = [round(v, 7) for v in _largest_centroid(geom)]
         out["point"] = [round(centre[0], 7), round(centre[1], 7)]
     out.setdefault("parents", [record["parent"]] if record.get("parent") else [])
     return out
 
 
 # Which rule gave an area's centre (P6-T13, DP313): its centroid, inside it; or, its centroid being outside, its named
-# centre, its admin centre, or the centroid anyway, as the named or admin centre was outside too, or it had neither.
+# centre, its admin centre, or the nearest point inside, as the named or admin centre was outside too, or it had
+# neither (DP330). Packs written before DP330 say "outside too" or "neither", and kept the centroid.
 CENTROID = "centroid"
 FROM_NAMED = "named centre"
 FROM_ADMIN = "admin centre"
-OUTSIDE_TOO = "outside too"
-FROM_NEITHER = "neither"
+NEAREST_OUTSIDE_TOO = "nearest inside, outside too"   # its named or admin centre is outside it too (DP330)
+NEAREST = "nearest inside"   # it has neither (DP330)
 
 
 def area_centre(geom, named=None, admin=None) -> tuple[float, float] | None:
@@ -456,30 +458,21 @@ def centre_and_rule(geom, named=None, admin=None):
     1. the centroid of its largest part (P4-T17ad); for the United Kingdom, of Great Britain;
     2. if that falls outside the largest part, its named centre, OpenStreetMap's "label" member, or failing that its
        admin centre, its "admin_centre" member, each only when it is inside the area;
-    3. otherwise the centroid anyway, though it is outside.
+    3. otherwise the point of the largest part nearest the centroid, moved in from the edge (DP330, _nearest_inside).
 
     named and admin are {"point": [lon, lat], "name": ...} or None; areas not from OpenStreetMap have neither. The
-    rule is CENTROID, FROM_NAMED, FROM_ADMIN, OUTSIDE_TOO (a named or admin centre outside the area too) or
-    FROM_NEITHER (it had none). The old rule, a point moved inside near the centroid, is gone. None for a shape with
-    no area.
+    rule is CENTROID, FROM_NAMED, FROM_ADMIN, NEAREST_OUTSIDE_TOO (a named or admin centre outside the area too) or
+    NEAREST (it had none). None for a shape with no area.
 
     The centroid is found on an equal-area map (Lambert's cylindrical, true to scale at the middle of the area's
     latitudes), so a large area's centre is not pulled towards the pole as it would be in degrees, and the largest
     part is the largest on the ground. A shape split at the 180 degree line is in parts already (AD-17), so each
     part's longitudes run on."""
-    parts = [p for p in shapely.get_parts(geom) if shapely.get_type_id(p) == 3 and not p.is_empty]
-    if not parts:
+    found = _largest_part(geom)
+    if found is None:
         return None
-    south, north = (min(p.bounds[1] for p in parts), max(p.bounds[3] for p in parts))
-    k = math.cos(math.radians(max(-80.0, min(80.0, (south + north) / 2.0))))
-
-    def to_flat(xy):
-        return np.column_stack((np.radians(xy[:, 0]) * k, np.sin(np.radians(xy[:, 1])) / k))
-
-    flats = [shapely.transform(p, to_flat) for p in parts]
-    part = max(flats, key=lambda p: p.area)
-    centre = part.centroid
-    centroid = (math.degrees(centre.x / k), math.degrees(math.asin(max(-1.0, min(1.0, centre.y * k)))))
+    part, centre, k = found
+    centroid = _from_flat(centre.x, centre.y, k)
     if part.contains(centre):
         return centroid, CENTROID
     given = False
@@ -490,7 +483,57 @@ def centre_and_rule(geom, named=None, admin=None):
         given = True
         if shapely.intersects(geom, shapely.Point(point[0], point[1])):
             return (float(point[0]), float(point[1])), rule
-    return centroid, OUTSIDE_TOO if given else FROM_NEITHER
+    x, y = _nearest_inside(part, centre)
+    return _from_flat(x, y, k), NEAREST_OUTSIDE_TOO if given else NEAREST
+
+
+def _largest_part(geom):
+    """(the largest part on the equal-area map, its centroid there, the map's scale k), or None for a shape with no
+    area. Lambert's cylindrical map, true to scale at the middle of the shape's latitudes, in Earth radii."""
+    parts = [p for p in shapely.get_parts(geom) if shapely.get_type_id(p) == 3 and not p.is_empty]
+    if not parts:
+        return None
+    south, north = (min(p.bounds[1] for p in parts), max(p.bounds[3] for p in parts))
+    k = math.cos(math.radians(max(-80.0, min(80.0, (south + north) / 2.0))))
+
+    def to_flat(xy):
+        return np.column_stack((np.radians(xy[:, 0]) * k, np.sin(np.radians(xy[:, 1])) / k))
+
+    part = max((shapely.transform(p, to_flat) for p in parts), key=lambda p: p.area)
+    return part, part.centroid, k
+
+
+def _from_flat(x: float, y: float, k: float) -> tuple[float, float]:
+    """A point on the equal-area map back to (lon, lat)."""
+    return math.degrees(x / k), math.degrees(math.asin(max(-1.0, min(1.0, y * k))))
+
+
+def _largest_centroid(geom) -> tuple[float, float]:
+    """The centroid of a shape's largest part, as (lon, lat), as centre_and_rule finds it."""
+    part, centre, k = _largest_part(geom)
+    return _from_flat(centre.x, centre.y, k)
+
+
+EARTH_RADIUS_M = 6_371_008.8
+INSIDE_BY_M = 25.0   # how far in from the edge the nearest point inside is moved, at most (DP330)
+
+
+def _nearest_inside(part, centre) -> tuple[float, float]:
+    """The point of a part (on the equal-area map, in Earth radii) nearest to a centre outside it, moved in from the
+    edge, never on it (DP330): by 25 metres, or for a small part a twentieth of the square root of its area. Where the
+    part is too thin for that, by half as much, and so on; failing that, a point on its surface."""
+    from shapely.ops import nearest_points
+
+    by = min(INSIDE_BY_M / EARTH_RADIUS_M, math.sqrt(part.area) / 20.0)
+    for _ in range(6):
+        inner = part.buffer(-by)
+        if not inner.is_empty:
+            point = nearest_points(inner, centre)[0]
+            if part.contains(point):
+                return point.x, point.y
+        by /= 2.0
+    point = shapely.point_on_surface(part)
+    return point.x, point.y
 
 
 def full_manifest(manifest: dict) -> dict:

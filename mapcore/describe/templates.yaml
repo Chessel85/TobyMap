@@ -1002,21 +1002,21 @@ reference:
   # The ratios from a tenth to ten times; each is the nearest of these to the true ratio, measured by how many times
   # one is the other.
   ratios:
-    - [0.1, "a tenth of"]
-    - [0.2, "a fifth of"]
-    - [0.25, "a quarter of"]
-    - [0.3333333333, "a third of"]
-    - [0.5, "half of"]
-    - [0.6666666667, "two thirds of"]
-    - [0.75, "three quarters of"]
+    - [0.1, "a tenth the size of"]
+    - [0.2, "a fifth the size of"]
+    - [0.25, "a quarter the size of"]
+    - [0.3333333333, "a third the size of"]
+    - [0.5, "half the size of"]
+    - [0.6666666667, "two thirds the size of"]
+    - [0.75, "three quarters the size of"]
     - [1.0, "the same size as"]
     - [1.5, "one and a half times the size of"]
   # Above one and a half, to ten times, and beyond, in whole numbers: "about 3 times the size of", "about 40 times the
-  # size of". Below a tenth, a fraction in words: "about a fiftieth of".
+  # size of". Below a tenth, a fraction in words: "about a fiftieth the size of".
   twice: "twice the size of"
   times: "{count} times the size of"
-  fraction: "{article} {ordinal} of"
-  fraction_least: "less than a thousandth of"
+  fraction: "{article} {ordinal} the size of"
+  fraction_least: "less than a thousandth the size of"
   article: "a"
   article_an: "an"
   # Ordinals for a fraction below a tenth: from 11 to 20 each, then the tens, then the hundreds as a number before

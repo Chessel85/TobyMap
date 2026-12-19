@@ -1,4 +1,4 @@
-"""P6-T13a and P6-T13d: the named-centres stage and the quality report's areas whose centre is outside them (DP313).
+"""P6-T13a and P6-T13d: the named-centres stage and the quality report's areas whose centroid is outside them (DP313, DP330).
 
 The stage gives each area from an OpenStreetMap relation its "label" member (named centre) and "admin_centre" member,
 from the planet file or a sample file; the writing stage keeps them and gives the centre by the PO's rule. On the test
@@ -32,27 +32,66 @@ def test_the_test_pack_keeps_each_areas_named_and_admin_centre(test_pack):
     assert not any(r.get("named_centre", {}).get("name") == "Not in the test pack" for r in records.values())
 
 
-def test_an_area_whose_centroid_is_outside_it_keeps_it_and_says_why(test_pack):
+def test_an_area_whose_centroid_is_outside_it_takes_the_nearest_point_inside_and_says_why(test_pack):
     norway = _records(test_pack)["ne:NOR"]   # Natural Earth's Norway: no relation, so no named centre
-    assert norway["centre_from"] == "neither"
+    assert norway["centre_from"] == "nearest inside" and len(norway["centroid"]) == 2
 
 
-def test_the_quality_report_lists_the_areas_whose_centre_is_outside_them(test_pack):
+def test_the_quality_report_lists_the_areas_whose_centroid_is_outside_them(test_pack):
     text = (test_pack.parent / "test quality report.txt").read_text(encoding="utf-8")
-    assert "\nAreas whose centre is outside them\n" in text
-    assert "Norway (ne:NOR, Countries): it has no named or admin centre, so its centroid is used, outside it." in text
-    assert "Areas whose centroid is outside them: " in text
-    rows = (test_pack.parent / "test quality areas whose centre is outside them.csv").read_text(encoding="utf-8-sig")
-    assert rows.splitlines()[0] == "identifier,name,layer,centre" and "ne:NOR" in rows
+    assert "\nAreas whose centroid is outside them\n" in text
+    assert "Norway (ne:NOR, Countries): it has no named or admin centre, so the nearest point inside is used, " in text
+    assert " from its centroid." in text
+    rows = (test_pack.parent / "test quality areas whose centroid is outside them.csv").read_text(encoding="utf-8-sig")
+    assert rows.splitlines()[0] == "identifier,name,layer,centre,metres from the centroid" and "ne:NOR" in rows
 
 
-def test_the_section_says_which_rule_gave_each_centre():
-    rows = [{"identifier": "osm:r1", "name": "Bay", "layer": "Seas", "centre": report.CENTRE_WORDS["named centre"]},
-            {"identifier": "osm:r2", "name": "Park", "layer": "Parks", "centre": report.CENTRE_WORDS["outside too"]}]
+def _row(identifier, name, layer, rule, metres=None):
+    return {"identifier": identifier, "name": name, "layer": layer, "rule": rule, "metres": metres}
+
+
+def test_the_section_says_plainly_what_each_centre_is():
+    """P6-T13g: the PO found "For 0, the named or admin centre inside is the centre; ..." hard to follow."""
+    rows = [_row("osm:r1", "Bay", "Seas", "named centre", 4_200.0),
+            _row("osm:r2", "Park", "Parks", "nearest inside, outside too", 31.0),
+            _row("osm:r3", "Pond", "Lakes", "nearest inside", 12.0)]
     short, lines = report.centres_section(rows, "the csv")
-    assert short == "Areas whose centroid is outside them: 2, of which 1 have a named or admin centre inside."
-    assert lines[1] == "Park (osm:r2, Parks): its named or admin centre is outside it too, so its centroid is used, outside it."
+    assert short == ("Areas whose centroid is outside them: 3. 1 takes its named or admin centre, 2 the nearest point "
+                     "inside.")
+    assert lines[:4] == [
+        "3 areas have a centroid that falls outside them.",
+        "For 1 of them, the named or admin centre is inside, and is the centre. For the other 2, the centre is the "
+        "nearest point inside, a little in from the edge.",
+        "By layer: Lakes 1, Parks 1, Seas 1.",
+        "How far each centre is from its centroid: 2 within 50 metres, 1 more than 1 kilometre."]
+    assert "Bay (osm:r1, Seas): its named centre is used, 4.2 kilometres from its centroid." in lines
+    assert ("Park (osm:r2, Parks): its named or admin centre is outside it too, so the nearest point inside is used, "
+            "31 metres from its centroid.") in lines
+
+
+def test_with_no_named_or_admin_centre_inside_it_says_none_has_one():
+    rows = [_row(f"osm:w{n}", "Pond", "Lakes", "nearest inside", 10.0 * n) for n in range(1, 8)]
+    lines = report.centres_section(rows, "the csv")[1]
+    assert lines[1] == ("None of them has a named or admin centre inside it, so for all of them the centre is the "
+                        "nearest point inside, a little in from the edge.")
+    assert lines[2] == "By layer: Lakes 7."
+    assert lines[3] == "How far each centre is from its centroid: 4 within 50 metres, 3 from 50 to 200 metres."
+
+
+def test_all_with_a_named_or_admin_centre_and_one_area_alone():
+    lines = report.centres_section([_row("osm:r1", "Bay", "Seas", "admin centre", 300.0)], "the csv")[1]
+    assert lines[:2] == ["1 area has a centroid that falls outside it.",
+                         "It has a named or admin centre inside it, which is its centre."]
     assert report.centres_section([], "the csv")[1] == ["No area's centroid is outside it."]
+
+
+def test_a_pack_written_before_the_nearest_point_inside_says_its_centroid_is_kept():
+    rows = [_row("osm:r2", "Park", "Parks", "neither"), _row("osm:r3", "Bay", "Seas", "named centre", 900.0)]
+    lines = report.centres_section(rows, "the csv")[1]
+    assert lines[1] == ("For 1 of them, the named or admin centre is inside, and is the centre. For the other 1, "
+                        "written before the nearest point inside, the centroid is the centre, so Enter goes just "
+                        "outside them.")
+    assert "Park (osm:r2, Parks): it has no named or admin centre, so its centroid is used, outside it." in lines
 
 
 # The planet file's reading, on a stand-in for GeoDesk -----------------------------------------------------------

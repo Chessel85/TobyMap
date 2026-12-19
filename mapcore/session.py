@@ -5346,8 +5346,8 @@ class MapSession:
 
     def _reference_compared(self, area) -> str | None:
         """Details' comparison (DP311): the area's size against the reference area whose size is nearest to it, by
-        how many times one is the other, never itself: "About a quarter of Hampshire." None with no other reference
-        area, or for an area with no size."""
+        how many times one is the other, never itself: "About a quarter the size of Hampshire." None with no other
+        reference area, or for an area with no size."""
         km2 = getattr(area, "area_km2", 0) or 0
         others = [r for r in self.settings.reference_areas if r["id"] != area.id]
         if km2 <= 0 or not others:

@@ -162,6 +162,7 @@ These change what we can use, so please read them even if you skip the rest.
 * GeoNames (CC-BY 4.0) is an optional extra gazetteer for alternative names and search. It is probably not needed if Wikidata and OSM cover enough.
 
 ### Disputed areas
+* Named centres and admin centres (P6-T13, DP313), in use from 19 December 2026: the "label" and "admin_centre" node members of OpenStreetMap's boundary and place relations, read from the planet file by the named-centres stage, each with its point and name. OpenStreetMap, ODbL, as the rest of the pack. The test pack's are made up in tests/samples/named-centres.json ("sample-named-centres" in mapdata/config/sources.yaml): points typed by TobyMap near Winchester, Maidstone and the middle of Hampshire and Kent, holding no outside data, so GPL-3.0 as the repository is.
 * Natural Earth's breakaway and disputed areas, 1:10 million (public domain), ne_10m_admin_0_disputed_areas, in use from P3-T2c, 13 November 2026: each area's note of who holds and who claims it is the source's view said in Details (ANN-6, DAT-8). The source is "naturalearth-disputed" in mapdata/config/sources.yaml. The test pack has its Crimea only, in tests/samples/naturalearth-disputed-crimea.geojson.
 
 ### Maritime zones (optional political layer)

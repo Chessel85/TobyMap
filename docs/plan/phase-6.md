@@ -1,6 +1,6 @@
 # Phase 6: learning a place, pack versions, and your notes from Phase 5
 
-Version 0.3, 19 December 2026. Written by Claude Code for the product owner (PO).
+Version 0.4, 19 December 2026 (batch 3 added). Written by Claude Code for the product owner (PO).
 
 This is the one plan for Phase 6. On 19 December 2026 it took in the two earlier Phase 6 files, which are now removed:
 
@@ -28,6 +28,7 @@ Task numbers: section 9 of "implementation plan.md" already uses P6-T1 to P6-T8.
 
 * Part 1: learning a place, in batches. Batch 1 is DP311 to DP314: size, shape, centre and position.
   Batch 2 is DP315: at, on and near, and P on a road.
+  Batch 3 is DP331 to DP334: understanding shapes, from your file understandingShapes.txt.
 * Part 2: pack versions and formats.
 * Part 3: carried from Phase 5: your checklist notes and wishlist of 17 December 2026.
 * Part 4: after batch 1.
@@ -372,6 +373,159 @@ Done when: the Python tests and continuous integration pass.
 
 * [x] P6-T23 (19 December 2026, docs/checklists/phase-6-batch-2.md): a short checklist for you on Louisville and Hampshire: Space at a church, on a road and in the open; steps at a few scales, listening for how often "Near" changes; P on the M3 in network mode and after jumping to it. One check per step, "go to" with Ctrl+G. Sonnet.
 
+## Batch 3: understanding shapes (DP331 to DP334)
+
+This batch comes from your file "understandingShapes.txt" of 19 December 2026, my answer to it, and your answers of the same day, which are DP331 to DP334. It answers one question: what shape is this area, for someone who cannot see it?
+
+### What there is now
+
+* **Isolate** (Ctrl+I, Map menu) shows only the current area on the map (VIS-2).
+* **High contrast themes**, dark and light, chosen with T and Shift+T. A colour too close to the colours around it is refused (7 to 1).
+* **Width and height** in Details, from the bounding box (DP312). **P** says where you are within an area. The centre rule is DP313 with DP330.
+* **Shapely 2.2** is in the core and runs in Pyodide. It has the rotated rectangle, the convex hull, simplifying an outline, and the point furthest from the edge (polylabel). No new dependency, so no licence check.
+* **Land and sea are already apart.** Territorial waters are a layer of their own, so a coastal country is measured by its land.
+* **TCH-1, "Trace a shape"**, is agreed but not built: high tone inside, low tone outside, a click at the edge. The scan below is its keyboard form, and touch can use the same frame later.
+
+### What is planned
+
+#### Shape mode
+
+* **Ctrl+I enters shape mode, on the current area** (DP334). Shape mode does what Isolate did and more, so Isolate is retired and its key passes to shape mode. Cmd+I on the Mac, in both versions. T and Shift+T stay for the main map's themes.
+* The map is replaced by the area alone, in high contrast, filling the window. North is at the top (DP332).
+* **It starts on the whole area, at the scale that shows all of it** (DP331). You zoom in and move about within shape mode to look at a part.
+* Shape mode has its own key map. Every key is in the command registry, in a region of its own (AD-3).
+* An Information panel holds the measures and the choices. A key hides or shows it.
+* A Close button leaves shape mode, as does Ctrl+I again. Escape is never needed.
+
+#### Choosing which part
+
+The panel chooses what the measures are worked out on:
+
+* **The whole area**, the default (DP331).
+* **The largest part only:** the lower 48 states, or Scotland's mainland.
+* **The largest part and the parts near it:** Scotland's mainland with the Inner Hebrides but not Shetland. "Near" is a share of the largest part's size, set by trying it.
+* **One part**, chosen from a list of parts, largest first.
+
+#### The measures
+
+Each is said in words first, with its number in the panel.
+
+1. **Long or round.** The rotated rectangle's long side over its short side, and the direction of the long side: "About 3 times as long as it is wide, running north-north-east." Below about 1.2 to 1: "No clear long direction." The rotated rectangle, not PCA.
+2. **Compact, solid and smooth.** The Polsby–Popper score, solidity (area over the convex hull's area) and convexity (the hull's perimeter over the perimeter), put together in plain words, as in your file: "Compact and blocky, with smooth borders", "Roughly as wide as it is long, with a heavily indented coast", "Long and narrow".
+3. **Tapering.** The long side is cut into 10 slices across, and the width of land in each is measured: "Widest in the north, about 200 kilometres, narrowing to 40 kilometres in the south."
+4. **Balance.** Where the bulk of the area lies within its rectangle: "Most of its area is in the western half."
+5. **Fragments.** How many parts, the largest part's share, then the parts in size bands: "143 parts. The largest is 91 percent of the area. 20 islands of 10 to 20 square kilometres."
+6. **Wiggliness, coast and border apart.** The outline's length over a smoothed outline's length, for the coast and for the land border separately: "The coast is heavily indented; the land border is fairly straight."
+7. **The widest point.** The point furthest from the edge (polylabel), and the circle that fits there: "At its widest, a circle 120 kilometres across fits inside." The skeleton of circles is left out, as your file says it only moves the problem.
+
+#### Measuring fairly
+
+* **Two copies of the outline.** Area and the number of parts come from the full outline. The measures that use the outline's length come from a copy simplified to a share of the shape's own size, about one two-hundredth of its long side, with its points re-spaced evenly. So the Isle of Wight and Great Britain are judged alike.
+* **How the share is chosen.** The perimeter is measured at several levels of detail on Norway, Wales, Kansas and Chile. The share is set where the scores stop changing much, and the choice goes in the ledger.
+* **The projection.** Each shape is measured in an equal-area projection centred on itself. That deals with the 180 degree line and with stretching near the poles.
+
+#### The scan
+
+* Down moves down a row, and Up moves up a row. Each row plays a sweep of 1 to 2 seconds from left to right: panned as it goes, a high tone over land, a low tone outside, a click at each edge.
+* The rows cover what is in view, so zooming in scans a part more finely. 20 rows by default, as a setting.
+* One key plays every row from top to bottom.
+* A key says the current row in words: "Row 5 of 20: land from 20 to 45 percent and from 60 to 80 percent."
+* The core works out each row's samples and timing. The desktop and web versions play them unchanged (AD-10).
+
+#### The high contrast view
+
+* Foreground and background colour and brightness, in a dialog with OK and Cancel. Changes are held until OK. Colours too close together are refused, as now.
+* Choices in the panel: turn the view so the long side lies across the screen (DP332: north at the top unless you choose this), a thicker outline, and the 10 slice lines drawn.
+
+### Decided by you
+
+* **DP331:** shape mode starts on the whole area, at the scale that shows all of it, and you zoom in.
+* **DP332:** north stays at the top, and the angle of the long side is said. Turning the view is a choice in the panel.
+* **DP333:** all Braille work is parked until a Braille display is available to test with. So the Braille picture of a scan row is not in this batch.
+* **DP334:** shape mode takes the key of the nearest thing to it there is now, Isolate the current area, Ctrl+I.
+
+### Decided by me
+
+* **Isolate is retired.** Shape mode does what it did. Its command, words and tests go, and the release notes say so.
+* **The measures are worked out when asked for.** Each is worked out when shape mode opens or the choice of parts changes, not on every step, so stepping on the main map costs nothing extra.
+* **Speed.** Very large outlines, such as Canada or Russia, are timed in both versions. If opening shape mode takes longer than the time allowed, the measures are worked out in the background, as Crossed and passed is, and the panel fills in when they are ready.
+* **The words.** Every word in templates.yaml, and the glossary words added first.
+
+### What needs a pack rebuild
+
+Nothing. It works from the outlines the packs already hold.
+
+### Order of work
+
+1. P6-T24: the glossary words.
+2. P6-T25: the measures in the core, with the simplification share chosen on real areas.
+3. P6-T26: shape mode: the view, the key map, the panel, choosing parts, zooming and moving; Isolate retired.
+4. P6-T27: the scan.
+5. P6-T28: the colour and brightness settings, and turning the view.
+6. P6-T29: the batch 3 checklist, for you.
+
+### P6-T24: glossary words for batch 3
+
+Requirements: none new.
+
+* [ ] P6-T24a: add "Shape mode", "Part (of an area)", "Largest part", "Long side", "Compact", "Solid", "Indented", "Tapering", "Widest point" and "Scan row" to docs/design/glossary.md, with the meanings above. Sonnet.
+
+Done when: the entries are in the glossary, committed and pushed.
+
+### P6-T25: the measures
+
+Requirements: a new requirement for describing a shape, with acceptance criteria, added to the requirements catalogue.
+
+Needs first: P6-T24.
+
+* [ ] P6-T25a: tests first, on made-up shapes with known answers (a square, a long rectangle at 30 degrees, an L, a ring of islands, a shape crossing the 180 degree line) and on the test pack: each measure's number, the plain words for each, the choice of parts, the approved words. Opus.
+* [ ] P6-T25b: the core: a module in mapcore that takes an area's outline and the choice of parts and gives each measure and its words: the equal-area projection, the two copies of the outline, the rotated rectangle, compactness, solidity, convexity, tapering, balance, fragments, wiggliness of coast and border, the widest point. Every word in templates.yaml. Opus.
+* [ ] P6-T25c: choose the simplification share on Norway, Wales, Kansas and Chile from the packs on disk, and time the measures on Canada, Russia and the United States in desktop and both browsers. Note both in the ledger. Opus.
+
+Done when: the Python tests pass, and the times are noted.
+
+### P6-T26: shape mode
+
+Requirements: VIS-2 (isolate becomes shape mode), the new shape requirement, ACC-7 (Escape never needed).
+
+Needs first: P6-T25.
+
+* [ ] P6-T26a: tests first: Ctrl+I enters shape mode on the current area and says so; it starts on the whole area, fitted to the window; zoom and move work within it; the panel lists the measures; choosing the largest part, the largest part with the parts near it, or one part changes them; Close and Ctrl+I leave it, back where you were; no area here says so; the approved words. Opus.
+* [ ] P6-T26b: the core: the shape mode commands and their region in registry.yaml and every key map; the session's shape mode state; the shape list for the view (AD-6); the panel's groups. Isolate's command, words and tests removed. Opus.
+* [ ] P6-T26c: the desktop and web shells: the view in place of the map, the panel, the hide or show key, the Close button. Opus.
+* [ ] P6-T26d: tools/make_key_list.py run again; the user experience description gains a section on shape mode; docs/design/explanation.md gains "How TobyMap describes a shape". Update the release notes. Sonnet.
+
+Done when: the Python tests and continuous integration pass.
+
+### P6-T27: the scan
+
+Requirements: the new shape requirement; TCH-1's tones (high inside, low outside, a click at the edge).
+
+Needs first: P6-T26.
+
+* [ ] P6-T27a: tests first: each row's samples for a made-up shape; Up and Down move by a row and stop at the first and last; the rows cover what is in view; the whole-shape key plays every row; the row said in words; the number of rows as a setting; the approved words. Opus.
+* [ ] P6-T27b: the core: the scan rows, their samples, pan and timing, in the sound scene (AD-10). Opus.
+* [ ] P6-T27c: the desktop and web players play the sweep unchanged; sounds made with the sound tools, nothing large committed. Opus.
+* [ ] P6-T27d: the user experience description and the release notes. Sonnet.
+
+Done when: the Python tests and continuous integration pass.
+
+### P6-T28: colours, brightness and turning the view
+
+Requirements: VIS-2 (high contrast, 7 to 1), the new shape requirement.
+
+Needs first: P6-T26. It can go before or after P6-T27.
+
+* [ ] P6-T28a: tests first: the dialog holds changes until OK; colours too close together are refused; turning the view puts the long side across and back; the thicker outline and the slice lines. Opus.
+* [ ] P6-T28b: the core and both shells; the settings kept between visits in both versions. Opus.
+* [ ] P6-T28c: the user experience description and the release notes. Sonnet.
+
+Done when: the Python tests and continuous integration pass.
+
+### Batch 3 checklist
+
+* [ ] P6-T29: a short checklist for you on the United States, Scotland, Italy, Norway and Kentucky: enter shape mode, hear the measures, choose the largest part, zoom in, scan a few rows, change the colours. One check per step, "go to" with Ctrl+G. Sonnet.
+
 # Part 2: pack versions and formats
 
 Agreed with you on 18 December 2026, revised the same day after your answers. It covers knowing how each pack was built, whether a TobyMap can read it and use it correctly, and whether a newer one is out. Your answers to DP307 to DP310 are in "Your decisions" at the end of this part.
@@ -674,7 +828,7 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 
 The next batch is chosen with you. Likely candidates:
 
-* Your file "understandingShapes.txt", when you have written it.
+* Your file "understandingShapes.txt": now batch 3.
 * The other "Learning a place" points, DP316 to DP329, once you have answered them. DP315 is batch 2.
 * Things from the batch 1 checklist.
 * Part 2, pack versions and formats, which brings the format 6 rebuild of every pack.

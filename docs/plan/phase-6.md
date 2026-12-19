@@ -468,7 +468,7 @@ Nothing. It works from the outlines the packs already hold.
 
 Requirements: none new.
 
-* [ ] P6-T24a: add "Shape mode", "Part (of an area)", "Largest part", "Long side", "Compact", "Solid", "Indented", "Tapering", "Widest point" and "Scan row" to docs/design/glossary.md, with the meanings above. Sonnet.
+* [x] P6-T24a: add "Shape mode", "Part (of an area)", "Largest part", "Long side", "Compact", "Solid", "Indented", "Tapering", "Widest point" and "Scan row" to docs/design/glossary.md, with the meanings above. Sonnet. 19 December 2026: "Part" became "Part (of an area)"; "Isolate" marked retired.
 
 Done when: the entries are in the glossary, committed and pushed.
 

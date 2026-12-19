@@ -19,7 +19,7 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 Next:
 
 1. P6-T13f, P6-T13g and P6-T13h, when the PO asks.
-2. Check continuous integration is green. The P6-T10 to P6-T12 runs failed on two test faults, fixed in a27e7a4: the browser pack manager tests pressed P (now position), and a desktop test expected Ctrl+Shift+P on the Mac runner, where it is Shift+Cmd+P.
+2. Check continuous integration is green. On 19 December the run for b44f218 (P6-T13e) passed; two runs each failed one different test that the commit did not touch: on the Mac runner, tests/desktop/test_window.py::test_tab_from_the_tabs_goes_straight_to_the_first_setting ("seek of closed file" in the Qt event loop, so probably something an earlier test left open), and in Chromium, tests/web/test_driving_page.py::test_a_slow_move_never_piles_up_and_never_keeps_a_key_waiting (a timing test). Both to be looked into if they fail again. The P6-T10 to P6-T12 runs failed on two test faults, fixed in a27e7a4: the browser pack manager tests pressed P (now position), and a desktop test expected Ctrl+Shift+P on the Mac runner, where it is Shift+Cmd+P.
    Also on the Mac runner, a different pack manager space test failed in two runs (the packs folder line read empty): the folder is filled in after the catalogue, so on a slow machine the line can still be empty. The two space tests now wait for the line, for up to 10 seconds.
 
 19 December 2026: P6-T13a to P6-T13d done.

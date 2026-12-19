@@ -336,7 +336,7 @@ Task numbers start at P6-T20. P6-T14 to P6-T19 are kept for Part 2, which number
 
 Requirements: none new.
 
-* [ ] P6-T20a: add "At (a point)", "On (a line)", "Near" and "Most significant" to docs/design/glossary.md, with the rules above. Sonnet.
+* [x] P6-T20a: add "At (a point)", "On (a line)", "Near" and "Most significant" to docs/design/glossary.md, with the rules above. Sonnet. 19 December 2026: with "Near distance" and "Visible (for At, On and Near)" too.
 
 Done when: the four entries are in the glossary, committed and pushed.
 

@@ -43,12 +43,12 @@ def said(r) -> str:
     return " ".join(a["text"] for a in r.announcements)
 
 
-def test_p_opens_the_pack_manager_from_the_tools_menu():
-    assert registry.default_key("packs.manager_open") == "P"
+def test_ctrl_shift_p_opens_the_pack_manager_from_the_tools_menu():
+    # P was the pack manager until P6-T10b (DP314): P is now where you are within an area.
+    assert registry.default_key("packs.manager_open") == "Ctrl+Shift+P"
     assert registry.by_name("packs.manager_open").menu == "Tools"
-    for version in ("desktop", "browser"):
-        assert keymaps.resolve(None, version, "windows")["packs.manager_open"] == "P"
-        assert keymaps.resolve(None, version, "mac")["packs.manager_open"] == "P"
+    assert keymaps.resolve(None, "desktop", "windows")["packs.manager_open"] == "Ctrl+Shift+P"
+    assert keymaps.resolve(None, "desktop", "mac")["packs.manager_open"] == "Shift+Cmd+P"
 
 
 def test_the_dialog_lists_installed_packs_until_the_catalogue_comes(s):
@@ -178,7 +178,7 @@ def test_a_session_with_a_pack_not_named_world_is_still_offered_the_world(s):
 
 def test_first_run_without_a_readable_catalogue_says_how_to_get_one(bare):
     r = bare.run("packs.first_run", failed=True)
-    assert r.dialog is None and "list of packs could not be read" in said(r) and "press P" in said(r)
+    assert r.dialog is None and "list of packs could not be read" in said(r) and "press Ctrl+Shift+P" in said(r)
     r = bare.run("packs.first_run", unset=True)
     assert "no list of packs for this version yet" in said(r)
     r = bare.run("packs.first_run", text=text(entry("other")))

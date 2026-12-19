@@ -292,18 +292,25 @@ class PackManager:
 
     # The first start --------------------------------------------------------------------------------
 
+    def _key(self) -> str:
+        """The pack manager's key, as said in this version and key map: Ctrl+Shift+P on the desktop, Alt+Shift+P in a
+        browser on Windows (P6-T10b)."""
+        from mapcore.commands import registry
+
+        return self.s.key_text(registry.key_of(registry.by_name("packs.manager_open"), self.s.keys()))
+
     def first_run(self, text=None, failed: bool = False, unset: bool = False, **_a):
         """The offer of the world pack, once the shell has the catalogue's text (or could not fetch it)."""
         if self.has_world():
             return self.Response()
         if unset:
-            return self.Response().speak(say("pack_manager.first_run_not_listed"), ASSERTIVE)
+            return self.Response().speak(say("pack_manager.first_run_not_listed", key=self._key()), ASSERTIVE)
         self._take(text, bool(failed))
         if self.catalogue is None:
-            return self.Response().speak(say("pack_manager.first_run_unreadable"), ASSERTIVE)
+            return self.Response().speak(say("pack_manager.first_run_unreadable", key=self._key()), ASSERTIVE)
         entry = self.catalogue.get(WORLD)
         if entry is None:
-            return self.Response().speak(say("pack_manager.first_run_missing"), ASSERTIVE)
+            return self.Response().speak(say("pack_manager.first_run_missing", key=self._key()), ASSERTIVE)
         refused = install.refusal(entry, version())
         if refused:
             return self.Response().speak(refused, ASSERTIVE)

@@ -85,6 +85,8 @@ QUERY_SEARCH = "search"   # the Of entry that opens search for the feature (P3-T
 SAME_END_M = 100.0   # ends of a shared border closer than this are one end, said once (P3-T32c)
 COAST_MOUTH_M = 150.0   # a mouth of the coast is named by the waterway this near it (P5-T13r)
 ISLAND_LEAST_KM = 1.0   # Coast of islands opens to the islands with at least this much coast (P3-T30b)
+POSITION_CENTRE_SHARE = 0.02   # P says "At the centre" within this share of the area's width or height (P6-T10)
+POSITION_CENTRE_MAX_M = 500.0  # and never further than this from it
 DRAW_LIMIT = 15000   # features a drawing holds at most; the smallest are left out (P3-T24a, DP202)
 SCAN_LIMIT = 12    # items look around plays (P3-T11a, SON-4)
 HALF_WORLD_M = geodesy.A_M * math.pi   # no point on the Earth is further than this: Overlapping measures to it (P3-T29e)
@@ -537,6 +539,7 @@ class MapSession:
             "where.coordinates": self._coordinates,
             "where.heading": self._heading,
             "where.visible": self._visible,
+            "where.position": self._position,
             "focus.map": lambda **a: Response(focus={"region": "map"}),
             "focus.panel": self._focus_panel,
             "focus.details": lambda **a: Response(focus={"region": "details"}, details_stale=True),
@@ -5232,6 +5235,58 @@ class MapSession:
             return Response(panel_stale=True).speak(say("network.where", said=said, place=self._place_and_town()),
                                                     ASSERTIVE)
         return Response(panel_stale=True).speak(self._place_with_town(), ASSERTIVE)
+
+    def _position(self, **_a) -> Response:
+        """P (P6-T10, DP314, INF-1): where you are within an area. The area is the current feature, when it is an
+        area; otherwise, as in network mode on a road, the smallest area you are in. "3.2 kilometres north-west of the
+        centre of Jefferson County. Nearest edge 80 metres north." The centre is the one Enter goes to (centre_of);
+        the nearest edge is the nearest point of the area's border or coast, on its real shape, as Nearby measures.
+        Outside the area, after Enter on one whose centre is outside it: "Outside Jefferson County. Nearest edge ...".
+        Said by the screen reader, as Space is, whatever the verbosity."""
+        self.areas = self._here()
+        area = self._position_area()
+        if area is None:
+            return Response().speak(say("position.none"), ASSERTIVE)
+        w = self.world
+        name = words.name_after_of(area.name)
+        units = self._units()
+        edge = self.store.measure(area, w.lat, w.lon, border=True)
+        # Inside by the exact test "where am I" uses: Store.measure's own "inside" comes from the part of the shape
+        # nearest you, which can be another tile's, and says outside where you are not.
+        inside = any(a.id == area.id for a in self.store.at(w.lat, w.lon))
+        if not inside:
+            where = say("position.outside", name=area.name)
+        else:
+            distance, bearing, _ = geodesy.inverse(*centre_of(area.record), w.lat, w.lon)
+            if distance <= self._position_centre_m(area):
+                where = say("position.centre", name=name)
+            else:
+                where = say("position.from_centre", name=name, distance=words.distance_text(distance, units),
+                            direction=words.direction_text(bearing, self.settings["bearing"]))
+        if edge is None:
+            return Response().speak(where, ASSERTIVE)
+        edge_said = say("position.edge", distance=words.distance_text(edge.distance_m, units),
+                        direction=words.direction_text(edge.bearing_deg, self.settings["bearing"],
+                                                       describer.words_facing(w, self.settings)))
+        return Response().speak(say("position.with_edge", where=where, edge=edge_said), ASSERTIVE)
+
+    def _position_area(self):
+        """The area P is about: the current feature, when it is an area; otherwise the smallest area here, leaving
+        out land in no parish, as Within does. None where there is none."""
+        current = self.current_feature
+        if current is not None and self._geometry(current) == "area":
+            return current
+        areas = [a for a in self.areas if self._geometry(a) == "area" and not _unparished(a.id)]
+        return min(areas, key=lambda a: getattr(a, "area_km2", 0.0)) if areas else None
+
+    @staticmethod
+    def _position_centre_m(area) -> float:
+        """How near its centre P says "At the centre of" an area: within 2 percent of its width or height, whichever
+        is more, and never more than 500 metres (P6-T10)."""
+        bbox = area.record.get("bbox")
+        if not bbox:
+            return 0.0
+        return min(POSITION_CENTRE_MAX_M, POSITION_CENTRE_SHARE * max(geodesy.box_size_m(bbox)))
 
     def _place_with_town(self) -> str:
         """The place as Space says it: "Near Winchester. Hampshire, England, ..." when a town is near. Space and

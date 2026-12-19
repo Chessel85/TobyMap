@@ -58,8 +58,8 @@ keys:
   views.open: Ctrl+Shift+V
   # The bookmark manager (P4-T8e); the bookmark list dialog has no key.
   bookmark.manager_open: Ctrl+Shift+B
-  # The pack manager (P4-T6d, PCK-2).
-  packs.manager_open: P
+  # The pack manager (P4-T6d, PCK-2): Ctrl+Shift+P, as P is where you are within an area (P6-T10b, DP314).
+  packs.manager_open: Ctrl+Shift+P
   # Themes and isolate (VIS-2).
   theme.next: T
   theme.previous: Shift+T
@@ -72,6 +72,8 @@ keys:
   # Where am I (LOC-1, LOC-7).
   where.am_i: Space
   where.coordinates: C
+  # Where you are within an area (P6-T10, DP314).
+  where.position: P
   where.heading: H
   where.visible: V
   # Going to a region (DP106).

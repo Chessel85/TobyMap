@@ -1,5 +1,10 @@
 # TobyMap release notes
 
+## Next version (not yet released)
+
+* P says where you are within an area: "3.2 kilometres north-west of the centre of Jefferson County. Nearest edge 80 metres north." Near the centre it says "At the centre of", and outside the area, "Outside" (P6-T10, DP314).
+* The pack manager is now on Ctrl+Shift+P, as P is taken. In a browser on Windows it is Alt+Shift+P, as Firefox keeps Ctrl+Shift+P for a private window.
+
 ## Version 2026.1.1, quicker search (18 December 2026)
 
 * Search in a pack with street detail is much quicker. TobyMap now reads only the names that have the rarest word you typed, so "spring road" in England reads the names with "spring", not the nearly a million with "road". A misspelt word, such as "sping road", still finds Spring Road (P5-T13aw).

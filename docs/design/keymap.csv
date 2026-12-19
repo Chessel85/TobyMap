@@ -37,7 +37,7 @@ Layers,anywhere,Ctrl+Shift+L,Shift+Cmd+L,Ctrl+Shift+L,Shift+Cmd+L,None known,No 
 Map views,anywhere,Ctrl+Shift+V,Shift+Cmd+V,Ctrl+Shift+V,Shift+Cmd+V,None known,No problem known.
 Bookmark manager,anywhere,Ctrl+Shift+B,Shift+Cmd+B,Ctrl+Shift+B,Shift+Cmd+B,None known,No problem known.
 Bookmark list,anywhere,No key,No key,No key,No key,None known,No problem known.
-Pack manager,anywhere,P,P,P,P,None known,No problem known.
+Pack manager,anywhere,Ctrl+Shift+P,Shift+Cmd+P,Alt+Shift+P,Ctrl+Shift+P,None known,No problem known.
 The packs again,anywhere,No key,No key,No key,No key,None known,No problem known.
 Install the chosen pack,anywhere,No key,No key,No key,No key,None known,No problem known.
 Update the chosen pack,anywhere,No key,No key,No key,No key,None known,No problem known.
@@ -59,6 +59,7 @@ Look around,the map,L,L,L,L,None known,No problem known.
 Go to the item look around is playing,the map,Enter,Enter,Enter,Enter,None known,No problem known.
 Where am I,the map,Space,Space,Space,Space,None known,No problem known.
 Coordinates,the map,C,C,C,C,None known,No problem known.
+Where you are within the area,the map,P,P,P,P,None known,No problem known.
 Heading,the map,H,H,H,H,None known,No problem known.
 Size of the visible map,the map,V,V,V,V,None known,No problem known.
 Go to the map,anywhere,F2,F2,F2,F2,None known,No problem known.

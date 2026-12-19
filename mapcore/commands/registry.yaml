@@ -45,7 +45,7 @@ menus:
             query.open, "-", focus.map, focus.panel, focus.details]
   - label: Orientation aids
     access: O
-    items: [beacon.toggle, beacon.bookmark, look.around, look.go, where.visible, "-", where.am_i, where.coordinates]
+    items: [beacon.toggle, beacon.bookmark, look.around, look.go, where.visible, "-", where.am_i, where.coordinates, where.position]
   - label: Tools
     access: T
     items: [bookmark.open, bookmark.manager_open, bookmark.list_open, measure.to, measure.start_here,
@@ -133,7 +133,7 @@ commands:
   # from the manager's Open list button and from the Map menu, on the list used last.
   - {name: bookmark.manager_open, label: Bookmark manager, region: global}
   - {name: bookmark.list_open, label: Bookmark list, region: global}
-  # The pack manager (P4-T6d; PCK-2): P. Its buttons and the offer of the world pack at the first start have no key.
+  # The pack manager (P4-T6d; PCK-2): Ctrl+Shift+P, as P is where you are within an area (P6-T10b, DP314). Its buttons and the offer of the world pack at the first start have no key.
   - {name: packs.manager_open, label: Pack manager, region: global}
   - {name: packs.manager_listing, label: The packs again, region: global, pointer: true}
   - {name: packs.manager_install, label: Install the chosen pack, region: global, pointer: true}
@@ -164,6 +164,9 @@ commands:
   # Where am I (LOC-1, LOC-7).
   - {name: where.am_i, label: Where am I, region: map}
   - {name: where.coordinates, label: Coordinates, region: map}
+  # Where you are within an area (P6-T10, DP314, INF-1): P, for position. The distance and direction from its centre,
+  # and its nearest edge.
+  - {name: where.position, label: Where you are within the area, region: map}
   - {name: where.heading, label: Heading, region: map}
   - {name: where.visible, label: Size of the visible map, region: map}
   # Going to a region (DP106). From anywhere.

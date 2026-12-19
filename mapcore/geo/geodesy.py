@@ -188,6 +188,20 @@ def parallel_radius_m(lat: float) -> float:
     return A_M * math.cos(phi) / math.sqrt(1 - E2 * math.sin(phi) ** 2)
 
 
+def box_size_m(bbox) -> tuple[float, float]:
+    """A bounding box's width east to west and height north to south, in metres (DP312, P6-T11). The width is
+    measured along the box's middle latitude, so it is not stretched towards the poles; the height along a
+    meridian. A box across the 180 degree line has west greater than east (AD-17) and is measured the short way
+    round, over the line."""
+    west, south, east, north = (float(v) for v in bbox)
+    span = east - west
+    if span < 0:
+        span += 360.0
+    width = parallel_radius_m((south + north) / 2.0) * math.radians(span)
+    height = WGS84.Inverse(south, 0.0, north, 0.0, Geodesic.DISTANCE)["s12"]
+    return width, height
+
+
 # Moving ------------------------------------------------------------------------------
 
 @dataclass(frozen=True)

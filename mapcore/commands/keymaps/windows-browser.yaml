@@ -16,3 +16,6 @@ keys:
   drive.slower: Alt+Page Down
   # Map curtain (P5-T13aj): Ctrl+Shift+H opens Firefox's history, so Alt+Shift+H, free like Alt+Shift+W.
   map.curtain: Alt+Shift+H
+  # The pack manager (P6-T10b, DP314): Ctrl+Shift+P opens a private window in Firefox and a page cannot stop it, so
+  # Alt+Shift+P, free like Alt+Shift+W and Alt+Shift+H.
+  packs.manager_open: Alt+Shift+P

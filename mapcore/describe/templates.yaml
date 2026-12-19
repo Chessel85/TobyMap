@@ -230,7 +230,7 @@ details:
   # Land the build names itself, in the Countries layer, said by its type, not as a country (P3-T2c, DP120).
   own_types: [disputed land, unclaimed land, condominium, territory, land in no county]
   # A name with one of these words is said with "the" after "of": "of the United Kingdom".
-  the_words: [Kingdom, States, Republic, Islands, Isle, Isles, Emirates, Federation, Union, Netherlands,
+  the_words: [Kingdom, States, Republic, Islands, Isle, Isles, Emirates, Federation, Union, Netherlands, Ocean, Sea, Channel,
               Philippines, Bahamas, Maldives, Seychelles, Comoros]
   part_of: "Part of: {value}"
   # The legal status of a territory and its sovereign state, from the territories list (P3-T24d, DP199).
@@ -1030,6 +1030,17 @@ measure:
   along_fork: "Not on one continuous line. {line} forks on the way."
   along_no_start: "No measure start. Start measuring from a bookmark, an item or a place first."
 
+# P, where you are within an area (P6-T10, DP314, INF-1): from its centre, then its nearest edge, its border or
+# coast. {direction} after "of the centre" is the compass direction from the centre to you; the nearest edge's is
+# the direction to it from you, as Nearby says it. {name} is said as after "of": "the Isle of Wight".
+position:
+  from_centre: "{distance} {direction} of the centre of {name}."
+  centre: "At the centre of {name}."
+  outside: "Outside {name}."
+  edge: "Nearest edge {distance} {direction}."
+  with_edge: "{where} {edge}"
+  none: "Not in an area."
+
 nearby:
   item: "{name}, {distance} {direction}"
   # Under a metre away there is no direction to give, so the place is "here" (P2-T18e).
@@ -1539,7 +1550,7 @@ packs:
   install_no_room: "{name} needs {need} megabytes, and this browser has {left} megabytes left for TobyMap, so it was not downloaded. Free some space, then try again."
 
 
-# The pack manager (P4-T6d, PCK-2): the dialog on P, and the offer to download the world pack at the first start.
+# The pack manager (P4-T6d, PCK-2): the dialog on Ctrl+Shift+P (P6-T10b), and the offer to download the world pack at the first start.
 pack_manager:
   title: "Pack manager"
   help: "The packs you can download. Choose a pack, then Install, Update or Remove, or Cancel download while it downloads. Close when you have finished."
@@ -1587,14 +1598,14 @@ pack_manager:
   first_run: "TobyMap needs the world pack to show the map. It is {size} megabytes. Download it now?"
   first_run_ok: "Download"
   first_run_cancel: "Not now"
-  first_run_unreadable: "TobyMap needs the world pack to show the map, and the list of packs could not be read. Check the connection, then press P to try again."
-  first_run_not_listed: "TobyMap needs the world pack to show the map, and there is no list of packs for this version yet. Press P to try again later."
+  first_run_unreadable: "TobyMap needs the world pack to show the map, and the list of packs could not be read. Check the connection, then press {key} to try again."
+  first_run_not_listed: "TobyMap needs the world pack to show the map, and there is no list of packs for this version yet. Press {key} to try again later."
   # The offer of a newer pack at the start (P4-T6e): once for each version.
   update_offer_title: "Update {name}"
   update_offer: "A newer {name} is available: version {version}, {size} megabytes. You have version {have}. Update it now?"
   update_offer_ok: "Update"
   update_offer_cancel: "Not now"
-  first_run_missing: "TobyMap needs the world pack to show the map, and the list of packs does not include it. Press P to see the packs there are."
+  first_run_missing: "TobyMap needs the world pack to show the map, and the list of packs does not include it. Press {key} to see the packs there are."
 
 
 # The points of interest of a regional pack (P4-T1f, design docs/plan/p4-t1-design.md 3.10).

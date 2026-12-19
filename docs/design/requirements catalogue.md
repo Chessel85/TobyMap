@@ -861,6 +861,7 @@ The high level requirements document stays the product owner's own statement of 
 * Acceptance criteria:
   * The details for France include the area, population and capital.
   * A command opens the Wikipedia article in the default browser, which needs a connection.
+  * P says where you are within the current area, or the smallest area you are in when the current feature is not an area: the distance and compass direction from its centre, or "At the centre of" within 2 percent of its width or height and never more than 500 metres, then the distance and direction of its nearest edge, measured on its real shape. Outside the area it says "Outside" with the nearest edge; with no area, "Not in an area." (DP314, P6-T10)
 
 ### INF-2 Neighbours of an area
 * Outcome: A user can list the areas that border the current area. For each one they hear the length of the shared border, or, if it does not touch, the distance and bearing to the nearest point.

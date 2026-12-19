@@ -96,8 +96,8 @@ def test_p_opens_the_pack_manager_with_each_packs_name_size_date_and_state(qtbot
     internet = Internet({})
     w = make_window(qtbot, tmp_path, monkeypatch, internet)
     internet.files = {w.session.defaults["packs"]["catalogue_url_desktop"]: catalogue(data, pack_name)}
-    assert w.session.registry()  # the key is in the registry: P is the pack manager
-    assert w.session.command_for_key("P", "map").name == "packs.manager_open"
+    assert w.session.registry()  # the key is in the registry: Ctrl+Shift+P is the pack manager (P6-T10b)
+    assert w.session.command_for_key("Ctrl+Shift+P", "map").name == "packs.manager_open"
     box = open_manager(w, qtbot)
     assert len(internet.asked) == 1   # the catalogue, read once
     (item,) = box.items

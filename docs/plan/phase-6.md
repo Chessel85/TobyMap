@@ -155,10 +155,10 @@ Requirements: INF-1 (feature details), LOC-4 (the current feature). A new accept
 
 Needs first: P6-T9.
 
-* [ ] P6-T10a: tests first, in tests/mapcore/test_session.py, on the test pack: P at the centre, north-west of it, outside the area, in network mode, and with no area; the approved words. Opus.
-* [ ] P6-T10b: the command "where.position" in the command list, its key P in the key maps, and in the Orientation aids menu. The pack manager to Ctrl+Shift+P on the desktop, and a key that works in each browser. Make docs/design/keymap.csv again with tools/make_key_list.py. Sonnet.
-* [ ] P6-T10c: the session's handler: which area, distance and direction to its centre, the nearest edge on its real shape, the "at the centre" rule; every word in templates.yaml. Opus.
-* [ ] P6-T10d: the user experience description gains a short section on P. Update the release notes. Sonnet.
+* [x] P6-T10a: tests first, in tests/mapcore/test_session.py, on the test pack: P at the centre, north-west of it, outside the area, in network mode, and with no area; the approved words. Opus.
+* [x] P6-T10b: the command "where.position" in the command list, its key P in the key maps, and in the Orientation aids menu. The pack manager to Ctrl+Shift+P on the desktop, and a key that works in each browser. Make docs/design/keymap.csv again with tools/make_key_list.py. Sonnet.
+* [x] P6-T10c: the session's handler: which area, distance and direction to its centre, the nearest edge on its real shape, the "at the centre" rule; every word in templates.yaml. Opus.
+* [x] P6-T10d: the user experience description gains a short section on P. Update the release notes. Sonnet.
 
 Done when: the Python tests pass, the browser tests pass in continuous integration, and P works in the desktop and web versions with your current packs.
 

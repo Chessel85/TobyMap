@@ -31,3 +31,6 @@ keys:
   measure.start_here: Ctrl+Shift+Y
   # Map curtain (P5-T13aj): Option+Shift+H types a character on a Mac, and Cmd+Shift+H is Safari's Home: Control+Shift+H.
   map.curtain: Ctrl+Shift+H
+  # The pack manager (P6-T10b): Option+Shift+P types a character on a Mac, and Cmd+Shift+P opens a private window in
+  # Firefox and Safari: Control+Shift+P.
+  packs.manager_open: Ctrl+Shift+P

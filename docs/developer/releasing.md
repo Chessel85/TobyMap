@@ -1,6 +1,6 @@
 # Releasing TobyMap
 
-How TobyMap versions are numbered, and the steps for a release. Agreed with the PO on 18 December 2026. Pack versions and pack formats are in docs/plan/pack-versions-plan.md and docs/developer/pack-format.md.
+How TobyMap versions are numbered, and the steps for a release. Agreed with the PO on 18 December 2026. Pack versions and pack formats are in docs/plan/phase-6.md Part 2 and docs/developer/pack-format.md.
 
 ## TobyMap version: year.release.fix
 
@@ -35,7 +35,7 @@ They look alike but count different things. Everything TobyMap and mapdata say, 
 
 1. Decide the number by the rules above, and write it into version.txt.
 2. Add the release's section to docs/release-notes.md, headed with the TobyMap version and its date. Say what is new, and which pack formats it reads.
-3. Commit and push. Continuous integration must be green on every job, including the release tests (from Phase 6, docs/plan/pack-versions-plan.md Part 2).
+3. Commit and push. Continuous integration must be green on every job, including the release tests (from Phase 6, docs/plan/phase-6.md Part 2, section 2).
 4. Run `.\packaging\build.ps1`, which makes TobyMap-<TobyMap version>-setup.exe and TobyMap-<TobyMap version>-portable.zip in dist_installer. From Phase 6 it refuses to start unless the release tests pass.
 5. Run the built program's self-test.
 6. Make the GitHub release with the tag v<TobyMap version>, such as v2026.2.0, with the installer, the portable zip and the release notes' section.

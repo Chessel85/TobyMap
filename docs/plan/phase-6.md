@@ -1,0 +1,521 @@
+# Phase 6: learning a place, pack versions, and your notes from Phase 5
+
+Version 0.2, 19 December 2026. Written by Claude Code for the product owner (PO).
+
+This is the one plan for Phase 6. On 19 December 2026 it took in the two earlier Phase 6 files, which are now removed:
+
+* the notes carried over from Phase 5 (phase-6-carried.md, 17 December 2026)
+* the pack versions plan (pack-versions-plan.md, 18 December 2026)
+
+Their content is in Parts 2 and 3 below, with your answers to DP297 to DP310 added.
+
+The file keeps the name phase-6.md. Every phase's plan is named by its phase number, phase-1.md to phase-5.md, and Phase 6 is section 9 of "implementation plan.md". So phase-6.md is the name that matches the others.
+
+## How this phase works
+
+Earlier phases were planned in full before any work began. Phase 6 is different, at your word of 19 December 2026. It is a voyage of discovery: how to make TobyMap more useful for learning a place without sight. So it is planned and built in batches:
+
+1. A few discussion points are planned here, in a batch.
+2. They are built, tested, committed and pushed one task at a time.
+3. You try them, with a short checklist at the end of the batch.
+4. What you find decides the next batch, which is added to Part 1 under its own heading.
+
+This file is the tick list: each work item has a box, ticked when it is done. Progress notes go in a ledger, docs/plan/phase-6-ledger.md, started with the first work item, as in Phase 5.
+
+Task numbers: section 9 of "implementation plan.md" already uses P6-T1 to P6-T8. The tasks in this file start at P6-T9, so the two never clash.
+
+## What is in this plan
+
+* Part 1: learning a place, in batches. Batch 1 is DP311 to DP314: size, shape, centre and position.
+* Part 2: pack versions and formats.
+* Part 3: carried from Phase 5: your checklist notes and wishlist of 17 December 2026.
+* Part 4: after batch 1.
+
+# Part 1: learning a place
+
+## Batch 1: size, shape, centre and position (DP311 to DP314)
+
+These four points come from your work with the Louisville pack. They answer three questions about the area you are in:
+
+* How big is it, compared with somewhere I know? (DP311)
+* What shape is it: square, long and thin, or wide? (DP312)
+* Where is its centre, and where am I within it? (DP313, DP314)
+
+You also said you will write "understandingShapes.txt" for us to work through. This batch builds the base that file will most likely add to: a centre that means one thing everywhere, and a key that says where you are within an area. The words P says may change after we work through your file. That is expected, and it is cheap, as every word is in the templates.
+
+### Decisions
+
+These come from your answers, including your notes of 19 December 2026. Where you did not answer part of a point, I have decided it as lead developer and say so. Any of them can be changed when you try it.
+
+#### DP313: the centre of an area
+
+Your answer: one rule for every OpenStreetMap area.
+
+1. The centre is the geometric centre (centroid) of the area's largest part.
+2. If that falls outside the largest part, the centre is the area's named centre from OpenStreetMap, if it has one.
+3. If it has no named centre, the centre is the geometric centre anyway, even though it is outside.
+4. The build's quality report lists every area whose centre is outside it, and says which of the three rules gave its centre.
+
+What is there now: rule 1 has been in place since P4-T17ad, but where the centroid falls outside, the build moves the point inside, near the centroid. That move is replaced by rules 2 and 3.
+
+Two words, from OpenStreetMap, go into the glossary:
+
+* **Named centre:** the point an OpenStreetMap relation gives as a member with the role "label". It says where the area's name belongs, usually its middle as people think of it.
+* **Admin centre:** the point an OpenStreetMap relation gives as a member with the role "admin_centre": its seat of government, such as Winchester for Hampshire, or the town hall of a city.
+
+Decided by me:
+
+* **Rule 2 takes the named centre first, then the admin centre.** The named centre is meant to be the middle. The admin centre can be far from it, as Winchester is from Hampshire's middle, so it is used only when there is no named centre. Both are rare outside administrative areas, so a crescent-shaped bay or park will usually keep its outside centre.
+* **A named or admin centre is used only when it is inside the area.** If it is outside too, rule 3 applies, and the report says so.
+* **Details says both, where they exist** (your note of 19 December 2026). For example: "Named centre: Louisville, 3.2 kilometres north-west." and "Admin centre: Louisville, 3.4 kilometres north-west." Each says the name of the place OpenStreetMap gives, if it has one, then its distance and direction from where you are. Where it has no name, its coordinates are said instead. They come after the area's size, width and height. The pack has to store them, so they are said only in a pack built again (see "What needs a pack rebuild").
+* **Enter on an area goes to its centre.** So for the few areas whose centre is outside, Enter takes you just outside them. P (below) then says that you are outside, and how far the nearest edge is. The quality report lets us see how often this happens, and we can decide then if it matters.
+* **Areas that are not from OpenStreetMap,** such as seas from Natural Earth and mountain ranges from GMBA, follow rules 1 and 3, as they have no named centre.
+* **Glossary first.** "Centre (of an area)", "Named centre" and "Admin centre" are added to the glossary before any code, with these rules.
+
+#### DP312: width and height
+
+Your answer: yes. Details says, for an area: "About 47 kilometres east to west and 42 kilometres north to south."
+
+Decided by me, and agreed in your note of 19 December 2026:
+
+* Measured from the area's bounding box, which every pack already holds, so no pack is built again.
+* The box is the whole shape's, all parts together, even for a country with far-off parts, such as the United States with Alaska and Hawaii (your note of 19 December 2026: stay with the whole area for now).
+* East to west is measured along the box's middle latitude, so it is not stretched towards the poles.
+* An area that crosses the 180 degree line is measured the short way round. The pack's boxes already handle this, with west greater than east (AD-17).
+* Numbers are rounded as distances are now, in the units you have chosen.
+* It goes in Details just after the area line.
+
+#### DP311: reference areas
+
+Your answers: yes, with the list in ascending order of area, each area's size after its name. Shift+R adds the current area, and Ctrl+Shift+R opens the dialog (your note of 19 December 2026).
+
+* Details compares the current area's size with the reference area whose size is nearest to it (the ratio nearest 1), in plain words: "About a quarter of Hampshire."
+* The list starts empty. Details says nothing about it until you add one.
+* **Shift+R** adds the area you are in, or the current feature in hierarchy mode, to the list: "Hampshire added to reference areas, 3,769 square kilometres." On an area already in the list, it says so and changes nothing.
+* **Ctrl+Shift+R** opens the Reference areas dialog.
+* Both commands are in the Tools menu.
+
+Decided by me:
+
+* **Keys in the browser and on the Mac.** In browsers, Ctrl+Shift+R reloads the page without its cache. I will check whether the page can take the key first in Chrome, Edge and Firefox. Where it cannot, the browser key maps get another key. I choose the Mac keys myself.
+* **The dialog.** A list of the reference areas, smallest first, each said as "Isle of Wight, 380 square kilometres", a Remove button, OK and Cancel. Removals are held until OK, as in your other dialogs. Escape is never needed.
+* **No starter list.** You did not ask for one, and each user knows different places.
+* **What is kept.** Each reference area is kept with its name, its size and its feature identifier. So it still works when its pack is not open, for example comparing a Louisville area with the Isle of Wight from the England pack. It is kept with your settings, so the desktop and web versions both keep it between visits.
+* **The words.** From a tenth to ten times: "about a tenth of", "about a fifth of", "about a quarter of", "about a third of", "about half", "about two thirds of", "about three quarters of", "about the same size as", "about one and a half times", then whole numbers, "about 3 times". Below a tenth or above ten times, a whole number: "about a fiftieth of", "about 40 times". Each is the nearest of these to the true ratio. An area is never compared with itself: if it is in the list, the next nearest is used.
+
+#### DP314: where you are within an area, P
+
+Your answer: P, for position. The pack manager moves to Ctrl+Shift+P.
+
+What P says, for example:
+
+* "3.2 kilometres north-west of the centre of Jefferson County. Nearest edge 80 metres north."
+* Near the centre: "At the centre of Jefferson County. Nearest edge 12 kilometres south."
+* For a centre outside the area: the same words, as distance and direction to a point are still true.
+* When you are outside the area, which can happen after Enter on an area whose centre is outside: "Outside Jefferson County. Nearest edge 80 metres north."
+
+Decided by me:
+
+* **Which area.** The current feature, when it is an area. Otherwise, such as in network mode on a road, the smallest area you are in. When there is none, such as in the open sea outside every area, P says "Not in an area."
+* **"At the centre".** When you are within 2 percent of the area's width of its centre, and never more than 500 metres from it. I will try this on a few sizes of area and set it so it feels right.
+* **"Nearest edge".** The nearest point of the area's outline, border or coast, measured on its real shape, as Nearby measures. "Edge" goes into the glossary first: an area's border or coast, whichever is nearer. Distances and directions use your chosen units and bearing format, as everything else does.
+* **Speech.** P is said by the screen reader, as Space is, whatever the verbosity.
+* **The pack manager.** Ctrl+Shift+P on the Windows and Mac desktop. In Firefox, Ctrl+Shift+P opens a private window and a page cannot stop it, so the browser key maps get another key, or the menu only. I will check each browser.
+
+### What needs a pack rebuild
+
+* **DP313 changes a pack.** The named centre and admin centre have to come from the planet file. A new small stage reads, for each area from an OpenStreetMap relation, its label and admin_centre members, with their names, by the relation's identifier. Only the writing stage depends on it, so a rebuild runs the new stage and the writing stage, not the whole build.
+* **Only Louisville for now** (your note of 19 December 2026). It is built again and put in your desktop packs folder for you to try. It is a trial pack and is not published.
+* **England, San Diego and the World wait** for the format 6 rebuild in Part 2 (step 5 of its order), so each heavy pack is built once for both changes, not twice.
+* **The pack format.** The new centre fields are part of format 6, defined in Part 2. Until then, TobyMap reads them where a pack has them and does without them where it does not, so the Louisville trial pack and your other packs all work.
+* **DP311, DP312 and DP314 need no rebuild.** They work with the packs you have now. Before the rebuild, P measures to the centre the pack already holds.
+
+### Order of work
+
+1. P6-T9: the glossary words. Small, and first, as the rule says.
+2. P6-T10: P and the pack manager key. You can use it at once with your current packs.
+3. P6-T11: width and height in Details.
+4. P6-T12: reference areas.
+5. P6-T13: the centre rule in the build, the named and admin centres in Details, and the Louisville rebuild.
+6. The batch 1 checklist, for you.
+
+T10 comes before T13 so you can try P straight away. T13 then makes its centre follow your rule.
+
+### P6-T9: glossary words for batch 1
+
+Requirements: none new. It follows the rule that a new idea needs a word in the glossary first.
+
+* [x] P6-T9a: add "Centre (of an area)", "Named centre", "Admin centre", "Edge (of an area)" and "Reference area" to docs/design/glossary.md, under Places and shapes, with the rules above. Sonnet.
+
+Done when: the five entries are in the glossary, committed and pushed.
+
+### P6-T10: P, where you are within an area
+
+Requirements: INF-1 (feature details), LOC-4 (the current feature). A new acceptance criterion for P is added to INF-1 in the requirements catalogue.
+
+Needs first: P6-T9.
+
+* [ ] P6-T10a: tests first, in tests/mapcore/test_session.py, on the test pack: P at the centre, north-west of it, outside the area, in network mode, and with no area; the approved words. Opus.
+* [ ] P6-T10b: the command "where.position" in the command list, its key P in the key maps, and in the Orientation aids menu. The pack manager to Ctrl+Shift+P on the desktop, and a key that works in each browser. Make docs/design/keymap.csv again with tools/make_key_list.py. Sonnet.
+* [ ] P6-T10c: the session's handler: which area, distance and direction to its centre, the nearest edge on its real shape, the "at the centre" rule; every word in templates.yaml. Opus.
+* [ ] P6-T10d: the user experience description gains a short section on P. Update the release notes. Sonnet.
+
+Done when: the Python tests pass, the browser tests pass in continuous integration, and P works in the desktop and web versions with your current packs.
+
+### P6-T11: width and height in Details
+
+Requirements: INF-1. A new acceptance criterion is added for width and height.
+
+Needs first: nothing.
+
+* [ ] P6-T11a: tests first: an area's width and height, one near the equator, one far north such as a Norwegian county, and one across the 180 degree line such as Fiji or Chukotka; the approved words. Sonnet.
+* [ ] P6-T11b: a function in mapcore/geo/geodesy.py for a box's width at its middle latitude and its height, and the Details line after the area line. Sonnet.
+
+Done when: the Python tests pass, and Details says it for every area in the desktop and web versions.
+
+### P6-T12: reference areas
+
+Requirements: INF-1, PLT-5 (persistent settings), ACC-7 (standard accessible controls, for the dialog). New acceptance criteria are added to INF-1 and ACC-7.
+
+Needs first: nothing.
+
+* [ ] P6-T12a: tests first: adding, adding twice, the list in order of size, the nearest ratio, never comparing an area with itself, each wording from a fiftieth to 40 times, nothing said with an empty list, and the list kept between sessions. Opus.
+* [ ] P6-T12b: the reference list in the core: kept in the settings, with name, size and feature identifier; the comparison and its words in templates.yaml; the Details line after width and height. Opus.
+* [ ] P6-T12c: the commands "reference.add" (Shift+R) and "reference.dialog_open" (Ctrl+Shift+R) in the command list and key maps, in the Tools menu; check Ctrl+Shift+R in each browser and choose another browser key where needed. Make keymap.csv again. Sonnet.
+* [ ] P6-T12d: the Reference areas dialog: the core says what it holds; the desktop and web shells show it, with Remove, OK and Cancel, changes held until OK. Opus.
+* [ ] P6-T12e: the user experience description and the release notes. Sonnet.
+
+Done when: the Python and browser tests pass, and you can add, compare and remove reference areas in both versions.
+
+### P6-T13: the centre of an area, by your rule
+
+Requirements: DAT-7 (feature facts), DAT-10 (generic worldwide behaviour: one rule for every area), INF-1 (Details), INF-10 (Enter goes to an area's centre), and the quality report. The rule goes into the architecture as a new decision, AD-21.
+
+Needs first: P6-T9.
+
+* [ ] P6-T13a: a new stage, "named centres": for each area from an OpenStreetMap relation, its label member and its admin_centre member, each with its point and name, read from the planet file by relation identifier. Its own fingerprint, so only the writing stage depends on it. Tests on the test samples, with a relation that has each role and one with neither. Opus.
+* [ ] P6-T13b: the writing stage's area_centre follows your rule: the centroid of the largest part; if outside, the named centre, else the admin centre, if inside the area; else the centroid. It records which rule gave each centre, and stores the named and admin centres in the feature's record. The old "move it inside" code goes. Tests first, with a crescent-shaped area with and without a named centre. Opus.
+* [ ] P6-T13c: Details says the named centre and the admin centre, where the record has them, with their names, distances and directions; words in templates.yaml; tests first. Sonnet.
+* [ ] P6-T13d: the quality report gains a section, "Areas whose centre is outside them": each such area, its layer, and whether its named or admin centre was used, was outside too, or did not exist. Its words follow the glossary. Sonnet.
+* [ ] P6-T13e: rebuild Louisville from the new stage and the writing stage, read its quality report, note in the ledger which areas fall outside, and put the pack in your desktop packs folder. Not published. Tell you before it starts, as the new stage reads the planet file. Opus.
+
+Done when: the Python tests and continuous integration pass, and the Louisville trial pack has the new centres, Details says them, and its quality report lists every area whose centre is outside it. England, San Diego and the World follow in the format 6 rebuild (Part 2).
+
+### Batch 1 checklist
+
+When batch 1 is done, I will write a short checklist in docs/checklists/phase-6-batch-1.md, one check to a step, using Ctrl+G to go to each place. It will try, in the Louisville trial pack and then the England pack:
+
+* P at the centre of Jefferson County, at its edge, in the Ohio River, and in network mode on a road.
+* Ctrl+Shift+P opening the pack manager.
+* Details' width and height for Jefferson County, Hampshire, Norway, Fiji and the United States.
+* Details' named centre and admin centre for Jefferson County and Louisville.
+* Shift+R to add the Isle of Wight, Hampshire and Wales as reference areas, then Details for Jefferson County and Louisville comparing them.
+* Ctrl+Shift+R and the Reference areas dialog: its order, removing one, and Cancel keeping it.
+* The Louisville quality report's list of areas whose centre is outside them.
+
+# Part 2: pack versions and formats
+
+Agreed with you on 18 December 2026, revised the same day after your answers. It covers knowing how each pack was built, whether a TobyMap can read it and use it correctly, and whether a newer one is out. Your answers to DP307 to DP310 are in "Your decisions" at the end of this part.
+
+The tasks for this part are numbered when its work begins, from P6-T14 on.
+
+## Decisions
+
+These were agreed with you, or left to Claude Code as lead developer:
+
+* **Formats 1 to 4 are scrapped.** TobyMap stops reading them, and the code for them is removed. No pack in use is in those formats.
+* **The new baseline is format 6, not format 5.** Format 5 is not one fixed thing:
+  * the network was added inside it on 8 December
+  * the word list was added inside it on 17 December
+  * the World pack has no word list, and the England pack has one
+
+  A format number must name one fixed set of what a pack holds, so a sample can stand for it. Format 6 is format 5 with every part added since, all required, plus the build record from section 3 and the area centres from P6-T13. All four packs are written again in format 6 in any case, for their new versions.
+* **Format 5 is still read, for now.** The packs installed on 17 and 18 December keep working after TobyMap is updated. Format 5 is dropped in a later release, once the format 6 packs are published and installed. Its sample is kept until then.
+* **One number, the format number, says what a pack holds.** Any change to what a pack holds, or to what any part of it means, raises the format number. The earlier idea of a version number for each part is dropped: it is more to get wrong, and one number with a sample for each is easier to test.
+
+  The cost is that a TobyMap refuses any pack newer than it knows, even if only a small part was added. The person updates TobyMap, which is free, and TobyMap tells them (section 6).
+* **The pack version is year.format.update**, such as 2026.6.3, worked out by mapdata (section 1, DP307).
+* **The TobyMap version is year.release.fix**, such as 2026.2.0. A TobyMap that reads a new pack format, or stops reading one, is always a new release number, never a fix. So a fix never changes which packs can be read. The rules and release steps are in docs/developer/releasing.md. You agreed this in conversation on 18 December 2026, with no discussion point needed.
+* **Claude Code decides when the format number goes up**, as lead developer, by the rule in section 2. Each change is recorded in the pack format specification's version history, with the reason.
+* **A pack is known by its name in the catalogue**, such as "england" (your question in DP308). Two packs that both cover England, made for different uses, would have two names, and each would have its own pack versions. The area a pack covers does not decide which pack it is.
+
+## What is there now
+
+### What works
+
+* **The pack format number.** Every pack starts with a format number, now 5. A pack in a newer format is refused with the message "made for a newer TobyMap".
+* **The checksum.** Every pack has a checksum, checked after a download (PCK-5).
+* **The update offer.** When TobyMap starts, it reads the pack list on GitHub, catalogue.json. It offers an update when a pack's version is newer than the installed one, and only if this TobyMap can use the pack.
+
+### What does not
+
+* **The pack version never changes.** It is typed by hand into each pack's settings file, and every pack ever built says 0.1.0. So the update offer has never been made.
+* **Changing the version rebuilds the whole pack.** The whole settings file, version included, goes into every stage's fingerprint.
+* **The TobyMap versions a pack works with are typed by hand, and are wrong.** The World pack says it works with TobyMap 0.0.1 onwards.
+* **Parts were added without raising the format number.** So "format 5" means different things in different packs.
+* **Reading older formats is claimed but not tested.**
+  * Formats 2 and 3 are not tested at all.
+  * Format 4 is tested only through an imitation the current writer makes.
+  * No real old pack is kept in the tests.
+  * The tests check that packs load, not that they give the right answers.
+* **"Built" is the wrong date.** The manifest's "built" date is the date of the newest source.
+* **Nothing says how a pack was made**: no code, no settings, and no World pack matched with.
+* **Publishing is done by hand**, and the catalogue is edited by hand.
+* **Nothing says that a new TobyMap is out.**
+* **The pack format specification is out of date** in places. For example, its version checks still say formats above 4 are refused.
+
+## The plan
+
+There are six sections. Each becomes a task.
+
+### Section 1: a pack version that changes by itself
+
+The pack version is year.format.update, as you proposed (DP307). For example, 2026.6.3:
+
+* **The year** is the year the pack was written.
+* **The format** is the pack's format number itself, not a count of format changes. So it still matches the format when the year changes.
+* **The update** counts data updates. It starts at 1 again whenever the year or the format changes.
+
+How it is set:
+
+* Nobody types it. When the writing stage runs, mapdata reads the pack version already published for that pack in the catalogue:
+  * if the year and format are the same, it adds 1 to the update
+  * otherwise the update is 1
+  * a pack never published is year.format.1
+* Trial builds between two publishes get the same next pack version. Only one of them is published. `mapdata publish` refuses a pack whose pack version is already published with a different checksum (section 5).
+* Each pack has its own count. England might be 2026.6.4 while the World pack is 2026.6.2.
+* The order always comes out right: 2027.6.1 is newer than 2026.6.9, and 2026.7.1 is newer than 2026.6.9. The catalogue already compares versions number by number, so it needs no change.
+
+Other changes:
+
+* The pack version, the title and the TobyMap versions come out of every stage's fingerprint except the writing stage's. A new pack version never builds the areas again.
+* The version and app_versions settings come out of the pack settings files.
+* Pack versions and TobyMap versions look alike, such as 2026.6.1 and 2026.2.0. Everything TobyMap and mapdata say uses "pack version" or "TobyMap version", never "version" alone. Both are in the glossary.
+* Packs installed now say 0.1.0. The first format 6 packs are 2026.6.1, or 2027.6.1 if written after New Year. Either is higher, so they are offered as updates to everyone.
+
+### Section 2: format 6, the sample packs, and the rule for the format number
+
+#### Format 6
+
+* There are no optional parts. The earlier idea of needed and optional parts, where TobyMap could skip a part it did not know, is dropped. TobyMap either knows the format number, and so every part in it, or refuses the pack.
+* Every part is always present in a format 6 pack, even when it is empty. For example, a pack of an area with no roads still has a network record saying it has none. The one exception is the regional coverage record, which only a regional pack has.
+* So a missing part always means a damaged pack or a wrong build, never "this area has none". The writer's self-check and the release tests check that every part is there.
+* The reader's code for doing without a missing part, such as a pack with no word list, stays only while format 5 is read. It is removed when format 5 is dropped.
+* Format 6 holds everything a pack holds today:
+  * the feature table
+  * relationships
+  * the contents tree
+  * crossings
+  * the search index with its word list
+  * the network
+  * drawing levels
+  * the regional coverage, for a regional pack
+  * the build record from section 3
+  * each area's centre by the rule in P6-T13, with its named centre and admin centre where they exist
+  * each pack's description and "What's new" (DP310)
+* The network's own version number is folded into the format number.
+* The pack format specification is rewritten for format 6: one section for each record, saying what it holds and what it means. Format 5 gets a short section on how it differs. Formats 1 to 4 keep only their lines in the version history.
+
+#### The sample packs
+
+* For each format TobyMap reads, two small packs are kept in `tests/samples/packs`:
+  * a world pack
+  * a regional pack, as the two have different coverage records
+* They are built from the same small test data as the other test packs, and hold every kind of record the writer can write. A test checks this against the writer's own list of record kinds. A writer that gains a record kind with no sample to show it fails the tests.
+* **A sample is never built again.** Its point is to be exactly what that format's writer made. A test checks each sample's checksum, so it cannot be replaced by accident.
+* Samples are small, under 1 MB each, so they go in git. That fits the rule on large binary files.
+* The format 5 samples are made first, from the code as it is, before any change.
+
+#### The release tests
+
+These are a set of tests, in `tests/release`, that answer: which formats can this TobyMap load and use correctly?
+
+* For each sample pack, the test opens it and checks a list of **expected answers**, not just that it loads. For example:
+  * what is said at chosen points
+  * the details of a feature
+  * what search finds, in order
+  * the Information panel's lists, in order
+  * a network move
+  * the drawing's shape list at two scales
+
+  Expected answers are kept beside each sample. Where a format really lacks something, its answer says so. This catches a change in meaning, such as a list stored in reverse order, which would load without complaint but read out wrongly.
+* A pack one format above the newest is refused with "made for a newer TobyMap". A pack below the oldest is refused as "not a TobyMap pack". Both messages are checked.
+* The tests write a short report in plain lines: each format, loaded or not, and answers right or not. The release notes take their list of formats this TobyMap reads from it.
+* They run in continuous integration on every push, like the other tests, as the samples are small. Making a release (packaging/build.ps1) refuses to start unless they pass on the code being released.
+
+#### When the format number goes up
+
+The rule Claude Code follows as lead developer:
+
+* **It goes up for any change to the pack's contents:**
+  * a record kind added or removed
+  * a field added or removed
+  * a change to what a field or record means, or to its order or units
+  * a change to what is required
+* **It does not go up for** a change to the code that builds the same contents faster, or for a pack holding different map data, such as a newer planet file. That is a new pack version, not a new format.
+* **When it goes up, in the same commit:**
+  * the writer and reader are changed
+  * the specification's section and version history get the reason
+  * the two new samples are made and their expected answers written
+  * the previous format's samples stay, until that format is dropped
+* **Dropping an old format** means raising the oldest format read and removing its samples and their answers, together. This is done only after the newer packs are published, and is noted in the release notes.
+* **Tests that make this hard to forget:**
+  * A test describes the writer's output for the test data, as its record kinds and fields. If the writer's output changes while the format number does not, the test fails.
+  * The samples' expected answers fail if the reader changes what an existing format means.
+
+A line in CLAUDE.md points to this rule, so every future session follows it.
+
+### Section 3: the pack says how it was built
+
+A build record in the manifest gives:
+
+* the date and time it was written
+* the code: the commit, and whether there were uncommitted changes
+* the TobyMap version of that code
+* a fingerprint of its settings file
+* each source's date
+* for a regional pack, the version and checksum of the World pack it was matched with
+
+The old "built" field becomes "data date". The record can be seen in three places:
+
+* `mapdata inspect <pack> manifest`
+* the build log
+* a new "About this pack" item in the pack manager
+
+A pack built from uncommitted code is marked as a trial pack.
+
+### Section 4: the pack builder follows all of this
+
+* It writes only the current format. The writer's option to write an older format, there only for the tests, is removed.
+* It sets the pack version (section 1) and the build record (section 3) itself.
+* It works out the TobyMap versions a pack works with from its format number, using a table in the code. The table says which TobyMap release first read each format. The catalogue gets the same values from the same table.
+* Its self-check after writing confirms that each required part of the format is there.
+* `mapdata check` and the build's start warn if the World pack a regional pack would be matched with is in an older format.
+
+### Section 5: `mapdata publish`
+
+* It puts the pack and its checksum in the pack's GitHub release. It then makes catalogue.json from the manifests of every published pack, so the catalogue can never disagree with a pack.
+* It reads the catalogue back and checks every address, size and checksum.
+* It refuses a pack that:
+  * fails the self-check
+  * is a trial pack
+  * is not in the current format
+  * has the same version as the published one but a different checksum
+* It writes plain lines, for a screen reader.
+* It never keeps an older pack in the catalogue (DP308).
+* Hugging Face, for the web version, is added when the web version is taken up again.
+
+### Section 6: telling you what is new
+
+* **Pack updates.** These are offered at start-up, as now, and section 1 makes them happen.
+* **A description and "What's new" for each pack** (DP310). Each pack holds both, written in its settings file for each build. The pack manager shows them as two separate fields in its dialog, and the catalogue carries them too, so they can be read before a pack is installed.
+* **A newer pack that this TobyMap cannot read.** TobyMap says so once, instead of staying silent: "A newer England pack is available. It needs TobyMap 2026.2 or later."
+* **A new TobyMap** (DP309). At start-up, TobyMap reads the latest release on GitHub and says if a newer TobyMap is out. It never downloads anything without asking, it can be turned off, and it is skipped when offline. The Help menu gains "Check for TobyMap updates", to check at any time.
+* **People on an older TobyMap.** They keep the packs they have installed. The catalogue does not keep older packs for them: that is a general rule (DP308).
+
+## Related things
+
+* **Regional packs and the World pack.** Identifiers are OpenStreetMap's own, so a newer World pack nearly always still matches. Section 3 records which World pack was used. The pack manager warns only if the installed World pack is older than the one a regional pack was matched with.
+* **Bookmarks, settings and key files.** These already have their own version numbers. No change. The reference areas list (P6-T12) is kept in the settings, under the settings' own version number.
+* **The catalogue's format.** It goes to 2 for the description and "What's new" fields (DP310).
+* **The web version.** The release tests run in the Python tests. The web version runs the same core, so a browser run of them is added when the web version is taken up again.
+
+## The order
+
+1. **Make the format 5 samples and their expected answers from the code as it is**, and the release tests for them. This fixes today's behaviour as the reference before anything changes.
+2. **Remove formats 2 to 4** from the reader and the writer, and correct the specification.
+3. **Section 1, the automatic version, and section 3, the build record.**
+4. **Format 6 and its samples (section 2), and the pack builder's changes (section 4).** The release tests now check formats 5 and 6.
+5. **Write all four packs again.** This includes the area centres from P6-T13, so England, San Diego and the World are built once for both. Only the new centres stage, the writing stage and the stages after it run: about two hours for England, and less for the others.
+6. **Section 5, `mapdata publish`.** Publish the four packs with it, and release the TobyMap that reads format 6, after its release tests pass.
+7. **Section 6, telling you what is new.**
+8. **In a later release, drop format 5**, with its samples.
+
+## Your decisions
+
+* **DP307:** the pack version is year.format.update, worked out by mapdata. Your answer: covered and in the plan.
+* **DP308:** your answer: don't keep old versions of packs, as a general rule. You asked what defines a pack: its name in the catalogue, as in "Decisions" above.
+* **DP309:** your answer: yes, TobyMap says when a newer TobyMap is out, and the Help menu has "Check for TobyMap updates".
+* **DP310:** your answer: each pack has a description and a "What's new", shown as separate fields in the pack manager.
+
+# Part 3: carried from Phase 5
+
+On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/checklists/phase-5-desktop-results.md) and wrote a wishlist (toDo.txt, in the repository's top folder). You chose to stop testing there and release version 2026.1.0. Everything below is carried into Phase 6, and is taken into batches in Part 1 as we go. Your answers to DP297 to DP306 are given with each item.
+
+## Faults from the checklist
+
+* 1.1: on starting, TobyMap said it could not load the world pack, though it then started in about 2 seconds. I started it with both packs on 17 December and it loaded each in under 3 seconds, so please try it again and note the command you used.
+* 4.6: at 50.9109,-1.3679, Chine Avenue was not in Nearby, so it could not be entered.
+* 8.11, DP297: in network mode on the River Itchen, facing 146 degrees, Look around (L) and Space on Nearby's items play from a different side from the direction said, such as "footpath, 12 metres north-east" heard in the left ear. DP297, asking you to try it again, is still open.
+* 9.7: on the West Sussex and Hampshire border at 50.84605,-0.93249, a stretch of 1 metre where two lines join, though it is not a tripoint. DP298 (agreed): a change of neighbour lasting under 100 metres is passed through and not said.
+* 11.9: driving. Ctrl+Up drives the way you last moved, which is hard to know and cannot be changed while driving. DP300 (suggestion accepted): Ctrl+Up drives the way you face and says it; while driving, Left and Right turn the drive instead of stopping it; Down still stops. A pedestrian crossing just passed was not said. The spatial voice sometimes stops after part of a word.
+* 11.14: in the Earcons tab, after choosing your own sound file once, choosing another did not work until Default was pressed; and the edit box before Browse is always empty. It should show the chosen file and be named "Selected file".
+* 14.5: Hampshire's Contained by still has fourth-level divisions, such as Chilcomb and Itchen Valley. Steps 14.6 to 14.17 were not done.
+* 16.6: on the M4 by the Prince of Wales Bridge, Right to face Wales came to a dead end. Steps 16.7 to 16.11 were not done.
+
+## Wording and what is said
+
+* 7.4: "Bridge over A3024, 30 metres along West End Road": you are not sure the distance helps. Left as it is for now.
+* 7.7 and 9.5: turning round, with Right at a pedestrian crossing or on a border, says what is now ahead, but not that you have turned round. Something should say so, such as "Turned round."
+* 9.3: the first item of an area says "Its nearest point, 28 kilometres east". You prefer "Its border, 28 kilometres east", as the checklist said.
+* 15.6: Ctrl+Shift+H should say "Map curtain on" and "Map curtain off", not "Map not drawn" and "Map drawn".
+* Wishlist: at the staggered crossroads of Peartree Avenue, Chessel Avenue and Little Lances Hill, every road was said in the junction's name and then again with its direction. A shorter way of saying a junction is wanted.
+* Wishlist: "Travelled 94 metres" as part of what a move says.
+* Wishlist: when you turn at a junction to go back the way you came, nothing is said about what lies that way.
+* Wishlist: US states are called "regions". DP301 (suggestion accepted): a record of each country's own words for its first and second levels, such as state and county in the United States, province in Canada, state in Australia and department in France, filled first for the countries with packs and the largest countries, falling back to "region" where none is known.
+
+## Driving (12.6 and 11.9)
+
+* The screen reader says far too much while driving, the hierarchy of places among it. DP302 (suggestion accepted, and the item must be visible on the map): while driving, nothing is said by the screen reader unless you press a key, such as Space. Things passed are said in the spatial voice from where they are, short names only, and only things shown on the map. Each speed has a least importance: the faster you go, the fewer and more important they are.
+
+## The Information panel
+
+* Wishlist: the coastline, under borders, should give its share of the border as the other entries do.
+* Wishlist: Tasmania and Victoria are said to share a border of 80 metres, though Bass Strait lies between them.
+* Wishlist: Malaysia is said to be in Asia, and the world list puts it under Asia, but Asia's own lists do not have Malaysia as bordering, contained or overlapping. Likely there are other such cases.
+* Wishlist: Isla de Narza, part of Colombia, with an area of 0 square kilometres: what is it?
+* Wishlist: in the middle of a group, Up goes to the group heading before the current one. It should go to the current entry's group heading; only on a group heading should Ctrl+Up go to the one before.
+* Wishlist: a setting for the spatial voice to say each entry as it is chosen in the panel, by the arrows or by first letter.
+* Wishlist: at 51.03786,-0.32950 at a scale of 100 kilometres, Space says you are near Horsham, 2.8 kilometres away, but Horsham is not in Nearby. You asked which two rules make this happen. I will answer it in docs/design/explanation.md.
+* Wishlist: going to Kentucky with search sets the scale to 500 kilometres, and Contained by lists only second-level divisions and lakes, so Louisville was hard to find.
+
+## Settings and dialogs
+
+* Wishlist: in the Earcons tab, when an earcon is unticked, its volume, sound file and other controls are unavailable, so Tab goes from the list straight to OK.
+* Wishlist: in the Layers dialog, the minimum scale list starts with "No limit" then goes up; the maximum scale list starts with "No limit" then goes down.
+* DP299 (agreed): Up can stop beside the road at the layers of places you tick under "Stop beside the road at", all off at first, within 15 metres of the road. Kept as built.
+
+## Speed and the map
+
+* Search in a pack with every street was slow, up to 19 seconds for "spring road" on England (P5-T13aw). Done on 18 December 2026: about half a second now. Left: "church lane" still takes 0.6 to 0.9 seconds, and "high street" and "church lane" list main roads before the streets of that name nearby.
+* Wishlist: the map should be drawn several times a second at any scale. You saw it slow with countries, continents, islands, enclaves and exclaves, oceans and seas, bays and straits, rivers, lakes, groups of islands, and cities and towns on.
+* Wishlist: Choke Canyon Reservoir, 81 square kilometres, is drawn at a scale of 1,000 kilometres with 2,390 kilometres across in view. DP303 (yes, and you thought it was done already): each area layer has a smallest share of the view, below which an area is neither drawn nor listed, set in the layer's settings and tuned with mapdata tune-scales.
+
+## New ideas
+
+* Wishlist: Worldle says "12,000 kilometres east". Two places on one line of latitude are east of each other along that line, but the shortest way, the great circle, sets off in another direction. Which should it say? DP304 is still open. The suggestion is the direction you set off along the shortest route.
+* Wishlist: a key mode with Q, W, E, A, S, D, Z, X and C for the eight directions, and S for where you are, as in Accessible Atlas. DP305: your answer is to review what these keys do now, and see whether those commands can move to other keys, so the letters are free without a separate key mode.
+* A pack covering Louisville, Kentucky, and San Diego, California, the first outside England. DP306: built and in use; the point is closed.
+
+## Checklist writing
+
+* 12.1 had too much in one step. Steps must be broken up into smaller ones.
+
+## Left over from Phase 5
+
+* P5-T11b: the World pack installed by the pack manager from the release. The packs are published for the desktop; trying it is a step for your next checklist.
+* The web version's packs on Hugging Face, and the web version on GitHub Pages: parked at your word of 17 December 2026. What it needs: a Hugging Face account of yours with a dataset for the packs, and a write key made once; the packs and the catalogue put there (a browser page cannot read GitHub release files, and GitHub Pages holds at most 1 GB, less than the World pack); the web catalogue address set; GitHub Pages switched on; the Pages workflow changed to publish the page without a pack; and the web checklist done in Firefox first.
+* Your question of 17 December 2026: one place for packs that every browser uses. A browser's private storage is its own, so as an option beside downloading, the web version could open packs from a folder on disk that you choose, such as the desktop version's packs folder, so one copy serves the desktop, Chrome, Edge and Firefox. Chrome and Edge remember the folder and ask only to allow it again; Firefox cannot remember it, so you would choose the pack file each visit.
+* The web version should ask the browser to keep its packs (navigator.storage.persist), so a browser short of disk space does not delete a downloaded pack (P4-T6c left it out).
+* The pack manager should make sure everyone has the World pack (your note of 17 December 2026): installing a pack with street detail, such as England, while the World pack is missing should install the World pack first, or offer to, and removing the World pack while another pack needs it should be refused or warned. The catalogue already says which packs each one needs ("depends"), but nothing acts on it yet.
+* P5-T12b and P5-T12c, the web and sighted checklists, were not done.
+
+# Part 4: after batch 1
+
+The next batch is chosen with you. Likely candidates:
+
+* Your file "understandingShapes.txt", when you have written it.
+* The other "Learning a place" points, DP315 to DP329, once you have answered them.
+* Things from the batch 1 checklist.
+* Part 2, pack versions and formats, which brings the format 6 rebuild of every pack.
+* Items from Part 3.

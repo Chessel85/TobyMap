@@ -789,7 +789,8 @@ def test_crossed_and_passed_is_filled_between_key_presses_and_shift_3_goes_there
     app = open_app(page, site_url, state={"lat": lat, "lon": west, "zoom_m": 5000, "step_m": 1000})
     app.keyboard.press("ArrowRight")
     app.wait_for_function("window.tobymap.earcons.includes('crossed_added')", timeout=30_000)
-    assert len(said(app)) == 0   # still Southampton: only the tick; the river is never spoken
+    # Still Southampton: only the tick; the river is never spoken. From on the river to near it is not said (P6-T21).
+    assert len(said(app)) == 0
     app.keyboard.press("Shift+Digit6")
     app.wait_for_function("document.getElementById('tree').contains(document.activeElement)")
     # On the group's heading, so its count is heard first (P3-T19c); the river is the item under it.

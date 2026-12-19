@@ -217,10 +217,13 @@ def announcement(old, new, why_none: str | None = None, say_area: str = "changed
     old_near and new_near are the At, On or Near of the old and new places (at_on_near, a Spot). It is
     treated as any other part of the place (P4-T17am, the PO's answer to R2, P6-T21): said first when it
     changes, "Near Southampton. Hampshire"; not said again while it stays the same, nor when there is
-    none. "smallest" says it alone, as it is the most exact part of the place."""
+    none, nor when you step off a feature to near the same one. "smallest" says it alone, as it is the most exact part of the place."""
     if say_area == "off":
         return None
     near = new_near if new_near is not None and getattr(old_near, "id", None) != new_near.id else None
+    if (near is not None and near.kind == "near" and old_near is not None and old_near.kind in ("at", "on")
+            and old_near.area.id == near.area.id):
+        near = None   # stepped off it to near it: nothing new, as On to nothing says nothing (ANN-2)
     changed = changed_areas(old, new)
     if say_area == "whole":
         if not (changed or near is not None or (not new and old) or always):

@@ -1072,9 +1072,9 @@ def test_crossed_and_passed_is_filled_in_the_background_and_shift_3_goes_there(q
     qtbot.waitUntil(lambda: group.childCount() and group.child(0).childCount()
                     and group.child(0).child(0).text(0).startswith("River Itchen, crossed"), timeout=5000)
     qtbot.waitUntil(lambda: "crossed_added" in w.sounds.played, timeout=2000)
-    # Still Southampton, and the crossing is never spoken. The step ends 700 metres past the river, within the near
-    # distance at 5 kilometres, so it is what you are near (P6-T21).
-    assert w.announcer.texts[spoken:] == ["Near the River Itchen"]
+    # Still Southampton: only the tick; the river is never spoken. The step goes from on the river to near it, which
+    # tells you nothing new, so it is not said (P6-T21).
+    assert len(w.announcer.texts) == spoken
     qtbot.keyClick(w.map, Qt.Key.Key_6, Qt.KeyboardModifier.ShiftModifier)
     assert region(w) == "panel"
     # On the group's heading, so its count is heard first (P3-T19c).

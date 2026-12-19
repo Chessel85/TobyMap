@@ -787,7 +787,7 @@ So at 25 kilometres a town, a motorway, a main railway or a river, whose layers 
 
 ### Steps
 
-Nothing is kept from the step before: after each step the most significant feature at that moment is chosen afresh, so what you hear is never out of date. A step says it only when it changes, as it says an area only when it changes. A feature that stays the most significant is not said again. From "Near the M3" to "On the M3" is a change, and is said.
+Nothing is kept from the step before: after each step the most significant feature at that moment is chosen afresh, so what you hear is never out of date. A step says it only when it changes, as it says an area only when it changes. A feature that stays the most significant is not said again. From "Near the M3" to "On the M3" is a change, and is said. Stepping off a feature to near the same one, from "On the River Itchen" to "Near the River Itchen", tells you nothing new, so it is not said, just as stepping off it to nothing is not.
 
 ### What it sounded like, December 2026
 

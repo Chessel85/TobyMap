@@ -146,6 +146,22 @@ def test_a_step_says_it_only_when_it_changes_and_a_change_of_kind_is_a_change():
     assert say_it(here, here, say_area="off", new_near=on_m3) is None
 
 
+def test_stepping_off_a_feature_to_near_it_says_nothing():
+    """Stepping off a road or river, or away from a point, to near the same feature tells you nothing new, as
+    stepping from On to nothing does not, so only the tick plays (ANN-2: a river crossed is never spoken).
+    Near another feature is still said."""
+    m3 = _feature("M3", "roads", "motorway")
+    church = _feature("St Marys Church", "services", "church")
+    lane = _feature("Bend Lane", "streets", "residential street")
+    here = [SimpleNamespace(name="Hampshire", id="a:h", layer="counties", record={})]
+    say_it = describer.announcement
+    assert say_it(here, here, old_near=describer.Spot("on", m3, 10), new_near=describer.Spot("near", m3, 400)) is None
+    assert say_it(here, here, old_near=describer.Spot("at", church, 5),
+                  new_near=describer.Spot("near", church, 300)) is None
+    assert say_it(here, here, old_near=describer.Spot("on", m3, 10),
+                  new_near=describer.Spot("near", lane, 300)) == "Near Bend Lane"
+
+
 # On the test pack ---------------------------------------------------------------------------------------------------
 
 @pytest.fixture

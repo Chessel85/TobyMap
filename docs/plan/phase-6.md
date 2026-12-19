@@ -370,7 +370,7 @@ Done when: the Python tests and continuous integration pass.
 
 ### Batch 2 checklist
 
-* [ ] P6-T23: a short checklist for you on Louisville and Hampshire: Space at a church, on a road and in the open; steps at a few scales, listening for how often "Near" changes; P on the M3 in network mode and after jumping to it. One check per step, "go to" with Ctrl+G. Sonnet.
+* [x] P6-T23 (19 December 2026, docs/checklists/phase-6-batch-2.md): a short checklist for you on Louisville and Hampshire: Space at a church, on a road and in the open; steps at a few scales, listening for how often "Near" changes; P on the M3 in network mode and after jumping to it. One check per step, "go to" with Ctrl+G. Sonnet.
 
 # Part 2: pack versions and formats
 

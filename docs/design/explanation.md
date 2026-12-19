@@ -748,47 +748,56 @@ Worked examples of what you will notice, checked on the Western Europe trial pac
 * Obwalden is a canton, in the Regions layer, not a county. Its municipalities are in the Counties layer: at 1,000 kilometres zoom, only Kerns is big enough to show, of 7. The Alps hold Obwalden, so the Alps are found with Up, not Down.
 * Bournemouth's neighbours are Hampshire, Dorset, and a stand-in area "England" with 100 metres of border.
 
-## How TobyMap decides you are near a town
+## At, On and Near: what Space and a step say first
 
-When you press Space, or go to a place with Ctrl+G, TobyMap may begin with a town: "Near Winchester. Hampshire, England, United Kingdom". This section says when it does that. It is not the Nearby group in the Information panel, and it is not the passed nearby distance, which is about the path of a step. It is its own rule, made for this one sentence. The code is `describe/describer.py`, and `_place_with_town` in `session.py`.
+When you press Space, go to a place with Ctrl+G, or step, TobyMap may begin with what you are at, on or near, before the areas: "At St Marys Church.", "On the M3.", "Near Fletching." This section says how it is chosen (P6-T21, DP315). It replaced, in December 2026, the earlier rule that named only a city or town within a reach set by its population. It is not the Nearby group in the Information panel, which lists everything in the map window. The code is `at_on_near` in `describe/describer.py`, and `_at_on_near` in `session.py`.
 
 ### Words used in this section
 
-* Town: a place in the Cities and towns layer. Only places of type city or town count. Villages, hamlets and suburbs never do: there are many, and a suburb is inside its town already.
-* Reach: how far from a town's point you can be and still be near it. Each town has its own, from its population.
+* Visible: in a layer that is on, inside its scale range, and drawn at the current scale. Only what you could see on the map counts.
+* Near distance: a fifth of the scale. The scale is drawn about half the map's width from its middle, so this is about a tenth of the visible map's width: 200 metres at 1 kilometre, 500 metres at 2.5, 5 kilometres at 25, 50 at 250.
+* Shown from scale: the widest scale at which the build shows a point or line, from its importance. See "How the build decides which places and lines a view shows".
 
 ### The short version
 
-Each town has a reach, from 2 to 30 kilometres. Of the towns whose reach you are within, the one you are nearest to, for its reach, is named.
+1. At: a visible point you are within a metre of, as after Enter on it.
+2. On: otherwise, a visible road, railway, river or stream within 3 metres of you, or within a tenth of your step, whichever is more. With a 1 kilometre step that is 100 metres, so a step can land on a road.
+3. Near: otherwise, the most significant visible point or line within the near distance.
+4. Then the areas, as before.
 
-### A town's reach
+Where there is more than one at, on or near, the most significant is chosen.
 
-1. Its population is taken from Wikidata, or from OpenStreetMap when Wikidata has none.
-2. The reach is 25 metres times the square root of the population. A town's built-up area grows about with its population, so its width grows with the square root.
-3. The reach is never less than 2 kilometres, a walk from the centre of a small town, and never more than 30 kilometres, about the edge of London or Paris.
-4. When no population is known, the type decides: a city reaches 8 kilometres, as a city of about 100,000 people would, and a town reaches 3 kilometres, as a town of about 15,000 would.
+### Which is most significant
 
-### Which town is named
+1. The one drawn from the widest scale. Each feature's own shown from scale is used, but never wider than its layer's widest scale. The cap matters: shown from scales are worked out layer by layer, to give about 25 of a layer in a view, so in Louisville, which has few railway lines, even a minor railway is shown from 1,000 kilometres. Without the cap it came before every town and motorway.
+2. A feature with no shown from scale of its own counts as shown from its layer's widest scale.
+3. Among roads drawn from the same scale, the higher class: a motorway before a trunk road, a main road before a lane. The class only orders roads among themselves.
+4. Then the larger population, so a town comes before a road drawn from the same scale.
+5. Then the nearer.
 
-1. TobyMap looks at the towns within 30 kilometres of you, measured to each town's own point.
-2. It keeps those that are no further away than their own reach.
-3. Of those, it takes the one with the smallest share of its reach used up: distance divided by reach. So you are named Eastleigh, not Southampton, when you are close to Eastleigh and only at the edge of Southampton's much larger reach. When two are the same, the larger reach wins.
-4. When none is near enough, Space says only the place, with no town. In the country between Winchester and Alton, that is what you hear.
+So at 25 kilometres a town, a motorway, a main railway or a river, whose layers are drawn out to 250 kilometres, comes before a village, drawn to 25; at 1 kilometre a village comes before a church or a street.
 
-### When "Near" is left out
+### When nothing is said, or something else is
 
-* When the town has the same name as one of the areas the place says. In Southampton you hear "Southampton, England, ..." and not "Near Southampton. Southampton, ...".
-* When the Cities and towns layer is switched off, or you are zoomed out beyond where it shows (250 kilometres). A place is said only where it is drawn.
-* After a step, or a held key when you let it go, while you are near the same town as before, or near no town. A step says the town only when it changes, as it says any other part of the place that changes: from near Eastleigh to near Southampton you hear "Near Southampton", before any area that changed.
-* After a scale. Only Space, Go to and a change of town on a step say it.
+* A feature named only by its kind, such as "Tertiary road" or "Unnamed stream", is never said.
+* A feature with the name of an area said is left out: in Southampton you hear "Southampton, England, ..." and not "Near Southampton. Southampton, ...".
+* The current feature, when Space already starts with it as "here", and a current bookmark, are not said again.
+* Lines of latitude and longitude and bookmarks are never said.
+* In network mode nothing is said, as what network mode says already names the roads you are on and the points beside them. P says the road there.
 
-### Worked examples, on the Western Europe trial pack
+### Steps
 
-* Winchester has about 35,000 people: its reach is 4.7 kilometres.
-* Romsey reaches 3 kilometres, Southampton about 13, and London 30.
-* Newport on the Isle of Wight has no population in the pack, and is a town: 3 kilometres. About 1.1 kilometres north of it, you hear "Near Newport. Isle of Wight, England, United Kingdom". About 9 kilometres away, you hear only the place.
-* Paris, a city of 2.1 million, reaches the full 30 kilometres. Eleven kilometres north of it, you hear "Near Paris. ..."
+Nothing is kept from the step before: after each step the most significant feature at that moment is chosen afresh, so what you hear is never out of date. A step says it only when it changes, as it says an area only when it changes. A feature that stays the most significant is not said again. From "Near the M3" to "On the M3" is a change, and is said.
 
+### What it sounded like, December 2026
+
+* Hampshire, England pack. In open land north-east of Winchester at 25 kilometres: "Near the M3." At Winchester at 25 kilometres: "On the River Itchen." At 250 kilometres in the same open land: "Near Southampton."
+* Louisville. Downtown at 1 kilometre: "Near the US 31W." At 25 kilometres: "Near the I 64." South-west of the city at 250 kilometres: "Near Louisville."
+* Rivers, railways and motorways are drawn from the same widest scale, so between them the nearer wins. The batch 2 checklist listens for how often that changes.
+
+### Speed
+
+Space and every step now look for lines as well as places. In the England pack this took about 25 milliseconds at 1 kilometre and 45 at 25 kilometres. To make room for it, the store now finds the features in a band of latitude without reading every feature's box: England has 6.3 million. The boxes are kept in order of latitude band, so a band is one slice. This made the Nearby group quicker too.
 ## How land use with no name is named
 
 ### The short version
@@ -1227,3 +1236,18 @@ The build's quality report has a section, "Areas whose centroid is outside them"
 
 * Details for an area says its named centre and admin centre, where it has them, with their names, distances and directions: "Named centre: Jefferson, 12 kilometres south-east."
 * P says how far you are from the centre, and in which direction: "At the centre of Jefferson County. Nearest edge 11 kilometres north-west."
+
+## P on a road
+
+On a road, railway or river, P says the line and the next junction each way before where you are within the area: "On the M3. Junction 3, 1.2 kilometres east. Junction 2, 3 kilometres west. 4 kilometres south of the centre of Hampshire." (P6-T22, DP315). The code is `_position_on_road` in `session.py`.
+
+### When P says the road
+
+* In network mode, on a road, railway or river. On a border or the coast, P says only the area.
+* Outside network mode, when the current feature is a line of the network and you are on it, as after choosing it in the Information panel and pressing Enter, which takes you to its nearest point.
+
+### Which junctions
+
+The next junction each way is the one network mode's Up would stop at: the next place with a choice, so a place where a road only bends, or a slip road only joins, is passed through. The distance is along the line, the way you would travel; the direction is straight to the junction from where you are, by your directions setting, as Nearby's. The nearer is said first. At a junction, it is said first, with "here", and the next junction along the same road each way after it. A road that ends says "Dead end".
+
+Junctions are named as network mode names them: "Junction 5, exit to Eastleigh and Southampton Airport", "Junction of Spring Road and Catherines Close", "Roundabout, 4 exits".

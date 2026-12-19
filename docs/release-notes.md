@@ -2,6 +2,9 @@
 
 ## Next version (not yet released)
 
+* At, On and Near: Space and each step now start with what you are at, on or near, from what is drawn on the map. "At St Marys Church" at a point, "On the M3" on a road, railway or river, otherwise "Near Fletching", the most significant point or line within about a tenth of the map's width. It names villages, churches, roads and rivers, not only towns, and it changes with the scale and with the layers you switch on and off. A step says it only when it changes (P6-T21, DP315).
+* P on a road, in network mode or after jumping to a road, says the road and the next junction each way: "On the M3. Junction 3, 1.2 kilometres east. Junction 2, 3 kilometres west." (P6-T22, DP315).
+* The Information panel's Nearby group is quicker in a pack with street detail (P6-T21d).
 * P says where you are within an area: "3.2 kilometres north-west of the centre of Jefferson County. Nearest edge 80 metres north." Near the centre it says "At the centre of", and outside the area, "Outside" (P6-T10, DP314).
 * Reference areas: Shift+R adds the area you are in to a list of areas you know, and Details then compares the size of each area with the nearest of them: "About a quarter of Hampshire." Ctrl+Shift+R opens the list, where you can remove them; Alt+Shift+R in a browser on Windows (P6-T12, DP311).
 * Details says an area's named centre and admin centre, from OpenStreetMap, with how far and which way each is: "Admin centre: Winchester, 400 metres north-west." Only packs built again have them: for now, the Louisville trial pack (P6-T13, DP313).

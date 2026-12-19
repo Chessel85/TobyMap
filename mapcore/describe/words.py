@@ -5,6 +5,8 @@ chooses singular or plural and puts the parts together.
 """
 from __future__ import annotations
 
+import re
+
 from mapcore.describe import say, templates
 from mapcore.geo import formats
 
@@ -27,6 +29,19 @@ def name_after_of(name: str) -> str:
         return "the " + name[4:]
     words = set(name.replace(",", " ").split())
     return f"the {name}" if words & set(templates()["details"]["the_words"]) else name
+
+
+# A road number, such as M3, A27, A3(M), I-64 or US 31: said with "the" after At, On and Near (P6-T21).
+_ROAD_NUMBER = re.compile(r"^[A-Z]{1,3}[- ]?\d{1,4}[A-Z]?(\(M\))?$")
+
+
+def name_after_at(name: str) -> str:
+    """A name as said after At, On and Near (P6-T21, DP315): "the M3", "the River Itchen", "the Isle of Wight", but
+    "Spring Road" and "Fletching". A road number takes "the", as does a name that starts with one of the words in
+    templates.yaml, place, the_first_words, or takes "the" after "of" (name_after_of)."""
+    if _ROAD_NUMBER.match(name) or name.split(" ", 1)[0] in templates()["place"]["the_first_words"]:
+        return "the " + name
+    return name_after_of(name)
 
 
 def point_text(key: str) -> str:

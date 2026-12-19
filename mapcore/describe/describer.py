@@ -5,6 +5,8 @@ session decides when to speak it.
 """
 from __future__ import annotations
 
+import math
+
 from mapcore.describe import say
 from mapcore.describe import words
 from mapcore.geo import formats
@@ -19,20 +21,6 @@ ON_LINE_M = 3.0
 COUNTRY_LAYER = "countries"
 
 
-# Where am I names a town you are near (P3-T28p, Q6, LOC-5). The places of this layer are its towns.
-TOWN_LAYER = "towns"
-# A town's reach, the distance within which it is near: this many metres times the square root of its population,
-# as a town's built-up area grows about with its population, so its width with the root. 25 metres is about two
-# and a half times the radius of a town of 3,000 people to the square kilometre: Winchester, 35,000 people, 4.7 km.
-TOWN_REACH_PER_ROOT_M = 25.0
-TOWN_REACH_MIN_M = 2_000.0    # a small town: 2 km, a walk from its centre
-TOWN_REACH_MAX_M = 30_000.0   # London and Paris: 30 km, the edge of their built-up areas
-# The types that are near, and the reach of one with no population known: a city as one of about 100,000 people,
-# a town as one of about 15,000, the middle of each in the Western Europe trial. Villages, hamlets and suburbs are
-# not named: they are many, and a suburb is inside its town.
-TOWN_REACH_BY_TYPE_M = {"city": 8_000.0, "town": 3_000.0}
-
-
 def population(record: dict) -> float | None:
     """A place's population: Wikidata's, else OpenStreetMap's; None when neither is a number above 0."""
     for value in (((record.get("facts") or {}).get("population") or {}).get("value"), record.get("population")):
@@ -44,33 +32,106 @@ def population(record: dict) -> float | None:
     return None
 
 
-def town_reach_m(record: dict) -> float | None:
-    """The distance within which a town is near (P3-T28p), or None for a place of a type that is never near."""
+# At, On and Near (P6-T21, DP315, LOC-5): what Space and a step say first, from the visible points and lines.
+# The near distance: this share of the scale. The scale is drawn about half the map's width from its centre, so a
+# fifth of it is about a tenth of the visible map's width: 200 metres at 1 kilometre, 5 kilometres at 25.
+NEAR_SHARE = 0.2
+# A point closer than this is one you are at: the distance Nearby calls "here" (P2-T18e).
+AT_M = HERE_M
+# A line closer than this share of the step, or ON_LINE_M, whichever is more, is one you are on, so a step at a wide
+# scale can still land on a road: 100 metres with a 1 kilometre step.
+ON_SHARE = 0.1
+# Roads by class, most significant first, as the importance record ranks them (mapdata/config/importance.yaml), for
+# features whose shown from scale is the same or missing. Any other type ranks with the first, so a town and a
+# motorway drawn from the same scale are told apart by population, then distance.
+ROAD_CLASSES = ("motorway", "trunk road", "primary road", "secondary road", "tertiary road", "unclassified road",
+                "residential street", "living street", "pedestrian street", "road", "busway", "service road",
+                "bridleway", "cycle path", "footpath", "track", "path", "steps")
+
+
+class Spot:
+    """What At, On or Near names: kind ("at", "on" or "near") and the feature. Its id holds both, so a step from
+    "Near the M3" to "On the M3" is a change, and says it (P6-T21)."""
+
+    __slots__ = ("kind", "area", "distance_m")
+
+    def __init__(self, kind: str, area, distance_m: float):
+        self.kind, self.area, self.distance_m = kind, area, distance_m
+
+    @property
+    def id(self) -> str:
+        return f"{self.kind}:{self.area.id}"
+
+    @property
+    def name(self):
+        return self.area.name
+
+    def __repr__(self) -> str:
+        return f"Spot({self.kind!r}, {str(self.area.name)!r}, {self.distance_m:.0f})"
+
+
+def has_own_name(area) -> bool:
+    """Whether a feature has a name of its own: not empty, not its type's words ("Tertiary road" for a tertiary road),
+    and not "Unnamed ..." (the stages' words for a feature OpenStreetMap gives no name), as the shown-from stage tells
+    them. One with none is never named by At, On or Near: "Near Tertiary road" says nothing (P6-T21)."""
+    name = str(area.name or "").strip().lower()
+    kind = str((area.record or {}).get("type") or "").strip().lower()
+    return bool(name) and name != kind and not name.startswith("unnamed")
+
+
+def widest_m(record: dict, layer_widest: float | None) -> float:
+    """The widest scale a feature is drawn at, in metres: its own shown from scale, but never wider than its layer's
+    widest scale, which is also what a feature with none counts as; a layer with no limit counts as drawn at every
+    scale (P6-T21, "most significant"). The cap matters: shown from scales are set layer by layer, for about 25 of a
+    layer in a view, so in a layer with few features, such as Louisville's railways, even a minor one is shown from
+    1,000 kilometres, and would come before every town and motorway."""
+    widest = math.inf if layer_widest is None else float(layer_widest)
+    shown = record.get("shown_from_km")
+    if isinstance(shown, (int, float)):
+        return min(float(shown) * 1000.0, widest)
+    return widest
+
+
+def significance(near, layer_widest: float | None) -> tuple:
+    """The order of significance, most significant first, as a key to sort by: drawn from the widest scale, then by
+    road class, then by population, then the nearer (P6-T21, DP315)."""
+    record = near.area.record or {}
     kind = record.get("type")
-    if kind not in TOWN_REACH_BY_TYPE_M:
-        return None
-    people = population(record)
-    if people is None:
-        return TOWN_REACH_BY_TYPE_M[kind]
-    return min(TOWN_REACH_MAX_M, max(TOWN_REACH_MIN_M, TOWN_REACH_PER_ROOT_M * people ** 0.5))
+    rank = ROAD_CLASSES.index(kind) if kind in ROAD_CLASSES else 0   # the class orders roads among themselves only
+    return (-widest_m(record, layer_widest), rank, -(population(record) or 0.0), near.distance_m, near.area.id)
 
 
-def near_town(nears, said_names):
-    """The town to name as near (P3-T28p): of the towns within their reach, the nearest for its reach, so a small
-    town you are in is said before the large city whose edge you are on; a tie goes to the larger. None when no
-    town is near, or when the one chosen has the name of an area said, as Paris in the department of Paris, which
-    the place says already. `nears` are Store Near results; `said_names` the names the place says."""
-    best, best_key = None, None
-    for n in nears:
-        reach = town_reach_m(n.area.record)
-        if reach is None or n.distance_m > reach:
-            continue
-        key = (n.distance_m / reach, -reach, n.area.id)
-        if best_key is None or key < best_key:
-            best, best_key = n.area, key
-    if best is None or str(best.name) in {str(s) for s in said_names}:
+def at_on_near(nears, geometry, layer_widest, on_m: float, near_m: float, leave_out=(), said_names=()) -> Spot | None:
+    """At, On or Near (P6-T21, DP315): the most significant visible point you are at; else the most significant line
+    you are on; else the most significant point or line within near_m. None when there is none. `nears` are Store
+    Near results, already only the visible ones; `geometry` gives a feature's "point" or "line"; `layer_widest` a
+    layer's widest scale in metres, or None for no limit. Nothing is said twice: a feature whose id is in leave_out,
+    such as the current feature said as "here", or whose name is the name of an area said, as Paris in the
+    department of Paris, is passed over. Nothing is kept from the step before."""
+    names = {str(s) for s in said_names}
+    usable = [n for n in nears if n.area.id not in leave_out and str(n.area.name) not in names
+              and n.distance_m <= near_m and has_own_name(n.area)]
+    if not usable:
         return None
-    return best
+
+    def best(found):
+        return min(found, key=lambda n: significance(n, layer_widest(n.area.layer)), default=None)
+
+    for kind, wanted, reach in (("at", "point", AT_M), ("on", "line", on_m)):
+        n = best([n for n in usable if geometry(n.area) == wanted and n.distance_m < reach])
+        if n is not None:
+            return Spot(kind, n.area, n.distance_m)
+    n = best(usable)
+    return Spot("near", n.area, n.distance_m)
+
+
+def spot_text(spot: Spot, place: str | None = None) -> str:
+    """"At St Marys Church", "On the M3", "Near Fletching", before the place when it is given: "Near Fletching.
+    East Sussex, England, United Kingdom"."""
+    name = words.name_after_at(str(spot.name))
+    if place is None:
+        return say(f"place.{spot.kind}_alone", name=name)
+    return say(f"place.{spot.kind}", name=name, place=place)
 
 
 SAME_SIZE = 0.01   # two areas of one name within this share of each other's size are the same land, said once
@@ -153,10 +214,10 @@ def announcement(old, new, why_none: str | None = None, say_area: str = "changed
     verbosity switch (ACC-5, DP144): "changed", every area that changed; "smallest", only the
     smallest of them; "whole", the whole place, as Where am I says it; "off", nothing.
     always is the switch to say the place even when nothing changed (P2-T17q, DP162).
-    old_near and new_near are the towns the old and new places are near (near_town). The town is
-    treated as any other part of the place (P4-T17am, the PO's answer to R2): said first when it
-    changes, "Near Southampton. Hampshire"; not said again while you stay near it, nor when you
-    leave its reach. "smallest" says it alone, as it is the most exact part of the place."""
+    old_near and new_near are the At, On or Near of the old and new places (at_on_near, a Spot). It is
+    treated as any other part of the place (P4-T17am, the PO's answer to R2, P6-T21): said first when it
+    changes, "Near Southampton. Hampshire"; not said again while it stays the same, nor when there is
+    none. "smallest" says it alone, as it is the most exact part of the place."""
     if say_area == "off":
         return None
     near = new_near if new_near is not None and getattr(old_near, "id", None) != new_near.id else None
@@ -165,7 +226,7 @@ def announcement(old, new, why_none: str | None = None, say_area: str = "changed
         if not (changed or near is not None or (not new and old) or always):
             return None
         text = place_text(new, why_none)
-        return say("place.near", name=new_near.name, place=text) if new_near is not None else text
+        return _spot_said(new_near, text) if new_near is not None else text
     if changed:
         text = say("place.list_separator").join(area_names(changed[:1] if say_area == "smallest" else changed))
     elif not new and (old or always):
@@ -177,8 +238,15 @@ def announcement(old, new, why_none: str | None = None, say_area: str = "changed
     if near is None:
         return text
     if text is None or say_area == "smallest":
-        return say("place.near_alone", name=near.name)
-    return say("place.near", name=near.name, place=text)
+        return _spot_said(near)
+    return _spot_said(near, text)
+
+
+def _spot_said(spot, place: str | None = None) -> str:
+    """A Spot's words, or "Near" for anything else with a name, as the earlier towns were."""
+    if not isinstance(spot, Spot):
+        spot = Spot("near", spot, 0.0)
+    return spot_text(spot, place)
 
 
 def unchanged_place(areas, say_area: str) -> str:

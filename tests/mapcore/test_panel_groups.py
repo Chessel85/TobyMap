@@ -152,7 +152,8 @@ def test_the_current_feature_is_the_first_area_where_am_i_says(test_pack):
     s = MapSession(packs=[test_pack], saved_state={"lat": 50.87, "lon": -1.6, "zoom_m": 500000, "step_m": 25000})
     s.start()
     said = s.run("where.am_i").announcements[0]["text"]
-    assert said.startswith("New Forest National Park") and "England" in said
+    place = s._place_text()   # after At, On or Near, when there is one (P6-T21)
+    assert said.endswith(place) and place.startswith("New Forest National Park") and "England" in place
     assert s.current_feature.name == "New Forest National Park"
     assert group(s.panel(), "contains")["label"] == "Contained by New Forest National Park"
     s.store.close()

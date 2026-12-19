@@ -346,13 +346,15 @@ Requirements: LOC-5 (plain-language position: "the nearest notable settlement" w
 
 Needs first: P6-T20.
 
-* [ ] P6-T21a: tests first, on the test pack: Space at a point that is not the current feature says "At"; on a road, "On"; elsewhere, "Near" with a village, a church and a road each chosen when it is the most significant; a feature whose layer is off is never said; the distance grows with the scale; a step says the highest scoring feature within the distance, and changes as soon as another scores higher; nothing said twice; the approved words. Opus.
-* [ ] P6-T21b: the core: describer.near_town gives way to a rule that picks At, On or Near from the visible points and lines, by importance and road class, within the scale's distance, always the highest scoring, with nothing kept from the step before; the session's _near_town and the step's change check use it; every word in templates.yaml. Opus.
-* [ ] P6-T21c: try the distances and the "At" and "On" reach on Louisville and Hampshire at 1, 2.5, 25 and 250 kilometres, and set them; note what was chosen and why in the ledger. Opus.
-* [ ] P6-T21d: time a step and the panel after it with tools/time_tap.py and tools/time_nearby.py, before and after, desktop and both browsers; if slower than allowed, make the search faster. Note the times in the ledger. Opus.
-* [ ] P6-T21e: the user experience description and docs/design/explanation.md gain a short section on At, On and Near: what is chosen, and why it changes. Update the release notes. Sonnet.
+* [x] P6-T21a: tests first, on the test pack: Space at a point that is not the current feature says "At"; on a road, "On"; elsewhere, "Near" with a village, a church and a road each chosen when it is the most significant; a feature whose layer is off is never said; the distance grows with the scale; a step says the highest scoring feature within the distance, and changes as soon as another scores higher; nothing said twice; the approved words. Opus.
+* [x] P6-T21b: the core: describer.near_town gives way to a rule that picks At, On or Near from the visible points and lines, by importance and road class, within the scale's distance, always the highest scoring, with nothing kept from the step before; the session's _near_town and the step's change check use it; every word in templates.yaml. Opus.
+* [x] P6-T21c: try the distances and the "At" and "On" reach on Louisville and Hampshire at 1, 2.5, 25 and 250 kilometres, and set them; note what was chosen and why in the ledger. Opus.
+* [x] P6-T21d: time a step and the panel after it with tools/time_tap.py and tools/time_nearby.py, before and after, desktop and both browsers; if slower than allowed, make the search faster. Note the times in the ledger. Opus.
+* [x] P6-T21e: the user experience description and docs/design/explanation.md gain a short section on At, On and Near: what is chosen, and why it changes. Update the release notes. Sonnet.
 
 Done when: the Python tests and continuous integration pass, and the times are no worse than allowed.
+
+19 December 2026: done. What was chosen and the times are in the ledger.
 
 ### P6-T22: P on a road
 
@@ -360,9 +362,9 @@ Requirements: INF-1 (feature details), NAV-5 (network mode). A new acceptance cr
 
 Needs first: P6-T20. It can go before or after P6-T21.
 
-* [ ] P6-T22a: tests first, on the test pack: P in network mode on a road part way between two junctions; at a junction; near a dead end; on a motorway with numbered junctions; after choosing a road and jumping to it outside network mode; the approved words. Opus.
-* [ ] P6-T22b: the session's P handler: when you are on the current feature and it is a line of the network, or in network mode, it says the road, the nearest junction each way with distance and direction, then where you are within the smallest area as now; every word in templates.yaml. Opus.
-* [ ] P6-T22c: the user experience description's section on P gains P on a road. Update the release notes. Sonnet.
+* [x] P6-T22a: tests first, on the test pack: P in network mode on a road part way between two junctions; at a junction; near a dead end; on a motorway with numbered junctions; after choosing a road and jumping to it outside network mode; the approved words. Opus.
+* [x] P6-T22b: the session's P handler: when you are on the current feature and it is a line of the network, or in network mode, it says the road, the nearest junction each way with distance and direction, then where you are within the smallest area as now; every word in templates.yaml. Opus.
+* [x] P6-T22c: the user experience description's section on P gains P on a road. Update the release notes. Sonnet.
 
 Done when: the Python tests and continuous integration pass.
 

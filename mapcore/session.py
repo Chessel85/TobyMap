@@ -44,7 +44,7 @@ from mapcore.layers import LayerCatalogue
 from mapcore.layers.catalogue import own_layers
 from mapcore.layers.visible import VisibleRule
 from mapcore.store import contents
-from mapcore.store.store import END_PROBE_M, UNPARISHED_PREFIX, Found, Near, listed_as, special_kind
+from mapcore.store.store import END_PROBE_M, NEAR_COARSE_M, UNPARISHED_PREFIX, Found, Near, listed_as, special_kind
 from mapcore.world import WorldState
 from mapcore.sound.stretch import split_rate
 from mapcore.store.network import BESIDE
@@ -89,6 +89,8 @@ POSITION_CENTRE_SHARE = 0.02   # P says "At the centre" within this share of the
 POSITION_CENTRE_MAX_M = 500.0  # and never further than this from it
 DRAW_LIMIT = 15000   # features a drawing holds at most; the smallest are left out (P3-T24a, DP202)
 SCAN_LIMIT = 12    # items look around plays (P3-T11a, SON-4)
+ON_AGAIN_M = 50.0   # a line the search near finds this much beyond On's reach is measured again (P6-T21)
+AT_ON_NEAR_LIMIT = 100   # the visible points and lines, nearest first, At, On and Near choose from (P6-T21)
 HALF_WORLD_M = geodesy.A_M * math.pi   # no point on the Earth is further than this: Overlapping measures to it (P3-T29e)
 # Contains' and Down's kinds that hold another layer too (P3-T29c, INF-4): bays and straits that are only places
 # are listed with the seas, bays and straits drawn as areas, under "Seas, bays and straits".
@@ -4139,7 +4141,7 @@ class MapSession:
         """The areas at the location that are said, smallest first, and notes why none is, and the town it is
         near, so a step can say the town when it changes, as it says an area that changes (P4-T17am, R2)."""
         areas, self.why_none_here = self._said_at(self.world.lat, self.world.lon)
-        self.near = self._near_town(areas=areas)
+        self.near = self._at_on_near(areas=areas)
         return areas
 
     def _said_at(self, lat: float, lon: float) -> tuple[list, str | None]:
@@ -5259,9 +5261,17 @@ class MapSession:
         Outside the area, after Enter on one whose centre is outside it: "Outside Jefferson County. Nearest edge ...".
         Said by the screen reader, as Space is, whatever the verbosity."""
         self.areas = self._here()
+        text = self._position_in_area()
+        road = self._position_on_road()
+        if road is not None:   # P6-T22: on a road, railway or river, the line first
+            text = say("position.road_with_area", road=road, area=text)
+        return Response().speak(text, ASSERTIVE)
+
+    def _position_in_area(self) -> str:
+        """What P says of where you are within the area (P6-T10)."""
         area = self._position_area()
         if area is None:
-            return Response().speak(say("position.none"), ASSERTIVE)
+            return say("position.none")
         w = self.world
         name = words.name_after_of(area.name)
         units = self._units()
@@ -5279,11 +5289,79 @@ class MapSession:
                 where = say("position.from_centre", name=name, distance=words.distance_text(distance, units),
                             direction=words.direction_text(bearing, self.settings["bearing"]))
         if edge is None:
-            return Response().speak(where, ASSERTIVE)
+            return where
         edge_said = say("position.edge", distance=words.distance_text(edge.distance_m, units),
                         direction=words.direction_text(edge.bearing_deg, self.settings["bearing"],
                                                        describer.words_facing(w, self.settings)))
-        return Response().speak(say("position.with_edge", where=where, edge=edge_said), ASSERTIVE)
+        return say("position.with_edge", where=where, edge=edge_said)
+
+    def _position_on_road(self) -> str | None:
+        """P on a road, a railway or a river (P6-T22, DP315, INF-1): in network mode on one, or outside it on the
+        current feature when it is a line of the network you are on, as after choosing a road and jumping to it.
+        "On the M3. Junction 3, 1.2 kilometres east. Junction 2, 3 kilometres west." At a junction, it is said first:
+        "On Spring Road. Junction of Spring Road and Catherines Close, here. ...". Each way along the line, the next
+        junction with a choice, as network mode finds it, by how far along the line it is and the direction to it;
+        nearest first. Junctions are named as network mode names them: a motorway junction by its number and name,
+        another by its roads, the end of a road as a dead end. None elsewhere, and on a border or the coast."""
+        w, nets = self.world, self.store.network
+        state = w.network
+        feature = self.current_feature
+        junction = None
+        if state is not None:
+            if state.network_type not in TRAVELLED_BY_FEATURE:
+                return None
+            classes = state.classes
+            place = self._network_place()
+            if place is None:
+                return None
+            what, it = place
+            if what == "junction":
+                junction, link, along = it, None, 0.0
+            else:
+                link, along = it, state.along_m
+        else:
+            if feature is None or self._geometry(feature) != "line" or not nets.types_at(w.lat, w.lon):
+                return None
+            found = network_mode.entry(nets, feature, w.lat, w.lon, False)
+            if found is None or found.network_type not in TRAVELLED_BY_FEATURE:
+                return None
+            classes, link, along = found.classes, found.on.link, found.on.along_m
+            here = network_mode.junction_here(nets, found.on, classes)
+            if here is not None:
+                junction = here[0]
+        road_id = feature.id if feature is not None else (link.feature if link is not None else None)
+        if junction is not None:
+            ends = network_mode.choices(junction, classes)
+            own = [e for e in ends if road_id is not None and e.link.feature == road_id]
+            starts = [(e.link, 0.0 if e.at_start else e.link.length_m, e.at_start) for e in (own or ends)]
+            link = link or (own or ends or [None])[0]
+            link = getattr(link, "link", link)
+        else:
+            starts = [(link, along, True), (link, along, False)]
+        if link is None:
+            return None
+        if feature is not None and feature.id == link.feature:
+            name = str(feature.name or self._link_name(link))
+        else:
+            name = self._link_name(link)
+        said = [say("position.road", name=words.name_after_at(name))]
+        if junction is not None:
+            said.append(say("position.road_at", junction=words.sentence_start(self._junction_words(junction, classes))))
+        units, style, facing = self._units(), self.settings["bearing"], describer.words_facing(w, self.settings)
+        ways, seen = [], []   # a list: two or three ids, compared as they are
+        for start_link, start_along, forwards in starts:
+            go = network_mode.ahead(nets, start_link, start_along, forwards, classes)
+            if go.junction is None or go.junction.id in seen \
+                    or (junction is not None and go.junction.id == junction.id):
+                continue
+            seen.append(go.junction.id)
+            _d, bearing, _ = geodesy.inverse(w.lat, w.lon, go.junction.lat, go.junction.lon)
+            ways.append((go.distance_m, say("position.road_way",
+                                            junction=words.sentence_start(self._junction_words(go.junction, classes)),
+                                            distance=words.distance_text(go.distance_m, units),
+                                            direction=words.direction_text(bearing, style, facing))))
+        said += [text for _m, text in sorted(ways, key=lambda x: x[0])]
+        return " ".join(said)
 
     def _position_area(self):
         """The area P is about: the current feature, when it is an area; otherwise the smallest area here, leaving
@@ -5408,11 +5486,11 @@ class MapSession:
         return place
 
     def _place_and_town(self, also_said=()) -> str:
-        """The areas here, after the town you are near when there is one: "Near Winchester. Hampshire, ..."."""
+        """The areas here, after At, On or Near when there is one (P6-T21): "Near Winchester. Hampshire, ..."."""
         place = self._place_text()
-        town = self._near_town(list(also_said))
-        if town is not None:
-            place = say("place.near", name=town.name, place=place)
+        spot = self._at_on_near(list(also_said))
+        if spot is not None:
+            place = describer.spot_text(spot, place)
         return place
 
     def _current_here(self):
@@ -5424,16 +5502,48 @@ class MapSession:
         distance, _bearing, _ = geodesy.inverse(self.world.lat, self.world.lon, *self._nearest_point_of(current))
         return current if distance < HERE_M else None
 
-    def _near_town(self, also_said=(), areas=None):
-        """The town Where am I names as near (P3-T28p, Q6, LOC-5), by describer.near_town's rule, or None. Only
-        while the towns' layer is on and in its zoom range, as a place is said only where it is drawn (DP160).
-        `areas` are the areas here, when not yet self.areas."""
-        if describer.TOWN_LAYER not in self.visible.shown_layers(self.world.zoom_m):
+    def _at_on_near(self, also_said=(), areas=None):
+        """At, On or Near (P6-T21, DP315, LOC-5), by describer.at_on_near's rule, or None: from the visible points
+        and lines only, those in a layer that is on, inside its scale range and drawn at this scale (DP160). Lines of
+        latitude and longitude and bookmarks are never named. None in network mode, as what is said there names the
+        roads or rivers you are on and at, and the points beside them (P5-T2o, P5-T13t); P says the road (P6-T22). The
+        current feature said as "here", and a current bookmark, are not said again. `areas` are the areas here, when
+        not yet self.areas."""
+        w = self.world
+        if w.network is not None:
             return None
-        nears = self.store.points_near(self.world.lat, self.world.lon, describer.TOWN_REACH_MAX_M,
-                                       describer.TOWN_LAYER)
+        zoom = w.zoom_m
+        shown = self.visible.shown_layers(zoom)
+        widest, geometry = {}, {}
+        for layer in self.layers.layers():
+            if layer.id in shown and layer.geometry in ("point", "line") and not layer.own \
+                    and layer.group != "Graticule":
+                widest.setdefault(layer.id, layer.max_zoom_m)
+                geometry.setdefault(layer.id, layer.geometry)
+        if not widest:
+            return None
+        near_m = describer.NEAR_SHARE * zoom
+        def accept(a) -> bool:
+            return self.visible.big_enough(self.layers.get(a.layer), a.record, zoom) and self._interval_ok(a.record)
+
+        nears = self.store.nearby(w.lat, w.lon, near_m, limit=AT_ON_NEAR_LIMIT, layers=frozenset(widest),
+                                  shown_m=zoom, zoom_km=zoom / 1000.0, accept=accept)
+        # From a near distance of NEAR_COARSE_M (a scale of 250 km) the search measures on the drawing's shapes, up to
+        # a two-thousandth of the distance off (P4-T3h). The lines it finds close to On's reach are measured again
+        # within that reach, where the shapes are exact.
+        on_m = max(ON_LINE_M, describer.ON_SHARE * w.step_m)
+        lines = frozenset(k for k, g in geometry.items() if g == "line")
+        if lines and near_m >= NEAR_COARSE_M and any(n.area.layer in lines and n.distance_m < on_m + ON_AGAIN_M
+                                                     for n in nears):
+            ons = self.store.nearby(w.lat, w.lon, on_m, limit=AT_ON_NEAR_LIMIT, layers=lines, shown_m=zoom,
+                                    zoom_km=zoom / 1000.0, accept=accept)
+            again = {n.area.id: n for n in ons}
+            nears = [again.get(n.area.id, n) for n in nears] + [n for n in ons if n.area.id not in
+                                                                 {m.area.id for m in nears}]
+        leave_out = {getattr(f, "id", None) for f in (self.current_bookmark, self._current_here()) if f is not None}
         said = self._said(self.areas if areas is None else areas)
-        return describer.near_town(nears, [a.name for a in said] + list(also_said))
+        return describer.at_on_near(nears, lambda a: geometry.get(a.layer), widest.get, on_m=on_m, near_m=near_m,
+                                    leave_out=leave_out, said_names=[a.name for a in said] + list(also_said))
 
     def _coordinates(self, **_a) -> Response:
         return Response().speak(words.coordinates_text(self.world.lat, self.world.lon, self.settings["coordinates"],

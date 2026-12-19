@@ -75,7 +75,9 @@ def test_a_1_km_step_across_the_river_lists_it_crossed_with_the_earcon_and_nothi
     assert any(l.startswith("River Itchen, crossed") for l in labels(session)), labels(session)
     assert done.earcons == ["crossed_added"]
     assert not done.announcements
-    assert not any("Itchen" in a["text"] for a in move.announcements)
+    # The crossing is not spoken. The step ends 700 metres past the river, within the near distance at 5 kilometres,
+    # so it is what you are near (P6-T21).
+    assert [a["text"] for a in move.announcements if "Itchen" in a["text"]] == ["Near the River Itchen"]
 
 
 def test_a_path_300_metres_from_the_station_lists_it_and_800_metres_does_not(session):

@@ -129,7 +129,8 @@ def test_the_regions_are_painted_in_colours_over_their_country_with_the_country_
     assert frame["outline_styles"][THICK_OUTLINE]["width"] > frame["outline_styles"][THIN_OUTLINE]["width"]
     assert list(frame["outline_style"]) == sorted(frame["outline_style"])
     assert frame["current"] and all(frame["shape_area"][i] == ENGLAND for i in frame["current"])
-    assert spoken(session.press("Space")) == ["England, United Kingdom"]
+    assert session._place_text() == "England, United Kingdom"   # after At, On or Near, when there is one (P6-T21)
+    assert spoken(session.press("Space"))[0].endswith("England, United Kingdom")
 
 
 def test_with_region_borders_off_an_isolated_region_is_still_painted(session):

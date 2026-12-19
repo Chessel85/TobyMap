@@ -574,6 +574,12 @@ def _first_by_id(found, last: bool = False) -> list:
     return once.items
 
 
+# A box no taller than this, in degrees of latitude (about 5.5 km), is found by _PackIndex.rows_within's binary search;
+# a taller one is looked at every time (P6-T21d).
+BAND_TALL_DEG = 0.05
+BAND_COUNT = int(180 / BAND_TALL_DEG)   # the bands from the South Pole to the North
+
+
 class _PackIndex:
     """What the store keeps about one pack: its features' boxes, and which pack tiles exist."""
 
@@ -588,6 +594,7 @@ class _PackIndex:
         self._aliases: dict[str, str] | None = None
         self._table = None   # the pack's compact feature table, when it has one (P4-T3f)
         self._layer_codes = None
+        self._band = None    # the boxes in order of their south edge, for rows_within (P6-T21d)
         self._points: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
         self._tile_index: dict[tuple[str, int], tuple[np.ndarray, np.ndarray]] = {}
         by_kind: dict[tuple[str, int], list[tuple[int, int]]] = {}
@@ -616,6 +623,36 @@ class _PackIndex:
         if self._boxes is None:
             self._read_table()
         return self._boxes
+
+    def rows_within(self, lat: float, reach_deg: float) -> np.ndarray:
+        """The rows of `boxes` whose latitudes come within reach_deg of lat, in order: the rows Store._rows_within
+        gives, found without reading every box (P6-T21d). The boxes no taller than BAND_TALL_DEG, nearly all of a
+        regional pack's, are kept in order of their south edge, so those in a band are one slice found by binary
+        search; the few taller ones, long rivers, roads and areas, are looked at every time. With England's 6.3
+        million features, the full look took 14 milliseconds, and At, On and Near look at every step. The order is
+        made at the first call and kept, 4 bytes a feature."""
+        _numbers, boxes = self.boxes
+        if self._band is None:
+            height = boxes[:, 3] - boxes[:, 1]
+            short = np.flatnonzero(height <= BAND_TALL_DEG)
+            # Each short box by the band of BAND_TALL_DEG its south edge is in, as a 16-bit number, which numpy's
+            # stable sort orders in one pass (a radix sort): England's took about a twentieth of a second, where
+            # sorting the latitudes themselves took two seconds at the first step.
+            bands = np.clip((boxes[short, 1] + 90.0) // BAND_TALL_DEG, 0, BAND_COUNT).astype(np.int16)
+            order = np.argsort(bands, kind="stable")
+            starts = np.searchsorted(bands[order], np.arange(BAND_COUNT + 2, dtype=np.int16), side="left")
+            self._band = (short[order].astype(np.int32), starts.astype(np.intp),
+                          np.flatnonzero(~(height <= BAND_TALL_DEG)))
+        order, starts, tall = self._band
+        # A short box in the band can reach up from the band below, so that band is taken too; every row is then
+        # tested on the exact boxes.
+        first = int(np.clip((lat - reach_deg + 90.0) // BAND_TALL_DEG - 1, 0, BAND_COUNT))
+        last = int(np.clip((lat + reach_deg + 90.0) // BAND_TALL_DEG, 0, BAND_COUNT))
+        if starts[last + 1] - starts[first] > len(order) // 8:   # a wide band: the full look, already in order, is quicker
+            return Store._rows_within_reach(boxes, lat, reach_deg)
+        rows = np.concatenate([order[starts[first]:starts[last + 1]].astype(np.intp), tall.astype(np.intp)])
+        keep = (boxes[rows, 1] <= lat + reach_deg) & (boxes[rows, 3] >= lat - reach_deg)
+        return np.sort(rows[keep])
 
     @property
     def points(self):
@@ -1478,7 +1515,7 @@ class Store:
             results: list[Near] = []
             index = self._indexes[p]
             numbers, boxes = index.boxes
-            rows = self._rows_within(boxes, lat, radius_m)
+            rows = index.rows_within(lat, self._lat_reach_deg(radius_m))
             if layers is not None and len(rows):
                 rows = self._rows_of_layers(index, numbers, rows, layers)
             if shown_m is not None and len(rows):
@@ -2780,9 +2817,19 @@ class Store:
         """The rows of the boxes that may be within radius_m of latitude lat, in order: the only ones Nearby
         measures and sorts (P4-T3g). Measuring and sorting every one of England's 6.3 million features took about
         4 seconds in the browser, at every step. A box whose latitudes alone are further away is further than
-        _box_distance_m's bound, so the boxes left out are those Nearby would never reach."""
-        reach = (radius_m * (1 + 1e-9) + 1.0) / M_PER_DEG_LAT_MIN
+        _box_distance_m's bound, so the boxes left out are those Nearby would never reach. Nearby asks the pack's
+        index instead (_PackIndex.rows_within), which gives the same rows without reading every box; this is the
+        rule it is tested against."""
+        return Store._rows_within_reach(boxes, lat, Store._lat_reach_deg(radius_m))
+
+    @staticmethod
+    def _rows_within_reach(boxes: np.ndarray, lat: float, reach: float) -> np.ndarray:
         return np.flatnonzero((boxes[:, 1] <= lat + reach) & (boxes[:, 3] >= lat - reach))
+
+    @staticmethod
+    def _lat_reach_deg(radius_m: float) -> float:
+        """radius_m as degrees of latitude, a little over, for _rows_within."""
+        return (radius_m * (1 + 1e-9) + 1.0) / M_PER_DEG_LAT_MIN
 
     @staticmethod
     def _box_distance_m(boxes: np.ndarray, lat: float, lon: float) -> np.ndarray:

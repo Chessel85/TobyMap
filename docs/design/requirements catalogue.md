@@ -512,6 +512,7 @@ The high level requirements document stays the product owner's own statement of 
 * Acceptance criteria:
   * The description gives the position within the containing country or region, using a 3 by 3 grid such as "north-west" or "central".
   * It also gives the distance and compass direction from the nearest notable settlement.
+  * Where am I and each step say first what you are at, on or near (P6-T21, DP315): "At St Marys Church" at a visible point; otherwise "On the M3" on a visible road, railway, river or stream; otherwise "Near Fletching", the most significant visible point or line within about a tenth of the visible map's width. Only features in layers that are on and drawn at the scale count. A step says it only when it changes. The nearest notable settlement widens to the most significant visible feature.
 
 ### LOC-6 Somewhere is always somewhere
 * Outcome: Every point on Earth has a meaningful name, including mid-ocean, Antarctica and unclaimed land. At sea, the user hears the name of the sea or ocean. Water is a hierarchy like land: oceans contain seas, seas can contain other seas, and seas contain gulfs, bays, straits and channels.
@@ -867,6 +868,7 @@ The high level requirements document stays the product owner's own statement of 
   * Details gives an area's width east to west and height north to south after its size, from its bounding box, the width along the box's middle latitude: Fiji, across the 180 degree line, is about 500 kilometres east to west, not 35,000. (DP312, P6-T11)
   * Shift+R adds the area you are in to your reference areas, with its size. Details then compares the current area's size with the reference area nearest to it in size, never itself: "About a quarter of Hampshire." With no reference areas it says nothing of them. (DP311, P6-T12)
   * Details says an area's named centre and admin centre from OpenStreetMap, where the pack holds them, each with its name, or its coordinates, and its distance and direction from you. An area's centre is the centroid of its largest part; where that is outside, its named centre, else its admin centre, if inside the area; else the centroid. The quality report lists every area whose centroid is outside it, with the rule that gave its centre. (DP313, P6-T13, AD-21)
+  * P on a road, railway or river, in network mode or on the current feature after choosing it and jumping to it, says the line, the junction you are at if any, and the next junction each way, nearest first, by its distance along the line and its direction, before where you are within the area: "On the M3. Junction 3, 1.2 kilometres east. Junction 2, 3 kilometres west. 4 kilometres south of the centre of Hampshire." Junctions are named as network mode names them; the end of a road is "Dead end". (DP315, P6-T22)
 
 ### INF-2 Neighbours of an area
 * Outcome: A user can list the areas that border the current area. For each one they hear the length of the shared border, or, if it does not touch, the distance and bearing to the nearest point.

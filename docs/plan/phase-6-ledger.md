@@ -12,9 +12,11 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 * Areas whose centre is outside them: 294, every one with no named or admin centre, so none was put right by rule 2. By layer: 195 land use, 55 lakes (many ponds and two creeks mapped as water areas), 26 parks and public spaces, 10 schools and colleges, 4 cities (Crestwood, Hillview, Indian Hills, Watterson Park) and their 4 "Area with no neighbourhood" parts. Full list: louisville quality areas whose centre is outside them.csv in the output folder.
 * The PO's old copy is kept beside the new one as louisville.pack.18dec-old in the desktop packs folder, which TobyMap does not open.
 
-Next, in a fresh session (the PO will ask for it):
+19 December 2026, later: the batch 1 checklist written, docs/checklists/phase-6-batch-1.md, with the words the core said with the rebuilt Louisville, World and England packs. One possible fault in it: 9.2, the quality report's "For 0, the named or admin centre..." reads awkwardly when the count is nothing. The PO's results go in docs/checklists/phase-6-batch-1-results.md.
 
-1. The batch 1 checklist, docs/checklists/phase-6-batch-1.md, from the plan's "Batch 1 checklist" list, with the words the rebuilt pack really says. One check to a step.
+Next:
+
+1. The PO works through the batch 1 checklist.
 2. Check continuous integration is green. The P6-T10 to P6-T12 runs failed on two test faults, fixed in a27e7a4: the browser pack manager tests pressed P (now position), and a desktop test expected Ctrl+Shift+P on the Mac runner, where it is Shift+Cmd+P.
    Also on the Mac runner, a different pack manager space test failed in two runs (the packs folder line read empty): the folder is filled in after the catalogue, so on a slow machine the line can still be empty. The two space tests now wait for the line, for up to 10 seconds.
 

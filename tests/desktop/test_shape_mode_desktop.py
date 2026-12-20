@@ -58,7 +58,7 @@ def test_measures_worked_out_in_the_background_fill_the_panel(qtbot, test_pack, 
     _settle(qtbot, w, lambda: not w.session.shape.working)
     _settle(qtbot, w, lambda: any(t.startswith("The shape of ") for t in w.announcer.texts))
     w.refresh_panel() if hasattr(w, "refresh_panel") else None
-    _settle(qtbot, w, lambda: w.tree.topLevelItemCount() == 3
+    _settle(qtbot, w, lambda: w.tree.topLevelItemCount() == 4
             and w.tree.topLevelItem(0).text(0).startswith("Measures of "))
 
 
@@ -75,3 +75,47 @@ def test_the_scan_reaches_the_sound_player(qtbot, test_pack, tmp_path):
     qtbot.keyClick(w.map, Qt.Key.Key_1)
     QApplication.processEvents()
     assert w.spatial.sweeps[-1] == []
+
+
+def test_the_colours_dialog_holds_changes_until_ok_and_refuses_colours_too_close(qtbot, test_pack, tmp_path):
+    # P6-T28 (VIS-2): T opens shape mode's colours in a box with OK and Cancel; Cancel changes nothing, colours below
+    # 7 to 1 open a message box and the dialog stays, and OK keeps them.
+    from desktop.dialogs import FieldsDialog
+
+    w = make_window(qtbot, test_pack, tmp_path, state=KENT)
+    qtbot.keyClick(w.map, Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier)
+    _settle(qtbot, w, lambda: w.session.shape is not None and not w.session.shape.working)
+
+    def open_box(by_key=True):
+        # The first time by T; after a dialog has closed, the offscreen test window has no focus, so by the command.
+        if by_key:
+            qtbot.keyClick(w.map, Qt.Key.Key_T)
+        else:
+            w.dispatch("shape.colours")
+        QApplication.processEvents()
+        _settle(qtbot, w, lambda: bool(w.findChildren(FieldsDialog)) and w.findChildren(FieldsDialog)[-1].isVisible())
+        return w.findChildren(FieldsDialog)[-1]
+
+    box = open_box()
+    assert box.windowTitle() == "Shape mode colours"
+    assert [box.ok_button.text(), box.cancel_button.text()] == ["OK", "Cancel"]
+    colour = box.controls["shape_colour"]
+    colour.setCurrentIndex(colour.findData("white"))
+    box.cancel_button.click()
+    QApplication.processEvents()
+    assert w.session.settings["shape_colour"] == "yellow"
+
+    box = open_box(by_key=False)
+    box.controls["shape_brightness"].setValue(30)
+    box.ok_button.click()
+    QApplication.processEvents()
+    assert box.isVisible() and box.error_box is not None and "too close together" in box.error_box.text()
+    box.error_box.done(0)
+    QApplication.processEvents()
+    assert w.session.settings["shape_brightness"] == 100
+    box.controls["shape_brightness"].setValue(80)
+    box.controls["shape_colour"].setCurrentIndex(box.controls["shape_colour"].findData("white"))
+    box.ok_button.click()
+    QApplication.processEvents()
+    assert not box.isVisible()
+    assert (w.session.settings["shape_colour"], w.session.settings["shape_brightness"]) == ("white", 80)

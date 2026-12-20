@@ -43,3 +43,29 @@ def test_shape_mode_in_the_browser(page, site_url):
     app.wait_for_function("document.getElementById('shape-close').hidden")
     assert region(app) == "map"
     assert "Left shape mode." in said(app)
+
+
+def test_the_colours_dialog_in_the_browser(page, site_url):
+    # P6-T28 (VIS-2): T opens shape mode's colours with OK and Cancel; colours too close together open a message box
+    # and the dialog stays; OK keeps them; V turns the view.
+    app = open_app(page, site_url, state=KENT)
+    app.focus("#map")
+    app.keyboard.press("Control+i")
+    app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
+                          ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
+    app.keyboard.press("t")
+    app.wait_for_function("document.getElementById('inputdialog').open")
+    assert app.evaluate("document.getElementById('fields-shape_colour').value") == "yellow"
+    app.fill("#fields-shape_brightness", "30")
+    app.click("#fields-ok")
+    app.wait_for_function("document.getElementById('messagebox').open")
+    assert "too close together" in app.evaluate("document.getElementById('messagebox').textContent")
+    app.keyboard.press("Enter")
+    app.wait_for_function("!document.getElementById('messagebox').open")
+    assert app.evaluate("document.getElementById('inputdialog').open")
+    app.fill("#fields-shape_brightness", "80")
+    app.click("#fields-ok")
+    app.wait_for_function("!document.getElementById('inputdialog').open")
+    app.focus("#map")
+    app.keyboard.press("v")
+    wait_for(app, "View turned so the long side lies across: ")

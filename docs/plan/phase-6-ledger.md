@@ -4,13 +4,24 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-20 December 2026, morning: continuous integration green for P6-T26 and P6-T27. The browser timings of P6-T25c done, after two faults in Pyodide's GEOS were worked round. P6-T28 and P6-T29 are next.
+20 December 2026, late morning: P6-T28 done (colours, brightness and turning the view). P6-T29, the checklist, is next.
 
 ### To pick up next
 
-1. Check continuous integration for the commit of the GEOS fault.
-2. P6-T28: colours, brightness and turning the view (DP332: turning is a choice in the panel). The plan: settings for the shape mode colours and brightness in an OK and Cancel dialog, too-close colours refused; turning by the long side's bearing (Measures.long_bearing) as the camera's heading, drawn heading-up; a thicker outline by the theme's current_width; ten slice lines (measures SLICES, slice_from and slice_to) drawn as NaN-separated polylines through the network marks. ShapeCommands._shape_theme is where the colours come from now (the high contrast dark yellow on black).
-3. P6-T29: the checklist, docs/checklists/phase-6-batch-3.md, on the United States, Scotland, Italy, Norway and Kentucky.
+1. Check continuous integration for the P6-T28 commit.
+2. P6-T29: the checklist, docs/checklists/phase-6-batch-3.md, on the United States, Scotland, Italy, Norway and Kentucky: enter shape mode, hear the measures, choose the largest part, zoom in, scan a few rows, change the colours, turn the view.
+
+### What P6-T28 built
+
+* Settings kept with the rest but not in the Settings dialog: settings.yaml's new "elsewhere" list, read by settings.fields(), so saving, loading and Reset all settings treat them as any other. shape_colour and shape_background (the palette's colours; yellow and black at first), shape_brightness and shape_background_brightness (10 to 100 percent, themes.dimmed scales red, green and blue), shape_turned, shape_thick, shape_slices.
+* The colours dialog: a new generic dialog kind, "fields", the core's fields as the Settings dialog shows them, with OK and Cancel. OK runs the submit command (shape.colours_apply) with every value; a refusal is Response.error, shown in a message box, the dialog staying open, as the typing box does. Desktop FieldsDialog (desktop/dialogs.py), web openFields (it reuses the input dialog element). Below 7 to 1 (themes.HIGH_CONTRAST) is refused.
+* Turning (DP332): ShapeMode.heading is (long_bearing - 90) mod 360, the smaller turn; camera() gives orientation "free" when turned, and the shape drawing and the scan rows use view_for with heading_up, so both follow the turned view. Moving the view is relative to the top of the view. A view showing the whole area (ShapeMode.fitted) is fitted again, a turned one on the rotated rectangle's middle and its long and short sides (Measures.centre_lat, centre_lon). The heading is set again whenever the measures are worked out, so a new choice of parts turns by its own long side, and a turned view saved from last time turns once the measures are ready.
+* The slice lines: Measures.slice_lines, 11 lines across the rotated rectangle (the 9 cuts and both ends), each 9 points inverse-projected, so a long one bows on the globe as it should. Drawn as network mode's marks, NaN between the lines, stroke in the background colour and halo in the shape's, so they show on the shape and off it.
+* The thicker outline: 3 times the theme's current_width.
+* Keys in shape mode: T colours, V turn (R was dropped from every key map by DP106, so not used), O thicker outline, S slice lines; and the panel's fourth group, View (Shift+4).
+* Tests: tests/mapcore/test_shape_view.py (13); tests/mapcore/test_shape_mode.py's group lists; a desktop test of the dialog (the second opening is by the command, as the offscreen window has no focus after a dialog closes); a browser test, passed in Chromium and Firefox.
+* Docs: user experience description 0.82 (section 11.3, "The view"), release notes, glossary "Slice line", keymap.csv made again.
+* Requirements: VIS-2, TCH-5.
 
 ### Shape mode in the browsers (P6-T25c)
 

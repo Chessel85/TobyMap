@@ -536,6 +536,58 @@ class InputDialog(QDialog):
         self.field.selectAll()
 
 
+class FieldsDialog(InputDialog):
+    """A few settings in a box of their own, with OK and Cancel (ACC-7), such as shape mode's colours (P6-T28):
+    each field as the Settings dialog shows it, from the core. Nothing changes until OK, which runs the core's
+    submit command with every value; a refusal, such as colours too close together, opens in a message box with an
+    OK button, as InputDialog's does, and after it you are back in the first field."""
+
+    def __init__(self, parent, dialog: dict, run):
+        QDialog.__init__(self, parent)
+        self._run, self._submit_name = run, dialog["submit"]
+        self._ok_word = dialog["ok"]
+        self.response = None
+        self.error_box: QMessageBox | None = None
+        self.setWindowTitle(dialog["title"])
+        layout = QVBoxLayout(self)
+        form = QFormLayout()
+        self.controls: dict = {}
+        for f in dialog["fields"]:
+            control = SettingsDialog._control(self, f, f["value"])
+            control.setAccessibleName(f["label"])
+            label = QLabel(f["label"])
+            label.setBuddy(control)
+            form.addRow(label, control)
+            self.controls[f["id"]] = control
+        layout.addLayout(form)
+        self.field = next(iter(self.controls.values()))
+        self.ok_button, self.cancel_button = button_row(layout, [dialog["ok"], dialog["cancel"]])
+        self.ok_button.setDefault(True)
+        self.ok_button.clicked.connect(self.apply)
+        self.cancel_button.clicked.connect(self.reject)
+        self.resize(460, 220)
+        self.field.setFocus()
+
+    def _submit(self, _text):
+        values = {k: SettingsDialog._value(c) for k, c in self.controls.items()}
+        return self._run(self._submit_name, values=values)
+
+    def apply(self):
+        if self.error_box is not None:
+            return
+        response = self._submit(None)
+        if response.error:
+            self._show_error(response.error)
+        else:
+            self.response = response
+            self.accept()
+
+    def _error_closed(self, _result) -> None:
+        self.error_box.deleteLater()
+        self.error_box = None
+        self.field.setFocus()
+
+
 class BookmarkDialog(QDialog):
     """The bookmark dialog (P4-T8b, USR-1, DP219), in Tab order: Name (filled and numbered), Feature and Coordinates
     (read-only, but reached by Tab so the screen reader reads them), the Bookmark list box on the list used last,

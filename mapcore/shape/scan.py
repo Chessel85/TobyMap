@@ -56,7 +56,7 @@ def land_of(shape) -> object:
 
 def row(shape, land, camera, width: int, height: int, number: int, rows: int, samples: int = SAMPLES) -> Row:
     """Scan row `number` (1 at the top) of `rows`, over the view the camera shows in a window width by height."""
-    view = view_for(camera, width, height)
+    view = view_for(camera, width, height, heading_up=True)   # a turned view as drawn (P6-T28)
     sy = (number - 0.5) * height / rows
     lonlat = np.full((samples, 2), np.nan)
     for c in range(samples):

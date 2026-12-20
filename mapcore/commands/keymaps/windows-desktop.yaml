@@ -90,6 +90,10 @@ keys:
   shape.row_down: Down
   shape.scan_all: Enter
   shape.row_words: W
+  shape.turn: V
+  shape.thick: O
+  shape.slices: S
+  shape.colours: T
   # Map curtain (P5-T13aj).
   map.curtain: Ctrl+Shift+H
   # Look around (SON-4, INF-10).

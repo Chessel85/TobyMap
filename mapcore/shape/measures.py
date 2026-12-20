@@ -232,6 +232,23 @@ class Measures:
     widest_m: float                # the circle's diameter
     widest_lat: float
     widest_lon: float
+    centre_lat: float = 0.0        # the rotated rectangle's middle (P6-T28: a turned view is fitted on it)
+    centre_lon: float = 0.0
+    slice_lines: list = field(default_factory=list)   # SLICES + 1 lines across it, each (lat, lon) points
+
+
+def _slice_lines(corners, k: int, proj: "Projection", points: int = 9) -> list:
+    """The lines that cut the rotated rectangle across its long side into SLICES, both ends with them, from the
+    end at slice_from to the end at slice_to (P6-T28). corners are its four corners, projected; the side from
+    corner k to corner k + 1 is a long side. Each line has points along it, as a long line bows on the globe."""
+    a, b = corners[k], corners[(k + 1) % 4]
+    d, c = corners[(k + 3) % 4], corners[(k + 2) % 4]
+    out = []
+    for i in range(SLICES + 1):
+        t = i / SLICES
+        p, q = a + t * (b - a), d + t * (c - d)
+        out.append([proj.inverse(*(p + u * (q - p))) for u in np.linspace(0.0, 1.0, points)])
+    return out
 
 
 def _simplified(geom, tolerance: float):
@@ -400,13 +417,15 @@ def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Mea
         if best is None or radius > best[0]:
             best = (radius, float(xy[0][0]), float(xy[0][1]))
     widest_lat, widest_lon = shape.projection.inverse(best[1], best[2])
+    centre_lat, centre_lon = shape.projection.inverse(centre.x, centre.y)
     return Measures(choice=choice, part=chosen[0].number if choice == "part" else None,
                     parts_total=len(shape.parts), parts=len(chosen), area_km2=area / 1e6, tolerance_m=tolerance,
                     long_m=long_m, short_m=short_m, ratio=ratio, long_bearing=long_bearing, compact=compact,
                     solid=solid, convex=convex, slice_widths=slice_widths, slice_from=(slice_to + 180.0) % 360.0,
                     slice_to=slice_to, halves=halves, largest_share=largest / area if area > 0 else 1.0,
                     bands=bands, coast_wiggle=coast_w, border_wiggle=border_w, outline_wiggle=outline_w,
-                    coast_share=coast_share, widest_m=2.0 * best[0], widest_lat=widest_lat, widest_lon=widest_lon)
+                    coast_share=coast_share, widest_m=2.0 * best[0], widest_lat=widest_lat, widest_lon=widest_lon,
+                    centre_lat=centre_lat, centre_lon=centre_lon, slice_lines=_slice_lines(corners, k, shape.projection))
 
 
 # The words ---------------------------------------------------------------------------------------------------

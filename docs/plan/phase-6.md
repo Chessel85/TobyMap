@@ -516,9 +516,9 @@ Requirements: VIS-2 (high contrast, 7 to 1), the new shape requirement.
 
 Needs first: P6-T26. It can go before or after P6-T27.
 
-* [ ] P6-T28a: tests first: the dialog holds changes until OK; colours too close together are refused; turning the view puts the long side across and back; the thicker outline and the slice lines. Opus.
-* [ ] P6-T28b: the core and both shells; the settings kept between visits in both versions. Opus.
-* [ ] P6-T28c: the user experience description and the release notes. Sonnet.
+* [x] P6-T28a: tests first: the dialog holds changes until OK; colours too close together are refused; turning the view puts the long side across and back; the thicker outline and the slice lines. Opus.
+* [x] P6-T28b: the core and both shells; the settings kept between visits in both versions. Opus.
+* [x] P6-T28c: the user experience description and the release notes. Sonnet.
 
 Done when: the Python tests and continuous integration pass.
 

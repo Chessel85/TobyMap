@@ -70,7 +70,10 @@ def earcon_rows(each: dict) -> list[dict]:
 
 
 def fields() -> dict[str, dict]:
-    return {f["id"]: f for tab in schema()["tabs"] for f in tab["fields"]}
+    """Every setting: the Settings dialog's, and those changed elsewhere, such as shape mode's view (P6-T28)."""
+    out = {f["id"]: f for tab in schema()["tabs"] for f in tab["fields"]}
+    out.update((f["id"], f) for f in schema().get("elsewhere", ()))
+    return out
 
 
 def defaults() -> dict:

@@ -61,6 +61,12 @@ def _linear(colour: str) -> np.ndarray:
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 
+def dimmed(colour: str, percent: float) -> str:
+    """A colour at a brightness, in percent: each of red, green and blue times percent over 100 (P6-T28)."""
+    share = max(0.0, min(100.0, float(percent))) / 100.0
+    return "#" + "".join(f"{int(int(colour[i:i + 2], 16) * share + 0.5):02x}" for i in (1, 3, 5))
+
+
 def luminance(colour: str) -> float:
     """Relative luminance, as WCAG defines it."""
     return float(_linear(colour) @ np.array([0.2126, 0.7152, 0.0722]))

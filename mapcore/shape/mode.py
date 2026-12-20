@@ -78,16 +78,25 @@ class ShapeMode:
     panel_shown: bool = True
     row: int | None = None        # the scan row last played, from 1 at the top (P6-T27)
     land: object = None           # the area's land prepared for the scan, made when first scanned
+    heading: float = 0.0          # the way the top of the view faces: 0 north at the top, else turned (P6-T28)
+    fitted: bool = True           # the view shows the whole area, as fit left it, not zoomed or moved since
 
     @property
     def working(self) -> bool:
         return self.run is not None
 
     def fit(self, width: int, height: int) -> None:
-        """The camera on the whole area, at the scale that shows all of it, in a window this size (DP331)."""
+        """The camera on the whole area, at the scale that shows all of it, in a window this size (DP331). A
+        turned view is fitted on the rotated rectangle of the parts measured, its long side across (P6-T28)."""
         bbox = self.area.record["bbox"]
-        self.lat, self.lon = box_centre(bbox)
-        w_m, h_m = geodesy.box_size_m(bbox)
+        m = self.measures
+        if self.heading and m is not None:
+            self.lat, self.lon = m.centre_lat, m.centre_lon
+            w_m, h_m = m.long_m, m.short_m
+        else:
+            self.lat, self.lon = box_centre(bbox)
+            w_m, h_m = geodesy.box_size_m(bbox)
+        self.fitted = True
         width, height = max(width, 1), max(height, 1)
         zoom = FIT_MARGIN * max(w_m * ZOOM_RADIUS_PX / width, h_m * ZOOM_RADIUS_PX / height, CLOSEST_ZOOM_M)
         self.fit_zoom_m = self.zoom_m = min(zoom, WIDEST_ZOOM_M)
@@ -102,14 +111,16 @@ class ShapeMode:
         if abs(new - self.zoom_m) < 1e-6:
             return False
         self.zoom_m = new
+        self.fitted = False
         return True
 
     def pan(self, bearing: float, width: int) -> bool:
         """Move the view a quarter of its width towards bearing, never with its middle beyond the area's box.
-        False when it cannot move that way."""
+        The bearing is from the top of the view, so in a turned view up is up on the screen. False when it
+        cannot move that way."""
         west, south, east, north = (float(v) for v in self.area.record["bbox"])
         dist = PAN_SHARE * self.across_m(width)
-        moved = geodesy.step_heading(self.lat, self.lon, bearing, dist)
+        moved = geodesy.step_heading(self.lat, self.lon, (bearing + self.heading) % 360.0, dist)
         lat, lon = moved.lat, moved.lon
         lat = min(max(lat, south), north)
         if west <= east:
@@ -119,8 +130,10 @@ class ShapeMode:
         if abs(lat - self.lat) < 1e-9 and abs(geodesy.wrap_lon(lon - self.lon)) < 1e-9:
             return False
         self.lat, self.lon = lat, lon
+        self.fitted = False
         return True
 
     def camera(self):
         """The camera as the scene builder reads a place: lat, lon, zoom_m, heading and orientation."""
-        return SimpleNamespace(lat=self.lat, lon=self.lon, zoom_m=self.zoom_m, heading=0.0, orientation="north-fixed")
+        return SimpleNamespace(lat=self.lat, lon=self.lon, zoom_m=self.zoom_m, heading=self.heading,
+                               orientation="free" if self.heading else "north-fixed")

@@ -177,8 +177,8 @@ def test_the_panel_lists_the_measures_the_choices_and_the_parts(make):
     finish_background(s, s.press("Ctrl+I"))
     name = s.shape.area.name
     groups = s.panel()
-    assert [g["id"] for g in groups] == ["shape_measures", "shape_choice", "shape_parts"]
-    measures, choice, parts = groups
+    assert [g["id"] for g in groups] == ["shape_measures", "shape_choice", "shape_parts", "shape_view"]
+    measures, choice, parts, _view = groups
     assert measures["label"] == f"Measures of {name}, 7 items"
     titles = ["Long or round", "Compact, solid and smooth", "Tapering", "Balance", "Parts", "Coast and border",
               "Widest point"]
@@ -224,7 +224,8 @@ def test_shift_and_a_number_go_to_shape_modes_groups(make):
     s = make()
     s.press("Ctrl+I")
     assert s.press("Shift+2").focus == {"region": "panel", "group": "shape_choice", "heading": True}
-    assert s.press("Shift+8").focus["group"] == "shape_parts"
+    assert s.press("Shift+3").focus["group"] == "shape_parts"
+    assert s.press("Shift+8").focus["group"] == "shape_view"
 
 
 def test_the_hide_key_hides_and_shows_the_panel(make):

@@ -264,6 +264,7 @@ Older documents written before this glossary, such as architecture section 6 and
 * Solid: how much of the area inside a rubber band stretched round a shape (its convex hull) the shape fills, 1 for a shape with no bays or notches. A shape that fills much less is said to have deep bays or a broken outline.
 * Indented: how much longer an outline is than a smoothed copy of it. A heavily indented coast, such as Norway's fjords, is much longer than its smoothed copy; a straight border is not. Measured for the coast and for the land border apart.
 * Tapering: how the width of a shape changes along its long side. The long side is cut into 10 slices across, and the land in each is measured: "Widest in the north, about 200 kilometres, narrowing to 40 kilometres in the south."
+* Slice line: in shape mode, one of the lines drawn across the long side that cut a shape into the 10 slices tapering measures, both ends with them (P6-T28). Not the slice of time stretching.
 * Widest point: the point inside a shape furthest from its edge, and the circle that fits there: "At its widest, a circle 120 kilometres across fits inside." Found by the method called polylabel.
 * Scan row: in shape mode, one row across the view, played as a sweep from left to right: a high tone over the area, a low tone outside it, and a click at each edge, panned as it goes. The rows cover what is in view, 20 by default; Up and Down move by a row (TCH-1's tones).
 * Names on the map: the areas' names drawn on the map for sighted users, placed by the core.

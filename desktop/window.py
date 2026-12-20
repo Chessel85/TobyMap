@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QHBoxLayout, 
 
 from desktop import problem_watch, storage
 from desktop.announcer import Announcer
-from desktop.dialogs import BookmarkDialog, BookmarkListDialog, BookmarkManagerDialog, ConfirmBox, HistoryDialog, InputDialog, LayersDialog, ListDialog, PackManagerDialog, QueryDialog, ReferenceAreasDialog, ReportDialog, save_text_file, SearchDialog, SettingsDialog, SoundsDialog, TextDialog, ViewsDialog, WorldTreeDialog
+from desktop.dialogs import BookmarkDialog, BookmarkListDialog, BookmarkManagerDialog, ConfirmBox, FieldsDialog, HistoryDialog, InputDialog, LayersDialog, ListDialog, PackManagerDialog, QueryDialog, ReferenceAreasDialog, ReportDialog, save_text_file, SearchDialog, SettingsDialog, SoundsDialog, TextDialog, ViewsDialog, WorldTreeDialog
 from desktop.keys import key_name, system
 from desktop.map_widget import MapWidget
 from desktop.panel_tree import PanelTree
@@ -1163,6 +1163,9 @@ class MainWindow(QMainWindow):
             box.accepted.connect(lambda: self._carry_out_answer([self.session.run(dialog["apply"])]))
         elif kind == "input":
             box = InputDialog(self, dialog, submit=lambda text: self.session.run(dialog["submit"], text=text))
+            box.accepted.connect(lambda b=box: self._carry_out_answer([b.response]))
+        elif kind == "fields":   # a few settings with OK and Cancel, such as shape mode's colours (P6-T28)
+            box = FieldsDialog(self, dialog, run=self.session.run)
             box.accepted.connect(lambda b=box: self._carry_out_answer([b.response]))
         elif kind == "bookmark":   # Ctrl+Enter (P4-T8b): the core fills it and carries out OK
             box = BookmarkDialog(self, dialog, run=self.session.run)

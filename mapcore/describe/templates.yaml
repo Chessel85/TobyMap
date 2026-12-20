@@ -1924,6 +1924,7 @@ shape:
 # Shape mode (P6-T26; TCH-5, DP331 to DP334): entering, leaving, the view and the Information panel's groups.
 shape_mode:
   entered: "Shape mode: {name}. North at the top; the view is {across} across."
+  entered_turned: "Shape mode: {name}. The view is turned so the long side lies across; it is {across} across."
   working: "Working out its shape."
   hint: "Press {measures} for every measure, {leave} to leave."
   ready: "The shape of {name} is worked out."
@@ -1952,6 +1953,7 @@ shape_mode:
     measures: "Measures of {name}"
     choice: "Measure on"
     parts: "Parts of {name}"
+    view: "View"
   measure_item: "{title}: {words} {numbers}"
   part_first: "Part 1, the largest: {area}"
   part_item: "Part {number}: {area}, {distance} {direction} of the largest part"
@@ -1967,3 +1969,20 @@ shape_mode:
   row_all_land: "land all the way across"
   no_row: "No row yet. Press {key} for the top row."
   muted: "Sound is muted, so the scan has nothing to play."
+  # The view (P6-T28).
+  turned: "View turned so the long side lies across: {right} is to the right, {up} at the top."
+  north_up: "North at the top again."
+  thick_on: "Thicker outline on."
+  thick_off: "Thicker outline off."
+  slices_on: "Slice lines shown."
+  slices_off: "Slice lines hidden."
+  colours_title: "Shape mode colours"
+  colours_kept: "Colours kept."
+  colours_close: "The shape and the background are too close together: {ratio} to 1. They need at least 7 to 1."
+  view_items:
+    turn: "Turn the view so the long side lies across: {state}"
+    thick: "Thicker outline: {state}"
+    slices: "Slice lines: {state}"
+    colours: "Colours and brightness"
+  "on": "on"
+  "off": "off"

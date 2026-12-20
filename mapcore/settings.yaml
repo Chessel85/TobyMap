@@ -510,6 +510,47 @@ tabs:
         kind: yes_no
         default: false
 
+# Settings kept with the rest, but changed elsewhere, not in the Settings dialog (P6-T28; VIS-2, DP332): shape
+# mode's colours and brightness, in their own dialog with OK and Cancel, and its three choices, in its panel. A
+# shape colour too close to the background, below 7 to 1, is refused there.
+elsewhere:
+  - id: shape_colour
+    label: Colour of the shape
+    kind: choice
+    default: yellow
+    choices: [[black, Black], [white, White], [yellow, Yellow], [orange, Orange], [red, Red], [magenta, Magenta],
+              [blue, Blue], [dark_blue, Dark blue], [cyan, Cyan], [green, Green], [grey, Grey], [light_grey, Light grey]]
+  - id: shape_brightness
+    label: "Brightness of the shape, in percent"
+    kind: number
+    default: 100
+    min: 10
+    max: 100
+  - id: shape_background
+    label: Colour of the background
+    kind: choice
+    default: black
+    choices: [[black, Black], [white, White], [yellow, Yellow], [orange, Orange], [red, Red], [magenta, Magenta],
+              [blue, Blue], [dark_blue, Dark blue], [cyan, Cyan], [green, Green], [grey, Grey], [light_grey, Light grey]]
+  - id: shape_background_brightness
+    label: "Brightness of the background, in percent"
+    kind: number
+    default: 100
+    min: 10
+    max: 100
+  - id: shape_turned
+    label: Turn the view so the long side lies across
+    kind: yes_no
+    default: false
+  - id: shape_thick
+    label: Thicker outline
+    kind: yes_no
+    default: false
+  - id: shape_slices
+    label: Slice lines
+    kind: yes_no
+    default: false
+
 # The verbosity presets (P2-T11; ACC-5, DP144): the switches each one sets. Custom sets
 # none; it is what the preset says when the switches match no preset.
 presets:

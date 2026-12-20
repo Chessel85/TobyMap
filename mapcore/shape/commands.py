@@ -19,7 +19,11 @@ from mapcore.shape.mode import WAIT_S, ZOOM_FACTOR, ShapeMode, work
 
 ASSERTIVE, POLITE = "assertive", "polite"
 PARTS_LISTED = 200            # the Parts group lists the largest this many
-SHAPE_GROUPS = ("shape_measures", "shape_choice", "shape_parts")
+SHAPE_GROUPS = ("shape_measures", "shape_choice", "shape_parts", "shape_view")
+# Shape mode's colours, in their dialog with OK and Cancel (P6-T28), and its three choices, in the panel.
+COLOUR_FIELDS = ("shape_colour", "shape_brightness", "shape_background", "shape_background_brightness")
+VIEW_CHOICES = {"turn": "shape_turned", "thick": "shape_thick", "slices": "shape_slices"}
+THICK = 3                     # the thicker outline is this many times the theme's
 CHOICE_CYCLE = ("whole", "largest", "near")
 # Commands of the map that mean the same in shape mode, from a menu: the zoom keys zoom the view.
 SHAPE_INSTEAD = {"zoom.in": "shape.zoom_in", "zoom.out": "shape.zoom_out"}
@@ -43,6 +47,11 @@ class ShapeCommands:
             "shape.row_down": lambda **a: self._shape_row(+1),
             "shape.scan_all": self._shape_scan_all,
             "shape.row_words": self._shape_row_words,
+            "shape.turn": self._shape_turn,
+            "shape.thick": lambda **a: self._shape_switch("shape_thick", "thick"),
+            "shape.slices": lambda **a: self._shape_switch("shape_slices", "slices"),
+            "shape.colours": self._shape_colours,
+            "shape.colours_apply": self._shape_colours_apply,
         }
         for word, bearing in PAN.items():
             h[f"shape.pan_{word}"] = (lambda b=bearing, w=word, **a: self._shape_pan(b, w))
@@ -85,8 +94,9 @@ class ShapeCommands:
         self.shape.fit(*self.map_size)
         self.selected = None
         r = self.Response(redraw=True, panel_stale=True, menus_changed=True)
-        text = say("shape_mode.entered", name=area.name, across=self._shape_across())
         done = self._shape_work(r)
+        entered = "shape_mode.entered_turned" if self.settings["shape_turned"] else "shape_mode.entered"
+        text = say(entered, name=area.name, across=self._shape_across())
         if done:
             text += " " + self.shape.described[0]["words"] if self.shape.described else ""
         else:
@@ -132,6 +142,7 @@ class ShapeCommands:
             s.part = s.measures.part
         s.described = M.describe(s.measures, self._units(), self.settings["coordinates"])
         self._panel_cache = None
+        self._shape_set_heading()
 
     def shape_job_steps(self, job: dict):
         """The background work, as steps, for the web's worker (crossed_more)."""
@@ -224,6 +235,87 @@ class ShapeCommands:
             return self.Response().speak(say("shape_mode.none"), ASSERTIVE)
         chosen = s.described if number is None else [s.described[number - 1]]
         return self.Response().speak(" ".join(d["words"] for d in chosen), ASSERTIVE)
+
+    # The view: turning it, the outline, the slice lines and the colours (P6-T28) ------------------------------
+
+    def _shape_set_heading(self) -> None:
+        """Turned when the setting says so and the measures are known: the long side across, the turn the smaller
+        way; else north at the top. A view showing the whole area is fitted again."""
+        s = self.shape
+        m = s.measures
+        heading = (m.long_bearing - 90.0) % 360.0 if self.settings["shape_turned"] and m is not None else 0.0
+        if heading == s.heading:
+            return
+        s.heading = heading
+        if s.fitted:
+            s.fit(*self.map_size)
+
+    def _shape_turn(self, **_a):
+        s = self.shape
+        if s.working:
+            return self._shape_not_ready()
+        self.settings.set("shape_turned", not self.settings["shape_turned"])
+        self._shape_set_heading()
+        r = self.Response(redraw=True, settings_changed=True, panel_stale=True)
+        if not self.settings["shape_turned"]:
+            return r.speak(say("shape_mode.north_up"), ASSERTIVE)
+        return r.speak(say("shape_mode.turned", right=M._point(s.heading + 90.0), up=M._point(s.heading)), ASSERTIVE)
+
+    def _shape_switch(self, setting: str, word: str):
+        on = not self.settings[setting]
+        self.settings.set(setting, on)
+        r = self.Response(redraw=True, settings_changed=True, panel_stale=True)
+        return r.speak(say(f"shape_mode.{word}_{'on' if on else 'off'}"), ASSERTIVE)
+
+    def _shape_colours(self, **_a):
+        """The colours dialog: its fields as the Settings dialog's, with their values; changes held until OK."""
+        from mapcore import settings as settings_mod
+
+        fields = settings_mod.fields()
+        return self.Response(dialog={
+            "kind": "fields", "title": say("shape_mode.colours_title"), "submit": "shape.colours_apply",
+            "ok": say("ui.ok"), "cancel": say("ui.cancel"),
+            "fields": [dict(fields[f], value=self.settings[f]) for f in COLOUR_FIELDS]})
+
+    @staticmethod
+    def _shape_colour_pair(values: dict) -> tuple[str, str]:
+        from mapcore.render import themes
+
+        palette = themes.palette()
+        return (themes.dimmed(palette[values["shape_colour"]], values["shape_brightness"]),
+                themes.dimmed(palette[values["shape_background"]], values["shape_background_brightness"]))
+
+    def _shape_colours_apply(self, values: dict | None = None, **_a):
+        """OK in the colours dialog: kept, unless the shape and the background are below 7 to 1 (VIS-2), when the
+        dialog stays open and says so, and nothing changes."""
+        from mapcore import settings as settings_mod
+        from mapcore.render import themes
+
+        values = values or {}
+        try:
+            chosen = {f: settings_mod.checked(f, values.get(f, self.settings[f])) for f in COLOUR_FIELDS}
+        except (ValueError, TypeError) as e:
+            return self.Response(error=str(e))
+        ratio = themes.contrast(*self._shape_colour_pair(chosen))
+        if ratio < themes.HIGH_CONTRAST:
+            return self.Response(error=say("shape_mode.colours_close", ratio=f"{ratio:.1f}"))
+        for f, v in chosen.items():
+            self.settings.set(f, v)
+        return self.Response(redraw=True, settings_changed=True).speak(say("shape_mode.colours_kept"), ASSERTIVE)
+
+    def _shape_slice_marks(self) -> dict | None:
+        """The slice lines, drawn as network mode's marks are: one run of (lat, lon) points for each line, NaN
+        between them (P6-T28). None when they are off or not yet worked out."""
+        import numpy as np
+
+        s = self.shape
+        if not self.settings["shape_slices"] or s.measures is None or not s.measures.slice_lines:
+            return None
+        rows = []
+        for line in s.measures.slice_lines:
+            rows.extend(line)
+            rows.append((np.nan, np.nan))
+        return {"junction": None, "link": np.array(rows[:-1], dtype=float)}
 
     # The scan (P6-T27) ------------------------------------------------------------------------------------------
 
@@ -356,6 +448,15 @@ class ShapeCommands:
         groups.append({"id": "shape_parts", "label": self._count_label(t["groups"]["parts"].format(name=name),
                                                                         [p for p in parts if not p["id"].startswith("heading:")]),
                        "items": parts, "empty": empty, "filled": True})
+        view = []
+        for key, setting in VIEW_CHOICES.items():
+            label = t["view_items"][key].format(state=t["on"] if self.settings[setting] else t["off"])
+            view.append({"id": f"shape:view:{key}", "label": label, "level": 1, "name": label, "distance_m": 0.0,
+                         "bearing_deg": 0.0})
+        view.append({"id": "shape:view:colours", "label": t["view_items"]["colours"], "level": 1,
+                     "name": t["view_items"]["colours"], "distance_m": 0.0, "bearing_deg": 0.0})
+        groups.append({"id": "shape_view", "label": t["groups"]["view"], "items": view, "empty": None,
+                       "filled": True})
         return groups
 
     def _shape_panel_go(self, item: str):
@@ -367,6 +468,13 @@ class ShapeCommands:
             return self._shape_choose("part", int(value))
         if kind == "measure" and value in M.MEASURE_KEYS:
             return self._shape_say_measures(number=M.MEASURE_KEYS.index(value) + 1)
+        if kind == "view":
+            if value == "turn":
+                return self._shape_turn()
+            if value in VIEW_CHOICES:
+                return self._shape_switch(VIEW_CHOICES[value], value)
+            if value == "colours":
+                return self._shape_colours()
         return self.Response()
 
     def _shape_go_to_group(self, group: str):
@@ -384,12 +492,17 @@ class ShapeCommands:
 
     def _shape_theme(self) -> dict:
         """The colours shape mode draws with: the area in one colour on a plain background, its outline in the
-        same colour, high contrast (VIS-2). The colours are the high contrast dark theme's yellow outline on black;
-        P6-T28 makes them a choice."""
+        same colour, high contrast (VIS-2). The colours and their brightness are settings (P6-T28), yellow on
+        black at first; the outline can be thicker, and the slice lines are drawn in the background colour with
+        the shape's round them, so they show both on the shape and off it."""
         from mapcore.render import themes
 
         t = dict(themes.theme("high_contrast_dark"))
-        fg, bg = t["current_outline"], t["ocean"]
+        fg, bg = self._shape_colour_pair(self.settings)
+        t["current_outline"] = fg
+        if self.settings["shape_thick"]:
+            t["current_width"] = THICK * t.get("current_width", 3)
+        t["highlight_outline"], t["highlight_fill"] = bg, fg
         t["land"] = [fg] * len(t["land"])
         t["plain_land"] = fg
         t["physical"] = {k: fg for k in (t.get("physical") or {})}

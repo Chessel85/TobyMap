@@ -1096,8 +1096,9 @@ class MapSession(ShapeCommands):
         frame = yield from self._scene.steps(s.camera(), width, height, current=s.area.id, highlight=None,
                                              centre_cross=False, layers=None, limit=None, min_widths=None,
                                              interval=self._interval(), theme=self._shape_theme(),
-                                             isolate=s.area.id, names=False, heading_up=False,
-                                             fills=self._fills(), paint=None, bookmarks=(), blank=False, network=None)
+                                             isolate=s.area.id, names=False, heading_up=True,
+                                             fills=self._fills(), paint=None, bookmarks=(), blank=False,
+                                             network=self._shape_slice_marks())
         frame["trimmed"] = False
         self.drawing_trimmed = self.bookmarks_trimmed = False
         self.last_frame = {k: frame[k] for k in ("project_ms", "choose_ms", "projecting_ms", "points")}

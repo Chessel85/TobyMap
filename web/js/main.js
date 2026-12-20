@@ -617,6 +617,7 @@ function openDialog(d) {
   returnFocus = document.activeElement && document.activeElement !== document.body ? document.activeElement : mapEl;
   if (d.kind === "settings") return openSettings(d);
   if (d.kind === "input") return openInput(d);
+  if (d.kind === "fields") return openFields(d);
   if (d.kind === "layers") return openLayers(d);
   if (d.kind === "views") return openViews(d);
   if (d.kind === "reference_areas") return openReferenceAreas(d);
@@ -1768,6 +1769,69 @@ function openInput(d) {
   box.showModal();
   field.focus();
   if (d.value) field.select();
+}
+
+// A few settings in a box of their own, with OK and Cancel (ACC-7), such as shape mode's colours (P6-T28). Each
+// field as the Settings dialog shows it, from the core. Nothing changes until OK, which sends every value to the
+// core's submit command; a refusal, such as colours too close together, opens a message box with the core's words,
+// and after its OK you are back in the first field, as in the typing box above.
+function openFields(d) {
+  const box = inputDialog;
+  box.replaceChildren();
+  const title = document.createElement("h2");
+  title.textContent = d.title;
+  box.setAttribute("aria-label", d.title);
+  box.append(title);
+  const controls = {};
+  for (const f of d.fields) {
+    const label = document.createElement("label");
+    label.textContent = f.label + " ";
+    let control;
+    if (f.kind === "choice") {
+      control = document.createElement("select");
+      for (const [value, text] of f.choices) {
+        const o = document.createElement("option");
+        o.value = value;
+        o.textContent = text;
+        control.appendChild(o);
+      }
+      control.value = f.value;
+    } else if (f.kind === "yes_no") {
+      control = document.createElement("input");
+      control.type = "checkbox";
+      control.checked = !!f.value;
+    } else {
+      control = textField(f, f.value);
+    }
+    control.id = `fields-${f.id}`;
+    controls[f.id] = { control, kind: f.kind };
+    label.appendChild(control);
+    box.append(label, document.createElement("br"));
+  }
+  const first = d.fields.length ? controls[d.fields[0].id].control : null;
+  let sending = false;
+  const go = () => {
+    if (sending || messageBox.open) return;
+    sending = true;
+    const values = {};
+    for (const [id, { control, kind }] of Object.entries(controls)) {
+      values[id] = kind === "yes_no" ? control.checked : kind === "number" ? Number(control.value) : control.value;
+    }
+    const { width, height } = mapSize();
+    client.send({ type: "run", commands: [[d.submit, { values }]], width, height }).then((r) => {
+      sending = false;
+      if (r.response.error) return showMessage(d.title, r.response.error, d.ok, () => { if (first) first.focus(); });
+      closeWithAnswer(box, [r]);
+    }).catch((error) => { sending = false; showError(error); });
+  };
+  const ok = button(d.ok, go, "fields-ok");
+  const cancel = button(d.cancel, () => box.close(), "fields-cancel");
+  box.append(ok, cancel);
+  for (const { control } of Object.values(controls)) {
+    control.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+  }
+  box.showModal();
+  if (first) first.focus();
 }
 
 // Search (P3-T8c, P3-T8d; SRB-1, SRB-2): a field, a choice of where to search, and a list of results

@@ -234,6 +234,32 @@ class Measures:
     widest_lon: float
 
 
+def _simplified(geom, tolerance: float):
+    """The shape simplified to tolerance, keeping its topology. Some builds of GEOS (3.12.1, in Pyodide) fail on
+    many parts taken together, as on Canada's 295 at a quarter of the tolerance, though each part alone is fine:
+    then each part is simplified alone, and one that still fails is kept as it is."""
+    import shapely
+
+    try:
+        return shapely.simplify(geom, tolerance, preserve_topology=True)
+    except shapely.errors.GEOSException:
+        parts = []
+        for part in shapely.get_parts(geom):
+            try:
+                parts.append(shapely.simplify(part, tolerance, preserve_topology=True))
+            except shapely.errors.GEOSException:
+                parts.append(part)
+        polys = [q for q in parts if shapely.get_type_id(q) == 3 and not q.is_empty]
+        if len(polys) < 2:
+            return polys[0] if polys else shapely.Polygon()
+        # Parts simplified alone can overlap, as an island moved onto the land beside it: joined there.
+        try:
+            out = shapely.union_all(polys)
+        except shapely.errors.GEOSException:
+            out = shapely.make_valid(shapely.multipolygons(polys))
+        return shapely.multipolygons([q for q in shapely.get_parts(out) if shapely.get_type_id(q) == 3])
+
+
 def _even_ring(ring, spacing: float) -> np.ndarray:
     """A ring's points re-spaced evenly, about spacing apart, closed (the first point again at the end)."""
     import shapely
@@ -250,7 +276,7 @@ def _rings(geom, tolerance: float) -> list[np.ndarray]:
     nothing at that tolerance are left out."""
     import shapely
 
-    simple = shapely.simplify(geom, tolerance, preserve_topology=True)
+    simple = _simplified(geom, tolerance)
     out = []
     for poly in shapely.get_parts(simple):
         if shapely.get_type_id(poly) != 3 or poly.area < tolerance * tolerance:
@@ -330,8 +356,8 @@ def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Mea
     convex = min(1.0, hull.length / perimeter) if perimeter > 0 else 1.0   # over 1 for scattered parts
     # 3. Tapering: the shape turned so its long side lies along x, cut across into SLICES.
     centre = rect.centroid
-    turned = affinity.rotate(shapely.simplify(geom, tolerance / 4.0, preserve_topology=True),
-                             -math.atan2(dy, dx), origin=centre, use_radians=True)
+    simple = _simplified(geom, tolerance / 4.0)
+    turned = affinity.rotate(simple, -math.atan2(dy, dx), origin=centre, use_radians=True)
     x0, y0, x1, y1 = turned.bounds
     width = (x1 - x0) / SLICES
     cuts = [shapely.box(x0 + i * width, y0 - 1.0, x0 + (i + 1) * width, y1 + 1.0) for i in range(SLICES)]
@@ -343,7 +369,6 @@ def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Mea
     pad = 1.0
     boxes = {"west": (bx0 - pad, by0 - pad, cx, by1 + pad), "east": (cx, by0 - pad, bx1 + pad, by1 + pad),
              "north": (bx0 - pad, cy, bx1 + pad, by1 + pad), "south": (bx0 - pad, by0 - pad, bx1 + pad, cy)}
-    simple = shapely.simplify(geom, tolerance / 4.0, preserve_topology=True)
     simple_area = simple.area or area
     halves = {k: float(shapely.intersection(simple, shapely.box(*b)).area / simple_area) for k, b in boxes.items()}
     # 5. Fragments.
@@ -366,7 +391,7 @@ def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Mea
     # 7. The widest point, in the largest parts.
     best = None
     for p in chosen[:WIDEST_PARTS]:
-        poly = shapely.simplify(p.geom, tolerance / 2.0, preserve_topology=True)
+        poly = _simplified(p.geom, tolerance / 2.0)
         if poly.is_empty or shapely.get_type_id(poly) != 3:
             poly = p.geom
         line = shapely.maximum_inscribed_circle(poly, tolerance / 4.0)

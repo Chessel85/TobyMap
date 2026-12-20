@@ -120,6 +120,26 @@ def test_the_choice_of_parts():
     assert M.measure(shape, "largest").area_km2 < M.measure(shape, "whole").area_km2
 
 
+def test_a_geos_that_refuses_many_parts_together_measures_them_part_by_part(monkeypatch):
+    # Pyodide's GEOS 3.12.1 refuses to simplify Canada's 295 parts together at a quarter of the tolerance ("encountered
+    # NaN/Inf numbers"), though each alone is fine. Stood in for here: the measures are the same as with a GEOS that
+    # does not.
+    expected = measured(RING)
+    simplify = shapely.simplify
+
+    def refusing(geom, *args, **kwargs):
+        if shapely.get_type_id(geom) == 6:
+            raise shapely.errors.GEOSException("IllegalArgumentException: encountered NaN/Inf numbers")
+        return simplify(geom, *args, **kwargs)
+
+    monkeypatch.setattr(shapely, "simplify", refusing)
+    m = measured(RING)
+    assert m.parts == expected.parts == 12
+    assert m.compact == pytest.approx(expected.compact, rel=0.01)
+    assert m.slice_widths == pytest.approx(expected.slice_widths, rel=0.01)
+    assert m.halves == pytest.approx(expected.halves, abs=0.01)
+
+
 def test_no_parts_measures_nothing():
     assert M.measure(M.prepare([], [])) is None
 

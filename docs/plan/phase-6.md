@@ -480,7 +480,7 @@ Needs first: P6-T24.
 
 * [x] P6-T25a: tests first, on made-up shapes with known answers (a square, a long rectangle at 30 degrees, an L, a ring of islands, a shape crossing the 180 degree line) and on the test pack: each measure's number, the plain words for each, the choice of parts, the approved words. Opus.
 * [x] P6-T25b: the core: a module in mapcore that takes an area's outline and the choice of parts and gives each measure and its words: the equal-area projection, the two copies of the outline, the rotated rectangle, compactness, solidity, convexity, tapering, balance, fragments, wiggliness of coast and border, the widest point. Every word in templates.yaml. Opus.
-* [x] P6-T25c: choose the simplification share on Norway, Wales, Kansas and Chile from the packs on disk, and time the measures on Canada, Russia and the United States in desktop and both browsers. Note both in the ledger. Opus. 19 December 2026: one two-hundredth kept; desktop times in the ledger, browsers with shape mode (P6-T26).
+* [x] P6-T25c: choose the simplification share on Norway, Wales, Kansas and Chile from the packs on disk, and time the measures on Canada, Russia and the United States in desktop and both browsers. Note both in the ledger. Opus. 19 December 2026: one two-hundredth kept; desktop times in the ledger, browsers with shape mode (P6-T26). 20 December 2026: browser times in the ledger, after two faults in Pyodide's GEOS were worked round.
 
 Done when: the Python tests pass, and the times are noted.
 

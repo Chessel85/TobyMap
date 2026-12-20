@@ -4,14 +4,24 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-20 December 2026, early morning: P6-T26 (shape mode) and P6-T27 (the scan) done and pushed. The PO asked to stop after P6-T27, so P6-T28 and P6-T29 are next.
+20 December 2026, morning: continuous integration green for P6-T26 and P6-T27. The browser timings of P6-T25c done, after two faults in Pyodide's GEOS were worked round. P6-T28 and P6-T29 are next.
 
 ### To pick up next
 
-1. Check continuous integration for this commit. The browser tests were run locally in both browsers for shape mode only; the full browser suite was not.
-2. Finish the browser timings of P6-T25c with tools/time_shape.py: `.venv\Scripts\python.exe tools\time_shape.py web <world.pack>` (Canada, Russia, the United States; --areas, --browser). Norway in Chromium: shape mode said in 0.65 s, measures in 0.91 s. Canada stalled because the page failed at start-up there, before Ctrl+I: Nearby's window test (mapcore/render/window.py, meets) hit "point array must contain 0 or >1 elements" from shapely.segmentize in Pyodide's GEOS. That was there before batch 3; segmentize is now in a try, but the fix is not yet tried in a browser. The probe script .scratch/probe_canada.py (not in git) prints what is said every 5 seconds. Note the times here when done.
-3. P6-T28: colours, brightness and turning the view (DP332: turning is a choice in the panel). The plan: settings for the shape mode colours and brightness in an OK and Cancel dialog, too-close colours refused; turning by the long side's bearing (Measures.long_bearing) as the camera's heading, drawn heading-up; a thicker outline by the theme's current_width; ten slice lines (measures SLICES, slice_from and slice_to) drawn as NaN-separated polylines through the network marks. ShapeCommands._shape_theme is where the colours come from now (the high contrast dark yellow on black).
-4. P6-T29: the checklist, docs/checklists/phase-6-batch-3.md, on the United States, Scotland, Italy, Norway and Kentucky.
+1. Check continuous integration for the commit of the GEOS fault.
+2. P6-T28: colours, brightness and turning the view (DP332: turning is a choice in the panel). The plan: settings for the shape mode colours and brightness in an OK and Cancel dialog, too-close colours refused; turning by the long side's bearing (Measures.long_bearing) as the camera's heading, drawn heading-up; a thicker outline by the theme's current_width; ten slice lines (measures SLICES, slice_from and slice_to) drawn as NaN-separated polylines through the network marks. ShapeCommands._shape_theme is where the colours come from now (the high contrast dark yellow on black).
+3. P6-T29: the checklist, docs/checklists/phase-6-batch-3.md, on the United States, Scotland, Italy, Norway and Kentucky.
+
+### Shape mode in the browsers (P6-T25c)
+
+* Pyodide's shapely is 2.1.2 with GEOS 3.12.1; the desktop has shapely 2.2.0 with GEOS 3.14.1.
+* Fault 1, at start-up on Canada: Nearby's window test (mapcore/render/window.py) hit "point array must contain 0 or >1 elements" from shapely.segmentize. The try round segmentize, added before, works: the page now starts there.
+* Fault 2, the measures of Canada: GEOS 3.12.1's topology-preserving simplify refuses Canada's 295 parts taken together at a quarter of the tolerance ("encountered NaN/Inf numbers"), though each part alone is fine and every coordinate is finite. GEOS 3.13.1 on Windows does not. measures._simplified now tries the whole first, so the desktop's results are unchanged; on that fault it simplifies each part alone and joins any that then overlap (union_all, else make_valid). Joined they must be, as overlapping parts made the slice cuts fail ("side location conflict"). The browser's measures of Canada match the desktop's to within 0.1 percent.
+* How it was found: the faults reproduce under Node with the vendored Pyodide, far quicker than the browser. The scratch scripts .scratch/node_repro.mjs and .scratch/node_measure.mjs (not in git) load web/py and a pickled shape.
+* Times with tools/time_shape.py web, world pack, this laptop. Until shape mode is said, then until the measures are worked out:
+  * Chromium: Canada 2.57 and 3.32 s; Russia 0.86 and 1.13; the United States 0.79 and 1.04; Norway 0.52 and 0.75.
+  * Firefox: Canada 1.68 and 2.14 s; Russia 0.44 and 0.59; the United States 1.09 and 1.32; Norway 0.52 and 0.71.
+* Test: tests/mapcore/test_shape_measures.py, a GEOS that refuses many parts together is stood in for, and the measures are the same.
 
 ### What P6-T26 and P6-T27 built
 

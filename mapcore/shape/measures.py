@@ -501,7 +501,9 @@ def _end_words(index: int, m: Measures) -> str:
 def taper_words(m: Measures, units: str = "metric") -> str:
     widths = m.slice_widths
     wide = int(np.argmax(widths))
-    with_land = [i for i, w in enumerate(widths) if w > 0]
+    # A slice whose land is narrower than the tolerance the measures are taken at, such as one holding only a rock
+    # far out, as Rockall is from Scotland, counts as having no land: it said "narrowest ... about 0 metres".
+    with_land = [i for i, w in enumerate(widths) if w >= m.tolerance_m] or [i for i, w in enumerate(widths) if w > 0]
     narrow = min(with_land, key=lambda i: widths[i])
     gaps = len(with_land) < len(widths)
     if widths[narrow] > 0 and widths[wide] / widths[narrow] < 1.5:
@@ -532,7 +534,7 @@ def balance_words(m: Measures) -> str:
 
 
 def _band_words(low: float, high: float | None, n: int, units: str) -> str:
-    count = str(n)
+    count = f"{n:,}"
     if high is None:
         return say("shape.fragments.band_over", count=count, size=words_mod.area_text(low, units))
     if low <= 0.0:

@@ -201,7 +201,9 @@ def test_choosing_the_largest_part_the_parts_near_it_or_one_part_changes_the_mea
     assert s.shape.measures.area_km2 < whole.area_km2
     r = finish_background(s, s.press("C"))
     assert s.shape.choice == "near"
-    assert spoken(r)[0].startswith(f"Measuring the largest part and the {s.shape.measures.parts - 1} parts near it.")
+    near = s.shape.measures.parts - 1
+    what = "the 1 part" if near == 1 else f"the {near:,} parts"
+    assert spoken(r)[0].startswith(f"Measuring the largest part and {what} near it.")
     r = finish_background(s, s.press("Shift+C"))
     assert s.shape.choice == "largest"
     r = finish_background(s, s.run("panel.go", item="shape:part:2", group="shape_parts"))

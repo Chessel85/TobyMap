@@ -524,7 +524,7 @@ Done when: the Python tests and continuous integration pass.
 
 ### Batch 3 checklist
 
-* [ ] P6-T29: a short checklist for you on the United States, Scotland, Italy, Norway and Kentucky: enter shape mode, hear the measures, choose the largest part, zoom in, scan a few rows, change the colours. One check per step, "go to" with Ctrl+G. Sonnet.
+* [x] P6-T29: a short checklist for you on the United States, Scotland, Italy, Norway and Kentucky: enter shape mode, hear the measures, choose the largest part, zoom in, scan a few rows, change the colours. One check per step, "go to" with Ctrl+G. Sonnet.
 
 # Part 2: pack versions and formats
 

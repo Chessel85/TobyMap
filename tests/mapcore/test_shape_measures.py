@@ -140,6 +140,21 @@ def test_a_geos_that_refuses_many_parts_together_measures_them_part_by_part(monk
     assert m.halves == pytest.approx(expected.halves, abs=0.01)
 
 
+def test_a_slice_narrower_than_the_tolerance_has_no_land_and_counts_have_commas():
+    # Found writing the batch 3 checklist: Scotland's slices holding only Rockall said "narrowest in the south-west,
+    # about 0 metres", and a count of islands was "6666".
+    import dataclasses
+    m = measured(RECT_30)
+    widths = [5.0, 0.0, 0.0, 24000.0, 230000.0, 360000.0, 260000.0, 67000.0, 950.0, 17000.0]
+    m = dataclasses.replace(m, slice_widths=widths, tolerance_m=4000.0)
+    text = M.taper_words(m)
+    assert "about 0 metres" not in text and "about 17 kilometres" in text
+    assert text.endswith("Some slices across it have no land.")
+    m = dataclasses.replace(m, parts=6803, largest_share=0.87, bands=[(0.0, 1.0, 6666)])
+    assert M.fragment_words(m) == ("6,803 parts. The largest is 87 percent of the area. "
+                                   "Others: 6,666 under 1 square kilometre.")
+
+
 def test_no_parts_measures_nothing():
     assert M.measure(M.prepare([], [])) is None
 

@@ -4,12 +4,18 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-20 December 2026, late morning: P6-T28 done (colours, brightness and turning the view). P6-T29, the checklist, is next.
+20 December 2026, midday: P6-T29 done: the batch 3 checklist, docs/checklists/phase-6-batch-3.md, with the words the core said with the World and Louisville packs from the PO's packs folder, at a 1200 by 800 map. The PO's results go in docs/checklists/phase-6-batch-3-results.md.
 
 ### To pick up next
 
-1. Check continuous integration for the P6-T28 commit.
-2. P6-T29: the checklist, docs/checklists/phase-6-batch-3.md, on the United States, Scotland, Italy, Norway and Kentucky: enter shape mode, hear the measures, choose the largest part, zoom in, scan a few rows, change the colours, turn the view.
+1. Check continuous integration for the P6-T29 commit.
+2. The PO's batch 3 results, when they come.
+
+### Found while writing the checklist
+
+* Fixed: counts in the parts bands and in "the parts near it" had no thousands comma ("6666 under 1 square kilometre", "the 2519 parts near it"); "the 1 parts near it" is now "the 1 part near it"; a tapering slice whose land is narrower than the measures' tolerance counts as no land, as Scotland said "narrowest in the south-west, about 0 metres" for slices holding only Rockall; Shift and an arrow in a turned view said "View moved north" when it moved north-east, and now say the way it really went. Tests in test_shape_measures.py, test_shape_mode.py and test_shape_view.py.
+* Asked in the checklist, as possible faults: Scotland's "near" takes in 2,519 parts, nearly all rocks (2.11); "deep bays or gaps" below 85 percent solidity sounds too strong for Kentucky at 82 (5.3); the Kentucky Bend, 450 kilometres away, counts as near Kentucky (5.5).
+* Places and scales: the United States at 39,-98, Italy at 42.5,12.5 and Norway at 61,9, at 2,500 kilometres (at 1,000 their regions come first); Scotland at 56.8,-4.2 and Kentucky at 37.5,-85, at 1,000 kilometres. In shape mode Right is not a key at all, so it says nothing.
 
 ### What P6-T28 built
 

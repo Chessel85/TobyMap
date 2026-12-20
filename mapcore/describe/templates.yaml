@@ -1946,6 +1946,7 @@ shape_mode:
     near: "the largest part and the parts near it"
     part: "part {number}"
   near_count: "the largest part and the {count} parts near it"
+  near_count_one: "the largest part and the 1 part near it"
   chosen: "{what}, chosen"
   panel_hidden: "Information panel hidden."
   panel_shown: "Information panel shown."

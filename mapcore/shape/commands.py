@@ -183,7 +183,8 @@ class ShapeCommands:
         return self.Response(redraw=True).speak(say("shape_mode.view", across=self._shape_across()), ASSERTIVE)
 
     def _shape_pan(self, bearing: float, word: str):
-        direction = words.point_text({"north": "N", "east": "E", "south": "S", "west": "W"}[word])
+        # In a turned view the arrow moves the view up the screen, so the way it really went is said (P6-T28).
+        direction = M._point((bearing + self.shape.heading) % 360.0, 8)
         if not self.shape.pan(bearing, self.map_size[0]):
             return self.Response().speak(say("shape_mode.edge", direction=direction), ASSERTIVE)
         return self.Response(redraw=True).speak(say("shape_mode.moved", direction=direction), ASSERTIVE)
@@ -208,7 +209,8 @@ class ShapeCommands:
         if s.choice == "part":
             return t["choices"]["part"].format(number=s.part)
         if s.choice == "near" and s.measures is not None:
-            return t["near_count"].format(count=s.measures.parts - 1)
+            near = s.measures.parts - 1
+            return t["near_count_one"] if near == 1 else t["near_count"].format(count=f"{near:,}")
         return t["choices"][s.choice]
 
     def _shape_choose(self, choice: str, part: int | None = None):

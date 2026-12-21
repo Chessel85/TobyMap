@@ -6,6 +6,11 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 21 December 2026: P6-T30 done, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
 
+### To pick up next (21 December 2026)
+
+1. Shape mode's scale, moving and the shape grid: defined in docs/design/areaSonification.md, section "Proposed: scale, moving and the grid". Ask the PO its one open question (halving or thirds) if not yet answered, then build it as P6-T32.
+2. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+
 ### What P6-T31 built
 
 * The drawing: SceneBuilder._collect_steps, given isolate, decodes only that feature's own entries (store._holding gives its pack and number in each pack holding it), in its own layer, and skips packs not holding it. Before, isolating decoded every layer in view with no limit and then kept one feature: 8.5 seconds for the United States in the world pack at 1200 by 800, now 2 milliseconds. That was the "Still drawing the map" the PO heard (said after 2 seconds).

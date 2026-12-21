@@ -1923,8 +1923,8 @@ shape:
 
 # Shape mode (P6-T26; TCH-5, DP331 to DP334): entering, leaving, the view and the Information panel's groups.
 shape_mode:
-  entered: "Shape mode: {name}. North at the top; the view is {across} across."
-  entered_turned: "Shape mode: {name}. The view is turned so the long side lies across; it is {across} across."
+  entered: "Shape mode: {name}. North at the top; scale {scale}."
+  entered_turned: "Shape mode: {name}. The view is turned so the long side lies across; scale {scale}."
   working: "Working out its shape."
   hint: "Press {measures} for every measure, {leave} to leave."
   ready: "The shape of {name} is worked out."
@@ -1933,13 +1933,19 @@ shape_mode:
   none: "No area here for shape mode."
   not_here: "Not in shape mode. Press {key} to leave it."
   map_label: "Shape mode: {name}"
-  view: "The view is {across} across."
+  # The shape grid (P6-T32): each step down in scale divides it into thirds; across from the left, down from the top.
+  view: "Scale {scale}. {position}"
+  position: "Position {across}, {down} of {size} by {size}."
   closest: "The view can go no closer."
-  widest: "The view can go no wider."
-  moved: "View moved {direction}."
-  edge: "The view is at the {direction} edge of the area."
-  fit: "The whole area again. The view is {across} across."
-  fit_part: "All of {what} again. The view is {across} across."
+  widest: "All of the shape is in view."
+  edge: "The {side} of the grid."
+  sides:
+    top: "top"
+    bottom: "bottom"
+    left: "left"
+    right: "right"
+  fit: "The whole area again. Scale {scale}."
+  fit_part: "All of {what} again. Scale {scale}."
   # The parts chosen are drawn, scanned and measured alone (P6-T30).
   showing: "Showing {what}."
   choices:

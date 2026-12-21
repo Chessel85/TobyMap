@@ -35,7 +35,7 @@ def test_shape_modes_keys_and_the_hide_key(qtbot, test_pack, tmp_path):
     _settle(qtbot, w, lambda: w.session.shape is not None and not w.session.shape.working)
     qtbot.keyClick(w.map, Qt.Key.Key_PageDown)
     QApplication.processEvents()
-    assert w.announcer.texts[-1].startswith("The view is ")
+    assert w.announcer.texts[-1].startswith("Scale ")
     qtbot.keyClick(w.map, Qt.Key.Key_H)
     QApplication.processEvents()
     assert not w.tree.isVisible() and w.announcer.texts[-1] == "Information panel hidden."

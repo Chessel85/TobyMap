@@ -20,8 +20,8 @@ from mapcore.shape import measures as M
 
 READ_SHARE = 1 / 1000        # the outline is read at this share of the long side (P6-T25c), finer than the measures
 FIT_MARGIN = 1.15            # the whole area fills the window with this much room round it
-ZOOM_FACTOR = 2.0            # each zoom key halves or doubles the view
-PAN_SHARE = 0.25             # each move is a quarter of the view
+GRID_STEP = 3                # each step down in scale divides the shape grid into thirds each way (P6-T32)
+GRID_CLOSEST_M = 50.0        # no finer grid than this scale, so the closest is about 100 metres
 CLOSEST_ZOOM_M = 100.0
 WIDEST_ZOOM_M = geodesy.R_MEAN_M * math.pi / 2   # the whole hemisphere
 WAIT_S = 0.4                 # longer than this, and the rest of the work is done in the background (P6-T25c)
@@ -104,7 +104,13 @@ class ShapeMode:
     land: object = None           # the chosen parts' land prepared for the scan and the drawing, made when first needed
     land_lat_lon: object = None   # its points in latitude and longitude, for its box on screen (P6-T30)
     heading: float = 0.0          # the way the top of the view faces: 0 north at the top, else turned (P6-T28)
-    fitted: bool = True           # the view shows the whole area, as fit left it, not zoomed or moved since
+    fitted: bool = True           # the view shows the whole area, as fit left it: the grid is 1 by 1
+    arrival: tuple | None = None  # the view on arrival, (lat, lon, zoom_m), that the shape grid cuts up (P6-T32)
+    level: int = 0                # the shape grid: GRID_STEP ** level positions each way
+    grid_col: int = 0             # the view's grid position, from 0 at the left ...
+    grid_row: int = 0             # ... and from 0 at the top of the screen
+    fine: dict = field(default_factory=dict)   # the scan's land in view at a small scale, by grid position
+    fine_tolerance: float = 0.0   # the tolerance the last of it was read at
     box: tuple | None = None      # the box round the parts chosen (P6-T30); None for the whole area's own box
 
     @property
@@ -136,33 +142,71 @@ class ShapeMode:
         """How far the view reaches from its left edge to its right."""
         return self.zoom_m * max(width, 1) / ZOOM_RADIUS_PX
 
-    def zoom(self, factor: float) -> bool:
-        """Zoom by factor, as far as CLOSEST_ZOOM_M in and twice the whole area out. False at either end."""
-        new = min(max(self.zoom_m * factor, CLOSEST_ZOOM_M), min(self.fit_zoom_m * ZOOM_FACTOR, WIDEST_ZOOM_M))
-        if abs(new - self.zoom_m) < 1e-6:
+    # The shape grid (P6-T32) ------------------------------------------------------------------------------------
+
+    @property
+    def grid_size(self) -> int:
+        return GRID_STEP ** self.level
+
+    def grid_reset(self) -> None:
+        self.level = self.grid_col = self.grid_row = 0
+
+    def grid_in(self) -> bool:
+        """One step down in scale, into the middle of the grid position: False at the closest."""
+        if self.arrival is None or self.arrival[2] / GRID_STEP ** (self.level + 1) < GRID_CLOSEST_M:
             return False
-        self.zoom_m = new
-        self.fitted = False
+        self.level += 1
+        self.grid_col = self.grid_col * GRID_STEP + GRID_STEP // 2
+        self.grid_row = self.grid_row * GRID_STEP + GRID_STEP // 2
         return True
 
-    def pan(self, bearing: float, width: int) -> bool:
-        """Move the view a quarter of its width towards bearing, never with its middle beyond the area's box.
-        The bearing is from the top of the view, so in a turned view up is up on the screen. False when it
-        cannot move that way."""
-        west, south, east, north = (float(v) for v in self.bbox)
-        dist = PAN_SHARE * self.across_m(width)
-        moved = geodesy.step_heading(self.lat, self.lon, (bearing + self.heading) % 360.0, dist)
-        lat, lon = moved.lat, moved.lon
-        lat = min(max(lat, south), north)
-        if west <= east:
-            lon = min(max(lon, west), east)
-        elif not (lon >= west or lon <= east):   # a box across the 180 degree line: the nearer side
-            lon = west if abs(geodesy.wrap_lon(lon - west)) < abs(geodesy.wrap_lon(lon - east)) else east
-        if abs(lat - self.lat) < 1e-9 and abs(geodesy.wrap_lon(lon - self.lon)) < 1e-9:
+    def grid_out(self) -> bool:
+        """One step up in scale, to the grid position this one is in: False at the scale on arrival."""
+        if self.level == 0:
             return False
-        self.lat, self.lon = lat, lon
-        self.fitted = False
+        self.level -= 1
+        self.grid_col //= GRID_STEP
+        self.grid_row //= GRID_STEP
         return True
+
+    def grid_move(self, across: int, down: int) -> bool:
+        """One grid position across or down the screen: False at the edge of the grid."""
+        col, row = self.grid_col + across, self.grid_row + down
+        if not (0 <= col < self.grid_size and 0 <= row < self.grid_size):
+            return False
+        self.grid_col, self.grid_row = col, row
+        return True
+
+    def grid_side(self, across: int, down: int) -> str:
+        return "left" if across < 0 else "right" if across > 0 else "top" if down < 0 else "bottom"
+
+    def place(self, width: int, height: int) -> None:
+        """The camera on the grid position: its middle is where that position's middle lies in the view on arrival,
+        as drawn, so in a turned view the grid is on the screen and not along north (P6-T32)."""
+        from mapcore.render import globe
+        from mapcore.render.scene import view_for
+
+        if self.arrival is None:
+            return
+        lat0, lon0, zoom0 = self.arrival
+        if self.level == 0:
+            self.lat, self.lon, self.zoom_m, self.fitted = lat0, lon0, zoom0, True
+            return
+        width, height = max(width, 1), max(height, 1)
+        n = self.grid_size
+        arrival = SimpleNamespace(lat=lat0, lon=lon0, zoom_m=zoom0, heading=self.heading,
+                                  orientation="free" if self.heading else "north-fixed")
+        view = view_for(arrival, width, height, heading_up=True)
+        x, y = width * (self.grid_col + 0.5) / n, height * (self.grid_row + 0.5) / n
+        at = None
+        for pull in (1.0, 0.9, 0.75, 0.5, 0.25, 0.0):   # a corner off the globe: the nearest point on it
+            at = globe.from_screen(view, width, height, width / 2 + pull * (x - width / 2),
+                                   height / 2 + pull * (y - height / 2))
+            if at is not None:
+                break
+        self.lat, self.lon = at if at is not None else (lat0, lon0)
+        self.zoom_m = zoom0 / n
+        self.fitted = self.level == 0
 
     def camera(self):
         """The camera as the scene builder reads a place: lat, lon, zoom_m, heading and orientation."""

@@ -161,12 +161,12 @@ commands:
   # mode from the Information panel too; its Close button sends it as well (ACC-7).
   - {name: shape.toggle, label: Shape mode, region: global, toggle: true}
   # Shape mode's own keys, on the map while it is on (region shape): the map's keys do not work there.
-  - {name: shape.zoom_out, label: Zoom out in shape mode, region: shape}
-  - {name: shape.zoom_in, label: Zoom in in shape mode, region: shape}
-  - {name: shape.pan_north, label: Move the view north, region: shape}
-  - {name: shape.pan_south, label: Move the view south, region: shape}
-  - {name: shape.pan_west, label: Move the view west, region: shape}
-  - {name: shape.pan_east, label: Move the view east, region: shape}
+  - {name: shape.zoom_out, label: "Larger scale in shape mode: the grid position this one is in", region: shape}
+  - {name: shape.zoom_in, label: "Smaller scale in shape mode: the scale divided by 3", region: shape}
+  - {name: shape.pan_north, label: Move the view up one grid position, region: shape}
+  - {name: shape.pan_south, label: Move the view down one grid position, region: shape}
+  - {name: shape.pan_west, label: Move the view left one grid position, region: shape}
+  - {name: shape.pan_east, label: Move the view right one grid position, region: shape}
   - {name: shape.fit, label: Show the whole area again, region: shape}
   # What is shown: the whole area or its largest part; one part is chosen in the panel. The parts chosen are drawn,
   # scanned and measured alone (P6-T30).

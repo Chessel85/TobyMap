@@ -533,6 +533,12 @@ Asked for by you on 21 December 2026, from docs/design/areaSonification.md: choo
 * [x] P6-T30: what is chosen (the whole area, the largest part, or one part) is drawn, scanned and measured alone. The view is fitted to it, Home fits it again, and the view moves only within it. "The largest part and the parts near it" and Shift+C are removed; C shows the largest part, then the whole area again. The panel's group "Measure on" is now "Show". Opus.
 * [x] P6-T31: from your notes on trying P6-T30. Each part is named after the island, region or county it is, the largest with none "the mainland"; the Parts group says each by its name and its share of the whole, "Kodiak Island, under 0.1 percent", with a tone from where it lies in the whole, pan for east and west, pitch for north and south; the view is fitted to the land itself and the scan covers only the land's extent; and shape mode's drawing reads only its own area, as it had decoded every layer in view, 8 seconds for the United States, which is why you heard "Still drawing the map". Opus.
 
+### Scale, moving and the shape grid
+
+Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section "Scale, moving and the grid", with the grid dividing into thirds.
+
+* [x] P6-T32: shape mode says "Scale 300 kilometres." as the main map does, and goes no further out than the scale on arrival: "All of the shape is in view." Each scale cuts the view on arrival into the shape grid, in thirds: 1 by 1, 3 by 3, 9 by 9. Page Down divides the scale by 3 into the middle grid position; Page Up goes back to the grid position this one is in; Shift and an arrow move one grid position, stopping at the edge, "The top of the grid."; each says "Scale 300 kilometres. Position 2, 1 of 3 by 3." The grid is on the screen as drawn, so a turned view's top is the top of the screen. The scan reads the outline in view at about a pixel at a small scale, kept for each grid position. Opus.
+
 Done when: the Python tests and continuous integration pass.
 
 # Part 2: pack versions and formats

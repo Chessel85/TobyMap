@@ -147,8 +147,7 @@ def test_moving_a_turned_view_goes_the_way_the_arrow_points_on_screen(make):
     before = (s.shape.lat, s.shape.lon)
     r = s.press("Shift+Up")
     from mapcore.geo import geodesy
-    from mapcore.shape import measures as M
-    assert spoken(r) == [f"View moved {M._point(heading, 8)}."]
+    assert spoken(r)[0].endswith("Position 2, 1 of 3 by 3.")   # the top of the screen, not north (P6-T32)
     _d, bearing, _b = geodesy.inverse(before[0], before[1], s.shape.lat, s.shape.lon)
     assert abs(((bearing - heading) + 180.0) % 360.0 - 180.0) < 5.0
 

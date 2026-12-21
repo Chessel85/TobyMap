@@ -47,7 +47,7 @@ def test_ctrl_i_enters_shape_mode_on_the_current_area_and_says_so(make):
     area = s._shape_area()
     r = s.press("Ctrl+I")
     said = spoken(r)[0]
-    assert said.startswith(f"Shape mode: {area.name}. North at the top; the view is ")
+    assert said.startswith(f"Shape mode: {area.name}. North at the top; scale ")
     assert said.endswith("Press M for every measure, Ctrl+I to leave.")
     assert s.shape is not None and s.shape.area.id == area.id
     assert s.toggles()["shape.toggle"]
@@ -166,27 +166,116 @@ def test_the_drawing_reads_only_the_area_itself(make, monkeypatch):
     assert looked_up and set(looked_up) == {s.shape.area.id}
 
 
-def test_zoom_and_move_work_within_it(make):
+def _scale(s, zoom_m):
+    from mapcore.describe import words
+    return words.distance_text(zoom_m, s._units())
+
+
+def _arrival_xy(s):
+    """Where the view's middle falls in the view shape mode arrived at, in pixels."""
+    from types import SimpleNamespace
+
+    from mapcore.render import globe
+    from mapcore.render.scene import view_for
+
+    lat, lon, zoom_m = s.shape.arrival
+    camera = SimpleNamespace(lat=lat, lon=lon, zoom_m=zoom_m, heading=s.shape.heading,
+                             orientation="free" if s.shape.heading else "north-fixed")
+    view = view_for(camera, W, H, heading_up=True)
+    px, py, _depth = globe.project_points(view, [s.shape.lat], [s.shape.lon])
+    r = globe._radius(view, W, H)
+    return W / 2 + r * float(px[0]), H / 2 - r * float(py[0])
+
+
+def test_page_down_divides_the_scale_by_3_into_the_middle_grid_position(make):
+    """P6-T32: the shape grid in thirds. Page Down keeps the middle, so it lands on the middle grid position."""
     s = make()
-    s.press("Ctrl+I")
+    finish_background(s, s.press("Ctrl+I"))
     whole = s.shape.zoom_m
+    assert s.shape.arrival == pytest.approx((s.shape.lat, s.shape.lon, whole))
+    r = s.press("Page Up")
+    assert spoken(r) == ["All of the shape is in view."] and s.shape.zoom_m == pytest.approx(whole)
     r = s.press("Page Down")
-    assert s.shape.zoom_m == pytest.approx(whole / 2) and r.redraw
-    assert spoken(r)[0].startswith("The view is ") and spoken(r)[0].endswith(" across.")
-    start = (s.shape.lat, s.shape.lon)
-    r = s.press("Shift+Up")
-    assert s.shape.lat > start[0] and spoken(r) == ["View moved north."]
-    for _ in range(30):
-        r = s.press("Shift+Up")
-    assert spoken(r) == ["The view is at the north edge of the area."]
-    assert s.shape.lat == pytest.approx(s.shape.area.record["bbox"][3])
-    r = s.press("Home")
-    assert s.shape.zoom_m == pytest.approx(whole) and spoken(r)[0].startswith("The whole area again.")
-    for _ in range(3):
-        r = s.press("Page Up")
-    assert spoken(r) == ["The view can go no wider."]
+    assert r.redraw and s.shape.zoom_m == pytest.approx(whole / 3)
+    assert spoken(r) == [f"Scale {_scale(s, whole / 3)}. Position 2, 2 of 3 by 3."]
+    assert _arrival_xy(s) == pytest.approx((W / 2, H / 2), abs=1.0)
+    r = s.press("Page Down")
+    assert spoken(r) == [f"Scale {_scale(s, whole / 9)}. Position 5, 5 of 9 by 9."]
+    assert _arrival_xy(s) == pytest.approx((W / 2, H / 2), abs=1.0)
     # The world never moved.
     assert (s.world.lat, s.world.lon) == pytest.approx((KENT["lat"], KENT["lon"]))
+
+
+def test_shift_and_an_arrow_move_one_grid_position_and_stop_at_the_edge(make):
+    s = make()
+    finish_background(s, s.press("Ctrl+I"))
+    whole = s.shape.zoom_m
+    r = s.press("Shift+Up")
+    assert spoken(r) == ["The top of the grid."] and not r.redraw
+    s.press("Page Down")
+    scale = _scale(s, whole / 3)
+    r = s.press("Shift+Up")
+    assert r.redraw and spoken(r) == [f"Scale {scale}. Position 2, 1 of 3 by 3."]
+    assert spoken(s.press("Shift+Up")) == ["The top of the grid."]
+    assert spoken(s.press("Shift+Left")) == [f"Scale {scale}. Position 1, 1 of 3 by 3."]
+    assert _arrival_xy(s) == pytest.approx((W / 6, H / 6), abs=2.0)
+    assert spoken(s.press("Shift+Left")) == ["The left of the grid."]
+    s.press("Shift+Right")
+    assert spoken(s.press("Shift+Right")) == [f"Scale {scale}. Position 3, 1 of 3 by 3."]
+    assert spoken(s.press("Shift+Right")) == ["The right of the grid."]
+    for _ in range(2):
+        s.press("Shift+Down")
+    assert spoken(s.press("Shift+Down")) == ["The bottom of the grid."]
+    assert _arrival_xy(s) == pytest.approx((5 * W / 6, 5 * H / 6), abs=2.0)
+    # Page Down from 3, 3 goes to the middle of it, 8, 8 of 9 by 9; Page Up back to the one it is in.
+    assert spoken(s.press("Page Down"))[0].endswith("Position 8, 8 of 9 by 9.")
+    s.press("Shift+Left")
+    assert spoken(s.press("Page Up"))[0].endswith("Position 3, 3 of 3 by 3.")
+    r = s.press("Page Up")
+    assert spoken(r) == [f"Scale {_scale(s, whole)}. Position 1, 1 of 1 by 1."]
+    assert s.shape.zoom_m == pytest.approx(whole) and s.shape.fitted
+
+
+def test_home_goes_back_to_the_scale_on_arrival(make):
+    s = make()
+    finish_background(s, s.press("Ctrl+I"))
+    whole = s.shape.zoom_m
+    s.press("Page Down")
+    s.press("Shift+Up")
+    r = s.press("Home")
+    assert spoken(r) == [f"The whole area again. Scale {_scale(s, whole)}."]
+    assert s.shape.level == 0 and s.shape.zoom_m == pytest.approx(whole)
+    assert spoken(s.press("Page Down"))[0].endswith("Position 2, 2 of 3 by 3.")
+
+
+def test_the_closest_scale_is_about_100_metres(make):
+    s = make()
+    finish_background(s, s.press("Ctrl+I"))
+    for _ in range(20):
+        r = s.press("Page Down")
+        if spoken(r) == ["The view can go no closer."]:
+            break
+    assert spoken(r) == ["The view can go no closer."]
+    assert mode_mod.GRID_CLOSEST_M <= s.shape.zoom_m < 3 * mode_mod.GRID_CLOSEST_M
+
+
+def test_the_scan_reads_a_finer_outline_at_a_small_scale(make):
+    """P6-T32: at each grid position the scan reads the outline in view at about a pixel, so what is heard is as
+    fine as what is drawn; at the scale on arrival it uses the outline the measures use."""
+    s = make()
+    finish_background(s, s.press("Ctrl+I"))
+    assert s._shape_scan_land() is s._shape_land()
+    for _ in range(3):
+        s.press("Page Down")
+    fine = s._shape_scan_land()
+    assert fine is not s._shape_land()
+    pixel = s.shape.across_m(W) / W
+    assert s.shape.fine_tolerance <= pixel
+    assert s._shape_scan_land() is fine, "kept for this grid position"
+    rows = [s._shape_scan_row(n) for n in range(1, s._shape_rows() + 1)]
+    assert len(rows) == s._shape_rows()
+    s.press("Shift+Left")
+    assert s._shape_scan_land() is not fine
 
 
 def test_the_maps_keys_do_not_work_in_shape_mode(make):
@@ -299,7 +388,7 @@ def test_a_chosen_part_alone_is_drawn_and_the_view_fits_it(make):
     # Home fits the part again, and says so.
     s.press("Page Up")
     r = s.press("Home")
-    assert spoken(r)[0].startswith(f"All of {s._shape_part_words(part)} again. The view is ")
+    assert spoken(r)[0].startswith(f"All of {s._shape_part_words(part)} again. Scale ")
     finish_background(s, s.run("panel.go", item="shape:choice:whole", group="shape_choice"))
     assert s.shape.zoom_m == pytest.approx(whole_zoom)
     assert len(s.scene(W, H)["shapes"]) - 1 == whole_shapes
@@ -325,9 +414,11 @@ def test_the_view_moves_only_within_the_chosen_part(make):
     whole = s.shape.area.record["bbox"]
     assert north <= whole[3] + 1e-6 and south >= whole[1] - 1e-6
     s.press("Page Down")
-    for _ in range(30):
+    for _ in range(3):
         r = s.press("Shift+Up")
-    assert s.shape.lat == pytest.approx(north)
+    # The shape grid is the view fitted to the part (P6-T32): its top row's middle is a sixth of the way down.
+    assert spoken(r) == ["The top of the grid."]
+    assert south < s.shape.lat < north
 
 
 def test_enter_on_a_measure_says_it(make):

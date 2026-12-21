@@ -17,7 +17,7 @@ from mapcore.describe import words
 from mapcore.geo import geodesy
 from mapcore.shape import measures as M
 from mapcore.shape import scan as S
-from mapcore.shape.mode import READ_SHARE, WAIT_S, ZOOM_FACTOR, ShapeMode, long_estimate_m, work
+from mapcore.shape.mode import READ_SHARE, WAIT_S, ShapeMode, long_estimate_m, work
 
 ASSERTIVE, POLITE = "assertive", "polite"
 PARTS_LISTED = 200            # the Parts group lists the largest this many
@@ -29,7 +29,10 @@ THICK = 3                     # the thicker outline is this many times the theme
 CHOICE_CYCLE = ("whole", "largest")   # C goes from one to the other (P6-T30)
 # Commands of the map that mean the same in shape mode, from a menu: the zoom keys zoom the view.
 SHAPE_INSTEAD = {"zoom.in": "shape.zoom_in", "zoom.out": "shape.zoom_out"}
-PAN = {"north": 0.0, "east": 90.0, "south": 180.0, "west": 270.0}
+# Shift and an arrow move one grid position across or down the screen (P6-T32).
+PAN = {"north": (0, -1), "east": (1, 0), "south": (0, 1), "west": (-1, 0)}
+FINE_PIXELS = 1.0             # at a small scale the scan reads the outline in view at about this many pixels
+FINE_KEPT = 27                # the scan's outlines kept, one for each grid position visited lately
 FIT_TIGHT = 1.02              # fitted, the land fills the window but for this share, so its outline shows (P6-T30)
 
 
@@ -39,8 +42,8 @@ class ShapeCommands:
     def _shape_handlers(self) -> dict:
         h = {
             "shape.toggle": self._shape_toggle,
-            "shape.zoom_in": lambda **a: self._shape_zoom(1 / ZOOM_FACTOR),
-            "shape.zoom_out": lambda **a: self._shape_zoom(ZOOM_FACTOR),
+            "shape.zoom_in": lambda **a: self._shape_zoom(True),
+            "shape.zoom_out": lambda **a: self._shape_zoom(False),
             "shape.fit": self._shape_fit,
             "shape.choice": self._shape_choice_step,
             "shape.measures": self._shape_say_measures,
@@ -55,8 +58,8 @@ class ShapeCommands:
             "shape.colours": self._shape_colours,
             "shape.colours_apply": self._shape_colours_apply,
         }
-        for word, bearing in PAN.items():
-            h[f"shape.pan_{word}"] = (lambda b=bearing, w=word, **a: self._shape_pan(b, w))
+        for word, (across, down) in PAN.items():
+            h[f"shape.pan_{word}"] = (lambda a_=across, d=down, **a: self._shape_pan(a_, d))
         for n in range(1, len(M.MEASURE_KEYS) + 1):
             h[f"shape.measure_{n}"] = (lambda n=n, **a: self._shape_say_measures(number=n))
         return h
@@ -70,8 +73,15 @@ class ShapeCommands:
             return None
         return {"panel": self.shape.panel_shown, "close": say("ui.shape_close"), "name": self.shape.area.name}
 
-    def _shape_across(self) -> str:
-        return words.distance_text(self.shape.across_m(self.map_size[0]), self._units())
+    def _shape_scale(self) -> str:
+        """The scale, said as the main map says it (P6-T32)."""
+        return words.distance_text(self.shape.zoom_m, self._units())
+
+    def _shape_position(self) -> str:
+        """ "Scale 200 kilometres. Position 2, 3 of 3 by 3." (P6-T32)"""
+        s = self.shape
+        return say("shape_mode.view", scale=self._shape_scale(),
+                   position=say("shape_mode.position", across=s.grid_col + 1, down=s.grid_row + 1, size=s.grid_size))
 
     # Entering and leaving ------------------------------------------------------------------------------------
 
@@ -98,7 +108,7 @@ class ShapeCommands:
         r = self.Response(redraw=True, panel_stale=True, menus_changed=True)
         done = self._shape_work(r)
         entered = "shape_mode.entered_turned" if self.settings["shape_turned"] else "shape_mode.entered"
-        text = say(entered, name=area.name, across=self._shape_across())
+        text = say(entered, name=area.name, scale=self._shape_scale())
         if done:
             text += " " + self.shape.described[0]["words"] if self.shape.described else ""
         else:
@@ -181,22 +191,31 @@ class ShapeCommands:
 
     # The view -------------------------------------------------------------------------------------------------
 
-    def _shape_zoom(self, factor: float):
-        if not self.shape.zoom(factor):
-            return self.Response().speak(say("shape_mode.closest" if factor < 1 else "shape_mode.widest"), ASSERTIVE)
-        return self.Response(redraw=True).speak(say("shape_mode.view", across=self._shape_across()), ASSERTIVE)
+    def _shape_zoom(self, closer: bool):
+        """Page Down: the scale divided by 3, into the middle grid position; Page Up: back to the grid position
+        this one is in (P6-T32)."""
+        s = self.shape
+        if not (s.grid_in() if closer else s.grid_out()):
+            return self.Response().speak(say("shape_mode.closest" if closer else "shape_mode.widest"), ASSERTIVE)
+        s.place(*self.map_size)
+        return self.Response(redraw=True).speak(self._shape_position(), ASSERTIVE)
 
-    def _shape_pan(self, bearing: float, word: str):
-        # In a turned view the arrow moves the view up the screen, so the way it really went is said (P6-T28).
-        direction = M._point((bearing + self.shape.heading) % 360.0, 8)
-        if not self.shape.pan(bearing, self.map_size[0]):
-            return self.Response().speak(say("shape_mode.edge", direction=direction), ASSERTIVE)
-        return self.Response(redraw=True).speak(say("shape_mode.moved", direction=direction), ASSERTIVE)
+    def _shape_pan(self, across: int, down: int):
+        """Shift and an arrow: one grid position across or down the screen, so in a turned view up is the top of
+        the screen (P6-T32)."""
+        s = self.shape
+        if not s.grid_move(across, down):
+            return self.Response().speak(say("shape_mode.edge", side=say(
+                f"shape_mode.sides.{s.grid_side(across, down)}")), ASSERTIVE)
+        s.place(*self.map_size)
+        return self.Response(redraw=True).speak(self._shape_position(), ASSERTIVE)
 
-    def _shape_fit_view(self) -> None:
+    def _shape_fit_view(self, keep_grid: bool = False) -> None:
         """Fit the view to the chosen land, so it touches the top and bottom of the window, or its left and right
         (P6-T30). Fitted to the land's box first, as before the land is known; then, with the land known, moved
-        and zoomed on its points as they fall on the screen, a few times, as the globe is not flat."""
+        and zoomed on its points as they fall on the screen, a few times, as the globe is not flat. That is the
+        view on arrival, and the shape grid starts again on it, 1 by 1, unless keep_grid, as when the view turns:
+        then the view goes to the same grid position of the new grid (P6-T32)."""
         from mapcore.render import globe
         from mapcore.render.scene import view_for
         from mapcore.shape.mode import CLOSEST_ZOOM_M, WIDEST_ZOOM_M
@@ -216,6 +235,11 @@ class ShapeCommands:
             share = max((x1 - x0) / max(w, 1), (y1 - y0) / max(h, 1), 1e-6)
             s.zoom_m = s.fit_zoom_m = min(max(s.zoom_m * share * FIT_TIGHT, CLOSEST_ZOOM_M), WIDEST_ZOOM_M)
         s.fitted = True
+        s.arrival = (s.lat, s.lon, s.zoom_m)
+        s.fine.clear()
+        if not keep_grid:
+            s.grid_reset()
+        s.place(w, h)
 
     def _shape_land_screen(self, clamp: bool = True):
         """The chosen land's box on the screen in the view as it is, (left, top, right, bottom) in pixels; with
@@ -251,13 +275,13 @@ class ShapeCommands:
     def _shape_fit(self, **_a):
         s = self.shape
         self._shape_fit_view()
-        across = self._shape_across()
+        scale = self._shape_scale()
         if s.choice == "whole":
-            text = say("shape_mode.fit", across=across)
+            text = say("shape_mode.fit", scale=scale)
         else:   # "All of Kodiak Island again.", "All of the mainland again."
             part = self._shape_part(s.part) if s.choice == "part" else s.shape.parts[0] if s.shape else None
             what = self._shape_part_words(part) if part is not None else self._shape_choice_words()
-            text = say("shape_mode.fit_part", what=what, across=across)
+            text = say("shape_mode.fit_part", what=what, scale=scale)
         return self.Response(redraw=True).speak(text, ASSERTIVE)
 
     def _shape_panel_toggle(self, **_a):
@@ -398,15 +422,14 @@ class ShapeCommands:
 
     def _shape_set_heading(self) -> None:
         """Turned when the setting says so and the measures are known: the long side across, the turn the smaller
-        way; else north at the top. A view showing the whole area is fitted again."""
+        way; else north at the top. The view on arrival is fitted again, and the view stays at its grid position."""
         s = self.shape
         m = s.measures
         heading = (m.long_bearing - 90.0) % 360.0 if self.settings["shape_turned"] and m is not None else 0.0
         if heading == s.heading:
             return
         s.heading = heading
-        if s.fitted:
-            self._shape_fit_view()
+        self._shape_fit_view(keep_grid=True)   # the grid is on the screen as drawn, so it turns with the view
 
     def _shape_turn(self, **_a):
         s = self.shape
@@ -483,8 +506,63 @@ class ShapeCommands:
     def _shape_scan_row(self, number: int) -> S.Row:
         s = self.shape
         w, h = self.map_size
-        return S.row(s.shape, self._shape_land(), s.camera(), w, h, number, self._shape_rows(),
+        return S.row(s.shape, self._shape_scan_land(), s.camera(), w, h, number, self._shape_rows(),
                      frame=self._shape_land_screen())
+
+    def _shape_scan_land(self):
+        """The land the scan hears (P6-T32). At the scale on arrival, or wherever a pixel is no finer than the
+        outline the measures read, that outline. Closer in, the outline of what is in view, read at about a pixel
+        and kept for the grid position, so what is heard is as fine as what is drawn."""
+        import shapely
+
+        s = self.shape
+        land = self._shape_land()
+        w, h = self.map_size
+        pixel = FINE_PIXELS * s.across_m(w) / max(w, 1)
+        coarse = READ_SHARE * long_estimate_m(s.area.record["bbox"])
+        if s.level == 0 or pixel >= coarse or s.shape is None:
+            return land
+        key = (s.level, s.grid_col, s.grid_row)
+        if key in s.fine:
+            return s.fine[key]
+        geoms, s.fine_tolerance = self.store.outline(s.area, pixel, within=self._shape_view_box())
+        projection = s.shape.projection
+        fine = [shapely.transform(g, projection.forward) for g in geoms if g is not None and not g.is_empty]
+        fine = shapely.union_all(fine) if fine else shapely.Polygon()
+        if s.choice != "whole":   # only the chosen parts: the fine land near the coarse parts' land
+            fine = shapely.intersection(fine, shapely.buffer(land, 3.0 * coarse))
+        shapely.prepare(fine)
+        if len(s.fine) >= FINE_KEPT:
+            s.fine.pop(next(iter(s.fine)))
+        s.fine[key] = fine
+        return fine
+
+    def _shape_view_box(self):
+        """The view's box in longitude and latitude, (west, south, east, north), west beyond east across the 180
+        degree line, from points round and through the window, with a little to spare."""
+        from mapcore.render import globe
+        from mapcore.render.scene import view_for
+
+        s = self.shape
+        w, h = self.map_size
+        view = view_for(s.camera(), w, h, heading_up=True)
+        lats, lons = [], []
+        for i in range(9):
+            for j in range(9):
+                at = globe.from_screen(view, w, h, w * i / 8, h * j / 8)
+                if at is not None:
+                    lats.append(at[0])
+                    lons.append(geodesy.wrap_lon(at[1] - s.lon))
+        if not lats:
+            return None
+        spare_lat = 0.05 * (max(lats) - min(lats)) + 1e-6
+        spare_lon = 0.05 * (max(lons) - min(lons)) + 1e-6
+        west, east = min(lons) - spare_lon, max(lons) + spare_lon
+        if east - west >= 360.0:
+            west, east = -180.0, 180.0
+        else:
+            west, east = geodesy.wrap_lon(s.lon + west), geodesy.wrap_lon(s.lon + east)
+        return west, max(min(lats) - spare_lat, -90.0), east, min(max(lats) + spare_lat, 90.0)
 
     def _shape_scan_ready(self):
         """None when the scan can play, else the response that says why not."""

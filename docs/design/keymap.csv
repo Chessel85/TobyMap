@@ -57,12 +57,12 @@ Download the world pack,anywhere,No key,No key,No key,No key,None known,No probl
 Next colour theme,the map,T,T,T,T,None known,No problem known.
 Previous colour theme,the map,Shift+T,Shift+T,Shift+T,Shift+T,None known,No problem known.
 Shape mode,anywhere,Ctrl+I,Cmd+I,Ctrl+I,Cmd+I,None known,No problem known.
-Zoom out in shape mode,anywhere,Page Up,Page Up,Page Up,Page Up,None known,No problem known.
-Zoom in in shape mode,anywhere,Page Down,Page Down,Page Down,Page Down,None known,No problem known.
-Move the view north,anywhere,Shift+Up,Shift+Up,Shift+Up,Shift+Up,None known,No problem known.
-Move the view south,anywhere,Shift+Down,Shift+Down,Shift+Down,Shift+Down,None known,No problem known.
-Move the view west,anywhere,Shift+Left,Shift+Left,Shift+Left,Shift+Left,None known,No problem known.
-Move the view east,anywhere,Shift+Right,Shift+Right,Shift+Right,Shift+Right,None known,No problem known.
+Larger scale in shape mode: the grid position this one is in,anywhere,Page Up,Page Up,Page Up,Page Up,None known,No problem known.
+Smaller scale in shape mode: the scale divided by 3,anywhere,Page Down,Page Down,Page Down,Page Down,None known,No problem known.
+Move the view up one grid position,anywhere,Shift+Up,Shift+Up,Shift+Up,Shift+Up,None known,No problem known.
+Move the view down one grid position,anywhere,Shift+Down,Shift+Down,Shift+Down,Shift+Down,None known,No problem known.
+Move the view left one grid position,anywhere,Shift+Left,Shift+Left,Shift+Left,Shift+Left,None known,No problem known.
+Move the view right one grid position,anywhere,Shift+Right,Shift+Right,Shift+Right,Shift+Right,None known,No problem known.
 Show the whole area again,anywhere,Home,Home,Home,Home,None known,No problem known.
 "Show the largest part, or the whole area again",anywhere,C,C,C,C,None known,No problem known.
 Say every measure,anywhere,M,M,M,M,None known,No problem known.

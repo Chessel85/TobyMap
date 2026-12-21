@@ -4,12 +4,22 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-21 December 2026: P6-T30 done, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
+21 December 2026, later: P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
 
 ### To pick up next (21 December 2026)
 
-1. Shape mode's scale, moving and the shape grid: defined in docs/design/areaSonification.md, section "Proposed: scale, moving and the grid". Ask the PO its one open question (halving or thirds) if not yet answered, then build it as P6-T32.
+1. Check continuous integration for the P6-T32 commit.
 2. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+
+### What P6-T32 built
+
+* ShapeMode: arrival (lat, lon, zoom_m), the view fit left; level, grid_col, grid_row (from 0); grid_in, grid_out, grid_move; place() puts the camera's middle where the grid position's middle falls in the arrival view (globe.from_screen of view_for with heading_up, so a turned grid is on the screen), at zoom arrival / 3 ** level. GRID_STEP 3; GRID_CLOSEST_M 50, so the closest is between 50 and 150 metres. zoom(), pan(), ZOOM_FACTOR and PAN_SHARE are gone.
+* ShapeCommands: _shape_fit_view sets arrival and resets the grid, or keeps it when the view turns (_shape_set_heading now always fits again, keeping the grid). PAN maps each arrow to a step across or down. Words: shape_mode.view "Scale {scale}. {position}", position, widest "All of the shape is in view.", edge "The {side} of the grid.", sides; entered, entered_turned, fit and fit_part say the scale; moved is gone.
+* The scan: _shape_scan_land gives the coarse land at level 0 or where a pixel is no finer than READ_SHARE of the long side; else Store.outline(area, pixel, within=the view's box), projected, joined, cut to near the chosen parts, prepared, kept in ShapeMode.fine by grid position (27 kept). Store.outline takes within=, a box possibly across the 180 degree line; _drawn_parts takes boxes.
+* Keys' labels in the registry say grid positions and scale; keymap.csv made again.
+* Tests: test_shape_mode.py (thirds into the middle, moving and the edges, Page Up to the position it is in, Home, the closest scale, the finer scan outline, moving within a part), test_shape_view.py (a turned view's Up is the top of the screen), the desktop and browser tests' words.
+* Docs: glossary "Shape grid" and "Grid position"; user experience description 0.85; release notes; phase-6.md; areaSonification.md.
+* Requirements: TCH-5, TCH-1, VIS-2, NAV-13.
 
 ### What P6-T31 built
 

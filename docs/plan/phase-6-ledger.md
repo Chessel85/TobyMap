@@ -11,6 +11,15 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 1. Check continuous integration for the P6-T36 commit.
 2. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
 
+### To pick up next (22 December 2026)
+
+1. Check continuous integration for the P6-T36 commit.
+2. The PO wants to start on the next shape mode features, set out in docs/design/areaSonification.md, three new sections:
+   * "Next: the drive around the perimeter": one part only, a beacon from north, the hum, the neighbour said at each border. Talk it through with the PO one point at a time before building (the document's "Claude Input" section asks for that), starting with its three questions.
+   * "Proposed: a Currently visible group": under the Show group, the parts and groups wholly or partly in the current grid position.
+   * "Option to look into: internal features": how the shape is divided up inside, or where features are. Five ways listed, to look into one at a time.
+3. Useful code for the drive: network mode's driving (the hum, mapcore/sound/scene.py, Session drive_due) and the beacon; the chosen part's outline is ShapeMode.measures' part geometry, projected (mapcore/shape/measures.py); the neighbours' STRtree is Shape.neighbours. For "Currently visible": _shape_view_box() gives the grid position's box, and _shape_show_tree the items.
+
 ### What P6-T36 built
 
 * scan.row_pitch(number, rows): 2 ** (ROW_SPAN_OCTAVES (0.5) * (0.5 - (number - 1) / (rows - 1))), times every land and outside tone; notes takes rows.

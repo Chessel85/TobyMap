@@ -1,0 +1,175 @@
+# Sonification of Areas 
+
+Version 1 
+21st December 2026 12:07 
+
+This document describes a small test application for quickly exploring how sonification may aid blind users to understand the physical shape of countries and polygons.
+The intention is to have a rapid turnaround of development and testing between Claude and the product owner  \(PO) to develop ideas and work out what works in practice.
+Once complete  the agreed features are to be moved into the Shape Discovery feature of TobyMap  currently mapped to the keystroke control+I.
+
+# Current Thoughts
+
+Providing a series of numbers such as solidity turn out to be of little value in helping a blind user understand a shape.  Sonification is expected to provide a more intuitive grasp of a shape.
+
+# Challenges
+
+Countries can range in complexity.
+
+* Chad. A one polygon basic shape
+* United States. One large country mass but with Hawaii and Alaska giving problematic outliers.
+* Italy with two holes of San Marino and Vatican City.
+* Greece. Large mainland but also with a large number of significant islands and a host of small islands.
+* Fiji. Several major islands where the centroid of the whole is outside of all the islands.
+* Micronesia which is a string of small islands over a large distance.
+* The UK, with the mainland, Northern Ireland, and then 18,000 smaller to tiny islands and rocks.
+* France, with overseas territories across the globe.
+
+A way needs to be found to allow the user to understand the country as a whole, and then focus in on specific regions if needed.  And also  to understand clusters of small islands.
+
+# Ideas
+
+This rapid development prototype could:
+
+1. Display the whole country as large as possible within a maximized window 
+2. Use high contrast colours to aid users with partial vision e.g. Dark blue background, yellow foreground.
+3. Provide a manual raster scan. With each press of the up and arrow keys, a audio raster scan goes left to right.  A low sound is made when not in the shape, and a high pitched noise when in the shape.  Panning of the sound tracks the raster scan.
+4. An auto raster scan.  Same as manual, but the scan is quicker and goes from top to bottom without the need for the user to do anything.
+5. A drive around the perimeter.  Works for a single polygon.  Drive around the perimeter with a beacon always pulsing from the north.  As the drive turns corners the beacon will change where it sounds from using panning and reducing the pitch slightly when behind.
+6. Enhanced drive with two beacons.  Beacons Alternating between the north and south poles. Or what about due east and due west?
+7. User can move a cursor around the screen with a repeating beep sound that pans left and right with position on screen, and has a higher pitch nearer top.  But drops an octave when not within the shape.  Possibly have the beep pulsing and the pulse rate be faster nearer the edge.  will help user move down a penninsula.
+
+# Breaking Multipolygons Up 
+
+The raster scan sonification should give a good idea of how many parts there are. Chad will clearly be  one polygon.
+Testing will have to show how the USA sounds.
+
+If we listed every polygon in order of area, along with the percentage of the total area, the user could then either select an individual polygon  from the list, or set one polygon as the smallest to show.
+
+Would this work for the USA where Hawaii is politically significant but is an archipeligo of small area.  Are there other islands which are larger than Hawaii but not politically significant.  
+
+## Agreed: a chosen part is shown alone (21 December 2026)
+
+Shape mode lets you choose the whole area, its largest part, or one part from a list of parts, largest first. Whatever is chosen is shown alone: it is the only land drawn, the only land the scan hears, and the only land measured. The view is fitted to it, Home fits it again, and the view moves only within it. C shows the largest part, and C again the whole area. The choice "the largest part and the parts near it" was removed, as it was of no clear value. Built in TobyMap as P6-T30.
+
+## Agreed: parts by name and share (21 December 2026)
+
+Each part is named after the island, region or county it is, when one is about its size: Alaska and Kodiak Island in the United States, Lewis and Skye in Scotland. The largest part with no such name is "the mainland". The Parts group lists each by its name and its share of the whole area, "Kodiak Island, under 0.1 percent". Moving onto a part plays a tone from where it lies in the whole: panned left for the west and right for the east, higher towards the north. Built as P6-T31.
+
+The view fills the window with the land itself, and the scan rows cover only the land's extent, from its top to its bottom and from its left edge to its right.
+
+Still open: only the largest 200 parts are listed and named. Hawaii is not part of the United States' shape, because TobyMap keeps distant parts of a country, such as Hawaii, as areas of their own.
+
+## Agreed: scale, moving and the grid (21 December 2026)
+
+Built in TobyMap as P6-T32, with the grid dividing into thirds, as the PO chose. What was there before is kept below, for the record.
+
+### What there is now
+
+* Page Down halves the width of the view and Page Up doubles it, keeping the same middle. It says "The view is 1,200 kilometres across."
+* Page Up can go out to twice the scale that shows all of what is chosen. The closest is about 100 metres.
+* Shift and an arrow move the view a quarter of its width. The middle of the view stays within what is chosen.
+* Nothing says where in the shape the view is.
+* The picture uses finer outlines as the scale gets smaller: the map's own levels of detail, then the exact outlines at 25 kilometres or less.
+* The scan and the measures use one outline, read when shape mode opens, at about a thousandth of the shape's long side. That is about 5 kilometres for the United States, so the scan at a small scale is much coarser than the picture.
+
+### Agreed
+
+1. **Scale, not zoom.** Shape mode says "Scale 600 kilometres.", the same words and the same measure as the main map, in place of "The view is 1,200 kilometres across."
+2. **No further out than the scale on arrival.** The largest scale is the one shape mode starts at, with the shape filling the window. Page Up there says that all of the shape is in view.
+3. **The shape grid.** Each scale cuts the arrival view into a grid. At the arrival scale the grid is 1 by 1, the whole view. Each step down in scale makes a finer grid, and the view is always one grid position.
+4. **Where you are is said as a grid position.** After each change of scale and each move: "Scale 600 kilometres. Position 2, 3 of 4 by 4." The first number counts across from the left, the second down from the top, so 1, 1 is the top left.
+5. **Shift and an arrow move one whole grid position.** At the edge of the grid it says so, "The top of the grid.", and does not move.
+6. **Home** goes back to the arrival scale, grid 1 by 1. **C**, or choosing a part, starts a new grid fitted to what is now chosen.
+7. **The scan follows the scale.** At each grid position the scan reads the outline at a detail to suit the scale, so what is heard is as fine as what is drawn.
+8. **A turned view** (V): the grid is on the screen as drawn, so "the top" is the top of the screen, not north.
+
+### Decided: thirds
+
+* Each step divides the scale by 3, so the grids are 1 by 1, 3 by 3, 9 by 9, 27 by 27. Page Down keeps the middle and lands on the middle position: from 1 by 1 you are at position 2, 2 of 3 by 3. Page Up goes back to the grid position you are in. From 600 kilometres you reach about 100 metres in 8 steps.
+* Halving was not chosen: halving and keeping the middle puts the view across the corner where four grid positions meet.
+
+### Changed after trying it (P6-T33)
+
+* Moving says only "2 in, 3 down."; a change of scale says "Scale 300 kilometres. Position 2 in and 3 down in grid 9 by 9."
+* End goes to the closest scale. The scan starts at the top row, and again at each new grid position; Ctrl+Home and Ctrl+End play the top and bottom rows.
+* The Show group is a tree: the area opens to its parts and its groups of islands, from the map's Island groups layer, each group to the groups and islands in it. Polygons are grouped by islands, not by administrative areas. C is removed. Hawaii will appear as the Hawaiian Islands, opening to each island, once the review of which land belongs in its country (below) puts it in the United States.
+
+### As built (P6-T32)
+
+* Each grid position's view has its middle where that position's middle lies in the view on arrival, and its scale is the scale on arrival divided by 3 for each step.
+* Turning the view with V keeps the grid position, on the new grid of the turned view.
+* At the scale on arrival the scan hears the outline the measures use. Closer in, wherever a pixel is finer than that outline, it reads the outline of what is in view at about a pixel, and keeps it for the grid position.
+
+### For Claude Code, when building this
+
+* Code: mapcore/shape/mode.py (ShapeMode: zoom, pan, fit; add the grid's level and position), mapcore/shape/commands.py (_shape_zoom, _shape_pan, _shape_fit_view, the scan's outline), mapcore/describe/templates.yaml (shape_mode: view, closest, widest, moved, edge), keys in mapcore/commands/keymaps/windows-desktop.yaml.
+* The scan's finer outline: Store.outline(area, tolerance) reads a whole area's outline; at a small scale read only what is in view, at a tolerance of about a pixel, and keep it per grid position.
+* Glossary first: "Shape grid" and "Grid position" are new words. "Grid square" already means something else, in the build.
+* Tests first, in tests/mapcore/test_shape_mode.py; wording held there. Update the user experience description (section 11.3), the release notes, phase-6.md (a new task, P6-T32) and its ledger.
+
+## Next: the drive around the perimeter (proposed, 22 December 2026)
+
+The next feature, from Ideas 5 and 6. To be talked through with the PO, one point at a time, before building.
+
+### What it would do
+
+* A key starts a drive along the edge of what is shown, going clockwise from the most northerly point. The driving hum plays, and an orientation beacon pulses from north, lower in pitch when behind, as in network mode's driving.
+* Turns are heard as the beacon swings round. Sharp corners could be said, "Sharp left", or played as a click.
+* Where the edge changes from coast to a land border, the neighbour is said: "Border with France." Back on the coast: "Coast."
+* The speed is set with the same keys as driving. Ctrl+Space pauses and Space goes on, as in the scan.
+* The drive follows the edge at a detail to suit the scale, so a close scale hears the inlets and a wide one only the main turns.
+
+### Only one part
+
+* The drive goes round one part only. If the area has more than one part and the whole area is shown, the key says "Choose one part in the Show group first." A group of islands counts as more than one part.
+* Lakes and other holes inside the part are not driven round, at least at first.
+
+### Questions for the PO
+
+* Start from the most northerly point, or from where the view is now?
+* Clockwise, or the way the PO chooses?
+* Should the map follow the drive, moving the grid position as it goes, or stay still?
+
+## Proposed: a "Currently visible" group (22 December 2026)
+
+* Under the Show group, a group "Currently visible" lists the parts and groups of islands wholly or partly in the current grid position, largest first. Each says how much of it is in view: "Skye, all in view", "Great Britain, partly in view".
+* It changes as the grid position or the scale changes. Enter shows that one alone, as in the Show group.
+* It would also help choose the one part to drive round.
+
+## Option to look into: internal features (22 December 2026)
+
+The idea: give some idea of how the current shape is divided up inside, or where features are within it. Ways it might be done, to look into one at a time:
+
+* **Subdivisions in the panel.** The areas one level down, such as England's counties or a country's regions, listed with their share of the shape. Each plays a tone from where it lies, as the Show group's items do. Enter shows one alone.
+* **Subdivisions in the scan.** A different click where a row crosses a line between subdivisions, so you hear how the land is cut up, as well as where its edge is.
+* **Names in the scan.** The spatial voice says each subdivision's name as the scan first enters it, from where it is across the row.
+* **Features as tones.** Towns, lakes, mountains and rivers inside the shape, each played as its layer's own sound from where it lies in the view, one after another, largest or most important first.
+* **A chosen layer.** You choose which layer to hear inside the shape (subdivisions, towns, water), so it is never too busy.
+
+## To do
+
+* Go through each of the seven measures with the PO, one at a time, to decide which are worth keeping and how each should be said.
+* An exhaustive review of which land belongs inside its country's area (DP335). Decided so far: Hawaii is part of the United States, so its shape includes it; France's overseas departments, such as French Guiana, stay countries of their own, as most people understand them. The tools stay the same: the distant parts rule, the country units list and the territories list, applied place by place as the review decides. Already found: Greece's Aegean islands are kept apart from Greece, as the rule counts them as Asia.
+
+# Coping With Clusters Of Small Islands 
+ 
+The raster scan could perhaps change the high pitched noise when covering an area containing lots of small bits of land.  Maybe some white noise?  Or tinkles?
+
+Do we have the information on clusters of islands having one name?  Spain comes to mind where the Baliaric Islands  form something useful
+
+# Current Map View
+
+Might be useful to feed this sonification tool with the current view from the map.  For example,   a view of the meditteranean would give the user a chance to hear the larger context of countries around it.
+Could areas being passed over by the raster scan also be announced with a spatial voice?  It might be easier to do this prototyping within TobyMap as otherwise there will be too much code to port over.
+
+# Mousepad 
+
+My laptop has a mousepad.  A section just below the spacebar where a user can move their finger around to move the mouse cursor.  It is roughly the dimensions of a screen.
+
+Could this be used in the same way as  feature 7, so if the finger position is translated to a position on the screen, then a beep noise is made of the right pan value and pitch which depends on nearness to the top.
+
+# Claude Input
+
+Having read this document, the intention is for this document to evolve as we discuss details.  In a discussion, I want to focus on one feature at a time, not go through a large list of design decisions.
+
+Based on our discussion, you can update this document to reflect our discussion but you don't need to keep a log of everything.  This document will end up being the definition of what to implement in TobyMap proper.

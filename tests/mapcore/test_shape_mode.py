@@ -105,15 +105,28 @@ def test_background_work_for_an_earlier_visit_is_dropped(make, monkeypatch):
 
 
 def test_it_starts_on_the_whole_area_fitted_to_the_window(make):
+    """P6-T30: fitted to the land itself, so it touches the top and bottom of the window, or its left and right,
+    with only a sliver to spare, and none of it is cut off."""
     s = make()
-    s.press("Ctrl+I")
+    finish_background(s, s.press("Ctrl+I"))
     area = s.shape.area
+    assert s.shape.fitted
+    x0, y0, x1, y1 = s._shape_land_screen(clamp=False)
+    assert x0 >= -1 and y0 >= -1 and x1 <= W + 1 and y1 <= H + 1
+    share = max((x1 - x0) / W, (y1 - y0) / H)
+    assert 0.95 < share <= 1.0
     lat, lon = mode_mod.box_centre(area.record["bbox"])
-    assert (s.shape.lat, s.shape.lon) == pytest.approx((lat, lon))
-    w_m, h_m = mode_mod.geodesy.box_size_m(area.record["bbox"])
-    across = s.shape.across_m(W)
-    assert across >= w_m and s.shape.zoom_m * H / mode_mod.ZOOM_RADIUS_PX >= h_m * 0.999
-    assert across < 2 * max(w_m, h_m * W / H)   # fitted, not far out
+    assert abs(s.shape.lat - lat) < 1.0 and abs(s.shape.lon - lon) < 1.0
+
+
+def test_the_scan_covers_the_land_and_not_the_space_round_it(make):
+    """P6-T30: the rows go from the land's top to its bottom, and each from its left edge to its right."""
+    s = make()
+    finish_background(s, s.press("Ctrl+I"))
+    rows = [s._shape_scan_row(n).inside for n in range(1, s._shape_rows() + 1)]
+    assert rows[0].any() or rows[1].any(), "land at the top"
+    assert rows[-1].any() or rows[-2].any(), "land at the bottom"
+    assert any(r[0] or r[1] for r in rows) and any(r[-1] or r[-2] for r in rows), "land at both sides"
 
 
 def test_the_view_shows_only_the_area_in_shape_modes_colours(make):
@@ -130,6 +143,27 @@ def test_the_view_shows_only_the_area_in_shape_modes_colours(make):
     assert frame["cross"] is None
     s.press("Ctrl+I")
     assert len(set(s.scene(W, H)["shape_area"])) > 1
+
+
+def test_the_drawing_reads_only_the_area_itself(make, monkeypatch):
+    """P6-T30: shape mode decodes only its area's own entries, never every layer in view and then keeps one,
+    which took 8 seconds for the United States in the world pack."""
+    from mapcore.render import scene as scene_mod
+
+    s = make(FIJI)
+    s.press("Ctrl+I")
+    s.scene(W, H)   # the builder made
+    looked_up = []
+    real = scene_mod.SceneBuilder._feature
+
+    def counting(self, p, number):
+        got = real(self, p, number)
+        looked_up.append(got[0])
+        return got
+    monkeypatch.setattr(scene_mod.SceneBuilder, "_feature", counting)
+    s._scene._features.clear()
+    s.scene(W, H)
+    assert looked_up and set(looked_up) == {s.shape.area.id}
 
 
 def test_zoom_and_move_work_within_it(make):
@@ -185,9 +219,13 @@ def test_the_panel_lists_the_measures_the_choices_and_the_parts(make):
     for item, title, d in zip(measures["items"], titles, s.shape.described):
         assert item["label"] == f"{title}: {d['words']} {d['numbers']}"
     assert choice["label"] == "Show"
-    assert [i["label"] for i in choice["items"]] == ["The whole area, chosen", "The largest part"]
-    assert parts["items"][0]["label"].startswith("Part 1, the largest: ")
-    assert parts["items"][1]["label"].startswith("Part 2: ") and "of the largest part" in parts["items"][1]["label"]
+    first = s._shape_part_words(s.shape.shape.parts[0])
+    assert [i["label"] for i in choice["items"]] == ["The whole area, chosen", f"The largest part, {first}"]
+    # "Kodiak Island, 0.1 percent." (P6-T30): each part by its name and its share of the whole area.
+    for item, p in zip([i for i in parts["items"] if not i["id"].startswith("heading:")], s.shape.shape.parts):
+        words = s._shape_part_words(p)
+        assert item["label"] == f"{words[0].upper()}{words[1:]}, {s._shape_share_words(p)}"
+    assert parts["items"][0]["label"].endswith(" percent")
     assert parts["label"].startswith(f"Parts of {name}, ")
 
 
@@ -197,16 +235,17 @@ def test_c_chooses_the_largest_part_or_the_whole_area_and_one_part_comes_from_th
     whole = s.shape.measures
     r = finish_background(s, s.press("C"))
     assert s.shape.choice == "largest" and s.shape.measures.parts == 1
-    assert spoken(r)[0].startswith("Showing the largest part. ")
+    assert spoken(r)[0].startswith(f"Showing the largest part, {s._shape_part_words(s.shape.shape.parts[0])}. ")
     assert s.shape.measures.area_km2 < whole.area_km2
     r = finish_background(s, s.press("C"))
     assert s.shape.choice == "whole" and s.shape.measures.parts == whole.parts
     assert spoken(r)[0].startswith("Showing the whole area. ")
     r = finish_background(s, s.run("panel.go", item="shape:part:2", group="shape_parts"))
     assert s.shape.choice == "part" and s.shape.part == 2 and s.shape.measures.part == 2
-    assert spoken(r)[0].startswith("Showing part 2. ")
+    second = s._shape_part_words(s.shape.shape.parts[1])
+    assert spoken(r)[0].startswith(f"Showing {second}. ")
     assert "chosen" in s.panel()[2]["items"][1]["label"]
-    assert s.panel()[1]["items"][-1]["label"] == "Part 2, chosen"
+    assert s.panel()[1]["items"][-1]["label"] == f"{second[0].upper()}{second[1:]}, chosen"
     finish_background(s, s.press("C"))
     assert s.shape.choice == "whole"
     finish_background(s, s.run("panel.go", item="shape:choice:largest", group="shape_choice"))
@@ -260,7 +299,7 @@ def test_a_chosen_part_alone_is_drawn_and_the_view_fits_it(make):
     # Home fits the part again, and says so.
     s.press("Page Up")
     r = s.press("Home")
-    assert spoken(r)[0].startswith("All of part 2 again. The view is ")
+    assert spoken(r)[0].startswith(f"All of {s._shape_part_words(part)} again. The view is ")
     finish_background(s, s.run("panel.go", item="shape:choice:whole", group="shape_choice"))
     assert s.shape.zoom_m == pytest.approx(whole_zoom)
     assert len(s.scene(W, H)["shapes"]) - 1 == whole_shapes
@@ -355,3 +394,64 @@ def test_isolate_is_gone():
     names = {c.name for c in registry.load()}
     assert "isolate.toggle" not in names and "shape.toggle" in names
     assert registry.by_name("shape.toggle").menu == "Map"
+
+
+# Part names, shares and the beep (P6-T30) ------------------------------------------------------------------------
+
+def _part(number, km2, lat=0.0, lon=0.0, name=None):
+    from mapcore.shape import measures as M
+    import shapely
+    return M.Part(number, km2, lat, lon, shapely.box(0, 0, 1, 1), name)
+
+
+def test_a_part_is_named_after_the_island_region_or_county_of_its_size():
+    from types import SimpleNamespace
+    from mapcore.shape import mode
+
+    def area(ident, layer, km2, name):
+        return SimpleNamespace(id=ident, layer=layer, area_km2=km2, name=name)
+
+    country = area("c", "countries", 9_000_000, "United States")
+    held = {
+        (1.0, 1.0): [area("n", "regions", 200_000, "Nebraska"), area("h", "counties", 6_000, "Holt County"), country],
+        (2.0, 2.0): [area("a", "regions", 1_500_000, "Alaska"), country],
+        (3.0, 3.0): [area("kb", "counties", 17_000, "Kodiak Island Borough"), area("k", "islands", 9_400, "Kodiak Island"),
+                     area("a", "regions", 1_500_000, "Alaska")],
+        (4.0, 4.0): [],
+    }
+    store = SimpleNamespace(at=lambda lat, lon, layers=None: held[(lat, lon)])
+    parts = [_part(1, 7_900_000, 1.0, 1.0), _part(2, 1_400_000, 2.0, 2.0), _part(3, 8_900, 3.0, 3.0),
+             _part(4, 5, 4.0, 4.0)]
+    list(mode.name_parts(store, country, parts))
+    assert [p.name for p in parts] == [None, "Alaska", "Kodiak Island", None]
+
+
+def test_the_words_for_a_part_and_its_share(make):
+    s = make(FIJI)
+    finish_background(s, s.press("Ctrl+I"))
+    total = s.shape.shape.area_km2
+    assert s._shape_part_words(_part(1, 10)) == "the mainland"
+    assert s._shape_part_words(_part(7, 10)) == "part 7"
+    assert s._shape_part_words(_part(7, 10, name="Kodiak Island")) == "Kodiak Island"
+    assert s._shape_share_words(_part(1, total * 0.84)) == "84 percent"
+    assert s._shape_share_words(_part(1, total * 0.004)) == "0.4 percent"
+    assert s._shape_share_words(_part(1, total * 0.0001)) == "under 0.1 percent"
+
+
+def test_moving_onto_a_part_beeps_from_where_it_lies_in_the_whole(make):
+    s = make(FIJI)
+    finish_background(s, s.press("Ctrl+I"))
+    beeps = {}
+    for p in s.shape.shape.parts[:2]:
+        r = s.run("panel.select", item=f"shape:part:{p.number}", group="shape_parts")
+        assert r.sweep and len(r.sweep) == 1 and r.sweep[0]["at_s"] == 0.0
+        beeps[p.number] = r.sweep[0]
+    import numpy as np
+    xy = s.shape.shape.projection.forward(np.array([[p.lon, p.lat] for p in s.shape.shape.parts[:2]]))
+    one, two = beeps[1], beeps[2]
+    # Further east sounds further right, and further north higher.
+    assert (xy[0][0] < xy[1][0]) == (one["pan"] < two["pan"]) or abs(xy[0][0] - xy[1][0]) < 1.0
+    assert (xy[0][1] < xy[1][1]) == (one["pitch"] < two["pitch"]) or abs(xy[0][1] - xy[1][1]) < 1.0
+    assert all(isinstance(b["pitch"], float) for b in (one, two))
+    s.settings.set("mute", True)
+    assert not s.run("panel.select", item="shape:part:1", group="shape_parts").sweep

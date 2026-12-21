@@ -1286,6 +1286,8 @@ Each measure is turned into plain words by fixed limits, such as "long and narro
 
 Shape mode can show the whole area, its largest part alone, or any one part. The part chosen is shown alone: it is the only land drawn, the only land the scan hears, and the only land measured, and the view is fitted to it. Choosing the largest part of Scotland, for example, leaves out its islands.
 
+Each part is named by looking at a point inside it and asking which island, region or county is there. If one of those is about the same size as the part, within twice or half, the part takes its name, islands first. That is how Alaska and Kodiak Island get their names in the United States. The lower 48 states are much bigger than any one state, and they are not an island, so nothing fits: the largest part with no name is called "the mainland".
+
 ### Speed
 
 The measures are worked out once, when shape mode opens or the choice changes, never while stepping on the map. Most areas take well under a second. A very large outline, such as Canada's, takes about two seconds, so it is worked out in the background, as Passed over is, and TobyMap says when it is ready.

@@ -9,6 +9,8 @@ while in it, such as Go to coordinates, leaves it.
 """
 from __future__ import annotations
 
+import numpy as np
+
 from mapcore.commands import registry
 from mapcore.describe import say, templates
 from mapcore.describe import words
@@ -28,6 +30,7 @@ CHOICE_CYCLE = ("whole", "largest")   # C goes from one to the other (P6-T30)
 # Commands of the map that mean the same in shape mode, from a menu: the zoom keys zoom the view.
 SHAPE_INSTEAD = {"zoom.in": "shape.zoom_in", "zoom.out": "shape.zoom_out"}
 PAN = {"north": 0.0, "east": 90.0, "south": 180.0, "west": 270.0}
+FIT_TIGHT = 1.02              # fitted, the land fills the window but for this share, so its outline shows (P6-T30)
 
 
 class ShapeCommands:
@@ -90,7 +93,7 @@ class ShapeCommands:
             self._drive_forget()
         self._shape_gen += 1
         self.shape = ShapeMode(area=area, gen=self._shape_gen)
-        self.shape.fit(*self.map_size)
+        self._shape_fit_view()
         self.selected = None
         r = self.Response(redraw=True, panel_stale=True, menus_changed=True)
         done = self._shape_work(r)
@@ -142,6 +145,8 @@ class ShapeCommands:
         s.described = M.describe(s.measures, self._units(), self.settings["coordinates"])
         self._panel_cache = None
         self._shape_set_heading()
+        if s.fitted:   # now the land is known, the view is fitted to it, not to its box
+            self._shape_fit_view()
 
     def shape_job_steps(self, job: dict):
         """The background work, as steps, for the web's worker (crossed_more)."""
@@ -165,7 +170,7 @@ class ShapeCommands:
         if result is None or s is None or s.gen != job["gen"] or s.run is not job["run"]:
             return self.Response()
         self._shape_done(result)
-        r = self.Response(panel_stale=True)
+        r = self.Response(panel_stale=True, redraw=True)
         text = say("shape_mode.ready", name=s.area.name)
         if s.described:
             text += " " + s.described[0]["words"]
@@ -188,12 +193,71 @@ class ShapeCommands:
             return self.Response().speak(say("shape_mode.edge", direction=direction), ASSERTIVE)
         return self.Response(redraw=True).speak(say("shape_mode.moved", direction=direction), ASSERTIVE)
 
+    def _shape_fit_view(self) -> None:
+        """Fit the view to the chosen land, so it touches the top and bottom of the window, or its left and right
+        (P6-T30). Fitted to the land's box first, as before the land is known; then, with the land known, moved
+        and zoomed on its points as they fall on the screen, a few times, as the globe is not flat."""
+        from mapcore.render import globe
+        from mapcore.render.scene import view_for
+        from mapcore.shape.mode import CLOSEST_ZOOM_M, WIDEST_ZOOM_M
+
+        s = self.shape
+        w, h = self.map_size
+        s.fit(w, h)
+        for _ in range(3):
+            box = self._shape_land_screen(clamp=False)
+            if box is None:
+                break
+            x0, y0, x1, y1 = box
+            at = globe.from_screen(view_for(s.camera(), w, h, heading_up=True), w, h, (x0 + x1) / 2, (y0 + y1) / 2)
+            if at is None:
+                break
+            s.lat, s.lon = at
+            share = max((x1 - x0) / max(w, 1), (y1 - y0) / max(h, 1), 1e-6)
+            s.zoom_m = s.fit_zoom_m = min(max(s.zoom_m * share * FIT_TIGHT, CLOSEST_ZOOM_M), WIDEST_ZOOM_M)
+        s.fitted = True
+
+    def _shape_land_screen(self, clamp: bool = True):
+        """The chosen land's box on the screen in the view as it is, (left, top, right, bottom) in pixels; with
+        clamp, only the part within the window. None when the land is not known yet or none of it is in view."""
+        s = self.shape
+        if s.shape is None or not s.shape.parts:
+            return None
+        import numpy as np
+        import shapely
+        from mapcore.render import globe
+        from mapcore.render.scene import view_for
+
+        if s.land_lat_lon is None:
+            s.land_lat_lon = s.shape.projection.inverse_many(shapely.get_coordinates(self._shape_land()))
+        lat, lon = s.land_lat_lon
+        if not len(lat):
+            return None
+        w, h = self.map_size
+        view = view_for(s.camera(), w, h, heading_up=True)
+        px, py, depth = globe.project_points(view, lat, lon)
+        seen = depth >= 0
+        if not seen.any():
+            return None
+        r = globe._radius(view, w, h)
+        sx, sy = w / 2 + r * px[seen], h / 2 - r * py[seen]
+        x0, y0, x1, y1 = float(sx.min()), float(sy.min()), float(sx.max()), float(sy.max())
+        if clamp:
+            x0, y0, x1, y1 = max(x0, 0.0), max(y0, 0.0), min(x1, float(w)), min(y1, float(h))
+            if x1 - x0 < 1.0 or y1 - y0 < 1.0:
+                return None
+        return x0, y0, x1, y1
+
     def _shape_fit(self, **_a):
         s = self.shape
-        s.fit(*self.map_size)
+        self._shape_fit_view()
         across = self._shape_across()
-        text = say("shape_mode.fit", across=across) if s.choice == "whole" else \
-            say("shape_mode.fit_part", what=self._shape_choice_words(), across=across)
+        if s.choice == "whole":
+            text = say("shape_mode.fit", across=across)
+        else:   # "All of Kodiak Island again.", "All of the mainland again."
+            part = self._shape_part(s.part) if s.choice == "part" else s.shape.parts[0] if s.shape else None
+            what = self._shape_part_words(part) if part is not None else self._shape_choice_words()
+            text = say("shape_mode.fit_part", what=what, across=across)
         return self.Response(redraw=True).speak(text, ASSERTIVE)
 
     def _shape_panel_toggle(self, **_a):
@@ -207,12 +271,66 @@ class ShapeCommands:
     # The choice of parts and the measures ----------------------------------------------------------------------
     # The parts chosen are drawn, scanned and measured alone, and the view is fitted to them (P6-T30).
 
-    def _shape_choice_words(self) -> str:
+    def _shape_choice_words(self, choice: str | None = None) -> str:
+        """What a choice shows, in words: "the whole area", "the largest part, the mainland", "Kodiak Island"."""
         s = self.shape
         t = templates()["shape_mode"]
-        if s.choice == "part":
-            return t["choices"]["part"].format(number=s.part)
-        return t["choices"][s.choice]
+        choice = choice or s.choice
+        if choice == "part":
+            got = self._shape_part(s.part)
+            return self._shape_part_words(got) if got is not None else t["choices"]["part"].format(number=s.part)
+        if choice == "largest" and s.shape is not None and s.shape.parts:
+            return t["choices"]["largest_named"].format(name=self._shape_part_words(s.shape.parts[0]))
+        return t["choices"][choice]
+
+    def _shape_part(self, number: int | None):
+        s = self.shape
+        if s.shape is None or number is None:
+            return None
+        return next((p for p in s.shape.parts if p.number == number), None)
+
+    def _shape_part_words(self, part) -> str:
+        """A part by its name (P6-T30): the island, region or county it is; the largest with none, "the mainland";
+        any other with none, "part 7"."""
+        t = templates()["shape_mode"]
+        if part.name:
+            return str(part.name)
+        return t["mainland"] if part.number == 1 else t["choices"]["part"].format(number=part.number)
+
+    def _shape_share_words(self, part) -> str:
+        """A part's share of the whole area: "84 percent", "0.4 percent", "under 0.1 percent"."""
+        t = templates()["shape_mode"]
+        total = self.shape.shape.area_km2
+        share = 100.0 * part.area_km2 / total if total > 0 else 100.0
+        if share >= 1.0:
+            return t["share"].format(share=f"{round(share):,}")
+        if share >= 0.1:
+            return t["share"].format(share=f"{share:.1f}")
+        return t["share_small"]
+
+    def _shape_part_beep(self, number: int) -> list[dict] | None:
+        """Moving onto a part in the Parts group (P6-T30): one tone placed where the part lies in the whole area,
+        panned from left to right as the scan is, and higher the nearer the top, two octaves from bottom to top.
+        None when muted, the scan's land tone is off, or the part is not known."""
+        import shapely
+        from mapcore.sound.scene import place
+
+        s = self.shape
+        part = self._shape_part(number)
+        if part is None or self.settings["mute"] or not self.earcon_on(S.LAND):
+            return None
+        x0, y0, x1, y1 = shapely.total_bounds([p.geom for p in s.shape.parts])
+        x, y = s.shape.projection.forward(np.array([[part.lon, part.lat]]))[0]
+        across = (x - x0) / (x1 - x0) if x1 > x0 else 0.5
+        up = (y - y0) / (y1 - y0) if y1 > y0 else 0.5
+        direction = float(-S.PAN_DEG + 2.0 * S.PAN_DEG * min(max(float(across), 0.0), 1.0))
+        placed = place(S.LAND, direction % 360.0, 0.0, 0.0, 1.0, self.curve(), self.settings["sound_mode"]).to_dict()
+        file = self.earcon_file(S.LAND)
+        placed["file"] = file
+        placed["gain"] *= file["gain"]
+        placed["pitch"] = float(placed["pitch"] * 2.0 ** (2.0 * min(max(float(up), 0.0), 1.0) - 1.0))
+        placed["at_s"] = 0.0
+        return [placed]
 
     def _shape_chosen(self) -> list:
         s = self.shape
@@ -254,9 +372,9 @@ class ShapeCommands:
         s.choice, s.part = choice, part
         if choice == "part" and s.shape is not None and not any(p.number == part for p in s.shape.parts):
             s.part = s.shape.parts[0].number if s.shape.parts else None
-        s.land = None
+        s.land = s.land_lat_lon = None
         s.box = None if choice == "whole" or s.shape is None else M.box_of(s.shape, self._shape_chosen())
-        s.fit(*self.map_size)
+        self._shape_fit_view()
         r = self.Response(panel_stale=True, redraw=True)
         done = self._shape_work(r)
         text = say("shape_mode.showing", what=self._shape_choice_words())
@@ -288,7 +406,7 @@ class ShapeCommands:
             return
         s.heading = heading
         if s.fitted:
-            s.fit(*self.map_size)
+            self._shape_fit_view()
 
     def _shape_turn(self, **_a):
         s = self.shape
@@ -365,7 +483,8 @@ class ShapeCommands:
     def _shape_scan_row(self, number: int) -> S.Row:
         s = self.shape
         w, h = self.map_size
-        return S.row(s.shape, self._shape_land(), s.camera(), w, h, number, self._shape_rows())
+        return S.row(s.shape, self._shape_land(), s.camera(), w, h, number, self._shape_rows(),
+                     frame=self._shape_land_screen())
 
     def _shape_scan_ready(self):
         """None when the scan can play, else the response that says why not."""
@@ -457,7 +576,7 @@ class ShapeCommands:
                    "items": measures, "empty": empty, "filled": True}]
         choices = []
         for c in CHOICE_CYCLE + (("part",) if s.choice == "part" else ()):
-            what = t["choices"][c].format(number=s.part) if c == "part" else t["choices"][c]
+            what = self._shape_choice_words(c)
             label = t["chosen"].format(what=what) if c == s.choice else what
             choices.append({"id": f"shape:choice:{c}", "label": words.sentence_start(label), "level": 1,
                             "name": what, "distance_m": 0.0, "bearing_deg": 0.0})
@@ -465,16 +584,10 @@ class ShapeCommands:
                        "filled": True})
         parts = []
         if s.shape is not None and s.shape.parts:
-            first = s.shape.parts[0]
             for p in s.shape.parts[:PARTS_LISTED]:
-                area = words.area_text(p.area_km2, self._units())
-                if p.number == 1:
-                    label = t["part_first"].format(area=area)
-                else:
-                    dist, bearing, _back = geodesy.inverse(first.lat, first.lon, p.lat, p.lon)
-                    label = t["part_item"].format(number=p.number, area=area,
-                                                  distance=words.distance_text(dist, self._units()),
-                                                  direction=words.direction_text(bearing, self.settings["bearing"]))
+                # "Kodiak Island, 0.1 percent." (P6-T30): its name and its share of the whole area.
+                label = words.sentence_start(t["part_item"].format(name=self._shape_part_words(p),
+                                                                    share=self._shape_share_words(p)))
                 if s.choice == "part" and p.number == s.part:
                     label = t["chosen"].format(what=label)
                 parts.append({"id": f"shape:part:{p.number}", "label": label, "level": 1, "name": label,

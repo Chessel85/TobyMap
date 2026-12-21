@@ -412,12 +412,22 @@ class SceneBuilder:
         is the one feature to keep (VIS-2). `limit`, when given, is {pack: the set of feature numbers to
         draw}, the drawing's limit (P3-T24a): only those entries of a tile are decoded."""
         geoms, feats, boxes, tile_of = [], [], [], []
+        # An isolated feature (shape mode, P6-T30): only its own entries, in its own layer, in the packs holding it,
+        # are decoded. Decoding every layer in view and keeping one feature took 8 seconds for the United States.
+        isolated, isolated_layer = None, None
+        if isolate is not None and hasattr(self.store, "_holding"):
+            isolated = {}
+            for q, number in self.store._holding(isolate):
+                isolated.setdefault(q, set()).add(number)
+            isolated_layer = self.store.layer_of(isolate)
         intervals, south, north = _cap(lat, lon, rho * 1.15)
         drawn = drawn_packs(self.store, zoom_km, intervals, south, north)
         regional = [cov for cov in (coverage_of_pack(self.store, q) for q in drawn) if cov is not None]
         self._seam_grid = (max(max(c.levels) for c in regional if c.levels),
                            [c.bbox for c in regional if c.bbox]) if any(c.levels for c in regional) else None
         for p in drawn:
+            if isolated is not None and p not in isolated:
+                continue
             index = self.store._indexes[p]
             cutters = [cov for q in drawn if q < p for cov in [coverage_of_pack(self.store, q)] if cov is not None]
             kind, d = self._source(zoom_km, index)
@@ -428,6 +438,8 @@ class SceneBuilder:
             # The layers asked for; isolating a feature may need any layer (VIS-2).
             every = [x["id"] for x in index.pack.layers]
             wanted = every if layers is None or isolate is not None else [x for x in every if x in layers]
+            if isolated_layer is not None and isolated_layer in every:
+                wanted = [isolated_layer]
             for tkind, ident, level, allowed in plan_for(index, kind, d, wanted):
                 n = 2 ** level
                 y0, y1 = tiles.tile_of(0.0, south, level)[1], tiles.tile_of(0.0, north, level)[1]
@@ -442,7 +454,10 @@ class SceneBuilder:
                         if not data.entries:
                             continue
                         box = tiles.tile_box(level, x, y)
-                        wanted_here = None if limit is None or isolate is not None else limit.get(p)   # a pack not limited draws all
+                        if isolated is not None:
+                            wanted_here = isolated[p]
+                        else:
+                            wanted_here = None if limit is None or isolate is not None else limit.get(p)   # a pack not limited draws all
                         drawn_here = None if wanted_here is None else data.by_feature.present(wanted_here)
                         subset = None   # the entries to decode, when not all of them
                         if drawn_here is not None and data.drawing is None and len(drawn_here) < len(data.by_feature):

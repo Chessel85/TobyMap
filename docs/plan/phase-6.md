@@ -531,6 +531,7 @@ Done when: the Python tests and continuous integration pass.
 Asked for by you on 21 December 2026, from docs/design/areaSonification.md: choosing a part changed only the measures, which was confusing.
 
 * [x] P6-T30: what is chosen (the whole area, the largest part, or one part) is drawn, scanned and measured alone. The view is fitted to it, Home fits it again, and the view moves only within it. "The largest part and the parts near it" and Shift+C are removed; C shows the largest part, then the whole area again. The panel's group "Measure on" is now "Show". Opus.
+* [x] P6-T31: from your notes on trying P6-T30. Each part is named after the island, region or county it is, the largest with none "the mainland"; the Parts group says each by its name and its share of the whole, "Kodiak Island, under 0.1 percent", with a tone from where it lies in the whole, pan for east and west, pitch for north and south; the view is fitted to the land itself and the scan covers only the land's extent; and shape mode's drawing reads only its own area, as it had decoded every layer in view, 8 seconds for the United States, which is why you heard "Still drawing the map". Opus.
 
 Done when: the Python tests and continuous integration pass.
 

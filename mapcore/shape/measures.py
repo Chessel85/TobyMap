@@ -117,6 +117,7 @@ class Part:
     lat: float
     lon: float
     geom: object = field(repr=False)
+    name: str | None = None        # the island, region or county it is, when one is (P6-T30)
 
 
 @dataclass

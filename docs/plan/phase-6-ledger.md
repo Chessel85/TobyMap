@@ -6,6 +6,18 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 21 December 2026: P6-T30 done, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
 
+### What P6-T31 built
+
+* The drawing: SceneBuilder._collect_steps, given isolate, decodes only that feature's own entries (store._holding gives its pack and number in each pack holding it), in its own layer, and skips packs not holding it. Before, isolating decoded every layer in view with no limit and then kept one feature: 8.5 seconds for the United States in the world pack at 1200 by 800, now 2 milliseconds. That was the "Still drawing the map" the PO heard (said after 2 seconds).
+* The fit: ShapeCommands._shape_fit_view fits to the box first, then, once the land is known, moves and zooms three times on the land's own points on screen (_shape_land_screen), to FIT_TIGHT, 1.02. Done again when the background work finishes, and its response now redraws.
+* The scan: scan.row takes frame=, the land's box on screen within the window, so the rows run from the land's top to its bottom and each sweep from its left edge to its right. The United States' rows went from 13 of 20 with land to all 20.
+* Names: mode.name_parts, in the work after prepare, names the first 200 parts from store.at at each part's point, layers islands, regions and counties, other than the area itself, within NAME_SIZE (2) times the part's size either way, islands first, then the smallest. About 10 ms a part. Unnamed, the largest is "the mainland" and the rest "part 7".
+* The Parts group: "{name}, {share}", the share of the whole area in percent, whole above 1, one decimal from 0.1, else "under 0.1 percent". The Show group and what C says use the name: "the largest part, the mainland"; Home "All of Kodiak Island again."
+* The tone: panel.select on a part plays the scan's land tone as a one-note sweep, panned by where the part's point lies across the whole area's projected bounds, as the scan pans, and pitched two octaves from bottom to top. None when muted or that earcon is off.
+* Found: Hawaii is not in the United States' shape, as the Countries layer keeps it as an area of its own, by the distant parts rule (DP199). Orkney's largest island is named "Mainland" in OpenStreetMap, so Scotland's list has "The mainland, 87 percent" and "Mainland, 0.7 percent".
+* Tests: test_shape_mode.py (the fit to the land, the scan's frame, the drawing reading only the area, names, shares, the tone), test_shape_view.py (the turned scan test now reads the turn either way: 359.9 degrees had counted as turned).
+* Requirements: TCH-5, TCH-1, VIS-2, SON-3.
+
 ### What P6-T30 built
 
 * measures.chosen_parts has three choices, whole, largest and part; "near" and NEAR_SHARE are gone. measures.box_of gives the chosen parts' box in longitude and latitude, the short way round across the 180 degree line, from Projection.inverse_many.

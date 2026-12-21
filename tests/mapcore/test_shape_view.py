@@ -155,11 +155,12 @@ def test_moving_a_turned_view_goes_the_way_the_arrow_points_on_screen(make):
 
 def test_the_scan_rows_follow_the_turned_view(make):
     s = in_shape_mode(make())
-    north = [s._shape_scan_row(n).inside for n in (5, 10, 15)]
+    rows = s._shape_rows()
+    north = [list(s._shape_scan_row(n).inside) for n in range(1, rows + 1)]
     s.press("V")
-    if abs(s.shape.heading) > 5.0:
-        turned = [s._shape_scan_row(n).inside for n in (5, 10, 15)]
-        assert any(list(a) != list(b) for a, b in zip(north, turned))
+    if abs((s.shape.heading + 180.0) % 360.0 - 180.0) > 5.0:   # turned by more than a sliver, either way
+        turned = [list(s._shape_scan_row(n).inside) for n in range(1, rows + 1)]
+        assert north != turned
 
 
 # The thicker outline and the slice lines ----------------------------------------------------------------------

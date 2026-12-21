@@ -5714,7 +5714,10 @@ class MapSession(ShapeCommands):
         if item == self.selected:
             return Response()
         self.selected = item
-        return Response(redraw=True, details_stale=True)
+        r = Response(redraw=True, details_stale=True)
+        if self.shape is not None and item and item.startswith("shape:part:") and item[len("shape:part:"):].isdigit():
+            r.sweep = self._shape_part_beep(int(item[len("shape:part:"):]))   # where the part lies (P6-T30)
+        return r
 
     def _hear(self, item: str | None = None, group: str | None = None, **_a) -> Response:
         """Hear its direction (DP143, SON-3): on an item of the Information panel, its

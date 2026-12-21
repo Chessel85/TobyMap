@@ -25,6 +25,9 @@ PAN_SHARE = 0.25             # each move is a quarter of the view
 CLOSEST_ZOOM_M = 100.0
 WIDEST_ZOOM_M = geodesy.R_MEAN_M * math.pi / 2   # the whole hemisphere
 WAIT_S = 0.4                 # longer than this, and the rest of the work is done in the background (P6-T25c)
+NAMED_PARTS = 200            # the largest this many parts are named, as many as the Parts group lists (P6-T30)
+NAME_LAYERS = ("islands", "regions", "counties")   # a part takes its name from one of these, islands first
+NAME_SIZE = 2.0              # ... when that area is within this many times the part's size, either way
 
 
 def box_centre(bbox) -> tuple[float, float]:
@@ -56,7 +59,28 @@ def work(store, area, shape: M.Shape | None, choice: str, part: int | None):
                 yield
         shape = M.prepare(geoms, neighbours)
         yield
+        yield from name_parts(store, area, shape.parts[:NAMED_PARTS])
     return shape, M.measure(shape, choice, part)
+
+
+def name_parts(store, area, parts):
+    """Name each part after the island, region or county it is (P6-T30): the area of those layers at a point inside
+    the part, other than the area itself, whose size is within NAME_SIZE times the part's, islands first, then the
+    smallest. Kodiak Island and Alaska in the United States; Skye and Lewis in Scotland. A part with no such area,
+    such as the lower 48 states, keeps no name: shape mode calls the largest "the mainland". A generator that
+    yields every few parts."""
+    for k, p in enumerate(parts):
+        if k and k % 20 == 0:
+            yield
+        try:
+            found = store.at(p.lat, p.lon, layers=list(NAME_LAYERS))
+        except Exception:   # a damaged record or a layer the pack lacks: the part keeps no name
+            continue
+        fits = [a for a in found if a.id != area.id and a.layer in NAME_LAYERS and a.area_km2
+                and 1.0 / NAME_SIZE <= a.area_km2 / max(p.area_km2, 1e-9) <= NAME_SIZE]
+        if fits:
+            fits.sort(key=lambda a: (NAME_LAYERS.index(a.layer), a.area_km2))
+            p.name = fits[0].name
 
 
 @dataclass
@@ -77,7 +101,8 @@ class ShapeMode:
     run: object = None            # the work under way, a generator, or None
     panel_shown: bool = True
     row: int | None = None        # the scan row last played, from 1 at the top (P6-T27)
-    land: object = None           # the area's land prepared for the scan, made when first scanned
+    land: object = None           # the chosen parts' land prepared for the scan and the drawing, made when first needed
+    land_lat_lon: object = None   # its points in latitude and longitude, for its box on screen (P6-T30)
     heading: float = 0.0          # the way the top of the view faces: 0 north at the top, else turned (P6-T28)
     fitted: bool = True           # the view shows the whole area, as fit left it, not zoomed or moved since
     box: tuple | None = None      # the box round the parts chosen (P6-T30); None for the whole area's own box

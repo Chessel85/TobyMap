@@ -1945,7 +1945,12 @@ shape_mode:
   choices:
     whole: "the whole area"
     largest: "the largest part"
+    largest_named: "the largest part, {name}"
     part: "part {number}"
+  # A part by its name (P6-T30): the island, region or county it is; the largest with no name is the mainland.
+  mainland: "the mainland"
+  share: "{share} percent"
+  share_small: "under 0.1 percent"
   chosen: "{what}, chosen"
   panel_hidden: "Information panel hidden."
   panel_shown: "Information panel shown."
@@ -1955,8 +1960,7 @@ shape_mode:
     parts: "Parts of {name}"
     view: "View"
   measure_item: "{title}: {words} {numbers}"
-  part_first: "Part 1, the largest: {area}"
-  part_item: "Part {number}: {area}, {distance} {direction} of the largest part"
+  part_item: "{name}, {share}"
   parts_listed: "The largest {shown} of {count} parts are listed."
   empty_working: "Working out the shape."
   # The scan (P6-T27).

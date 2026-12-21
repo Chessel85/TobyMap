@@ -56,13 +56,17 @@ def land_of(shape, parts=None) -> object:
     return land
 
 
-def row(shape, land, camera, width: int, height: int, number: int, rows: int, samples: int = SAMPLES) -> Row:
-    """Scan row `number` (1 at the top) of `rows`, over the view the camera shows in a window width by height."""
+def row(shape, land, camera, width: int, height: int, number: int, rows: int, samples: int = SAMPLES,
+        frame=None) -> Row:
+    """Scan row `number` (1 at the top) of `rows`, over the view the camera shows in a window width by height.
+    frame, when given, is the part of the window scanned, (left, top, right, bottom) in pixels: the land's own box
+    in view, so no row or sample is spent on the space round it (P6-T30). Else the whole window."""
     view = view_for(camera, width, height, heading_up=True)   # a turned view as drawn (P6-T28)
-    sy = (number - 0.5) * height / rows
+    x0, y0, x1, y1 = frame if frame is not None else (0.0, 0.0, float(width), float(height))
+    sy = y0 + (number - 0.5) * (y1 - y0) / rows
     lonlat = np.full((samples, 2), np.nan)
     for c in range(samples):
-        at = globe.from_screen(view, width, height, (c + 0.5) * width / samples, sy)
+        at = globe.from_screen(view, width, height, x0 + (c + 0.5) * (x1 - x0) / samples, sy)
         if at is not None:
             lonlat[c] = (at[1], at[0])
     inside = np.zeros(samples, dtype=bool)

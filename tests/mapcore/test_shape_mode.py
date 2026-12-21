@@ -83,6 +83,18 @@ def test_a_large_area_is_worked_out_in_the_background(make, monkeypatch):
     assert done.panel_stale and not s.shape.working and s.shape.described
 
 
+def test_a_large_outline_is_joined_in_the_background_so_the_first_words_come_at_once(make, monkeypatch):
+    """P6-T34: the United Kingdom's outline took 12 seconds to join before shape mode said anything."""
+    s = make()
+    monkeypatch.setattr("mapcore.shape.mode.HEAVY_POINTS", 0)
+    monkeypatch.setattr("mapcore.shape.commands.WAIT_S", 60.0)
+    r = s.press("Ctrl+I")
+    assert r.background and s.shape.working and s.shape.shape is None
+    assert "Working out its shape." in spoken(r)[0]
+    finish_background(s, r)
+    assert s.shape.described
+
+
 def test_the_web_worker_does_the_background_work_in_parts(make, monkeypatch):
     s = make(platform="web")
     monkeypatch.setattr("mapcore.shape.commands.WAIT_S", 0.0)
@@ -197,10 +209,10 @@ def test_page_down_divides_the_scale_by_3_into_the_middle_grid_position(make):
     assert spoken(r) == ["All of the shape is in view."] and s.shape.zoom_m == pytest.approx(whole)
     r = s.press("Page Down")
     assert r.redraw and s.shape.zoom_m == pytest.approx(whole / 3)
-    assert spoken(r) == [f"Scale {_scale(s, whole / 3)}. Position 2 in and 2 down in grid 3 by 3."]
+    assert spoken(r) == [f"Scale {_scale(s, whole / 3)}. Position 2 across and 2 down in grid 3 by 3."]
     assert _arrival_xy(s) == pytest.approx((W / 2, H / 2), abs=1.0)
     r = s.press("Page Down")
-    assert spoken(r) == [f"Scale {_scale(s, whole / 9)}. Position 5 in and 5 down in grid 9 by 9."]
+    assert spoken(r) == [f"Scale {_scale(s, whole / 9)}. Position 5 across and 5 down in grid 9 by 9."]
     assert _arrival_xy(s) == pytest.approx((W / 2, H / 2), abs=1.0)
     # The world never moved.
     assert (s.world.lat, s.world.lon) == pytest.approx((KENT["lat"], KENT["lon"]))
@@ -214,24 +226,24 @@ def test_shift_and_an_arrow_move_one_grid_position_and_stop_at_the_edge(make):
     assert spoken(r) == ["The top of the grid."] and not r.redraw
     s.press("Page Down")
     r = s.press("Shift+Up")
-    assert r.redraw and spoken(r) == ["2 in, 1 down."]   # moving says only where (P6-T33)
+    assert r.redraw and spoken(r) == ["2 across, 1 down."]   # moving says only where (P6-T33)
     assert spoken(s.press("Shift+Up")) == ["The top of the grid."]
-    assert spoken(s.press("Shift+Left")) == ["1 in, 1 down."]
+    assert spoken(s.press("Shift+Left")) == ["1 across, 1 down."]
     assert _arrival_xy(s) == pytest.approx((W / 6, H / 6), abs=2.0)
     assert spoken(s.press("Shift+Left")) == ["The left of the grid."]
     s.press("Shift+Right")
-    assert spoken(s.press("Shift+Right")) == ["3 in, 1 down."]
+    assert spoken(s.press("Shift+Right")) == ["3 across, 1 down."]
     assert spoken(s.press("Shift+Right")) == ["The right of the grid."]
     for _ in range(2):
         s.press("Shift+Down")
     assert spoken(s.press("Shift+Down")) == ["The bottom of the grid."]
     assert _arrival_xy(s) == pytest.approx((5 * W / 6, 5 * H / 6), abs=2.0)
     # Page Down from 3, 3 goes to the middle of it, 8, 8 of 9 by 9; Page Up back to the one it is in.
-    assert spoken(s.press("Page Down"))[0].endswith("Position 8 in and 8 down in grid 9 by 9.")
+    assert spoken(s.press("Page Down"))[0].endswith("Position 8 across and 8 down in grid 9 by 9.")
     s.press("Shift+Left")
-    assert spoken(s.press("Page Up"))[0].endswith("Position 3 in and 3 down in grid 3 by 3.")
+    assert spoken(s.press("Page Up"))[0].endswith("Position 3 across and 3 down in grid 3 by 3.")
     r = s.press("Page Up")
-    assert spoken(r) == [f"Scale {_scale(s, whole)}. Position 1 in and 1 down in grid 1 by 1."]
+    assert spoken(r) == [f"Scale {_scale(s, whole)}. Position 1 across and 1 down in grid 1 by 1."]
     assert s.shape.zoom_m == pytest.approx(whole) and s.shape.fitted
 
 
@@ -244,7 +256,7 @@ def test_home_goes_back_to_the_scale_on_arrival(make):
     r = s.press("Home")
     assert spoken(r) == [f"The whole area again. Scale {_scale(s, whole)}."]
     assert s.shape.level == 0 and s.shape.zoom_m == pytest.approx(whole)
-    assert spoken(s.press("Page Down"))[0].endswith("Position 2 in and 2 down in grid 3 by 3.")
+    assert spoken(s.press("Page Down"))[0].endswith("Position 2 across and 2 down in grid 3 by 3.")
 
 
 def test_end_goes_to_the_closest_scale_keeping_the_middle(make):
@@ -255,7 +267,7 @@ def test_end_goes_to_the_closest_scale_keeping_the_middle(make):
     r = s.press("End")
     assert r.redraw and mode_mod.GRID_CLOSEST_M <= s.shape.zoom_m < 3 * mode_mod.GRID_CLOSEST_M
     n = s.shape.grid_size
-    assert spoken(r) == [f"Scale {_scale(s, whole / n)}. Position {(n + 1) // 2} in and {(n + 1) // 2} down in grid "
+    assert spoken(r) == [f"Scale {_scale(s, whole / n)}. Position {(n + 1) // 2} across and {(n + 1) // 2} down in grid "
                          f"{n} by {n}."]
     assert spoken(s.press("End")) == ["The view can go no closer."]
     assert _arrival_xy(s) == pytest.approx((W / 2, H / 2), abs=1.0)
@@ -270,6 +282,24 @@ def test_the_closest_scale_is_about_100_metres(make):
             break
     assert spoken(r) == ["The view can go no closer."]
     assert mode_mod.GRID_CLOSEST_M <= s.shape.zoom_m < 3 * mode_mod.GRID_CLOSEST_M
+
+
+def test_hiding_the_panel_fits_the_view_to_the_wider_map(make):
+    """P6-T34: H hides the panel and Details; the map grows, and the view is fitted to it, at the same grid
+    position."""
+    s = make()
+    finish_background(s, s.press("Ctrl+I"))
+    before = s.shape.zoom_m
+    r = s.map_resized(W + 400, H)
+    assert r.redraw and s.shape.arrival is not None
+    x0, y0, x1, y1 = s._shape_land_screen(clamp=False)
+    assert max((x1 - x0) / (W + 400), (y1 - y0) / H) > 0.95
+    s.press("Page Down")
+    s.press("Shift+Up")
+    where = (s.shape.level, s.shape.grid_col, s.shape.grid_row)
+    s.map_resized(W, H)
+    assert (s.shape.level, s.shape.grid_col, s.shape.grid_row) == where
+    assert before > 0
 
 
 def test_the_scan_reads_a_finer_outline_at_a_small_scale(make):
@@ -516,9 +546,9 @@ def test_the_hide_key_hides_and_shows_the_panel(make):
     s = make()
     s.press("Ctrl+I")
     r = s.press("H")
-    assert spoken(r) == ["Information panel hidden."] and r.focus == {"region": "map"}
+    assert spoken(r) == ["Information panel and Details hidden."] and r.focus == {"region": "map"}
     assert s.shape_view()["panel"] is False
-    assert spoken(s.press("H")) == ["Information panel shown."] and s.shape_view()["panel"]
+    assert spoken(s.press("H")) == ["Information panel and Details shown."] and s.shape_view()["panel"]
 
 
 def test_ctrl_i_and_close_leave_it_back_where_you_were(make):
@@ -602,7 +632,12 @@ def test_the_words_for_a_part_and_its_share(make):
     assert s._shape_part_words(_part(7, 10, name="Kodiak Island")) == "Kodiak Island"
     assert s._shape_share_words(_part(1, total * 0.84)) == "84 percent"
     assert s._shape_share_words(_part(1, total * 0.004)) == "0.4 percent"
+    # Below 0.1 percent, by orders of magnitude (P6-T34).
+    assert s._shape_share_words(_part(1, total * 0.0009)) == "under 0.1 percent"
     assert s._shape_share_words(_part(1, total * 0.0001)) == "under 0.1 percent"
+    assert s._shape_share_words(_part(1, total * 0.00009)) == "under 0.01 percent"
+    assert s._shape_share_words(_part(1, total * 0.000005)) == "under 0.001 percent"
+    assert s._shape_share_words(_part(1, total * 1e-12)) == "under 0.000001 percent"
 
 
 def test_moving_onto_a_part_beeps_from_where_it_lies_in_the_whole(make):
@@ -620,5 +655,13 @@ def test_moving_onto_a_part_beeps_from_where_it_lies_in_the_whole(make):
     assert (xy[0][0] < xy[1][0]) == (one["pan"] < two["pan"]) or abs(xy[0][0] - xy[1][0]) < 1.0
     assert (xy[0][1] < xy[1][1]) == (one["pitch"] < two["pitch"]) or abs(xy[0][1] - xy[1][1]) < 1.0
     assert all(isinstance(b["pitch"], float) for b in (one, two))
+    # Twice the scan's loudness (P6-T34), and the same from the Show group's tree.
+    s.run("panel.select", item="shape:measure:ratio", group="shape_measures")
+    scan_gain = s._shape_notes([s._shape_scan_row(1)], 1.0, 0.0)[0]["gain"]
+    assert one["gain"] == pytest.approx(2.0 * scan_gain)
+    assert s.run("panel.select", item="shape:tree:1", group="shape_choice").sweep[0] == one
+    # The area itself, from the middle, as everything is in it.
+    whole = s.run("panel.select", item="shape:choice:whole", group="shape_choice").sweep
+    assert whole and abs(whole[0]["pan"]) < 0.01
     s.settings.set("mute", True)
     assert not s.run("panel.select", item="shape:part:1", group="shape_parts").sweep

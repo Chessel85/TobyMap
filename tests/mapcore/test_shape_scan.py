@@ -111,11 +111,30 @@ def test_up_at_first_plays_the_top_row_too(s):
     assert s.shape.row == 1 and r.sweep
 
 
-def test_ctrl_home_and_ctrl_end_play_the_top_and_bottom_rows(s):
+def test_ctrl_home_and_ctrl_end_go_to_the_top_and_bottom_without_a_scan(s):
+    """P6-T34: they only move; the next arrow plays the top row or the bottom row."""
+    for _ in range(5):
+        s.press("Down")
     r = s.press("Ctrl+End")
+    assert not r.sweep and spoken(r) == ["The bottom row."]
+    r = s.press("Up")
     assert s.shape.row == scan.ROWS_DEFAULT and r.sweep
     r = s.press("Ctrl+Home")
+    assert not r.sweep and spoken(r) == ["The top row."]
+    r = s.press("Down")
     assert s.shape.row == 1 and r.sweep
+
+
+def test_space_plays_the_current_row_again(s):
+    r = s.press("Space")
+    assert s.shape.row == 1 and r.sweep
+    s.press("Down")
+    s.press("Down")
+    again = s.press("Space")
+    assert s.shape.row == 3 and again.sweep == s.press("Space").sweep
+    s.press("Ctrl+End")
+    s.press("Space")
+    assert s.shape.row == scan.ROWS_DEFAULT
 
 
 def test_a_new_grid_position_starts_the_scan_at_the_top_row_again(s):

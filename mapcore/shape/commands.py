@@ -17,7 +17,7 @@ from mapcore.describe import words
 from mapcore.geo import geodesy
 from mapcore.shape import measures as M
 from mapcore.shape import scan as S
-from mapcore.shape.mode import READ_SHARE, WAIT_S, ShapeMode, long_estimate_m, work
+from mapcore.shape.mode import HEAVY, READ_SHARE, WAIT_S, ShapeMode, long_estimate_m, work
 
 ASSERTIVE, POLITE = "assertive", "polite"
 PARTS_LISTED = 200            # the Parts group lists the largest this many
@@ -32,6 +32,7 @@ SHAPE_INSTEAD = {"zoom.in": "shape.zoom_in", "zoom.out": "shape.zoom_out"}
 PAN = {"north": (0, -1), "east": (1, 0), "south": (0, 1), "west": (-1, 0)}
 FINE_PIXELS = 1.0             # at a small scale the scan reads the outline in view at about this many pixels
 FINE_KEPT = 27                # the scan's outlines kept, one for each grid position visited lately
+BEEP_GAIN = 2.0               # the tone of a part in the panel, twice the scan's loudness (P6-T34)
 FIT_TIGHT = 1.02              # fitted, the land fills the window but for this share, so its outline shows (P6-T30)
 
 
@@ -48,8 +49,9 @@ class ShapeCommands:
             "shape.panel": self._shape_panel_toggle,
             "shape.row_up": lambda **a: self._shape_row(-1),
             "shape.row_down": lambda **a: self._shape_row(+1),
-            "shape.row_first": lambda **a: self._shape_row_at(1),
-            "shape.row_last": lambda **a: self._shape_row_at(self._shape_rows()),
+            "shape.row_first": lambda **a: self._shape_row_edge(top=True),
+            "shape.row_last": lambda **a: self._shape_row_edge(top=False),
+            "shape.row_again": self._shape_row_again,
             "shape.closest": self._shape_closest,
             "shape.scan_all": self._shape_scan_all,
             "shape.row_words": self._shape_row_words,
@@ -141,7 +143,8 @@ class ShapeCommands:
         end = self.clock() + WAIT_S
         try:
             while self.clock() < end:
-                next(s.run)
+                if next(s.run) == HEAVY:   # seconds of work to come: the background does it (P6-T34)
+                    break
         except StopIteration as finished:
             self._shape_done(finished.value)
             return True
@@ -362,11 +365,17 @@ class ShapeCommands:
             return t["share"].format(share=f"{round(share):,}")
         if share >= 0.1:
             return t["share"].format(share=f"{share:.1f}")
-        return t["share_small"]
+        # "under 0.1 percent", "under 0.01 percent", down to "under 0.000001 percent" (P6-T34)
+        places = 1
+        while places < 6 and share < 10.0 ** -places / 10.0:
+            places += 1
+        return t["share_small"].format(below=f"{10.0 ** -places:.{places}f}")
 
     def _shape_item_beep(self, item: str) -> list[dict] | None:
         """The tone for an item of the Parts group or the Show group's tree: a part's, or a group's largest part's."""
         kind, _sep, value = item[len("shape:"):].partition(":") if item.startswith("shape:") else ("", "", "")
+        if kind == "choice":   # the area itself: from the middle, as everything is in it (P6-T34)
+            return self._shape_beep_at(0.5, 0.5)
         if not value.isdigit():
             return None
         if kind in ("part", "tree"):
@@ -385,17 +394,26 @@ class ShapeCommands:
 
         s = self.shape
         part = self._shape_part(number)
-        if part is None or self.settings["mute"] or not self.earcon_on(S.LAND):
+        if part is None:
             return None
         x0, y0, x1, y1 = shapely.total_bounds([p.geom for p in s.shape.parts])
         x, y = s.shape.projection.forward(np.array([[part.lon, part.lat]]))[0]
         across = (x - x0) / (x1 - x0) if x1 > x0 else 0.5
         up = (y - y0) / (y1 - y0) if y1 > y0 else 0.5
+        return self._shape_beep_at(across, up)
+
+    def _shape_beep_at(self, across: float, up: float) -> list[dict] | None:
+        """The panel's tone from a place in the whole area, across from 0 at the left and up from 0 at the bottom.
+        None when muted or the scan's land tone is off."""
+        from mapcore.sound.scene import place
+
+        if self.shape is None or self.shape.shape is None or self.settings["mute"] or not self.earcon_on(S.LAND):
+            return None
         direction = float(-S.PAN_DEG + 2.0 * S.PAN_DEG * min(max(float(across), 0.0), 1.0))
         placed = place(S.LAND, direction % 360.0, 0.0, 0.0, 1.0, self.curve(), self.settings["sound_mode"]).to_dict()
         file = self.earcon_file(S.LAND)
         placed["file"] = file
-        placed["gain"] *= file["gain"]
+        placed["gain"] *= file["gain"] * BEEP_GAIN
         placed["pitch"] = float(placed["pitch"] * 2.0 ** (2.0 * min(max(float(up), 0.0), 1.0) - 1.0))
         placed["at_s"] = 0.0
         return [placed]
@@ -639,8 +657,10 @@ class ShapeCommands:
         if not_ready is not None:
             return not_ready
         rows = self._shape_rows()
-        if s.row is None:   # the first Up or Down plays the top row (P6-T33)
+        if s.row is None:   # the first Up or Down plays the top row (P6-T33), as after Ctrl+Home
             s.row = 1
+        elif s.row > rows:   # after Ctrl+End, or fewer rows than before: the bottom row
+            s.row = rows
         elif not 1 <= s.row + step <= rows:
             s.row = min(s.row, rows)
             return self.Response().speak(say("shape_mode.row_top" if step < 0 else "shape_mode.row_bottom"), ASSERTIVE)
@@ -648,13 +668,22 @@ class ShapeCommands:
             s.row = min(s.row + step, rows)
         return self.Response(sweep=self._shape_notes([self._shape_scan_row(s.row)], S.ROW_S, 0.0))
 
-    def _shape_row_at(self, number: int):
-        """Ctrl+Home and Ctrl+End: the top row, or the bottom row (P6-T33)."""
+    def _shape_row_edge(self, top: bool):
+        """Ctrl+Home and Ctrl+End: to the top or the bottom, without a scan; the next Up or Down plays the top row
+        or the bottom row (P6-T34)."""
+        s = self.shape
+        s.row = None if top else self._shape_rows() + 1
+        return self.Response().speak(say("shape_mode.row_top" if top else "shape_mode.row_bottom"), ASSERTIVE)
+
+    def _shape_row_again(self, **_a):
+        """Space: the current row's scan again; at the top or the bottom, the top row or the bottom row (P6-T34)."""
+        s = self.shape
         not_ready = self._shape_scan_ready()
         if not_ready is not None:
             return not_ready
-        self.shape.row = number
-        return self.Response(sweep=self._shape_notes([self._shape_scan_row(number)], S.ROW_S, 0.0))
+        rows = self._shape_rows()
+        s.row = 1 if s.row is None else min(s.row, rows)
+        return self.Response(sweep=self._shape_notes([self._shape_scan_row(s.row)], S.ROW_S, 0.0))
 
     def _shape_scan_all(self, **_a):
         not_ready = self._shape_scan_ready()

@@ -155,11 +155,7 @@ def prepare(geoms, neighbours=None) -> Shape:
     lat0, lon0 = centre_of(geoms)
     proj = Projection(lat0, lon0)
     flat = [_project(g, proj) for g in geoms if shapely.get_type_id(g) in (3, 6, 7)]
-    try:
-        joined = shapely.union_all(flat, grid_size=GRID_M) if flat else shapely.Polygon()
-    except shapely.errors.GEOSException:   # a slip in a shape as read: made valid first
-        joined = shapely.union_all(shapely.make_valid(np.array(flat, dtype=object)), grid_size=GRID_M)
-    polys = [_without_slits(p) for p in shapely.get_parts(joined)
+    polys = [_without_slits(p) for p in _join(flat)
              if shapely.get_type_id(p) == 3 and p.area > 0 and 2.0 * p.area / p.length >= CRUMB_M]
     polys.sort(key=lambda p: -p.area)
     parts = []
@@ -181,6 +177,35 @@ def prepare(geoms, neighbours=None) -> Shape:
                 flat_n.extend(p for p in shapely.get_parts(_project(g, proj)) if shapely.get_type_id(p) == 3)
         near = shapely.STRtree(flat_n)
     return Shape(proj, parts, near)
+
+
+def _join(flat) -> list:
+    """The pieces as read joined into whole polygons. Only the pieces that meet another are joined: an island
+    wholly inside one pack tile is already whole, and joining it with the rest took most of the 13 seconds the
+    United Kingdom's 20,000 pieces took (P6-T34). Each is snapped to GRID_M, as the join snaps."""
+    import shapely
+
+    pieces = np.array([p for g in flat for p in shapely.get_parts(g) if shapely.get_type_id(p) == 3], dtype=object)
+    if not len(pieces):
+        return []
+    tree = shapely.STRtree(pieces)
+    pairs = tree.query(pieces, predicate="dwithin", distance=4.0 * GRID_M)   # nearly touching, the snap joins
+    meets = np.zeros(len(pieces), bool)
+    meets[pairs[0][pairs[0] != pairs[1]]] = True
+
+    def union(group):
+        try:
+            return shapely.union_all(group, grid_size=GRID_M)
+        except shapely.errors.GEOSException:   # a slip in a shape as read: made valid first
+            return shapely.union_all(shapely.make_valid(group), grid_size=GRID_M)
+
+    out = list(shapely.get_parts(union(pieces[meets]))) if meets.any() else []
+    for p in pieces[~meets]:
+        try:
+            out.extend(shapely.get_parts(shapely.set_precision(p, GRID_M)))
+        except shapely.errors.GEOSException:
+            out.extend(shapely.get_parts(union(np.array([p], dtype=object))))
+    return out
 
 
 def _project(geom, proj: Projection):
@@ -327,12 +352,41 @@ def _slice_lines(corners, k: int, proj: "Projection", points: int = 9) -> list:
     return out
 
 
+MANY_PARTS = 200   # more parts than this are simplified each alone (P6-T34)
+
+
+def _simplified_alone(geom, tolerance: float):
+    """Many parts simplified each alone, as simplifying them together checks every part against every other: 4.5
+    seconds for the United Kingdom's 20,000. Only parts that then overlap are joined (P6-T34)."""
+    import shapely
+
+    parts = shapely.simplify(np.array(shapely.get_parts(geom), dtype=object), tolerance, preserve_topology=True)
+    parts = np.array([q for q in parts if shapely.get_type_id(q) == 3 and not q.is_empty], dtype=object)
+    if len(parts) < 2:
+        return parts[0] if len(parts) else shapely.Polygon()
+    pairs = shapely.STRtree(parts).query(parts, predicate="intersects")
+    meets = np.zeros(len(parts), bool)
+    meets[pairs[0][pairs[0] != pairs[1]]] = True
+    out = list(parts[~meets])
+    if meets.any():
+        try:
+            out.extend(q for q in shapely.get_parts(shapely.union_all(parts[meets])) if shapely.get_type_id(q) == 3)
+        except shapely.errors.GEOSException:
+            out.extend(parts[meets])
+    out = [q if q.is_valid else shapely.make_valid(q) for q in out]
+    out = [g for q in out for g in shapely.get_parts(q) if shapely.get_type_id(g) == 3 and not g.is_empty]
+    joined = shapely.multipolygons(out)
+    return joined if joined.is_valid else shapely.make_valid(joined)
+
+
 def _simplified(geom, tolerance: float):
     """The shape simplified to tolerance, keeping its topology. Some builds of GEOS (3.12.1, in Pyodide) fail on
     many parts taken together, as on Canada's 295 at a quarter of the tolerance, though each part alone is fine:
     then each part is simplified alone, and one that still fails is kept as it is."""
     import shapely
 
+    if shapely.get_num_geometries(geom) > MANY_PARTS:
+        return _simplified_alone(geom, tolerance)
     try:
         return shapely.simplify(geom, tolerance, preserve_topology=True)
     except shapely.errors.GEOSException:

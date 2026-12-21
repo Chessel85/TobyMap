@@ -73,11 +73,12 @@ Say the measure Balance,anywhere,4,4,4,4,None known,No problem known.
 Say the measure Parts,anywhere,5,5,5,5,None known,No problem known.
 Say the measure Coast and border,anywhere,6,6,6,6,None known,No problem known.
 Say the measure Widest point,anywhere,7,7,7,7,None known,No problem known.
-Hide or show the Information panel in shape mode,anywhere,H,H,H,H,None known,No problem known.
+Hide or show the Information panel and Details in shape mode,anywhere,H,H,H,H,None known,No problem known.
 Scan the row above,anywhere,Up,Up,Up,Up,None known,No problem known.
 Scan the row below,anywhere,Down,Down,Down,Down,None known,No problem known.
-Scan the top row,anywhere,Ctrl+Home,Cmd+Home,Ctrl+Home,Cmd+Home,None known,No problem known.
-Scan the bottom row,anywhere,Ctrl+End,Cmd+End,Ctrl+End,Cmd+End,None known,No problem known.
+To the top of the scan,anywhere,Ctrl+Home,Cmd+Home,Ctrl+Home,Cmd+Home,None known,No problem known.
+To the bottom of the scan,anywhere,Ctrl+End,Cmd+End,Ctrl+End,Cmd+End,None known,No problem known.
+Scan the row again,anywhere,Space,Space,Space,Space,None known,No problem known.
 "Scan every row, top to bottom",anywhere,Enter,Enter,Enter,Enter,None known,No problem known.
 Say the scan row in words,anywhere,W,W,W,W,None known,No problem known.
 "Turn the view so the long side lies across, or north at the top again",anywhere,V,V,V,V,None known,No problem known.

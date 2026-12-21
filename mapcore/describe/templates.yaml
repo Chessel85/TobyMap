@@ -1935,9 +1935,9 @@ shape_mode:
   map_label: "Shape mode: {name}"
   # The shape grid (P6-T32): each step down in scale divides it into thirds; across from the left, down from the top.
   view: "Scale {scale}. {position}"
-  position: "Position {across} in and {down} down in grid {size} by {size}."
+  position: "Position {across} across and {down} down in grid {size} by {size}."
   # After Shift and an arrow, only where the view is now (P6-T33).
-  moved: "{across} in, {down} down."
+  moved: "{across} across, {down} down."
   closest: "The view can go no closer."
   widest: "All of the shape is in view."
   edge: "The {side} of the grid."
@@ -1958,10 +1958,10 @@ shape_mode:
   # A part by its name (P6-T30): the island, region or county it is; the largest with no name is the mainland.
   mainland: "the mainland"
   share: "{share} percent"
-  share_small: "under 0.1 percent"
+  share_small: "under {below} percent"
   chosen: "{what}, chosen"
-  panel_hidden: "Information panel hidden."
-  panel_shown: "Information panel shown."
+  panel_hidden: "Information panel and Details hidden."
+  panel_shown: "Information panel and Details shown."
   groups:
     measures: "Measures of {name}"
     choice: "Show"

@@ -30,6 +30,7 @@ const client = new WorkerClient(new URL("../worker.js", import.meta.url));
 let registry = null, words = null, menubar = null, tree = null;
 let lastScene = null, returnFocus = null, describing = false, heldKey = null, lastSave = null;
 let toggles = {};   // the ticks of the menu items, from the core
+let sideHiddenByShape = false;   // the panel and Details hidden by shape mode's H (P6-T34)
 let shapeView = null;   // shape mode (P6-T26): null outside it, else {panel, close, name}, from the core
 
 // window.tobymap is for the browser tests and diagnostics only.
@@ -2915,8 +2916,10 @@ function applyShape(view) {
   const close = $("shape-close");
   close.hidden = !shapeView;
   const hide = Boolean(shapeView && !shapeView.panel);
-  if (hide && treeEl.contains(document.activeElement)) mapEl.focus();
-  treeEl.hidden = hide;
+  const side = $("side");
+  if (hide && side.contains(document.activeElement)) mapEl.focus();
+  // The panel and Details both, so the map fills the window (P6-T34). Only what shape mode hid is shown again.
+  if (hide !== sideHiddenByShape) { side.hidden = hide; sideHiddenByShape = hide; }
 }
 
 function applyWords() {

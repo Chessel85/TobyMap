@@ -25,6 +25,7 @@ GRID_CLOSEST_M = 50.0        # no finer grid than this scale, so the closest is 
 CLOSEST_ZOOM_M = 100.0
 WIDEST_ZOOM_M = geodesy.R_MEAN_M * math.pi / 2   # the whole hemisphere
 WAIT_S = 0.4                 # longer than this, and the rest of the work is done in the background (P6-T25c)
+HEAVY_POINTS = 20_000        # an outline of more points than this is never joined before the first words (P6-T34)
 NAMED_PARTS = 200            # the largest this many parts are named, as many as the Parts group lists (P6-T30)
 NAME_LAYERS = ("islands", "regions", "counties")   # a part takes its name from one of these, islands first
 GROUP_LAYER = "island-groups"   # the parts are grouped by the groups of islands they are in (P6-T33)
@@ -51,7 +52,9 @@ def work(store, area, shape: M.Shape | None, choice: str, part: int | None):
     if shape is None:
         tolerance = long_estimate_m(area.record["bbox"]) * READ_SHARE
         geoms, _tol = store.outline(area, tolerance)
-        yield
+        # A large outline, such as the United Kingdom's 270,000 points, takes seconds to join: said as heavy, so
+        # the session hands it to the background at once and shape mode speaks first (P6-T34).
+        yield HEAVY if _points(geoms) > HEAVY_POINTS else None
         neighbours = []
         for identifier, _km in store.relationships(area.id).get("next", ()):
             other = store.feature(identifier)
@@ -62,6 +65,18 @@ def work(store, area, shape: M.Shape | None, choice: str, part: int | None):
         yield
         yield from name_parts(store, area, shape.parts[:NAMED_PARTS], shape)
     return shape, M.measure(shape, choice, part)
+
+
+HEAVY = "heavy"
+
+
+def _points(geoms) -> int:
+    import shapely
+
+    try:
+        return int(sum(shapely.get_num_coordinates([g for g in geoms if g is not None])))
+    except Exception:
+        return 0
 
 
 def name_parts(store, area, parts, shape=None):

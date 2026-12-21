@@ -359,7 +359,7 @@ class MainWindow(QMainWindow):
         # screen line when arrowing down (PO feedback on spike S5).
         self.details.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
 
-        side = QSplitter(Qt.Orientation.Vertical)
+        side = self.side = QSplitter(Qt.Orientation.Vertical)
         side.addWidget(self.tree)
         side.addWidget(self.details)
         # The status line and the move and zoom buttons under the map (P3-T18, VIS-1, SCP-2, ACC-2).
@@ -936,9 +936,9 @@ class MainWindow(QMainWindow):
         view = self.session.shape_view()
         self.shape_close.setVisible(view is not None)
         hide = view is not None and not view["panel"]
-        if hide and self.tree.hasFocus():
+        if hide and (self.tree.hasFocus() or self.details.hasFocus()):
             self.map.setFocus()
-        self.tree.setVisible(not hide)
+        self.side.setVisible(not hide)   # the panel and Details both, so the map fills the window (P6-T34)
 
     def drawing_shown(self) -> None:
         """A new drawing of the map is on the screen: the status line may now say some small areas are not

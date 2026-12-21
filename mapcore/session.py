@@ -3445,6 +3445,9 @@ class MapSession(ShapeCommands):
         if size[0] <= 0 or size[1] <= 0 or size == tuple(self.map_size):
             return Response()
         self.map_size = size
+        if self.shape is not None:   # shape mode fills the map as it now is, at the same grid position (P6-T34)
+            self._shape_fit_view(keep_grid=True)
+            return Response(panel_stale=True, redraw=True)
         return Response(panel_stale=True)
 
     def _window(self):

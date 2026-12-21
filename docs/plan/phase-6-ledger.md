@@ -4,12 +4,22 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-21 December 2026, evening: P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
+21 December 2026, night: P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
 
 ### To pick up next (21 December 2026)
 
-1. Check continuous integration for the P6-T33 commit.
+1. Check continuous integration for the P6-T34 commit.
+2. The PO's answers to DP336 (merge Parts into Show, 25 and a report) and DP337 (the scan hearing small islands).
 2. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+
+### What P6-T34 built
+
+* The United Kingdom's 10 seconds of silence: prepare's union_all of 20,684 pieces (exact tiles, as no drawing level is fine enough at READ_SHARE) took 12 s inside the press, in one generator step. work() now yields HEAVY after reading an outline of more than HEAVY_POINTS (20,000) points, and _shape_work hands the rest to the background at once: the press takes 0.2 s. measures._join joins only pieces within 4 metres of another (STRtree dwithin), the rest snapped alone: 7.4 s against 13. A plain union without grid_size took 2.3 s but left the 180 degree line's pieces apart, so the snap stays. scan.land_of puts the parts together (multipolygons) instead of union_all: 10.4 s, done on the desktop's main thread in shape_job_finish, now nothing. measures._simplified_alone for more than 200 parts. The UK's background work is about 17 s in all.
+* Keys: Space shape.row_again; Ctrl+Home and Ctrl+End (shape.row_first, row_last) set the row to None or rows + 1 and say row_top or row_bottom, with no sweep.
+* map_resized in shape mode fits the view again keeping the grid, and asks for a redraw. H hides the side splitter (panel and Details) on the desktop, #side on the web.
+* BEEP_GAIN 2.0 on the panel's tone; shape:choice:whole plays from the middle (_shape_beep_at).
+* share_small "under {below} percent", from 0.1 to 0.000001.
+* Checked on the world pack: the UK's top two rows hold Shetland, 42 and 14 samples of 2,000, which the scan's 32 samples miss; row 3 has none (DP337). Great Britain chosen fills the window from top to bottom (it is tall, so there is room either side).
 
 ### What P6-T33 built
 

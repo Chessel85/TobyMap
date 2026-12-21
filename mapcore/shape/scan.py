@@ -51,7 +51,9 @@ def land_of(shape, parts=None) -> object:
     """The area's land, in its own projection, prepared for quick point tests: the parts given (P6-T30), else all
     its parts."""
     parts = shape.parts if parts is None else parts
-    land = shapely.union_all([p.geom for p in parts]) if parts else shapely.Polygon()
+    # The parts never overlap, so they are put together, not joined: joining the United Kingdom's 20,000 took
+    # 10 seconds (P6-T34).
+    land = shapely.multipolygons([p.geom for p in parts]) if parts else shapely.Polygon()
     shapely.prepare(land)
     return land
 

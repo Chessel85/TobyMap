@@ -89,6 +89,7 @@ keys:
   shape.row_down: Down
   shape.row_first: Ctrl+Home
   shape.row_last: Ctrl+End
+  shape.row_again: Space
   shape.scan_all: Enter
   shape.row_words: W
   shape.turn: V

@@ -5715,8 +5715,8 @@ class MapSession(ShapeCommands):
             return Response()
         self.selected = item
         r = Response(redraw=True, details_stale=True)
-        if self.shape is not None and item and item.startswith("shape:part:") and item[len("shape:part:"):].isdigit():
-            r.sweep = self._shape_part_beep(int(item[len("shape:part:"):]))   # where the part lies (P6-T30)
+        if self.shape is not None and item:
+            r.sweep = self._shape_item_beep(item)   # where the part or group lies (P6-T30, P6-T33)
         return r
 
     def _hear(self, item: str | None = None, group: str | None = None, **_a) -> Response:

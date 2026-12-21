@@ -64,7 +64,7 @@ Move the view down one grid position,anywhere,Shift+Down,Shift+Down,Shift+Down,S
 Move the view left one grid position,anywhere,Shift+Left,Shift+Left,Shift+Left,Shift+Left,None known,No problem known.
 Move the view right one grid position,anywhere,Shift+Right,Shift+Right,Shift+Right,Shift+Right,None known,No problem known.
 Show the whole area again,anywhere,Home,Home,Home,Home,None known,No problem known.
-"Show the largest part, or the whole area again",anywhere,C,C,C,C,None known,No problem known.
+The closest scale in shape mode,anywhere,End,End,End,End,None known,No problem known.
 Say every measure,anywhere,M,M,M,M,None known,No problem known.
 Say the measure Long or round,anywhere,1,1,1,1,None known,No problem known.
 "Say the measure Compact, solid and smooth",anywhere,2,2,2,2,None known,No problem known.
@@ -76,6 +76,8 @@ Say the measure Widest point,anywhere,7,7,7,7,None known,No problem known.
 Hide or show the Information panel in shape mode,anywhere,H,H,H,H,None known,No problem known.
 Scan the row above,anywhere,Up,Up,Up,Up,None known,No problem known.
 Scan the row below,anywhere,Down,Down,Down,Down,None known,No problem known.
+Scan the top row,anywhere,Ctrl+Home,Cmd+Home,Ctrl+Home,Cmd+Home,None known,No problem known.
+Scan the bottom row,anywhere,Ctrl+End,Cmd+End,Ctrl+End,Cmd+End,None known,No problem known.
 "Scan every row, top to bottom",anywhere,Enter,Enter,Enter,Enter,None known,No problem known.
 Say the scan row in words,anywhere,W,W,W,W,None known,No problem known.
 "Turn the view so the long side lies across, or north at the top again",anywhere,V,V,V,V,None known,No problem known.

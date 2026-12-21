@@ -4,12 +4,23 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-21 December 2026, later: P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
+21 December 2026, evening: P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
 
 ### To pick up next (21 December 2026)
 
-1. Check continuous integration for the P6-T32 commit.
+1. Check continuous integration for the P6-T33 commit.
 2. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+
+### What P6-T33 built
+
+* measures.Group (number, name, area_km2, parts, children, parent) and Shape.groups; make_groups(parts, found, outside): groups of islands at each part's point, less those at the largest part's point and those of one part; of two with the same parts, the wider by area (Hawaiian Islands over Southeastern Hawaiian Islands); parent the smallest group holding all its parts. chosen_parts and measure take choice "group", part the group's number.
+* mode.name_parts reads the island-groups layer in the same store.at call: 0.28 s for Scotland's 200 parts against 0.25 s without.
+* The Show group (_shape_show_tree): one item, shape:choice:whole, children at level 2 and down: shape:group:N ("{name}, {count} parts, {share}") and shape:tree:N (a part, in its smallest group), largest first, and the "largest 200 of" note. panel.select plays the part's tone, a group's its largest part's (_shape_item_beep).
+* C, shape.choice and CHOICE_CYCLE removed; "largest" stays in measures for its tests.
+* Words: shape_mode.position "Position {across} in and {down} down in grid {size} by {size}."; moved "{across} in, {down} down."; group_item.
+* Keys: End shape.closest; Ctrl+Home shape.row_first; Ctrl+End shape.row_last. The scan's row is None on entering and at each new grid position, and the first Up or Down plays row 1.
+* Found on the world pack: Scotland opens to the mainland, Hebrides (Inner, Outer), Shetland, Orkney Islands; the United States to the mainland, Alaska, Alexander Archipelago, Aleutian Islands. Hawaii is not yet in the United States' shape (DP335's review).
+* Tests: test_shape_mode.py (the tree, groups from make_groups, End, the words), test_shape_scan.py (the top row first, Ctrl+Home and Ctrl+End, a new grid position), test_shape_view.py.
 
 ### What P6-T32 built
 

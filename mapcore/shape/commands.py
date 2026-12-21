@@ -26,7 +26,6 @@ SHAPE_GROUPS = ("shape_measures", "shape_choice", "shape_parts", "shape_view")
 COLOUR_FIELDS = ("shape_colour", "shape_brightness", "shape_background", "shape_background_brightness")
 VIEW_CHOICES = {"turn": "shape_turned", "thick": "shape_thick", "slices": "shape_slices"}
 THICK = 3                     # the thicker outline is this many times the theme's
-CHOICE_CYCLE = ("whole", "largest")   # C goes from one to the other (P6-T30)
 # Commands of the map that mean the same in shape mode, from a menu: the zoom keys zoom the view.
 SHAPE_INSTEAD = {"zoom.in": "shape.zoom_in", "zoom.out": "shape.zoom_out"}
 # Shift and an arrow move one grid position across or down the screen (P6-T32).
@@ -45,11 +44,13 @@ class ShapeCommands:
             "shape.zoom_in": lambda **a: self._shape_zoom(True),
             "shape.zoom_out": lambda **a: self._shape_zoom(False),
             "shape.fit": self._shape_fit,
-            "shape.choice": self._shape_choice_step,
             "shape.measures": self._shape_say_measures,
             "shape.panel": self._shape_panel_toggle,
             "shape.row_up": lambda **a: self._shape_row(-1),
             "shape.row_down": lambda **a: self._shape_row(+1),
+            "shape.row_first": lambda **a: self._shape_row_at(1),
+            "shape.row_last": lambda **a: self._shape_row_at(self._shape_rows()),
+            "shape.closest": self._shape_closest,
             "shape.scan_all": self._shape_scan_all,
             "shape.row_words": self._shape_row_words,
             "shape.turn": self._shape_turn,
@@ -78,10 +79,15 @@ class ShapeCommands:
         return words.distance_text(self.shape.zoom_m, self._units())
 
     def _shape_position(self) -> str:
-        """ "Scale 200 kilometres. Position 2, 3 of 3 by 3." (P6-T32)"""
+        """ "Scale 200 kilometres. Position 2 in and 3 down in grid 3 by 3." (P6-T32, P6-T33)"""
         s = self.shape
         return say("shape_mode.view", scale=self._shape_scale(),
                    position=say("shape_mode.position", across=s.grid_col + 1, down=s.grid_row + 1, size=s.grid_size))
+
+    def _shape_moved(self) -> str:
+        """ "1 in, 2 down." after a move: the scale and the grid's size stay the same (P6-T33)."""
+        s = self.shape
+        return say("shape_mode.moved", across=s.grid_col + 1, down=s.grid_row + 1)
 
     # Entering and leaving ------------------------------------------------------------------------------------
 
@@ -198,6 +204,18 @@ class ShapeCommands:
         if not (s.grid_in() if closer else s.grid_out()):
             return self.Response().speak(say("shape_mode.closest" if closer else "shape_mode.widest"), ASSERTIVE)
         s.place(*self.map_size)
+        s.row = None   # the scan starts again at the top row at each new grid position (P6-T33)
+        return self.Response(redraw=True).speak(self._shape_position(), ASSERTIVE)
+
+    def _shape_closest(self, **_a):
+        """End: the closest scale, keeping the middle of the view (P6-T33)."""
+        s = self.shape
+        if not s.grid_in():
+            return self.Response().speak(say("shape_mode.closest"), ASSERTIVE)
+        while s.grid_in():
+            pass
+        s.place(*self.map_size)
+        s.row = None
         return self.Response(redraw=True).speak(self._shape_position(), ASSERTIVE)
 
     def _shape_pan(self, across: int, down: int):
@@ -208,7 +226,8 @@ class ShapeCommands:
             return self.Response().speak(say("shape_mode.edge", side=say(
                 f"shape_mode.sides.{s.grid_side(across, down)}")), ASSERTIVE)
         s.place(*self.map_size)
-        return self.Response(redraw=True).speak(self._shape_position(), ASSERTIVE)
+        s.row = None
+        return self.Response(redraw=True).speak(self._shape_moved(), ASSERTIVE)
 
     def _shape_fit_view(self, keep_grid: bool = False) -> None:
         """Fit the view to the chosen land, so it touches the top and bottom of the window, or its left and right
@@ -239,6 +258,7 @@ class ShapeCommands:
         s.fine.clear()
         if not keep_grid:
             s.grid_reset()
+            s.row = None
         s.place(w, h)
 
     def _shape_land_screen(self, clamp: bool = True):
@@ -279,7 +299,7 @@ class ShapeCommands:
         if s.choice == "whole":
             text = say("shape_mode.fit", scale=scale)
         else:   # "All of Kodiak Island again.", "All of the mainland again."
-            part = self._shape_part(s.part) if s.choice == "part" else s.shape.parts[0] if s.shape else None
+            part = self._shape_part(s.part) if s.choice == "part" else None
             what = self._shape_part_words(part) if part is not None else self._shape_choice_words()
             text = say("shape_mode.fit_part", what=what, scale=scale)
         return self.Response(redraw=True).speak(text, ASSERTIVE)
@@ -303,9 +323,18 @@ class ShapeCommands:
         if choice == "part":
             got = self._shape_part(s.part)
             return self._shape_part_words(got) if got is not None else t["choices"]["part"].format(number=s.part)
+        if choice == "group":
+            group = self._shape_group(s.part)
+            return group.name if group is not None else t["choices"]["whole"]
         if choice == "largest" and s.shape is not None and s.shape.parts:
             return t["choices"]["largest_named"].format(name=self._shape_part_words(s.shape.parts[0]))
         return t["choices"][choice]
+
+    def _shape_group(self, number: int | None):
+        s = self.shape
+        if s.shape is None or number is None or not 1 <= number <= len(s.shape.groups):
+            return None
+        return s.shape.groups[number - 1]
 
     def _shape_part(self, number: int | None):
         s = self.shape
@@ -323,14 +352,29 @@ class ShapeCommands:
 
     def _shape_share_words(self, part) -> str:
         """A part's share of the whole area: "84 percent", "0.4 percent", "under 0.1 percent"."""
+        return self._shape_share_km2(part.area_km2)
+
+    def _shape_share_km2(self, area_km2: float) -> str:
         t = templates()["shape_mode"]
         total = self.shape.shape.area_km2
-        share = 100.0 * part.area_km2 / total if total > 0 else 100.0
+        share = 100.0 * area_km2 / total if total > 0 else 100.0
         if share >= 1.0:
             return t["share"].format(share=f"{round(share):,}")
         if share >= 0.1:
             return t["share"].format(share=f"{share:.1f}")
         return t["share_small"]
+
+    def _shape_item_beep(self, item: str) -> list[dict] | None:
+        """The tone for an item of the Parts group or the Show group's tree: a part's, or a group's largest part's."""
+        kind, _sep, value = item[len("shape:"):].partition(":") if item.startswith("shape:") else ("", "", "")
+        if not value.isdigit():
+            return None
+        if kind in ("part", "tree"):
+            return self._shape_part_beep(int(value))
+        if kind == "group":
+            group = self._shape_group(int(value))
+            return self._shape_part_beep(group.parts[0]) if group is not None and group.parts else None
+        return None
 
     def _shape_part_beep(self, number: int) -> list[dict] | None:
         """Moving onto a part in the Parts group (P6-T30): one tone placed where the part lies in the whole area,
@@ -396,6 +440,8 @@ class ShapeCommands:
         s.choice, s.part = choice, part
         if choice == "part" and s.shape is not None and not any(p.number == part for p in s.shape.parts):
             s.part = s.shape.parts[0].number if s.shape.parts else None
+        if choice == "group" and self._shape_group(part) is None:
+            s.choice, s.part = "whole", None
         s.land = s.land_lat_lon = None
         s.box = None if choice == "whole" or s.shape is None else M.box_of(s.shape, self._shape_chosen())
         self._shape_fit_view()
@@ -404,10 +450,6 @@ class ShapeCommands:
         text = say("shape_mode.showing", what=self._shape_choice_words())
         text += " " + (s.described[0]["words"] if done and s.described else say("shape_mode.working"))
         return r.speak(text, ASSERTIVE)
-
-    def _shape_choice_step(self, **_a):
-        """C: the largest part, or the whole area again from any other choice."""
-        return self._shape_choose("largest" if self.shape.choice == "whole" else "whole")
 
     def _shape_say_measures(self, number: int | None = None, **_a):
         s = self.shape
@@ -597,14 +639,22 @@ class ShapeCommands:
         if not_ready is not None:
             return not_ready
         rows = self._shape_rows()
-        if s.row is None:
-            s.row = 1 if step > 0 else rows
+        if s.row is None:   # the first Up or Down plays the top row (P6-T33)
+            s.row = 1
         elif not 1 <= s.row + step <= rows:
             s.row = min(s.row, rows)
             return self.Response().speak(say("shape_mode.row_top" if step < 0 else "shape_mode.row_bottom"), ASSERTIVE)
         else:
             s.row = min(s.row + step, rows)
         return self.Response(sweep=self._shape_notes([self._shape_scan_row(s.row)], S.ROW_S, 0.0))
+
+    def _shape_row_at(self, number: int):
+        """Ctrl+Home and Ctrl+End: the top row, or the bottom row (P6-T33)."""
+        not_ready = self._shape_scan_ready()
+        if not_ready is not None:
+            return not_ready
+        self.shape.row = number
+        return self.Response(sweep=self._shape_notes([self._shape_scan_row(number)], S.ROW_S, 0.0))
 
     def _shape_scan_all(self, **_a):
         not_ready = self._shape_scan_ready()
@@ -652,13 +702,8 @@ class ShapeCommands:
         groups = [{"id": "shape_measures", "label": self._count_label(t["groups"]["measures"].format(name=name),
                                                                        measures),
                    "items": measures, "empty": empty, "filled": True}]
-        choices = []
-        for c in CHOICE_CYCLE + (("part",) if s.choice == "part" else ()):
-            what = self._shape_choice_words(c)
-            label = t["chosen"].format(what=what) if c == s.choice else what
-            choices.append({"id": f"shape:choice:{c}", "label": words.sentence_start(label), "level": 1,
-                            "name": what, "distance_m": 0.0, "bearing_deg": 0.0})
-        groups.append({"id": "shape_choice", "label": t["groups"]["choice"], "items": choices, "empty": None,
+        groups.append({"id": "shape_choice", "label": t["groups"]["choice"], "items": self._shape_show_tree(),
+                       "empty": None,
                        "filled": True})
         parts = []
         if s.shape is not None and s.shape.parts:
@@ -688,13 +733,57 @@ class ShapeCommands:
                        "filled": True})
         return groups
 
+    def _shape_show_tree(self) -> list[dict]:
+        """The Show group (P6-T33): the area, closed at first, opening to its groups of islands and its parts not in
+        a group, largest first; each group opens to the groups and parts in it. Enter shows any of them alone."""
+        s = self.shape
+        t = templates()["shape_mode"]
+
+        def item(id_, label, chosen, level, children=None):
+            label = words.sentence_start(t["chosen"].format(what=label) if chosen else label)
+            out = {"id": id_, "label": label, "level": level, "name": label, "distance_m": 0.0, "bearing_deg": 0.0}
+            if children:
+                out["children"] = children
+                out["expandable"] = True
+            return out
+
+        listed = s.shape.parts[:PARTS_LISTED] if s.shape is not None else []
+        groups = s.shape.groups if s.shape is not None else []
+        in_group = {}
+        for g in groups:   # each part goes in the smallest group it is in
+            for n in g.parts:
+                if n not in in_group or len(g.parts) < len(groups[in_group[n] - 1].parts):
+                    in_group[n] = g.number
+
+        def entries(parent, level):
+            kids = [g for g in groups if g.parent == parent]
+            out = [(g.area_km2, item(f"shape:group:{g.number}", t["group_item"].format(
+                       name=g.name, count=f"{len(g.parts):,}", share=self._shape_share_km2(g.area_km2)),
+                       s.choice == "group" and s.part == g.number, level, entries(g.number, level + 1)))
+                   for g in kids]
+            out += [(p.area_km2, item(f"shape:tree:{p.number}", t["part_item"].format(
+                        name=self._shape_part_words(p), share=self._shape_share_words(p)),
+                        s.choice == "part" and s.part == p.number, level))
+                    for p in listed if in_group.get(p.number) == parent]
+            out.sort(key=lambda e: -e[0])
+            return [e[1] for e in out]
+
+        children = entries(None, 2) if len(listed) > 1 else []
+        if children and s.shape is not None and len(s.shape.parts) > PARTS_LISTED:
+            children.append({"id": "heading:shape:tree_more", "label": t["parts_listed"].format(
+                shown=PARTS_LISTED, count=f"{len(s.shape.parts):,}"), "level": 2, "name": "", "distance_m": 0.0,
+                "bearing_deg": 0.0})
+        return [item("shape:choice:whole", s.area.name, s.choice == "whole", 1, children)]
+
     def _shape_panel_go(self, item: str):
-        """Enter on an item of shape mode's panel: a choice, or a part, is measured; a measure is said."""
+        """Enter on an item of shape mode's panel: the area, a group or a part is shown alone; a measure is said."""
         kind, _sep, value = item[len("shape:"):].partition(":")
-        if kind == "choice" and value in CHOICE_CYCLE:
-            return self._shape_choose(value)
-        if kind == "part" and value.isdigit():
+        if kind == "choice" and value == "whole":
+            return self._shape_choose("whole")
+        if kind in ("part", "tree") and value.isdigit():
             return self._shape_choose("part", int(value))
+        if kind == "group" and value.isdigit():
+            return self._shape_choose("group", int(value))
         if kind == "measure" and value in M.MEASURE_KEYS:
             return self._shape_say_measures(number=M.MEASURE_KEYS.index(value) + 1)
         if kind == "view":

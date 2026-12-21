@@ -197,10 +197,10 @@ def test_page_down_divides_the_scale_by_3_into_the_middle_grid_position(make):
     assert spoken(r) == ["All of the shape is in view."] and s.shape.zoom_m == pytest.approx(whole)
     r = s.press("Page Down")
     assert r.redraw and s.shape.zoom_m == pytest.approx(whole / 3)
-    assert spoken(r) == [f"Scale {_scale(s, whole / 3)}. Position 2, 2 of 3 by 3."]
+    assert spoken(r) == [f"Scale {_scale(s, whole / 3)}. Position 2 in and 2 down in grid 3 by 3."]
     assert _arrival_xy(s) == pytest.approx((W / 2, H / 2), abs=1.0)
     r = s.press("Page Down")
-    assert spoken(r) == [f"Scale {_scale(s, whole / 9)}. Position 5, 5 of 9 by 9."]
+    assert spoken(r) == [f"Scale {_scale(s, whole / 9)}. Position 5 in and 5 down in grid 9 by 9."]
     assert _arrival_xy(s) == pytest.approx((W / 2, H / 2), abs=1.0)
     # The world never moved.
     assert (s.world.lat, s.world.lon) == pytest.approx((KENT["lat"], KENT["lon"]))
@@ -213,26 +213,25 @@ def test_shift_and_an_arrow_move_one_grid_position_and_stop_at_the_edge(make):
     r = s.press("Shift+Up")
     assert spoken(r) == ["The top of the grid."] and not r.redraw
     s.press("Page Down")
-    scale = _scale(s, whole / 3)
     r = s.press("Shift+Up")
-    assert r.redraw and spoken(r) == [f"Scale {scale}. Position 2, 1 of 3 by 3."]
+    assert r.redraw and spoken(r) == ["2 in, 1 down."]   # moving says only where (P6-T33)
     assert spoken(s.press("Shift+Up")) == ["The top of the grid."]
-    assert spoken(s.press("Shift+Left")) == [f"Scale {scale}. Position 1, 1 of 3 by 3."]
+    assert spoken(s.press("Shift+Left")) == ["1 in, 1 down."]
     assert _arrival_xy(s) == pytest.approx((W / 6, H / 6), abs=2.0)
     assert spoken(s.press("Shift+Left")) == ["The left of the grid."]
     s.press("Shift+Right")
-    assert spoken(s.press("Shift+Right")) == [f"Scale {scale}. Position 3, 1 of 3 by 3."]
+    assert spoken(s.press("Shift+Right")) == ["3 in, 1 down."]
     assert spoken(s.press("Shift+Right")) == ["The right of the grid."]
     for _ in range(2):
         s.press("Shift+Down")
     assert spoken(s.press("Shift+Down")) == ["The bottom of the grid."]
     assert _arrival_xy(s) == pytest.approx((5 * W / 6, 5 * H / 6), abs=2.0)
     # Page Down from 3, 3 goes to the middle of it, 8, 8 of 9 by 9; Page Up back to the one it is in.
-    assert spoken(s.press("Page Down"))[0].endswith("Position 8, 8 of 9 by 9.")
+    assert spoken(s.press("Page Down"))[0].endswith("Position 8 in and 8 down in grid 9 by 9.")
     s.press("Shift+Left")
-    assert spoken(s.press("Page Up"))[0].endswith("Position 3, 3 of 3 by 3.")
+    assert spoken(s.press("Page Up"))[0].endswith("Position 3 in and 3 down in grid 3 by 3.")
     r = s.press("Page Up")
-    assert spoken(r) == [f"Scale {_scale(s, whole)}. Position 1, 1 of 1 by 1."]
+    assert spoken(r) == [f"Scale {_scale(s, whole)}. Position 1 in and 1 down in grid 1 by 1."]
     assert s.shape.zoom_m == pytest.approx(whole) and s.shape.fitted
 
 
@@ -245,7 +244,21 @@ def test_home_goes_back_to_the_scale_on_arrival(make):
     r = s.press("Home")
     assert spoken(r) == [f"The whole area again. Scale {_scale(s, whole)}."]
     assert s.shape.level == 0 and s.shape.zoom_m == pytest.approx(whole)
-    assert spoken(s.press("Page Down"))[0].endswith("Position 2, 2 of 3 by 3.")
+    assert spoken(s.press("Page Down"))[0].endswith("Position 2 in and 2 down in grid 3 by 3.")
+
+
+def test_end_goes_to_the_closest_scale_keeping_the_middle(make):
+    """P6-T33: End, the closest scale at once."""
+    s = make()
+    finish_background(s, s.press("Ctrl+I"))
+    whole = s.shape.zoom_m
+    r = s.press("End")
+    assert r.redraw and mode_mod.GRID_CLOSEST_M <= s.shape.zoom_m < 3 * mode_mod.GRID_CLOSEST_M
+    n = s.shape.grid_size
+    assert spoken(r) == [f"Scale {_scale(s, whole / n)}. Position {(n + 1) // 2} in and {(n + 1) // 2} down in grid "
+                         f"{n} by {n}."]
+    assert spoken(s.press("End")) == ["The view can go no closer."]
+    assert _arrival_xy(s) == pytest.approx((W / 2, H / 2), abs=1.0)
 
 
 def test_the_closest_scale_is_about_100_metres(make):
@@ -285,8 +298,7 @@ def test_the_maps_keys_do_not_work_in_shape_mode(make):
     assert spoken(r) == ["Not in shape mode. Press Ctrl+I to leave it."]
     assert (s.world.lat, s.world.lon) == pytest.approx((KENT["lat"], KENT["lon"]))
     assert s.run("zoom.in").redraw   # Zoom in from the Map menu zooms the view
-    assert s.command_for_key("C", "map").name == "shape.choice"
-    assert s.command_for_key("C", "panel") is None or s.command_for_key("C", "panel").region != "shape"
+    assert s.command_for_key("End", "map").name == "shape.closest"
 
 
 def test_shape_mode_keys_do_nothing_outside_it(make):
@@ -308,8 +320,17 @@ def test_the_panel_lists_the_measures_the_choices_and_the_parts(make):
     for item, title, d in zip(measures["items"], titles, s.shape.described):
         assert item["label"] == f"{title}: {d['words']} {d['numbers']}"
     assert choice["label"] == "Show"
-    first = s._shape_part_words(s.shape.shape.parts[0])
-    assert [i["label"] for i in choice["items"]] == ["The whole area, chosen", f"The largest part, {first}"]
+    # P6-T33: the area itself, chosen, opening to its parts, largest first (Fiji's test pack has no groups).
+    [area] = choice["items"]
+    assert area["label"] == f"{name}, chosen" and area["id"] == "shape:choice:whole" and area["expandable"]
+    kids = area["children"]
+    assert [k["id"] for k in kids if not k["id"].startswith("heading:")] == [
+        f"shape:tree:{p.number}" for p in s.shape.shape.parts[:200]]
+    if len(s.shape.shape.parts) > 200:
+        assert kids[-1]["label"] == f"The largest 200 of {len(s.shape.shape.parts):,} parts are listed."
+    assert all(k["level"] == 2 for k in kids)
+    first = s.shape.shape.parts[0]
+    assert kids[0]["label"] == words_start(f"{s._shape_part_words(first)}, {s._shape_share_words(first)}")
     # "Kodiak Island, 0.1 percent." (P6-T30): each part by its name and its share of the whole area.
     for item, p in zip([i for i in parts["items"] if not i["id"].startswith("heading:")], s.shape.shape.parts):
         words = s._shape_part_words(p)
@@ -318,27 +339,82 @@ def test_the_panel_lists_the_measures_the_choices_and_the_parts(make):
     assert parts["label"].startswith(f"Parts of {name}, ")
 
 
-def test_c_chooses_the_largest_part_or_the_whole_area_and_one_part_comes_from_the_list(make):
+def words_start(text):
+    return text[0].upper() + text[1:]
+
+
+def test_a_part_from_the_show_tree_or_the_parts_list_is_shown_alone_and_c_is_gone(make):
     s = make(FIJI)
     finish_background(s, s.press("Ctrl+I"))
     whole = s.shape.measures
-    r = finish_background(s, s.press("C"))
-    assert s.shape.choice == "largest" and s.shape.measures.parts == 1
-    assert spoken(r)[0].startswith(f"Showing the largest part, {s._shape_part_words(s.shape.shape.parts[0])}. ")
+    assert "shape.choice" not in {c.name for c in registry.load()}   # P6-T33: the Show tree does what C did
+    r = finish_background(s, s.run("panel.go", item="shape:tree:1", group="shape_choice"))
+    assert s.shape.choice == "part" and s.shape.part == 1 and s.shape.measures.parts == 1
+    assert spoken(r)[0].startswith(f"Showing {s._shape_part_words(s.shape.shape.parts[0])}. ")
     assert s.shape.measures.area_km2 < whole.area_km2
-    r = finish_background(s, s.press("C"))
-    assert s.shape.choice == "whole" and s.shape.measures.parts == whole.parts
-    assert spoken(r)[0].startswith("Showing the whole area. ")
     r = finish_background(s, s.run("panel.go", item="shape:part:2", group="shape_parts"))
     assert s.shape.choice == "part" and s.shape.part == 2 and s.shape.measures.part == 2
     second = s._shape_part_words(s.shape.shape.parts[1])
     assert spoken(r)[0].startswith(f"Showing {second}. ")
     assert "chosen" in s.panel()[2]["items"][1]["label"]
-    assert s.panel()[1]["items"][-1]["label"] == f"{second[0].upper()}{second[1:]}, chosen"
-    finish_background(s, s.press("C"))
-    assert s.shape.choice == "whole"
-    finish_background(s, s.run("panel.go", item="shape:choice:largest", group="shape_choice"))
-    assert s.shape.choice == "largest"
+    tree = s.panel()[1]["items"][0]
+    assert not tree["label"].endswith("chosen") and tree["children"][1]["label"].endswith(", chosen")
+    r = finish_background(s, s.run("panel.go", item="shape:choice:whole", group="shape_choice"))
+    assert s.shape.choice == "whole" and s.shape.measures.parts == whole.parts
+    assert spoken(r)[0].startswith("Showing the whole area. ")
+
+
+def test_groups_of_islands_among_the_parts():
+    """P6-T33: the parts grouped by the groups of islands they are in, groups inside groups; a group at the largest
+    part, and a group of one part, left out; of two groups of the same parts, the wider."""
+    from mapcore.shape import measures as M
+
+    parts = [M.Part(number=n, area_km2=a, lat=0.0, lon=0.0, geom=None) for n, a in
+             [(1, 1000.0), (2, 50.0), (3, 40.0), (4, 30.0), (5, 20.0), (6, 10.0), (7, 5.0)]]
+    isles = ("isles", "British Isles", 9e5)
+    heb = ("heb", "Hebrides", 3e4)
+    inner = ("inner", "Inner Hebrides", 1e4)
+    outer = ("outer", "Outer Hebrides", 1e4)
+    hawaii, southeast = ("haw", "Hawaiian Islands", 3e4), ("se", "Southeastern Hawaiian Islands", 2.8e4)
+    found = {1: [isles], 2: [inner, heb, isles], 3: [inner, heb, isles], 4: [outer, heb, isles],
+             5: [hawaii, southeast], 6: [hawaii, southeast], 7: [("lone", "Rockall group", 1.0)]}
+    groups = M.make_groups(parts, found, outside={"isles"})
+    names = [g.name for g in groups]
+    assert names == ["Hebrides", "Inner Hebrides", "Hawaiian Islands"]   # largest first
+    heb_g, inner_g, haw_g = groups
+    assert sorted(heb_g.parts) == [2, 3, 4] and heb_g.parent is None and heb_g.children == [inner_g.number]
+    assert inner_g.parent == heb_g.number and sorted(inner_g.parts) == [2, 3]
+    assert haw_g.area_km2 == 30.0 and haw_g.parent is None
+    shape = M.Shape(projection=None, parts=parts, groups=groups)
+    assert [p.number for p in M.chosen_parts(shape, "group", inner_g.number)] == [2, 3]
+
+
+def test_the_show_tree_puts_each_part_in_its_smallest_group(make):
+    from mapcore.shape import measures as M
+
+    s = make(FIJI)
+    finish_background(s, s.press("Ctrl+I"))
+    numbers = [p.number for p in s.shape.shape.parts]
+    if len(numbers) < 4:
+        pytest.skip("Fiji in the test pack needs four parts")
+    outer = M.Group(number=1, name="Outer group", area_km2=0.0, parts=numbers[1:4], children=[2])
+    inner = M.Group(number=2, name="Inner group", area_km2=0.0, parts=numbers[2:4], parent=1)
+    for g in (outer, inner):
+        g.area_km2 = sum(p.area_km2 for p in s.shape.shape.parts if p.number in g.parts)
+    s.shape.shape.groups = [outer, inner]
+    s._panel_cache = None
+    kids = s.panel()[1]["items"][0]["children"]
+    ids = [k["id"] for k in kids]
+    assert "shape:group:1" in ids and f"shape:tree:{numbers[0]}" in ids and f"shape:tree:{numbers[1]}" not in ids
+    group = kids[ids.index("shape:group:1")]
+    assert group["label"].startswith("Outer group, 3 parts, ")
+    assert [k["id"] for k in group["children"]][0] in ("shape:group:2", f"shape:tree:{numbers[1]}")
+    assert {k["id"] for k in group["children"]} == {"shape:group:2", f"shape:tree:{numbers[1]}"}
+    assert all(k["level"] == 3 for k in group["children"])
+    r = finish_background(s, s.run("panel.go", item="shape:group:2", group="shape_choice"))
+    assert s.shape.choice == "group" and s.shape.measures.parts == 2
+    assert spoken(r)[0].startswith("Showing Inner group. ")
+    assert spoken(s.press("Home"))[0].startswith("All of Inner group again. ")
 
 
 def test_the_third_choice_and_shift_c_are_gone(make):
@@ -400,7 +476,7 @@ def test_the_scan_hears_only_the_chosen_part(make):
     finish_background(s, s.press("Ctrl+I"))
     s.press("Down")
     whole = s.shape.land.area
-    finish_background(s, s.press("C"))
+    finish_background(s, s.run("panel.go", item="shape:tree:1", group="shape_choice"))
     s.press("Down")
     assert s.shape.land.area == pytest.approx(s.shape.shape.parts[0].geom.area)
     assert s.shape.land.area < whole

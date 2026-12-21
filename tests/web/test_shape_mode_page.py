@@ -27,7 +27,7 @@ def test_shape_mode_in_the_browser(page, site_url):
     app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
                           ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
     app.keyboard.press("PageDown")   # shape mode's zoom, not the map's
-    wait_for(app, "Position 2, 2 of 3 by 3.")
+    wait_for(app, "Position 2 in and 2 down in grid 3 by 3.")
     app.keyboard.press("h")
     wait_for(app, "Information panel hidden.")
     assert app.evaluate("document.getElementById('tree').hidden")

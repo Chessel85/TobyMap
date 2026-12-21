@@ -1935,7 +1935,9 @@ shape_mode:
   map_label: "Shape mode: {name}"
   # The shape grid (P6-T32): each step down in scale divides it into thirds; across from the left, down from the top.
   view: "Scale {scale}. {position}"
-  position: "Position {across}, {down} of {size} by {size}."
+  position: "Position {across} in and {down} down in grid {size} by {size}."
+  # After Shift and an arrow, only where the view is now (P6-T33).
+  moved: "{across} in, {down} down."
   closest: "The view can go no closer."
   widest: "All of the shape is in view."
   edge: "The {side} of the grid."
@@ -1967,6 +1969,8 @@ shape_mode:
     view: "View"
   measure_item: "{title}: {words} {numbers}"
   part_item: "{name}, {share}"
+  # A group of islands in the Show group's tree (P6-T33): "Inner Hebrides, 12 parts, 1.4 percent".
+  group_item: "{name}, {count} parts, {share}"
   parts_listed: "The largest {shown} of {count} parts are listed."
   empty_working: "Working out the shape."
   # The scan (P6-T27).

@@ -27,6 +27,7 @@ WIDEST_ZOOM_M = geodesy.R_MEAN_M * math.pi / 2   # the whole hemisphere
 WAIT_S = 0.4                 # longer than this, and the rest of the work is done in the background (P6-T25c)
 NAMED_PARTS = 200            # the largest this many parts are named, as many as the Parts group lists (P6-T30)
 NAME_LAYERS = ("islands", "regions", "counties")   # a part takes its name from one of these, islands first
+GROUP_LAYER = "island-groups"   # the parts are grouped by the groups of islands they are in (P6-T33)
 NAME_SIZE = 2.0              # ... when that area is within this many times the part's size, either way
 
 
@@ -59,28 +60,37 @@ def work(store, area, shape: M.Shape | None, choice: str, part: int | None):
                 yield
         shape = M.prepare(geoms, neighbours)
         yield
-        yield from name_parts(store, area, shape.parts[:NAMED_PARTS])
+        yield from name_parts(store, area, shape.parts[:NAMED_PARTS], shape)
     return shape, M.measure(shape, choice, part)
 
 
-def name_parts(store, area, parts):
+def name_parts(store, area, parts, shape=None):
     """Name each part after the island, region or county it is (P6-T30): the area of those layers at a point inside
     the part, other than the area itself, whose size is within NAME_SIZE times the part's, islands first, then the
     smallest. Kodiak Island and Alaska in the United States; Skye and Lewis in Scotland. A part with no such area,
-    such as the lower 48 states, keeps no name: shape mode calls the largest "the mainland". A generator that
+    such as the lower 48 states, keeps no name: shape mode calls the largest "the mainland". The groups of islands
+    at each part's point make the groups the Show group opens to (P6-T33), kept on the shape. A generator that
     yields every few parts."""
+    in_groups: dict = {}
+    outside: set = set()
     for k, p in enumerate(parts):
         if k and k % 20 == 0:
             yield
         try:
-            found = store.at(p.lat, p.lon, layers=list(NAME_LAYERS))
+            found = store.at(p.lat, p.lon, layers=list(NAME_LAYERS) + [GROUP_LAYER])
         except Exception:   # a damaged record or a layer the pack lacks: the part keeps no name
             continue
+        groups = [(a.id, a.name, a.area_km2) for a in found if a.layer == GROUP_LAYER and a.id != area.id]
+        if k == 0:
+            outside = {g[0] for g in groups}
+        in_groups[p.number] = groups
         fits = [a for a in found if a.id != area.id and a.layer in NAME_LAYERS and a.area_km2
                 and 1.0 / NAME_SIZE <= a.area_km2 / max(p.area_km2, 1e-9) <= NAME_SIZE]
         if fits:
             fits.sort(key=lambda a: (NAME_LAYERS.index(a.layer), a.area_km2))
             p.name = fits[0].name
+    if parts and shape is not None:
+        shape.groups = M.make_groups(parts, in_groups, outside)
 
 
 @dataclass

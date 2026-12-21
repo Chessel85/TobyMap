@@ -538,6 +538,7 @@ Asked for by you on 21 December 2026, from docs/design/areaSonification.md: choo
 Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section "Scale, moving and the grid", with the grid dividing into thirds.
 
 * [x] P6-T32: shape mode says "Scale 300 kilometres." as the main map does, and goes no further out than the scale on arrival: "All of the shape is in view." Each scale cuts the view on arrival into the shape grid, in thirds: 1 by 1, 3 by 3, 9 by 9. Page Down divides the scale by 3 into the middle grid position; Page Up goes back to the grid position this one is in; Shift and an arrow move one grid position, stopping at the edge, "The top of the grid."; each says "Scale 300 kilometres. Position 2, 1 of 3 by 3." The grid is on the screen as drawn, so a turned view's top is the top of the screen. The scan reads the outline in view at about a pixel at a small scale, kept for each grid position. Opus.
+* [x] P6-T33: from your notes on P6-T32. The Show group is a tree: the area, closed, opening to its parts and its groups of islands from the Island groups layer, groups inside groups, largest first; Enter shows any alone; C removed. "Position 2 in and 3 down in grid 9 by 9." after a change of scale, "2 in, 3 down." after a move. End: the closest scale. The scan starts at the top row on entering and at each new grid position; Ctrl+Home and Ctrl+End play the top and bottom rows. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

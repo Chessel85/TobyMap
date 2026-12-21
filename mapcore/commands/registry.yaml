@@ -168,9 +168,7 @@ commands:
   - {name: shape.pan_west, label: Move the view left one grid position, region: shape}
   - {name: shape.pan_east, label: Move the view right one grid position, region: shape}
   - {name: shape.fit, label: Show the whole area again, region: shape}
-  # What is shown: the whole area or its largest part; one part is chosen in the panel. The parts chosen are drawn,
-  # scanned and measured alone (P6-T30).
-  - {name: shape.choice, label: "Show the largest part, or the whole area again", region: shape}
+  - {name: shape.closest, label: The closest scale in shape mode, region: shape}
   - {name: shape.measures, label: Say every measure, region: shape}
   - {name: shape.measure_1, label: "Say the measure Long or round", region: shape}
   - {name: shape.measure_2, label: "Say the measure Compact, solid and smooth", region: shape}
@@ -183,6 +181,8 @@ commands:
   # The scan (P6-T27): each scan row a sweep from left to right, high over land, low outside, a click at the edge.
   - {name: shape.row_up, label: "Scan the row above", region: shape}
   - {name: shape.row_down, label: "Scan the row below", region: shape}
+  - {name: shape.row_first, label: "Scan the top row", region: shape}
+  - {name: shape.row_last, label: "Scan the bottom row", region: shape}
   - {name: shape.scan_all, label: "Scan every row, top to bottom", region: shape}
   - {name: shape.row_words, label: "Say the scan row in words", region: shape}
   # The view (P6-T28; VIS-2, DP332): also choices in shape mode's panel. Changes to the colours are held until OK.

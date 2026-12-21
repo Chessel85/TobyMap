@@ -105,9 +105,29 @@ def test_up_and_down_stop_at_the_first_and_last_rows(s):
     assert s.shape.row == scan.ROWS_DEFAULT and spoken(r) == ["The bottom row."]
 
 
-def test_up_at_first_starts_at_the_bottom_row(s):
+def test_up_at_first_plays_the_top_row_too(s):
+    """P6-T33: the scan starts at the top row, whether Up or Down comes first."""
+    r = s.press("Up")
+    assert s.shape.row == 1 and r.sweep
+
+
+def test_ctrl_home_and_ctrl_end_play_the_top_and_bottom_rows(s):
+    r = s.press("Ctrl+End")
+    assert s.shape.row == scan.ROWS_DEFAULT and r.sweep
+    r = s.press("Ctrl+Home")
+    assert s.shape.row == 1 and r.sweep
+
+
+def test_a_new_grid_position_starts_the_scan_at_the_top_row_again(s):
+    for _ in range(4):
+        s.press("Down")
+    s.press("Page Down")
+    s.press("Down")
+    assert s.shape.row == 1
+    s.press("Down")
+    s.press("Shift+Left")
     s.press("Up")
-    assert s.shape.row == scan.ROWS_DEFAULT
+    assert s.shape.row == 1
 
 
 def test_the_middle_rows_cross_the_area(s):

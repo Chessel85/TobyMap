@@ -75,7 +75,7 @@ keys:
   shape.pan_west: Shift+Left
   shape.pan_east: Shift+Right
   shape.fit: Home
-  shape.choice: C
+  shape.closest: End
   shape.measures: M
   shape.measure_1: "1"
   shape.measure_2: "2"
@@ -87,6 +87,8 @@ keys:
   shape.panel: H
   shape.row_up: Up
   shape.row_down: Down
+  shape.row_first: Ctrl+Home
+  shape.row_last: Ctrl+End
   shape.scan_all: Enter
   shape.row_words: W
   shape.turn: V

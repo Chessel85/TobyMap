@@ -49,7 +49,7 @@ BORDER_REACH = 2.0             # a stretch of outline this many tolerances from 
 WIDEST_PARTS = 3               # the widest point is looked for in the largest parts only
 # The size bands of the parts other than the largest, in square kilometres, largest first.
 BANDS_KM2 = (10_000.0, 1_000.0, 100.0, 10.0, 1.0, 0.0)
-CHOICES = ("whole", "largest", "part")   # "the largest part and the parts near it" went (P6-T30)
+CHOICES = ("whole", "largest", "part", "group")   # "the largest part and the parts near it" went (P6-T30)
 
 
 class Projection:
@@ -121,11 +121,24 @@ class Part:
 
 
 @dataclass
+class Group:
+    """A group of islands among an area's parts, such as the Inner Hebrides in Scotland (P6-T33): its number from 1,
+    its name, every part in it (in groups inside it too), the groups just inside it, and the group it is in."""
+    number: int
+    name: str
+    area_km2: float
+    parts: list[int]
+    children: list[int] = field(default_factory=list)
+    parent: int | None = None
+
+
+@dataclass
 class Shape:
     """An area's outline joined into parts, in an equal-area projection centred on it."""
     projection: Projection
     parts: list[Part]
     neighbours: object = None      # the neighbours' parts near it, projected, in a shapely STRtree; None when not known
+    groups: list = field(default_factory=list)   # the groups of islands among the parts (P6-T33)
 
     @property
     def area_km2(self) -> float:
@@ -202,7 +215,48 @@ def chosen_parts(shape: Shape, choice: str = "whole", part: int | None = None) -
         return shape.parts[:1]
     if choice == "part":
         return [p for p in shape.parts if p.number == part] or shape.parts[:1]
+    if choice == "group" and part is not None and 1 <= part <= len(shape.groups):
+        inside = set(shape.groups[part - 1].parts)
+        return [p for p in shape.parts if p.number in inside] or shape.parts[:1]
     return list(shape.parts)
+
+
+def make_groups(parts: list[Part], found: dict, outside: set) -> list[Group]:
+    """The groups of islands among the parts (P6-T33). found gives, for each part's number, the groups of islands at
+    a point inside it, as (id, name, area in square kilometres). A group at the largest part's point, outside, such
+    as the British Isles for Scotland, holds nearly everything and is left out, as is a group holding only one
+    part. Each group's parent is the smallest larger group that every one of its parts is in."""
+    members: dict = {}
+    about: dict = {}
+    for p in parts:
+        for gid, name, area in found.get(p.number, ()):
+            if gid in outside:
+                continue
+            members.setdefault(gid, []).append(p.number)
+            about[gid] = (name, float(area or 0.0))
+    kept = [gid for gid, nums in members.items() if len(nums) >= 2]
+    # Two groups of the same parts, as the Hawaiian Islands and the Southeastern Hawaiian Islands are among the
+    # main islands: only the wider, whose name is the one people know.
+    same: dict = {}
+    for gid in kept:
+        key = frozenset(members[gid])
+        if key not in same or about[gid][1] > about[same[key]][1]:
+            same[key] = gid
+    kept = list(same.values())
+    share = {p.number: p.area_km2 for p in parts}
+    kept.sort(key=lambda g: (-sum(share[n] for n in members[g]), about[g][0]))
+    groups = [Group(number=k + 1, name=about[g][0], area_km2=sum(share[n] for n in members[g]),
+                    parts=list(members[g])) for k, g in enumerate(kept)]
+    number = {g: k + 1 for k, g in enumerate(kept)}
+    for gid, group in zip(kept, groups):
+        size = len(members[gid])
+        over = [o for o in kept if o != gid and len(members[o]) > size
+                and set(members[gid]) <= set(members[o])]
+        if over:
+            parent = min(over, key=lambda o: len(members[o]))
+            group.parent = number[parent]
+            groups[number[parent] - 1].children.append(group.number)
+    return groups
 
 
 def box_of(shape: Shape, parts: list[Part]) -> tuple[float, float, float, float] | None:
@@ -440,7 +494,7 @@ def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Mea
             best = (radius, float(xy[0][0]), float(xy[0][1]))
     widest_lat, widest_lon = shape.projection.inverse(best[1], best[2])
     centre_lat, centre_lon = shape.projection.inverse(centre.x, centre.y)
-    return Measures(choice=choice, part=chosen[0].number if choice == "part" else None,
+    return Measures(choice=choice, part=chosen[0].number if choice == "part" else part if choice == "group" else None,
                     parts_total=len(shape.parts), parts=len(chosen), area_km2=area / 1e6, tolerance_m=tolerance,
                     long_m=long_m, short_m=short_m, ratio=ratio, long_bearing=long_bearing, compact=compact,
                     solid=solid, convex=convex, slice_widths=slice_widths, slice_from=(slice_to + 180.0) % 360.0,

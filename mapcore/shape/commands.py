@@ -32,7 +32,10 @@ SHAPE_INSTEAD = {"zoom.in": "shape.zoom_in", "zoom.out": "shape.zoom_out"}
 PAN = {"north": (0, -1), "east": (1, 0), "south": (0, 1), "west": (-1, 0)}
 FINE_PIXELS = 1.0             # at a small scale the scan reads the outline in view at about this many pixels
 FINE_KEPT = 27                # the scan's outlines kept, one for each grid position visited lately
-BEEP_GAIN = 2.0               # the tone of a part in the panel, twice the scan's loudness (P6-T34)
+BEEP_GAIN = 2.0
+# P6-T36: a click every second while a shape is worked out.
+BUSY_EARCON = "shape_working"
+BUSY_EVERY_S = 1.0               # the tone of a part in the panel, twice the scan's loudness (P6-T34)
 FIT_TIGHT = 1.02              # fitted, the land fills the window but for this share, so its outline shows (P6-T30)
 
 
@@ -75,7 +78,13 @@ class ShapeCommands:
         the Close button's words}. The web page uses it to read the shape region's keys while the map has focus."""
         if self.shape is None:
             return None
-        return {"panel": self.shape.panel_shown, "close": say("ui.shape_close"), "name": self.shape.area.name}
+        # While a shape is worked out, the shell plays this earcon every second, so you hear something is happening
+        # (P6-T36); None when not working, or the earcon or all sound is off.
+        busy = None
+        if self.shape.working and self.earcon_on(BUSY_EARCON):
+            busy = {"every_ms": BUSY_EVERY_S * 1000, "earcon": self.earcon_file(BUSY_EARCON)}
+        return {"panel": self.shape.panel_shown, "close": say("ui.shape_close"), "name": self.shape.area.name,
+                "busy": busy}
 
     def _shape_scale(self) -> str:
         """The scale, said as the main map says it (P6-T32)."""
@@ -656,7 +665,7 @@ class ShapeCommands:
         on = {e: self.earcon_on(e) for e in files}
         out = []
         for i, row in enumerate(rows):
-            for sound, at_s, direction, pitch in S.notes(row, i * (sweep_s + gap_s), sweep_s):
+            for sound, at_s, direction, pitch in S.notes(row, i * (sweep_s + gap_s), sweep_s, self._shape_rows()):
                 if not on[sound]:
                     continue
                 placed = place(sound, direction % 360.0, 0.0, 0.0, 1.0, self.curve(),

@@ -4,12 +4,17 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-22 December 2026: P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
+22 December 2026: P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
 
 ### To pick up next (21 December 2026)
 
-1. Check continuous integration for the P6-T35 commit.
+1. Check continuous integration for the P6-T36 commit.
 2. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+
+### What P6-T36 built
+
+* scan.row_pitch(number, rows): 2 ** (ROW_SPAN_OCTAVES (0.5) * (0.5 - (number - 1) / (rows - 1))), times every land and outside tone; notes takes rows.
+* shape_view()["busy"]: {"every_ms", "earcon"} while ShapeMode.working and the earcon shape_working is on; the desktop's QTimer (_busy_timer, in _apply_shape) and the page's setInterval (busyTimer, in applyShape) play it. shape-working.wav from tools/make_placeholder_sounds.py: two 12 ms 1,400 Hz clicks.
 
 ### What P6-T35 built
 

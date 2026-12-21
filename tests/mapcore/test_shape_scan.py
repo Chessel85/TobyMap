@@ -288,3 +288,18 @@ def test_the_earcons_are_listed():
 
     events = {e["event"] for e in earcon_list()}
     assert {scan.LAND, scan.OUTSIDE, scan.EDGE} <= events
+
+
+def test_the_rows_tones_fall_a_little_from_top_to_bottom():
+    """P6-T36: half an octave from the top row to the bottom; the clicks at the edges keep one pitch."""
+    assert scan.row_pitch(1, 20) == pytest.approx(2 ** 0.25)
+    assert scan.row_pitch(20, 20) == pytest.approx(2 ** -0.25)
+    assert scan.row_pitch(1, 1) == 1.0
+    inside = np.array([False, True, True, False])
+    top = scan.notes(scan.Row(number=1, inside=inside), 0.0, 1.0, rows=20)
+    bottom = scan.notes(scan.Row(number=20, inside=inside), 0.0, 1.0, rows=20)
+    for a, b in zip(top, bottom):
+        if a[0] == scan.EDGE:
+            assert a[3] == b[3] == 1.0
+        else:
+            assert a[3] / b[3] == pytest.approx(2 ** 0.5)

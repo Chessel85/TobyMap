@@ -143,11 +143,25 @@ def pitch_of(share: float) -> float:
     return float(2.0 ** (min(max(share, 0.0), 1.0) - 1.0))
 
 
-def notes(row_: Row, start_s: float, sweep_s: float) -> list[tuple]:
+# The rows' tones fall a little from the top row to the bottom, half an octave in all (P6-T36), as the panel's tones
+# are higher towards the north. Only the clicks at the edges keep one pitch.
+ROW_SPAN_OCTAVES = 0.5
+
+
+def row_pitch(number: int, rows: int) -> float:
+    """The pitch of a row's tones: a quarter of an octave up at the top row, a quarter down at the bottom."""
+    if rows <= 1:
+        return 1.0
+    return float(2.0 ** (ROW_SPAN_OCTAVES * (0.5 - (number - 1) / (rows - 1))))
+
+
+def notes(row_: Row, start_s: float, sweep_s: float, rows: int = 0) -> list[tuple]:
     """The notes of one row's sweep: (sound, start in seconds, direction from ahead in degrees, pitch), a tone for
     each cell, land or outside, and a click wherever the row crosses the edge, at the moment between the two. A
-    land tone's pitch says how much of its cell is land (P6-T35)."""
+    land tone's pitch says how much of its cell is land (P6-T35), and every tone is a little lower the further down
+    the row is, out of rows (P6-T36)."""
     n = len(row_.inside)
+    down = row_pitch(row_.number, rows)
     step = sweep_s / n
     out = []
     share = row_.share if row_.share is not None else row_.inside.astype(float)
@@ -156,7 +170,7 @@ def notes(row_: Row, start_s: float, sweep_s: float) -> list[tuple]:
         if i and v != bool(row_.inside[i - 1]):
             out.append((EDGE, round(start_s + i * step, 4), round(-PAN_DEG + 2 * PAN_DEG * i / n, 4), 1.0))
         out.append((LAND if v else OUTSIDE, round(start_s + i * step, 4), round(direction, 4),
-                    pitch_of(float(share[i])) if v else 1.0))
+                    (pitch_of(float(share[i])) if v else 1.0) * down))
     return out
 
 

@@ -314,6 +314,9 @@ class MainWindow(QMainWindow):
         self._regions_waiting = {"panel": False, "details": False}
         self.panel_settle_s = PANEL_SETTLE_S   # 0 makes them at once; the tests that read them after a move use it
         self._map_sized = False   # the map has had its first size, as the window opens (DP230)
+        self._busy_timer = QTimer(self)   # shape mode working (P6-T36)
+        self._busy_info: dict | None = None
+        self._busy_timer.timeout.connect(lambda: self._busy_info and self.sounds.play(self._busy_info))
         self._regions_timer = QTimer(self)
         self._regions_timer.setSingleShot(True)
         self._regions_timer.timeout.connect(self._regions_settled)
@@ -939,6 +942,13 @@ class MainWindow(QMainWindow):
         if hide and (self.tree.hasFocus() or self.details.hasFocus()):
             self.map.setFocus()
         self.side.setVisible(not hide)   # the panel and Details both, so the map fills the window (P6-T34)
+        # A click every second while the shape is worked out (P6-T36): the core says which and how often.
+        busy = view["busy"] if view is not None else None
+        if busy is None:
+            self._busy_timer.stop()
+        elif not self._busy_timer.isActive():
+            self._busy_info = busy["earcon"]
+            self._busy_timer.start(int(busy["every_ms"]))
 
     def drawing_shown(self) -> None:
         """A new drawing of the map is on the screen: the status line may now say some small areas are not

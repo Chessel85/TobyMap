@@ -53,7 +53,7 @@ def test_ctrl_i_enters_shape_mode_on_the_current_area_and_says_so(make):
     assert s.toggles()["shape.toggle"]
     assert r.redraw and r.panel_stale and r.menus_changed
     assert s.map_label() == f"Shape mode: {area.name}"
-    assert s.shape_view() == {"panel": True, "close": "Close shape mode", "name": area.name}
+    assert s.shape_view() == {"panel": True, "close": "Close shape mode", "name": area.name, "busy": None}
 
 
 def test_the_measures_are_said_when_shape_mode_opens(make):
@@ -91,8 +91,11 @@ def test_a_large_outline_is_joined_in_the_background_so_the_first_words_come_at_
     r = s.press("Ctrl+I")
     assert r.background and s.shape.working and s.shape.shape is None
     assert "Working out its shape." in spoken(r)[0]
+    # P6-T36: the shells click every second while it is worked out, and stop when it is ready.
+    busy = s.shape_view()["busy"]
+    assert busy["every_ms"] == 1000 and busy["earcon"]["event"] == "shape_working"
     finish_background(s, r)
-    assert s.shape.described
+    assert s.shape.described and s.shape_view()["busy"] is None
 
 
 def test_the_web_worker_does_the_background_work_in_parts(make, monkeypatch):

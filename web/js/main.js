@@ -2920,7 +2920,12 @@ function applyShape(view) {
   if (hide && side.contains(document.activeElement)) mapEl.focus();
   // The panel and Details both, so the map fills the window (P6-T34). Only what shape mode hid is shown again.
   if (hide !== sideHiddenByShape) { side.hidden = hide; sideHiddenByShape = hide; }
+  // A click every second while the shape is worked out (P6-T36): the core says which and how often.
+  const busy = shapeView && shapeView.busy;
+  if (!busy && busyTimer) { clearInterval(busyTimer); busyTimer = null; }
+  else if (busy && !busyTimer) busyTimer = setInterval(() => sounds.play(busy.earcon), busy.every_ms);
 }
+let busyTimer = null;
 
 function applyWords() {
   document.title = words.window_title;

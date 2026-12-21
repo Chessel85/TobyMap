@@ -4,6 +4,19 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+21 December 2026: P6-T30 done, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
+
+### What P6-T30 built
+
+* measures.chosen_parts has three choices, whole, largest and part; "near" and NEAR_SHARE are gone. measures.box_of gives the chosen parts' box in longitude and latitude, the short way round across the 180 degree line, from Projection.inverse_many.
+* ShapeMode.box, and its bbox property, which fit and pan use: the chosen parts' box, or the area's for the whole area. Choosing fits the view again and redraws.
+* The drawing: SceneBuilder.steps takes only=, a test of the filled shapes as cut. Shape mode's test (ShapeCommands._shape_keep) keeps a shape whose point inside lies within a few pixels, or three times the outline's read tolerance, of the chosen parts' land, in the shape's own projection, so the 180 degree line needs no care.
+* The scan: scan.land_of takes the parts; the land is made again when the choice changes.
+* Words: shape_mode.showing ("Showing the largest part.") in place of measuring; fit_part ("All of part 2 again. The view is ... across."); the group "Show". Key: C is shape.choice, from the whole area to the largest part, and from anything else to the whole area; shape.choice_back and Shift+C removed; keymap.csv made again.
+* Tests: test_shape_mode.py (the choice, Shift+C gone, a part drawn alone and fitted, the scan, moving within the part), test_shape_measures.py (box_of).
+* Docs: user experience description 0.83, explanation, requirements catalogue (TCH-5), glossary, release notes, phase-6.md.
+* Requirements: TCH-5, VIS-2, TCH-1.
+
 20 December 2026, midday: P6-T29 done: the batch 3 checklist, docs/checklists/phase-6-batch-3.md, with the words the core said with the World and Louisville packs from the PO's packs folder, at a 1200 by 800 map. The PO's results go in docs/checklists/phase-6-batch-3-results.md.
 
 ### To pick up next

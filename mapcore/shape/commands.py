@@ -15,7 +15,7 @@ from mapcore.describe import words
 from mapcore.geo import geodesy
 from mapcore.shape import measures as M
 from mapcore.shape import scan as S
-from mapcore.shape.mode import WAIT_S, ZOOM_FACTOR, ShapeMode, work
+from mapcore.shape.mode import READ_SHARE, WAIT_S, ZOOM_FACTOR, ShapeMode, long_estimate_m, work
 
 ASSERTIVE, POLITE = "assertive", "polite"
 PARTS_LISTED = 200            # the Parts group lists the largest this many
@@ -24,7 +24,7 @@ SHAPE_GROUPS = ("shape_measures", "shape_choice", "shape_parts", "shape_view")
 COLOUR_FIELDS = ("shape_colour", "shape_brightness", "shape_background", "shape_background_brightness")
 VIEW_CHOICES = {"turn": "shape_turned", "thick": "shape_thick", "slices": "shape_slices"}
 THICK = 3                     # the thicker outline is this many times the theme's
-CHOICE_CYCLE = ("whole", "largest", "near")
+CHOICE_CYCLE = ("whole", "largest")   # C goes from one to the other (P6-T30)
 # Commands of the map that mean the same in shape mode, from a menu: the zoom keys zoom the view.
 SHAPE_INSTEAD = {"zoom.in": "shape.zoom_in", "zoom.out": "shape.zoom_out"}
 PAN = {"north": 0.0, "east": 90.0, "south": 180.0, "west": 270.0}
@@ -39,8 +39,7 @@ class ShapeCommands:
             "shape.zoom_in": lambda **a: self._shape_zoom(1 / ZOOM_FACTOR),
             "shape.zoom_out": lambda **a: self._shape_zoom(ZOOM_FACTOR),
             "shape.fit": self._shape_fit,
-            "shape.choice": lambda **a: self._shape_choice_step(+1),
-            "shape.choice_back": lambda **a: self._shape_choice_step(-1),
+            "shape.choice": self._shape_choice_step,
             "shape.measures": self._shape_say_measures,
             "shape.panel": self._shape_panel_toggle,
             "shape.row_up": lambda **a: self._shape_row(-1),
@@ -190,8 +189,12 @@ class ShapeCommands:
         return self.Response(redraw=True).speak(say("shape_mode.moved", direction=direction), ASSERTIVE)
 
     def _shape_fit(self, **_a):
-        self.shape.fit(*self.map_size)
-        return self.Response(redraw=True).speak(say("shape_mode.fit", across=self._shape_across()), ASSERTIVE)
+        s = self.shape
+        s.fit(*self.map_size)
+        across = self._shape_across()
+        text = say("shape_mode.fit", across=across) if s.choice == "whole" else \
+            say("shape_mode.fit_part", what=self._shape_choice_words(), across=across)
+        return self.Response(redraw=True).speak(text, ASSERTIVE)
 
     def _shape_panel_toggle(self, **_a):
         s = self.shape
@@ -202,32 +205,67 @@ class ShapeCommands:
         return r.speak(say("shape_mode.panel_shown" if s.panel_shown else "shape_mode.panel_hidden"), ASSERTIVE)
 
     # The choice of parts and the measures ----------------------------------------------------------------------
+    # The parts chosen are drawn, scanned and measured alone, and the view is fitted to them (P6-T30).
 
     def _shape_choice_words(self) -> str:
         s = self.shape
         t = templates()["shape_mode"]
         if s.choice == "part":
             return t["choices"]["part"].format(number=s.part)
-        if s.choice == "near" and s.measures is not None:
-            near = s.measures.parts - 1
-            return t["near_count_one"] if near == 1 else t["near_count"].format(count=f"{near:,}")
         return t["choices"][s.choice]
+
+    def _shape_chosen(self) -> list:
+        s = self.shape
+        return M.chosen_parts(s.shape, s.choice, s.part) if s.shape is not None else []
+
+    def _shape_land(self):
+        """The chosen parts' land, prepared, for the scan and the drawing; made when first needed."""
+        s = self.shape
+        if s.land is None:
+            s.land = S.land_of(s.shape, self._shape_chosen())
+        return s.land
+
+    def _shape_keep(self, width: int):
+        """For the drawing: None for the whole area, else a test that keeps a shape drawn only if it lies on the
+        chosen parts. A shape is tested at a point inside it, against the parts as read for the measures, which
+        can be a little coarser or finer than the drawing, so a point within a few pixels of them counts."""
+        s = self.shape
+        if s is None or s.choice == "whole" or s.shape is None or not s.shape.parts:
+            return None
+        import numpy as np
+        import shapely
+
+        land = self._shape_land()
+        projection = s.shape.projection
+        reach = max(3.0 * READ_SHARE * long_estimate_m(s.area.record["bbox"]),
+                    3.0 * s.across_m(width) / max(width, 1))
+
+        def keep(shapes):
+            at = shapely.get_coordinates(shapely.point_on_surface(shapes))
+            if len(at) != len(shapes):
+                return np.ones(len(shapes), bool)
+            return shapely.dwithin(land, shapely.points(projection.forward(at)), reach)
+        return keep
 
     def _shape_choose(self, choice: str, part: int | None = None):
         s = self.shape
         if s.working:
             return self._shape_not_ready()
         s.choice, s.part = choice, part
-        r = self.Response(panel_stale=True)
+        if choice == "part" and s.shape is not None and not any(p.number == part for p in s.shape.parts):
+            s.part = s.shape.parts[0].number if s.shape.parts else None
+        s.land = None
+        s.box = None if choice == "whole" or s.shape is None else M.box_of(s.shape, self._shape_chosen())
+        s.fit(*self.map_size)
+        r = self.Response(panel_stale=True, redraw=True)
         done = self._shape_work(r)
-        text = say("shape_mode.measuring", what=self._shape_choice_words())
+        text = say("shape_mode.showing", what=self._shape_choice_words())
         text += " " + (s.described[0]["words"] if done and s.described else say("shape_mode.working"))
         return r.speak(text, ASSERTIVE)
 
-    def _shape_choice_step(self, step: int):
-        s = self.shape
-        now = CHOICE_CYCLE.index(s.choice) if s.choice in CHOICE_CYCLE else (0 if step > 0 else 1)
-        return self._shape_choose(CHOICE_CYCLE[(now + step) % len(CHOICE_CYCLE)])
+    def _shape_choice_step(self, **_a):
+        """C: the largest part, or the whole area again from any other choice."""
+        return self._shape_choose("largest" if self.shape.choice == "whole" else "whole")
 
     def _shape_say_measures(self, number: int | None = None, **_a):
         s = self.shape
@@ -326,10 +364,8 @@ class ShapeCommands:
 
     def _shape_scan_row(self, number: int) -> S.Row:
         s = self.shape
-        if s.land is None:
-            s.land = S.land_of(s.shape)
         w, h = self.map_size
-        return S.row(s.shape, s.land, s.camera(), w, h, number, self._shape_rows())
+        return S.row(s.shape, self._shape_land(), s.camera(), w, h, number, self._shape_rows())
 
     def _shape_scan_ready(self):
         """None when the scan can play, else the response that says why not."""

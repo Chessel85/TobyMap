@@ -47,9 +47,11 @@ class Row:
         return out
 
 
-def land_of(shape) -> object:
-    """The area's land, all its parts, in its own projection, prepared for quick point tests."""
-    land = shapely.union_all([p.geom for p in shape.parts]) if shape.parts else shapely.Polygon()
+def land_of(shape, parts=None) -> object:
+    """The area's land, in its own projection, prepared for quick point tests: the parts given (P6-T30), else all
+    its parts."""
+    parts = shape.parts if parts is None else parts
+    land = shapely.union_all([p.geom for p in parts]) if parts else shapely.Polygon()
     shapely.prepare(land)
     return land
 

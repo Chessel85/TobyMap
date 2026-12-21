@@ -168,9 +168,9 @@ commands:
   - {name: shape.pan_west, label: Move the view west, region: shape}
   - {name: shape.pan_east, label: Move the view east, region: shape}
   - {name: shape.fit, label: Show the whole area again, region: shape}
-  # What the measures are worked out on: the whole area, the largest part, the largest part and the parts near it.
-  - {name: shape.choice, label: "Measure on: the whole area, the largest part, or the largest part and the parts near it", region: shape}
-  - {name: shape.choice_back, label: "Measure on, the other way round", region: shape}
+  # What is shown: the whole area or its largest part; one part is chosen in the panel. The parts chosen are drawn,
+  # scanned and measured alone (P6-T30).
+  - {name: shape.choice, label: "Show the largest part, or the whole area again", region: shape}
   - {name: shape.measures, label: Say every measure, region: shape}
   - {name: shape.measure_1, label: "Say the measure Long or round", region: shape}
   - {name: shape.measure_2, label: "Say the measure Compact, solid and smooth", region: shape}

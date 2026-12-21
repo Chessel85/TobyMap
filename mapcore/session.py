@@ -1098,7 +1098,7 @@ class MapSession(ShapeCommands):
                                              interval=self._interval(), theme=self._shape_theme(),
                                              isolate=s.area.id, names=False, heading_up=True,
                                              fills=self._fills(), paint=None, bookmarks=(), blank=False,
-                                             network=self._shape_slice_marks())
+                                             network=self._shape_slice_marks(), only=self._shape_keep(width))
         frame["trimmed"] = False
         self.drawing_trimmed = self.bookmarks_trimmed = False
         self.last_frame = {k: frame[k] for k in ("project_ms", "choose_ms", "projecting_ms", "points")}

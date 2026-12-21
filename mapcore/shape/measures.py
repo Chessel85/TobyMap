@@ -38,7 +38,6 @@ from mapcore.geo import formats
 EARTH_R = 6_371_008.8          # the mean radius, metres
 SIMPLIFY_SHARE = 1 / 200       # the simplified copy's tolerance and spacing, as a share of the long side (P6-T25c)
 SMOOTH_FACTOR = 8              # the smoothed outline for wiggliness: this many times coarser again
-NEAR_SHARE = 0.1               # "the largest part and the parts near it": within this share of its size (its area's root)
 SLICES = 10                    # tapering
 NO_LONG_RATIO = 1.2            # below this, no clear long direction
 BALANCE_SHARE = 0.6            # a half holding at least this share of the area is said
@@ -50,7 +49,7 @@ BORDER_REACH = 2.0             # a stretch of outline this many tolerances from 
 WIDEST_PARTS = 3               # the widest point is looked for in the largest parts only
 # The size bands of the parts other than the largest, in square kilometres, largest first.
 BANDS_KM2 = (10_000.0, 1_000.0, 100.0, 10.0, 1.0, 0.0)
-CHOICES = ("whole", "largest", "near", "part")
+CHOICES = ("whole", "largest", "part")   # "the largest part and the parts near it" went (P6-T30)
 
 
 class Projection:
@@ -78,6 +77,19 @@ class Projection:
         lat = math.asin(max(-1.0, min(1.0, cc * self._s0 + y * sc * self._c0 / rho)))
         lon = self.lon0 + math.degrees(math.atan2(x * sc, rho * self._c0 * cc - y * self._s0 * sc))
         return math.degrees(lat), (lon + 180.0) % 360.0 - 180.0
+
+    def inverse_many(self, xy: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """(lat, lon) arrays of projected points, as inverse does for one."""
+        x, y = xy[:, 0], xy[:, 1]
+        rho = np.hypot(x, y)
+        safe = np.where(rho < 1e-9, 1.0, rho)
+        c = 2.0 * np.arcsin(np.minimum(1.0, rho / (2.0 * EARTH_R)))
+        sc, cc = np.sin(c), np.cos(c)
+        lat = np.arcsin(np.clip(cc * self._s0 + y * sc * self._c0 / safe, -1.0, 1.0))
+        lon = self.lon0 + np.degrees(np.arctan2(x * sc, safe * self._c0 * cc - y * self._s0 * sc))
+        lat = np.where(rho < 1e-9, math.radians(self.lat0), lat)
+        lon = np.where(rho < 1e-9, self.lon0, lon)
+        return np.degrees(lat), (lon + 180.0) % 360.0 - 180.0
 
 
 def centre_of(geoms) -> tuple[float, float]:
@@ -181,25 +193,34 @@ def _without_slits(poly):
 
 
 def chosen_parts(shape: Shape, choice: str = "whole", part: int | None = None) -> list[Part]:
-    """The parts the measures are worked out on: the whole area, the largest part, the largest part and the parts
-    near it (within NEAR_SHARE of its size), or one part by its number."""
-    import shapely
-
+    """The parts chosen: the whole area, the largest part, or one part by its number. Shape mode draws, scans and
+    measures these alone (P6-T30)."""
     if not shape.parts:
         return []
     if choice == "largest":
         return shape.parts[:1]
     if choice == "part":
         return [p for p in shape.parts if p.number == part] or shape.parts[:1]
-    if choice == "near":
-        first = shape.parts[0]
-        reach = NEAR_SHARE * math.sqrt(first.geom.area)
-        others = shape.parts[1:]
-        if not others:
-            return [first]
-        apart = shapely.distance(first.geom, np.array([p.geom for p in others], dtype=object))
-        return [first] + [p for p, d in zip(others, apart.tolist()) if d <= reach]
     return list(shape.parts)
+
+
+def box_of(shape: Shape, parts: list[Part]) -> tuple[float, float, float, float] | None:
+    """The box (west, south, east, north) round parts, in longitude and latitude. Across the 180 degree line, west
+    is greater than east (AD-17): the box is the shortest way round, leaving out the widest gap in longitude."""
+    import shapely
+
+    if not parts:
+        return None
+    xy = np.concatenate([shapely.get_coordinates(p.geom.exterior) for p in parts])
+    lat, lon = shape.projection.inverse_many(xy)
+    lons = np.unique(np.round(lon, 9))
+    if len(lons) < 2:
+        west = east = float(lons[0])
+    else:
+        gaps = np.diff(np.concatenate([lons, [lons[0] + 360.0]]))
+        k = int(np.argmax(gaps))
+        west, east = float(lons[(k + 1) % len(lons)]), float(lons[k])
+    return west, float(lat.min()), east, float(lat.max())
 
 
 @dataclass

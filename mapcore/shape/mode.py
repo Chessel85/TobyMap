@@ -80,6 +80,12 @@ class ShapeMode:
     land: object = None           # the area's land prepared for the scan, made when first scanned
     heading: float = 0.0          # the way the top of the view faces: 0 north at the top, else turned (P6-T28)
     fitted: bool = True           # the view shows the whole area, as fit left it, not zoomed or moved since
+    box: tuple | None = None      # the box round the parts chosen (P6-T30); None for the whole area's own box
+
+    @property
+    def bbox(self):
+        """The box the view is fitted to and moves within: the chosen parts', else the area's (P6-T30)."""
+        return self.box if self.box is not None else self.area.record["bbox"]
 
     @property
     def working(self) -> bool:
@@ -88,7 +94,7 @@ class ShapeMode:
     def fit(self, width: int, height: int) -> None:
         """The camera on the whole area, at the scale that shows all of it, in a window this size (DP331). A
         turned view is fitted on the rotated rectangle of the parts measured, its long side across (P6-T28)."""
-        bbox = self.area.record["bbox"]
+        bbox = self.bbox
         m = self.measures
         if self.heading and m is not None:
             self.lat, self.lon = m.centre_lat, m.centre_lon
@@ -118,7 +124,7 @@ class ShapeMode:
         """Move the view a quarter of its width towards bearing, never with its middle beyond the area's box.
         The bearing is from the top of the view, so in a turned view up is up on the screen. False when it
         cannot move that way."""
-        west, south, east, north = (float(v) for v in self.area.record["bbox"])
+        west, south, east, north = (float(v) for v in self.bbox)
         dist = PAN_SHARE * self.across_m(width)
         moved = geodesy.step_heading(self.lat, self.lon, (bearing + self.heading) % 360.0, dist)
         lat, lon = moved.lat, moved.lon

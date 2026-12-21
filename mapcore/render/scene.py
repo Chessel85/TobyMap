@@ -533,7 +533,7 @@ class SceneBuilder:
               centre_cross: bool = True, layers=None, min_widths=None, interval=None, theme: dict | None = None,
               isolate: str | None = None, names: bool = False, label_scale: float = 1.0,
               heading_up: bool = False, special_layers=frozenset(), fills: dict | None = None, limit=None,
-              paint: dict | None = None, bookmarks=(), blank: bool = False, network=None):
+              paint: dict | None = None, bookmarks=(), blank: bool = False, network=None, only=None):
         """One frame, made in steps: a generator that yields between them, so that the drawing never holds
         up what is said (P3-T24a, DP202), and returns the frame. limit is the drawing's limit, the features
         to draw by pack (see _collect_steps). theme is the theme to draw with (themes.effective), the builder's own when
@@ -547,7 +547,9 @@ class SceneBuilder:
         (P3-T23, see paint_plan): the drawing order, the fill, the outline and the names.
         bookmarks are the bookmarks shown, (id, name, lat, lon) each, drawn as marks on top (P4-T8f).
         network, in network mode, is {"junction": (lat, lon) or None, "link": (lat, lon) points or None}: the
-        junction marked and the chosen link drawn in the highlight colour, on top of the map (P5-T2p, VIS-1)."""
+        junction marked and the chosen link drawn in the highlight colour, on top of the map (P5-T2p, VIS-1).
+        only, when given, is a test of the filled shapes, as cut: given an array of them, True for each to draw.
+        Shape mode uses it to draw the chosen parts of an area alone (P6-T30)."""
         import shapely
 
         if theme is not None:
@@ -584,6 +586,9 @@ class SceneBuilder:
                     yield
             parts = np.concatenate(parts_all)
             idx = np.concatenate(idx_all).astype(np.intp)
+            if only is not None and len(parts):
+                kept = np.asarray(only(parts), bool)
+                parts, idx = parts[kept], idx[kept]
             others = np.concatenate(other_all)
             other_idx = np.concatenate(other_idx_all).astype(np.intp)
             if len(others):

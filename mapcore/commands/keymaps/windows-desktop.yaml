@@ -76,7 +76,6 @@ keys:
   shape.pan_east: Shift+Right
   shape.fit: Home
   shape.choice: C
-  shape.choice_back: Shift+C
   shape.measures: M
   shape.measure_1: "1"
   shape.measure_2: "2"

@@ -64,8 +64,7 @@ Move the view south,anywhere,Shift+Down,Shift+Down,Shift+Down,Shift+Down,None kn
 Move the view west,anywhere,Shift+Left,Shift+Left,Shift+Left,Shift+Left,None known,No problem known.
 Move the view east,anywhere,Shift+Right,Shift+Right,Shift+Right,Shift+Right,None known,No problem known.
 Show the whole area again,anywhere,Home,Home,Home,Home,None known,No problem known.
-"Measure on: the whole area, the largest part, or the largest part and the parts near it",anywhere,C,C,C,C,None known,No problem known.
-"Measure on, the other way round",anywhere,Shift+C,Shift+C,Shift+C,Shift+C,None known,No problem known.
+"Show the largest part, or the whole area again",anywhere,C,C,C,C,None known,No problem known.
 Say every measure,anywhere,M,M,M,M,None known,No problem known.
 Say the measure Long or round,anywhere,1,1,1,1,None known,No problem known.
 "Say the measure Compact, solid and smooth",anywhere,2,2,2,2,None known,No problem known.

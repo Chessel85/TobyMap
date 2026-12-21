@@ -105,15 +105,14 @@ def test_a_jagged_coast_is_longer_than_its_smoothed_copy():
 
 def test_the_choice_of_parts():
     big = shapely.box(0, 0, 4, 4)
-    close = shapely.box(4.1, 0, 4.3, 0.2)     # 0.1 degrees from it, inside a tenth of its size
+    close = shapely.box(4.1, 0, 4.3, 0.2)
     far = shapely.box(10, 10, 10.5, 10.5)
     shape = M.prepare([far, big, close], [])
     assert [p.number for p in shape.parts] == [1, 2, 3]
     assert shape.parts[0].area_km2 > shape.parts[1].area_km2 > shape.parts[2].area_km2
     assert [p.geom.area for p in M.chosen_parts(shape, "whole")] == [p.geom.area for p in shape.parts]
     assert len(M.chosen_parts(shape, "largest")) == 1
-    near = M.chosen_parts(shape, "near")
-    assert [round(p.area_km2) for p in near] == [round(shape.parts[0].area_km2), round(shape.parts[2].area_km2)]
+    assert M.chosen_parts(shape, "part", 9) == shape.parts[:1]   # a part not there: the largest
     assert [p.number for p in M.chosen_parts(shape, "part", 2)] == [2]
     m = M.measure(shape, "part", 2)
     assert m.parts == 1 and m.parts_total == 3 and m.part == 2
@@ -255,3 +254,16 @@ def test_a_drawing_level_is_read_when_its_tolerance_is_allowed(store):
     assert none == 0.0
     if tolerance:   # the test pack draws countries at some level
         assert coarse and tolerance > 0
+
+
+def test_the_box_round_chosen_parts():
+    """P6-T30: the view is fitted to the chosen parts' box, the short way round across the 180 degree line."""
+    shape = M.prepare([shapely.box(10, 20, 12, 21), shapely.box(30, -5, 30.5, -4)], [])
+    west, south, east, north = M.box_of(shape, shape.parts[:1])
+    assert (west, south, east, north) == pytest.approx((10, 20, 12, 21), abs=1e-4)
+    west, south, east, north = M.box_of(shape, shape.parts)
+    assert (west, south, east, north) == pytest.approx((10, -5, 30.5, 21), abs=1e-4)
+    across = M.prepare([shapely.box(178, -18, 180, -16), shapely.box(-180, -17, -179, -16.5)], [])
+    west, south, east, north = M.box_of(across, across.parts)
+    assert west == pytest.approx(178, abs=1e-4) and east == pytest.approx(-179, abs=1e-4)
+    assert (south, north) == pytest.approx((-18, -16), abs=1e-4)

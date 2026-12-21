@@ -184,35 +184,111 @@ def test_the_panel_lists_the_measures_the_choices_and_the_parts(make):
               "Widest point"]
     for item, title, d in zip(measures["items"], titles, s.shape.described):
         assert item["label"] == f"{title}: {d['words']} {d['numbers']}"
-    assert [i["label"] for i in choice["items"]] == ["The whole area, chosen", "The largest part",
-                                                     "The largest part and the parts near it"]
+    assert choice["label"] == "Show"
+    assert [i["label"] for i in choice["items"]] == ["The whole area, chosen", "The largest part"]
     assert parts["items"][0]["label"].startswith("Part 1, the largest: ")
     assert parts["items"][1]["label"].startswith("Part 2: ") and "of the largest part" in parts["items"][1]["label"]
     assert parts["label"].startswith(f"Parts of {name}, ")
 
 
-def test_choosing_the_largest_part_the_parts_near_it_or_one_part_changes_the_measures(make):
+def test_c_chooses_the_largest_part_or_the_whole_area_and_one_part_comes_from_the_list(make):
     s = make(FIJI)
     finish_background(s, s.press("Ctrl+I"))
     whole = s.shape.measures
     r = finish_background(s, s.press("C"))
     assert s.shape.choice == "largest" and s.shape.measures.parts == 1
-    assert spoken(r)[0].startswith("Measuring the largest part. ")
+    assert spoken(r)[0].startswith("Showing the largest part. ")
     assert s.shape.measures.area_km2 < whole.area_km2
     r = finish_background(s, s.press("C"))
-    assert s.shape.choice == "near"
-    near = s.shape.measures.parts - 1
-    what = "the 1 part" if near == 1 else f"the {near:,} parts"
-    assert spoken(r)[0].startswith(f"Measuring the largest part and {what} near it.")
-    r = finish_background(s, s.press("Shift+C"))
-    assert s.shape.choice == "largest"
+    assert s.shape.choice == "whole" and s.shape.measures.parts == whole.parts
+    assert spoken(r)[0].startswith("Showing the whole area. ")
     r = finish_background(s, s.run("panel.go", item="shape:part:2", group="shape_parts"))
     assert s.shape.choice == "part" and s.shape.part == 2 and s.shape.measures.part == 2
-    assert spoken(r)[0].startswith("Measuring part 2. ")
+    assert spoken(r)[0].startswith("Showing part 2. ")
     assert "chosen" in s.panel()[2]["items"][1]["label"]
     assert s.panel()[1]["items"][-1]["label"] == "Part 2, chosen"
+    finish_background(s, s.press("C"))
+    assert s.shape.choice == "whole"
+    finish_background(s, s.run("panel.go", item="shape:choice:largest", group="shape_choice"))
+    assert s.shape.choice == "largest"
+
+
+def test_the_third_choice_and_shift_c_are_gone(make):
+    from mapcore.shape import measures as M
+
+    assert "near" not in M.CHOICES
+    assert "shape.choice_back" not in {c.name for c in registry.load()}
+    s = make(FIJI)
+    finish_background(s, s.press("Ctrl+I"))
+    assert s.command_for_key("Shift+C", "shape") is None
+
+
+def _drawn_area_m2(s, frame):
+    """The land drawn, in the shape's projection, from the frame's screen points."""
+    import numpy as np
+    import shapely
+    from mapcore.render import globe
+    from mapcore.render.scene import view_for
+
+    view = view_for(s.shape.camera(), W, H, heading_up=True)
+    xy = frame["coords"].reshape(-1, 2)
+    lonlat = []
+    for x, y in xy:
+        at = globe.from_screen(view, W, H, float(x), float(y))
+        lonlat.append((at[1], at[0]))
+    return np.array(lonlat)
+
+
+def test_a_chosen_part_alone_is_drawn_and_the_view_fits_it(make):
+    import shapely
+
+    s = make(FIJI)
+    finish_background(s, s.press("Ctrl+I"))
+    whole_zoom = s.shape.zoom_m
+    whole_shapes = len(s.scene(W, H)["shapes"]) - 1
+    r = finish_background(s, s.run("panel.go", item="shape:part:2", group="shape_parts"))
+    assert r.redraw or s.shape.measures is not None
+    part = s.shape.shape.parts[1]
+    assert s.shape.zoom_m < whole_zoom, "the view is fitted to the part, closer in"
+    frame = s.scene(W, H)
+    assert 0 < len(frame["shapes"]) - 1 < whole_shapes
+    # Every point drawn is on or beside part 2.
+    lonlat = _drawn_area_m2(s, frame)
+    xy = s.shape.shape.projection.forward(lonlat)
+    reach = 0.02 * max(s.shape.across_m(W), 1.0)
+    assert shapely.dwithin(part.geom, shapely.points(xy), reach).all()
+    # Home fits the part again, and says so.
+    s.press("Page Up")
+    r = s.press("Home")
+    assert spoken(r)[0].startswith("All of part 2 again. The view is ")
     finish_background(s, s.run("panel.go", item="shape:choice:whole", group="shape_choice"))
-    assert s.shape.choice == "whole" and s.shape.measures.parts == whole.parts
+    assert s.shape.zoom_m == pytest.approx(whole_zoom)
+    assert len(s.scene(W, H)["shapes"]) - 1 == whole_shapes
+    assert spoken(s.press("Home"))[0].startswith("The whole area again.")
+
+
+def test_the_scan_hears_only_the_chosen_part(make):
+    s = make(FIJI)
+    finish_background(s, s.press("Ctrl+I"))
+    s.press("Down")
+    whole = s.shape.land.area
+    finish_background(s, s.press("C"))
+    s.press("Down")
+    assert s.shape.land.area == pytest.approx(s.shape.shape.parts[0].geom.area)
+    assert s.shape.land.area < whole
+
+
+def test_the_view_moves_only_within_the_chosen_part(make):
+    s = make(FIJI)
+    finish_background(s, s.press("Ctrl+I"))
+    finish_background(s, s.run("panel.go", item="shape:part:2", group="shape_parts"))
+    west, south, east, north = s.shape.box
+    whole = s.shape.area.record["bbox"]
+    assert north <= whole[3] + 1e-6 and south >= whole[1] - 1e-6
+    s.press("Page Down")
+    for _ in range(30):
+        r = s.press("Shift+Up")
+    assert s.shape.lat == pytest.approx(north)
 
 
 def test_enter_on_a_measure_says_it(make):

@@ -1284,7 +1284,7 @@ Each measure is turned into plain words by fixed limits, such as "long and narro
 
 ### Choosing the parts
 
-The measures can be taken on the whole area, on its largest part alone, on the largest part with the parts near it (within a tenth of its length), or on any one part. Measuring the largest part of Scotland, for example, leaves out its islands.
+Shape mode can show the whole area, its largest part alone, or any one part. The part chosen is shown alone: it is the only land drawn, the only land the scan hears, and the only land measured, and the view is fitted to it. Choosing the largest part of Scotland, for example, leaves out its islands.
 
 ### Speed
 

@@ -399,12 +399,12 @@ This batch comes from your file "understandingShapes.txt" of 19 December 2026, m
 
 #### Choosing which part
 
-The panel chooses what the measures are worked out on:
+The panel chooses what is shown. Since P6-T30, what is chosen is drawn, scanned and measured alone, and the view is fitted to it:
 
 * **The whole area**, the default (DP331).
 * **The largest part only:** the lower 48 states, or Scotland's mainland.
-* **The largest part and the parts near it:** Scotland's mainland with the Inner Hebrides but not Shetland. "Near" is a share of the largest part's size, set by trying it.
 * **One part**, chosen from a list of parts, largest first.
+* "The largest part and the parts near it" was removed in P6-T30: you saw no value in it.
 
 #### The measures
 
@@ -525,6 +525,14 @@ Done when: the Python tests and continuous integration pass.
 ### Batch 3 checklist
 
 * [x] P6-T29: a short checklist for you on the United States, Scotland, Italy, Norway and Kentucky: enter shape mode, hear the measures, choose the largest part, zoom in, scan a few rows, change the colours. One check per step, "go to" with Ctrl+G. Sonnet.
+
+### The parts shown alone
+
+Asked for by you on 21 December 2026, from docs/design/areaSonification.md: choosing a part changed only the measures, which was confusing.
+
+* [x] P6-T30: what is chosen (the whole area, the largest part, or one part) is drawn, scanned and measured alone. The view is fitted to it, Home fits it again, and the view moves only within it. "The largest part and the parts near it" and Shift+C are removed; C shows the largest part, then the whole area again. The panel's group "Measure on" is now "Show". Opus.
+
+Done when: the Python tests and continuous integration pass.
 
 # Part 2: pack versions and formats
 

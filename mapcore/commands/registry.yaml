@@ -183,7 +183,9 @@ commands:
   - {name: shape.row_down, label: "Scan the row below", region: shape}
   - {name: shape.row_first, label: "To the top of the scan", region: shape}
   - {name: shape.row_last, label: "To the bottom of the scan", region: shape}
-  - {name: shape.row_again, label: "Scan the row again", region: shape}
+  - {name: shape.row_again, label: "Scan the row again, or go on with a paused scan", region: shape}
+  # Pause a scan (P6-T35): Page Down then goes into the ninth of the view the scan had reached.
+  - {name: shape.pause, label: "Pause the scan", region: shape}
   - {name: shape.scan_all, label: "Scan every row, top to bottom", region: shape}
   - {name: shape.row_words, label: "Say the scan row in words", region: shape}
   # The view (P6-T28; VIS-2, DP332): also choices in shape mode's panel. Changes to the colours are held until OK.

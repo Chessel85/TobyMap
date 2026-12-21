@@ -37,3 +37,5 @@ keys:
   # Reference areas (P6-T12): Cmd+Shift+R reloads the page in Mac browsers, and Option+Shift+R types a character:
   # Control+Shift+R.
   reference.dialog_open: Ctrl+Shift+R
+  # Pausing shape mode's scan (P6-T35): Cmd+Space is Spotlight and Control+Space the input source, so Option.
+  shape.pause: Alt+Space

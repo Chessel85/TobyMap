@@ -811,6 +811,8 @@ class MapSession(ShapeCommands):
                     r.speak(left, ASSERTIVE)
             if shape_place is not None and r.sweep is None and self._sweeping:
                 r.sweep = []   # any other key in shape mode, or leaving it, stops a sweep (P6-T27)
+                if self.shape is not None:
+                    self.shape.playing = None
             if shape_place is not None:
                 self._sweeping = bool(r.sweep)
             r = self._record(name, r, started)
@@ -5859,6 +5861,8 @@ class MapSession(ShapeCommands):
         group the item was in, as the group's items change with the place (P4-T14e)."""
         if self.shape is not None:   # shape mode's panel (P6-T26)
             chosen = item or (self.panel_item if self.panel_on_item else None) or ""
+            if is_report_line(chosen):   # the rest of a level of the Show group's tree (P6-T35)
+                return self._reports.open(item=chosen)
             return self._shape_panel_go(chosen) if chosen.startswith("shape:") else Response()
         if is_report_line(item or (self.panel_item if self.panel_on_item else None)):   # P4-T17ba1, DP227
             return self._reports.open(item=item or self.panel_item)

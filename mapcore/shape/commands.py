@@ -15,13 +15,13 @@ from mapcore.commands import registry
 from mapcore.describe import say, templates
 from mapcore.describe import words
 from mapcore.geo import geodesy
+from mapcore.report import PANEL_FIRST   # each level of the Show group's tree lists this many, then Run report
 from mapcore.shape import measures as M
 from mapcore.shape import scan as S
 from mapcore.shape.mode import HEAVY, READ_SHARE, WAIT_S, ShapeMode, long_estimate_m, work
 
 ASSERTIVE, POLITE = "assertive", "polite"
-PARTS_LISTED = 200            # the Parts group lists the largest this many
-SHAPE_GROUPS = ("shape_measures", "shape_choice", "shape_parts", "shape_view")
+SHAPE_GROUPS = ("shape_measures", "shape_choice", "shape_view")
 # Shape mode's colours, in their dialog with OK and Cancel (P6-T28), and its three choices, in the panel.
 COLOUR_FIELDS = ("shape_colour", "shape_brightness", "shape_background", "shape_background_brightness")
 VIEW_CHOICES = {"turn": "shape_turned", "thick": "shape_thick", "slices": "shape_slices"}
@@ -52,6 +52,7 @@ class ShapeCommands:
             "shape.row_first": lambda **a: self._shape_row_edge(top=True),
             "shape.row_last": lambda **a: self._shape_row_edge(top=False),
             "shape.row_again": self._shape_row_again,
+            "shape.pause": self._shape_pause,
             "shape.closest": self._shape_closest,
             "shape.scan_all": self._shape_scan_all,
             "shape.row_words": self._shape_row_words,
@@ -204,8 +205,13 @@ class ShapeCommands:
         """Page Down: the scale divided by 3, into the middle grid position; Page Up: back to the grid position
         this one is in (P6-T32)."""
         s = self.shape
+        ninth = self._shape_paused_ninth() if closer else None
         if not (s.grid_in() if closer else s.grid_out()):
             return self.Response().speak(say("shape_mode.closest" if closer else "shape_mode.widest"), ASSERTIVE)
+        if ninth is not None:   # paused: into the ninth the scan had reached, not the middle (P6-T35)
+            s.grid_col += ninth[0] - 1
+            s.grid_row += ninth[1] - 1
+        s.paused = s.playing = None
         s.place(*self.map_size)
         s.row = None   # the scan starts again at the top row at each new grid position (P6-T33)
         return self.Response(redraw=True).speak(self._shape_position(), ASSERTIVE)
@@ -230,6 +236,7 @@ class ShapeCommands:
                 f"shape_mode.sides.{s.grid_side(across, down)}")), ASSERTIVE)
         s.place(*self.map_size)
         s.row = None
+        s.paused = s.playing = None
         return self.Response(redraw=True).speak(self._shape_moved(), ASSERTIVE)
 
     def _shape_fit_view(self, keep_grid: bool = False) -> None:
@@ -262,6 +269,7 @@ class ShapeCommands:
         if not keep_grid:
             s.grid_reset()
             s.row = None
+            s.paused = s.playing = None
         s.place(w, h)
 
     def _shape_land_screen(self, clamp: bool = True):
@@ -343,7 +351,10 @@ class ShapeCommands:
         s = self.shape
         if s.shape is None or number is None:
             return None
-        return next((p for p in s.shape.parts if p.number == number), None)
+        parts = s.shape.parts
+        if 1 <= number <= len(parts) and parts[number - 1].number == number:   # numbered in order, from 1
+            return parts[number - 1]
+        return next((p for p in parts if p.number == number), None)
 
     def _shape_part_words(self, part) -> str:
         """A part by its name (P6-T30): the island, region or county it is; the largest with none, "the mainland";
@@ -372,32 +383,36 @@ class ShapeCommands:
         return t["share_small"].format(below=f"{10.0 ** -places:.{places}f}")
 
     def _shape_item_beep(self, item: str) -> list[dict] | None:
-        """The tone for an item of the Parts group or the Show group's tree: a part's, or a group's largest part's."""
-        kind, _sep, value = item[len("shape:"):].partition(":") if item.startswith("shape:") else ("", "", "")
-        if kind == "choice":   # the area itself: from the middle, as everything is in it (P6-T34)
-            return self._shape_beep_at(0.5, 0.5)
-        if not value.isdigit():
-            return None
-        if kind in ("part", "tree"):
-            return self._shape_part_beep(int(value))
-        if kind == "group":
-            group = self._shape_group(int(value))
-            return self._shape_part_beep(group.parts[0]) if group is not None and group.parts else None
-        return None
-
-    def _shape_part_beep(self, number: int) -> list[dict] | None:
-        """Moving onto a part in the Parts group (P6-T30): one tone placed where the part lies in the whole area,
-        panned from left to right as the scan is, and higher the nearer the top, two octaves from bottom to top.
-        None when muted, the scan's land tone is off, or the part is not known."""
+        """The tone for an item of the Show group's tree (P6-T30, P6-T35): from where it lies in what is shown, so
+        what is shown sounds from the middle, as it fills the view, and anything beyond it from the edge nearest
+        it. A part from its point, a group from its largest part's, the area from the middle of all its parts."""
         import shapely
-        from mapcore.sound.scene import place
 
         s = self.shape
-        part = self._shape_part(number)
-        if part is None:
+        if s is None or s.shape is None or not s.shape.parts or not item.startswith("shape:"):
             return None
-        x0, y0, x1, y1 = shapely.total_bounds([p.geom for p in s.shape.parts])
-        x, y = s.shape.projection.forward(np.array([[part.lon, part.lat]]))[0]
+        kind, _sep, value = item[len("shape:"):].partition(":")
+        if kind == "choice":
+            chosen, number = s.choice == "whole", None
+        elif kind in ("part", "tree", "group") and value.isdigit():
+            number = int(value)
+            chosen = s.choice == ("group" if kind == "group" else "part") and s.part == number
+        else:
+            return None
+        if chosen:
+            return self._shape_beep_at(0.5, 0.5)
+        x0, y0, x1, y1 = shapely.total_bounds([p.geom for p in self._shape_chosen()])
+        if kind == "choice":
+            ax0, ay0, ax1, ay1 = shapely.total_bounds([p.geom for p in s.shape.parts])
+            x, y = (ax0 + ax1) / 2.0, (ay0 + ay1) / 2.0
+        else:
+            if kind == "group":
+                group = self._shape_group(number)
+                number = group.parts[0] if group is not None and group.parts else None
+            part = self._shape_part(number)
+            if part is None:
+                return None
+            x, y = s.shape.projection.forward(np.array([[part.lon, part.lat]]))[0]
         across = (x - x0) / (x1 - x0) if x1 > x0 else 0.5
         up = (y - y0) / (y1 - y0) if y1 > y0 else 0.5
         return self._shape_beep_at(across, up)
@@ -563,11 +578,12 @@ class ShapeCommands:
     def _shape_rows(self) -> int:
         return max(S.ROWS_MIN, min(S.ROWS_MAX, int(self.settings["shape_scan_rows"])))
 
-    def _shape_scan_row(self, number: int) -> S.Row:
+    def _shape_scan_row(self, number: int, frame=False) -> S.Row:
+        """One scan row; frame, the land's box on screen, when the caller has it already, as for every row."""
         s = self.shape
         w, h = self.map_size
         return S.row(s.shape, self._shape_scan_land(), s.camera(), w, h, number, self._shape_rows(),
-                     frame=self._shape_land_screen())
+                     frame=self._shape_land_screen() if frame is False else frame)
 
     def _shape_scan_land(self):
         """The land the scan hears (P6-T32). At the scale on arrival, or wherever a pixel is no finer than the
@@ -640,13 +656,14 @@ class ShapeCommands:
         on = {e: self.earcon_on(e) for e in files}
         out = []
         for i, row in enumerate(rows):
-            for sound, at_s, direction in S.notes(row, i * (sweep_s + gap_s), sweep_s):
+            for sound, at_s, direction, pitch in S.notes(row, i * (sweep_s + gap_s), sweep_s):
                 if not on[sound]:
                     continue
                 placed = place(sound, direction % 360.0, 0.0, 0.0, 1.0, self.curve(),
                                self.settings["sound_mode"]).to_dict()
                 placed["file"] = files[sound]
                 placed["gain"] *= files[sound]["gain"]
+                placed["pitch"] = float(placed["pitch"] * pitch)   # how much of the cell is land (P6-T35)
                 placed["at_s"] = at_s
                 out.append(placed)
         return out
@@ -666,7 +683,7 @@ class ShapeCommands:
             return self.Response().speak(say("shape_mode.row_top" if step < 0 else "shape_mode.row_bottom"), ASSERTIVE)
         else:
             s.row = min(s.row + step, rows)
-        return self.Response(sweep=self._shape_notes([self._shape_scan_row(s.row)], S.ROW_S, 0.0))
+        return self._shape_play([s.row], S.ROW_S, 0.0)
 
     def _shape_row_edge(self, top: bool):
         """Ctrl+Home and Ctrl+End: to the top or the bottom, without a scan; the next Up or Down plays the top row
@@ -676,21 +693,75 @@ class ShapeCommands:
         return self.Response().speak(say("shape_mode.row_top" if top else "shape_mode.row_bottom"), ASSERTIVE)
 
     def _shape_row_again(self, **_a):
-        """Space: the current row's scan again; at the top or the bottom, the top row or the bottom row (P6-T34)."""
+        """Space: the current row's scan again; at the top or the bottom, the top row or the bottom row (P6-T34).
+        After Ctrl+Space, the paused scan goes on (P6-T35)."""
         s = self.shape
+        if s.paused is not None and not s.working:
+            return self._shape_resume()
         not_ready = self._shape_scan_ready()
         if not_ready is not None:
             return not_ready
         rows = self._shape_rows()
         s.row = 1 if s.row is None else min(s.row, rows)
-        return self.Response(sweep=self._shape_notes([self._shape_scan_row(s.row)], S.ROW_S, 0.0))
+        return self._shape_play([s.row], S.ROW_S, 0.0)
 
     def _shape_scan_all(self, **_a):
         not_ready = self._shape_scan_ready()
         if not_ready is not None:
             return not_ready
-        rows = [self._shape_scan_row(n) for n in range(1, self._shape_rows() + 1)]
-        return self.Response(sweep=self._shape_notes(rows, S.WHOLE_ROW_S, S.WHOLE_GAP_S))
+        return self._shape_play(list(range(1, self._shape_rows() + 1)), S.WHOLE_ROW_S, S.WHOLE_GAP_S)
+
+    # Pausing a scan (P6-T35) ------------------------------------------------------------------------------------
+
+    def _shape_play(self, numbers: list[int], sweep_s: float, gap_s: float):
+        """Play these rows' sweeps, and keep what is playing and when it started, so Ctrl+Space can pause it."""
+        s = self.shape
+        frame = self._shape_land_screen()
+        notes = self._shape_notes([self._shape_scan_row(n, frame) for n in numbers], sweep_s, gap_s)
+        s.paused = None
+        s.playing = {"notes": notes, "started": self.clock(), "numbers": numbers, "sweep_s": sweep_s,
+                     "gap_s": gap_s, "frame": frame, "length": len(numbers) * (sweep_s + gap_s) - gap_s,
+                     "offset": 0.0}
+        return self.Response(sweep=notes)
+
+    def _shape_pause(self, **_a):
+        """Ctrl+Space: the scan playing stops where it is, kept for Space to go on with, and for Page Down to go into
+        the ninth of the view it had reached."""
+        s = self.shape
+        playing = s.playing
+        if playing is not None:
+            at = playing["offset"] + self.clock() - playing["started"]
+            if at < playing["length"]:
+                s.playing = None
+                s.paused = dict(playing, at=at)
+                return self.Response(sweep=[]).speak(say("shape_mode.paused"), ASSERTIVE)
+        return self.Response().speak(say("shape_mode.nothing_playing"), ASSERTIVE)
+
+    def _shape_resume(self):
+        """Space after Ctrl+Space: the rest of the scan, from where it stopped."""
+        s = self.shape
+        held, s.paused = s.paused, None
+        at = held["at"] - held["offset"]   # within the notes held, whose 0 was at offset in the whole scan
+        notes = [dict(n, at_s=round(n["at_s"] - at, 4)) for n in held["notes"] if n["at_s"] >= at]
+        playing = {k: v for k, v in held.items() if k != "at"}
+        playing.update(notes=notes, started=self.clock(), offset=held["at"])
+        s.playing = playing
+        return self.Response(sweep=notes)
+
+    def _shape_paused_ninth(self) -> tuple[int, int] | None:
+        """Where the paused scan had reached, as the ninth of the window it is in: (across, down), from 0."""
+        held = self.shape.paused
+        if held is None:
+            return None
+        w, h = self.map_size
+        x0, y0, x1, y1 = held["frame"] if held["frame"] is not None else (0.0, 0.0, float(w), float(h))
+        step = held["sweep_s"] + held["gap_s"]
+        k = min(int(held["at"] // step), len(held["numbers"]) - 1)
+        within = min(max(held["at"] - k * step, 0.0), held["sweep_s"])
+        rows = self._shape_rows()
+        y = y0 + (held["numbers"][k] - 0.5) * (y1 - y0) / rows
+        x = x0 + min(within / held["sweep_s"], 0.999) * (x1 - x0)
+        return (min(max(int(3 * x / max(w, 1)), 0), 2), min(max(int(3 * y / max(h, 1)), 0), 2))
 
     def _shape_row_text(self, row: S.Row, rows: int) -> str:
         t = templates()["shape_mode"]
@@ -721,7 +792,8 @@ class ShapeCommands:
     # The Information panel --------------------------------------------------------------------------------------
 
     def _shape_groups(self) -> list[dict]:
-        """The Information panel in shape mode: the measures, the choice of parts, and the parts, largest first."""
+        """The Information panel in shape mode: the measures, what is shown, as a tree of the parts, and the view.
+        The Parts group went, as the Show group's tree holds every part (P6-T35)."""
         s = self.shape
         t = templates()["shape_mode"]
         name = s.area.name
@@ -734,23 +806,6 @@ class ShapeCommands:
         groups.append({"id": "shape_choice", "label": t["groups"]["choice"], "items": self._shape_show_tree(),
                        "empty": None,
                        "filled": True})
-        parts = []
-        if s.shape is not None and s.shape.parts:
-            for p in s.shape.parts[:PARTS_LISTED]:
-                # "Kodiak Island, 0.1 percent." (P6-T30): its name and its share of the whole area.
-                label = words.sentence_start(t["part_item"].format(name=self._shape_part_words(p),
-                                                                    share=self._shape_share_words(p)))
-                if s.choice == "part" and p.number == s.part:
-                    label = t["chosen"].format(what=label)
-                parts.append({"id": f"shape:part:{p.number}", "label": label, "level": 1, "name": label,
-                              "distance_m": 0.0, "bearing_deg": 0.0})
-            if len(s.shape.parts) > PARTS_LISTED:
-                parts.append({"id": "heading:shape:more", "label": t["parts_listed"].format(
-                    shown=PARTS_LISTED, count=f"{len(s.shape.parts):,}"), "level": 1, "name": "", "distance_m": 0.0,
-                    "bearing_deg": 0.0})
-        groups.append({"id": "shape_parts", "label": self._count_label(t["groups"]["parts"].format(name=name),
-                                                                        [p for p in parts if not p["id"].startswith("heading:")]),
-                       "items": parts, "empty": empty, "filled": True})
         view = []
         for key, setting in VIEW_CHOICES.items():
             label = t["view_items"][key].format(state=t["on"] if self.settings[setting] else t["off"])
@@ -763,20 +818,28 @@ class ShapeCommands:
         return groups
 
     def _shape_show_tree(self) -> list[dict]:
-        """The Show group (P6-T33): the area, closed at first, opening to its groups of islands and its parts not in
-        a group, largest first; each group opens to the groups and parts in it. Enter shows any of them alone."""
+        """The Show group (P6-T33, P6-T35): the area, closed at first, opening to its groups of islands and its parts
+        not in a group, largest first; each group opens to the groups and parts in it. Each level lists its largest
+        PANEL_FIRST, then Run report for every one of them. What is shown is "Selected, Great Britain", and bold.
+        Enter shows any of them alone."""
         s = self.shape
         t = templates()["shape_mode"]
+        # Made again only when what is shown, or the parts, change: the United Kingdom's 20,000 parts (P6-T35).
+        key = (id(s.shape), len(s.shape.groups) if s.shape is not None else 0, s.choice, s.part, s.area.name)
+        if s.tree is not None and s.tree[0] == key:
+            return s.tree[1]
 
         def item(id_, label, chosen, level, children=None):
             label = words.sentence_start(t["chosen"].format(what=label) if chosen else label)
             out = {"id": id_, "label": label, "level": level, "name": label, "distance_m": 0.0, "bearing_deg": 0.0}
+            if chosen:
+                out["bold"] = True
             if children:
                 out["children"] = children
                 out["expandable"] = True
             return out
 
-        listed = s.shape.parts[:PARTS_LISTED] if s.shape is not None else []
+        parts = s.shape.parts if s.shape is not None else []
         groups = s.shape.groups if s.shape is not None else []
         in_group = {}
         for g in groups:   # each part goes in the smallest group it is in
@@ -784,25 +847,37 @@ class ShapeCommands:
                 if n not in in_group or len(g.parts) < len(groups[in_group[n] - 1].parts):
                     in_group[n] = g.number
 
-        def entries(parent, level):
-            kids = [g for g in groups if g.parent == parent]
-            out = [(g.area_km2, item(f"shape:group:{g.number}", t["group_item"].format(
-                       name=g.name, count=f"{len(g.parts):,}", share=self._shape_share_km2(g.area_km2)),
-                       s.choice == "group" and s.part == g.number, level, entries(g.number, level + 1)))
-                   for g in kids]
-            out += [(p.area_km2, item(f"shape:tree:{p.number}", t["part_item"].format(
-                        name=self._shape_part_words(p), share=self._shape_share_words(p)),
-                        s.choice == "part" and s.part == p.number, level))
-                    for p in listed if in_group.get(p.number) == parent]
-            out.sort(key=lambda e: -e[0])
-            return [e[1] for e in out]
+        def entries(parent, level, title):
+            # (size, item id, name, words after the name, lat, lon, chosen, group number or None)
+            rows = []
+            for g in groups:
+                if g.parent == parent:
+                    first = self._shape_part(g.parts[0]) if g.parts else None
+                    rows.append((g.area_km2, f"shape:group:{g.number}", g.name, t["group_extra"].format(
+                        count=f"{len(g.parts):,}", share=self._shape_share_km2(g.area_km2)),
+                        first.lat if first else 0.0, first.lon if first else 0.0,
+                        s.choice == "group" and s.part == g.number, g.number))
+            for p in parts:
+                if in_group.get(p.number) == parent:
+                    rows.append((p.area_km2, f"shape:tree:{p.number}", self._shape_part_words(p),
+                                 self._shape_share_words(p), p.lat, p.lon,
+                                 s.choice == "part" and s.part == p.number, None))
+            rows.sort(key=lambda r: -r[0])
+            out = []
+            for size, id_, name, extra, _lat, _lon, chosen, number in rows[:PANEL_FIRST]:
+                kids = entries(number, level + 1, name) if number is not None else None
+                out.append(item(id_, t["part_item"].format(name=name, share=extra), chosen, level, kids))
+            if len(rows) > PANEL_FIRST:
+                out.append(self._reports.line(
+                    "shape_choice", f"shape:{parent or 0}", [r[1] for r in rows], "report.title_shape", level,
+                    points=([r[4] for r in rows], [r[5] for r in rows], [r[2] for r in rows], [r[3] for r in rows]),
+                    name=title))
+            return out
 
-        children = entries(None, 2) if len(listed) > 1 else []
-        if children and s.shape is not None and len(s.shape.parts) > PARTS_LISTED:
-            children.append({"id": "heading:shape:tree_more", "label": t["parts_listed"].format(
-                shown=PARTS_LISTED, count=f"{len(s.shape.parts):,}"), "level": 2, "name": "", "distance_m": 0.0,
-                "bearing_deg": 0.0})
-        return [item("shape:choice:whole", s.area.name, s.choice == "whole", 1, children)]
+        children = entries(None, 2, s.area.name) if len(parts) > 1 else []
+        tree = [item("shape:choice:whole", s.area.name, s.choice == "whole", 1, children)]
+        s.tree = (key, tree)
+        return tree
 
     def _shape_panel_go(self, item: str):
         """Enter on an item of shape mode's panel: the area, a group or a part is shown alone; a measure is said."""

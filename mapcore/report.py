@@ -39,6 +39,7 @@ def plain(name: str) -> str:
 
 PANEL_FIRST = 25   # items a list in the Information panel shows before its Run report line (DP227)
 SORTS = ("distance", "bearing", "name")   # the report's orders: nearest first, clockwise, by name
+SIZE = "size"   # the order a list was given in, largest first: shape mode's parts and groups (P6-T35)
 
 
 class Report:
@@ -46,8 +47,12 @@ class Report:
     is the way you face, so bearings are clockwise from it, as in the panel; 0 where no facing is set (north)."""
 
     def __init__(self, ids: list[str], lats, lons, lat: float, lon: float, ahead: float = 0.0,
-                 names: list[str] | None = None):
+                 names: list[str] | None = None, extras: list[str] | None = None):
         self.ids = list(ids)
+        # Words said after each name in place of its distance and direction, as a part's share of its area, with
+        # the order it was given in, largest first, as the first order (P6-T35).
+        self.extras = list(extras) if extras is not None else None
+        self.sorts = ((SIZE,) + SORTS) if extras is not None else SORTS
         self.lats = np.asarray(lats, dtype=np.float64)
         self.lons = np.asarray(lons, dtype=np.float64)
         if len(self.ids):
@@ -63,9 +68,9 @@ class Report:
         self.pending: dict | None = None   # an order or filter asked for before the names were read
         self._keys: list[str] | None = None
         self._orders: dict[str, np.ndarray] = {}
-        self.sort = "distance"
+        self.sort = self.sorts[0]
         self.text = ""
-        self.order = self._order("distance")
+        self.order = self._order(self.sort)
 
     @property
     def count(self) -> int:
@@ -115,6 +120,8 @@ class Report:
                 keys = self.keys()
                 got = np.array(sorted(range(self.count), key=lambda k: (keys[k], self.names[k], self.ids[k])),
                                dtype=np.intp)
+            elif how == SIZE:
+                got = np.arange(self.count, dtype=np.intp)
             elif how == "bearing":   # clockwise from ahead, the nearer first at the same bearing
                 got = np.lexsort((self.distances, self.clockwise)).astype(np.intp)
             else:
@@ -125,7 +132,7 @@ class Report:
     def choose(self, sort: str | None = None, text: str | None = None) -> bool:
         """The order and the filter: the items whose plain name holds the plain text typed, in that order. Name
         order or a filter before every name is read waits (pending), and the list stays as it is: False then."""
-        sort = sort if sort in SORTS else None
+        sort = sort if sort in self.sorts else None
         # What waits already is kept: name order chosen, then a filter typed, both wait.
         was = self.pending or {"sort": self.sort, "text": self.text}
         new_sort = was["sort"] if sort is None else sort
@@ -223,8 +230,10 @@ class ReportDialog:
         w = self.s.world
         points = self.points.get(item or "")
         if points is not None:   # a bookmark list: its own points and names, so nothing waits (P4-T17ba5)
-            lats, lons, names = points
-            self.report = Report(ids, lats, lons, w.lat, w.lon, ahead=describer.facing(w) or 0.0, names=names)
+            lats, lons, names = points[:3]
+            extras = points[3] if len(points) > 3 else None
+            self.report = Report(ids, lats, lons, w.lat, w.lon, ahead=describer.facing(w) or 0.0, names=names,
+                                 extras=extras)
             kept = []
         else:
             # To each feature's centre, the one Within and Enter use, from the feature table (P4-T17ad).
@@ -242,8 +251,8 @@ class ReportDialog:
             # "text": the help again, for a shell that shows a dialog it does not know as plain text.
             "kind": "report", "title": self.title, "help": say("report.help"), "text": say("report.help"),
             "words": words,
-            "sorts": [{"id": how, "label": say(f"report.sort_{how}")} for how in SORTS],
-            "sort": "distance", "filter": "", "count": self.report.count,
+            "sorts": [{"id": how, "label": say(f"report.sort_{how}")} for how in self.report.sorts],
+            "sort": self.report.sort, "filter": "", "count": self.report.count,
             "state": self.state(), "rows": ROWS_AT_A_TIME,
             "sort_command": "report.sort", "filter_command": "report.filter", "go": "report.go",
             "close": "report.close"})
@@ -280,6 +289,10 @@ class ReportDialog:
         heading = describer.words_facing(self.s.world, self.s.settings)
         out = []
         for row, k in enumerate(places, start=start):
+            if rep.extras is not None:   # "Skye, 2 percent" (P6-T35)
+                out.append({"row": row, "id": rep.ids[k], "label": say("report.item_extra", name=rep.names[k],
+                                                                         extra=rep.extras[k])})
+                continue
             label = say("report.item", name=rep.names[k],
                         distance=words.distance_text(float(rep.distances[k]), units),
                         direction=words.direction_text(float(rep.bearings[k]), style, heading))
@@ -318,6 +331,13 @@ class ReportDialog:
         in the panel, as after Enter there (P4-T14e)."""
         rep = self.report
         k = rep.shown_at(int(row)) if rep is not None and row is not None else None
+        if k is not None and self.group == "shape_choice":   # a part or group of shape mode, shown alone (P6-T35)
+            group = self.group
+            self.close()
+            r = self.s._shape_panel_go(rep.ids[k])
+            r.focus = {"region": "panel", "group": group, "heading": True}
+            r.report = {"open": False}
+            return r
         if k is not None and self.group == "bookmarks":   # a bookmark: its point, as Enter in the panel (P4-T17ba5)
             from mapcore.bookmarks import Spot
             mark = self.s._bookmark_of_id(rep.ids[k])

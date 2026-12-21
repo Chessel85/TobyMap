@@ -4,13 +4,22 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-21 December 2026, night: P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
+22 December 2026: P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
 
 ### To pick up next (21 December 2026)
 
-1. Check continuous integration for the P6-T34 commit.
-2. The PO's answers to DP336 (merge Parts into Show, 25 and a report) and DP337 (the scan hearing small islands).
+1. Check continuous integration for the P6-T35 commit.
 2. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+
+### What P6-T35 built
+
+* scan.row: cells, corners from globe.from_screen along the row's top and bottom, projected; share = land area / cell area, the land's parts in an STRtree (scan._tree, kept for the last land), cut first to the row's box (clip_by_rect), then each piece to its cell's box, and exactly to the cell only when the cell is under RECT_SHARE (0.95) of its box, as in a turned view. Row.share; inside is share > SPECK. notes give a fourth value, the pitch, pitch_of(share) = 2 ** (share - 1). The UK: 20 rows 0.36 s (3.2 s at first). A cell off the globe takes its middle point.
+* Pause: _shape_play keeps ShapeMode.playing (notes, started by self.clock(), offset, rows, frame, length); shape.pause (Ctrl+Space; Alt+Space on Macs) stops the sweep (sweep []) and keeps paused with at; Space (shape.row_again) resumes the notes after at; _shape_paused_ninth gives the window ninth from the row and the time within it, and Page Down goes into it. Another key stopping a sweep forgets playing (session.run).
+* The Show tree: every part; each level's largest PANEL_FIRST (25), then ReportDialog.line with points (lats, lons, names, extras); Report takes extras, the sort "size" (given order) first, rows "{name}, {extra}"; report.go in shape_choice calls _shape_panel_go. The tree is kept in ShapeMode.tree until the shape, the groups or the choice change. Shape.area_km2 added up once (30 s for the UK's 9,890 parts when added each time); _shape_part by place.
+* mode.group_rest: each group's outline read once, the parts beyond the named 200 tested at their points.
+* "Selected, {what}", item["bold"]: desktop setFont bold; web class "bold", CSS in app.css.
+* _shape_item_beep: from the chosen parts' box; the chosen item at the middle; clamped at the edges.
+* Words: row_top "Top row.", row_bottom "Bottom row.", paused, nothing_playing, group_extra, report item_extra, sort_size, title_shape. The Parts group, PARTS_LISTED and parts_listed removed.
 
 ### What P6-T34 built
 

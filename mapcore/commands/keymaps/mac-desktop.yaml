@@ -31,3 +31,5 @@ keys:
   # Next and previous group: Control with an arrow is Mission Control, so Option with Up and Down (P4-T17ak).
   panel.next_group: Alt+Down
   panel.previous_group: Alt+Up
+  # Pausing shape mode's scan (P6-T35): Cmd+Space is Spotlight and Control+Space the input source, so Option.
+  shape.pause: Alt+Space

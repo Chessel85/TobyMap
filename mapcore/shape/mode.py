@@ -64,10 +64,41 @@ def work(store, area, shape: M.Shape | None, choice: str, part: int | None):
         shape = M.prepare(geoms, neighbours)
         yield
         yield from name_parts(store, area, shape.parts[:NAMED_PARTS], shape)
+        yield from group_rest(store, shape)
     return shape, M.measure(shape, choice, part)
 
 
 HEAVY = "heavy"
+
+
+def group_rest(store, shape):
+    """The parts beyond the named ones put in the groups of islands they lie in (P6-T35): each group's outline
+    read once and tested at every such part's point, so the Show group's tree holds every part. A generator."""
+    import numpy as np
+    import shapely
+
+    rest = shape.parts[NAMED_PARTS:]
+    if not rest or not shape.groups:
+        return
+    xy = shape.projection.forward(np.array([[p.lon, p.lat] for p in rest]))
+    for g in shape.groups:
+        feature = store.feature(g.id) if g.id else None
+        if feature is None:
+            continue
+        try:
+            geoms, _tol = store.outline(feature, long_estimate_m(feature.record["bbox"]) * READ_SHARE)
+        except Exception:   # a group the pack cannot read: it keeps the parts it has
+            continue
+        flat = [shapely.transform(q, shape.projection.forward) for q in geoms if q is not None and not q.is_empty]
+        if not flat:
+            continue
+        outline = shapely.make_valid(shapely.union_all(flat))
+        inside = shapely.contains_xy(outline, xy[:, 0], xy[:, 1])
+        for p, yes in zip(rest, inside.tolist()):
+            if yes:
+                g.parts.append(p.number)
+                g.area_km2 += p.area_km2
+        yield
 
 
 def _points(geoms) -> int:
@@ -136,6 +167,9 @@ class ShapeMode:
     grid_row: int = 0             # ... and from 0 at the top of the screen
     fine: dict = field(default_factory=dict)   # the scan's land in view at a small scale, by grid position
     fine_tolerance: float = 0.0   # the tolerance the last of it was read at
+    playing: dict | None = None   # the scan last played, its notes and when it started, for Ctrl+Space (P6-T35)
+    paused: dict | None = None    # the scan paused, and how far it had gone, for Space and Page Down
+    tree: tuple | None = None     # the Show group's tree as last made, and what it was made for (P6-T35)
     box: tuple | None = None      # the box round the parts chosen (P6-T30); None for the whole area's own box
 
     @property

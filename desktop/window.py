@@ -1354,6 +1354,10 @@ class MainWindow(QMainWindow):
             if child.text(0) != item["label"]:
                 child.setText(0, item["label"])
             child.setData(0, ITEM_ID, item["id"])
+            if child.font(0).bold() != bool(item.get("bold")):   # what shape mode shows (P6-T35)
+                font = child.font(0)
+                font.setBold(bool(item.get("bold")))
+                child.setFont(0, font)
             # An item that can be opened before it has items, such as a neighbour in Bordering (P3-T24f).
             child.setChildIndicatorPolicy(QTreeWidgetItem.ChildIndicatorPolicy.ShowIndicator
                                           if item.get("expandable") and not item.get("children")

@@ -130,6 +130,7 @@ class Group:
     parts: list[int]
     children: list[int] = field(default_factory=list)
     parent: int | None = None
+    id: str = ""                   # the group of islands' own feature, to find the parts beyond those named in it
 
 
 @dataclass
@@ -142,7 +143,12 @@ class Shape:
 
     @property
     def area_km2(self) -> float:
-        return sum(p.area_km2 for p in self.parts)
+        """The whole area, added up once for these parts: each share in the Show group's tree asks for it, which
+        took 30 seconds for the United Kingdom's 9,890 parts when added up each time (P6-T35)."""
+        held = self.__dict__.get("_area")
+        if held is None or held[0] != len(self.parts):
+            held = self.__dict__["_area"] = (len(self.parts), sum(p.area_km2 for p in self.parts))
+        return held[1]
 
 
 def prepare(geoms, neighbours=None) -> Shape:
@@ -271,7 +277,7 @@ def make_groups(parts: list[Part], found: dict, outside: set) -> list[Group]:
     share = {p.number: p.area_km2 for p in parts}
     kept.sort(key=lambda g: (-sum(share[n] for n in members[g]), about[g][0]))
     groups = [Group(number=k + 1, name=about[g][0], area_km2=sum(share[n] for n in members[g]),
-                    parts=list(members[g])) for k, g in enumerate(kept)]
+                    parts=list(members[g]), id=str(g)) for k, g in enumerate(kept)]
     number = {g: k + 1 for k, g in enumerate(kept)}
     for gid, group in zip(kept, groups):
         size = len(members[gid])

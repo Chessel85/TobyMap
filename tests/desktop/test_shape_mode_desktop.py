@@ -59,7 +59,7 @@ def test_measures_worked_out_in_the_background_fill_the_panel(qtbot, test_pack, 
     _settle(qtbot, w, lambda: not w.session.shape.working)
     _settle(qtbot, w, lambda: any(t.startswith("The shape of ") for t in w.announcer.texts))
     w.refresh_panel() if hasattr(w, "refresh_panel") else None
-    _settle(qtbot, w, lambda: w.tree.topLevelItemCount() == 4
+    _settle(qtbot, w, lambda: w.tree.topLevelItemCount() == 3   # Parts went (P6-T35)
             and w.tree.topLevelItem(0).text(0).startswith("Measures of "))
 
 

@@ -116,6 +116,7 @@ export class Tree {
       this._label(li, item.label);
       li.dataset.id = item.id;
       if (item.checked !== undefined) li.setAttribute("aria-checked", String(!!item.checked));
+      li.classList.toggle("bold", Boolean(item.bold));   // what shape mode shows (P6-T35)
       li.setAttribute("aria-setsize", String(items.length));
       const kids = item.children || [];
       let sub = li.querySelector(':scope > [role="group"]');

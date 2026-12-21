@@ -67,6 +67,28 @@ def test_a_rows_notes_a_tone_for_each_sample_and_a_click_at_each_edge():
     assert row.runs == [(2, 4)]
 
 
+def test_a_small_island_between_the_cells_middles_is_heard_and_its_pitch_is_low():
+    """P6-T35: each sample is a cell of the row, heard as land when any land is in it, the higher the more of it is
+    land. A thin island, as Shetland in the United Kingdom's top rows, fell between the middle points."""
+    shape = _square_shape()
+    big = scan.land_of(shape)
+    # A sliver of land, a hundredth of a cell wide, off the middle of a cell in the top row.
+    camera = _camera(600_000)
+    row = scan.row(shape, big, camera, W, H, number=10, rows=20)
+    full = [i for i in range(scan.SAMPLES) if row.share[i] > 0.999]
+    assert full, "cells wholly over the square are all land"
+    edge = [i for i in range(scan.SAMPLES) if 0 < row.share[i] < 0.999]
+    assert edge, "a cell the square's edge crosses is part land"
+    x0, y0, x1, y1 = shapely.total_bounds(shape.parts[0].geom)
+    sliver = shapely.box(x0, y0, x0 + (x1 - x0) / 400, y1)
+    thin = shapely.multipolygons([sliver])
+    row = scan.row(shape, thin, camera, W, H, number=10, rows=20)
+    assert row.inside.sum() == 1 and 0 < row.share.max() < 0.2
+    notes = [n for n in scan.notes(row, 0.0, 1.0) if n[0] == scan.LAND]
+    assert len(notes) == 1 and 0.5 <= notes[0][3] < 0.6   # nearly an octave below all land
+    assert scan.pitch_of(1.0) == 1.0 and scan.pitch_of(0.0) == 0.5
+
+
 # In shape mode ------------------------------------------------------------------------------------------------------
 
 @pytest.fixture
@@ -99,10 +121,10 @@ def test_down_plays_the_top_row_then_the_next(s):
 def test_up_and_down_stop_at_the_first_and_last_rows(s):
     s.press("Down")
     r = s.press("Up")
-    assert s.shape.row == 1 and spoken(r) == ["The top row."] and not r.sweep
+    assert s.shape.row == 1 and spoken(r) == ["Top row."] and not r.sweep
     for _ in range(scan.ROWS_DEFAULT + 2):
         r = s.press("Down")
-    assert s.shape.row == scan.ROWS_DEFAULT and spoken(r) == ["The bottom row."]
+    assert s.shape.row == scan.ROWS_DEFAULT and spoken(r) == ["Bottom row."]
 
 
 def test_up_at_first_plays_the_top_row_too(s):
@@ -116,13 +138,52 @@ def test_ctrl_home_and_ctrl_end_go_to_the_top_and_bottom_without_a_scan(s):
     for _ in range(5):
         s.press("Down")
     r = s.press("Ctrl+End")
-    assert not r.sweep and spoken(r) == ["The bottom row."]
+    assert not r.sweep and spoken(r) == ["Bottom row."]
     r = s.press("Up")
     assert s.shape.row == scan.ROWS_DEFAULT and r.sweep
     r = s.press("Ctrl+Home")
-    assert not r.sweep and spoken(r) == ["The top row."]
+    assert not r.sweep and spoken(r) == ["Top row."]
     r = s.press("Down")
     assert s.shape.row == 1 and r.sweep
+
+
+def test_ctrl_space_pauses_a_scan_and_space_goes_on_from_there(s, monkeypatch):
+    """P6-T35."""
+    now = [100.0]
+    s.clock = lambda: now[0]
+    whole = s.press("Enter").sweep
+    assert whole
+    now[0] += 3.0
+    r = s.press("Ctrl+Space")
+    assert r.sweep == [] and spoken(r) == ["Paused."]
+    now[0] += 10.0   # time paused does not count
+    r = s.press("Space")
+    assert r.sweep and r.sweep[0]["at_s"] >= 0.0 and len(r.sweep) < len(whole)
+    gone = [n for n in whole if n["at_s"] >= 3.0]
+    assert len(r.sweep) == len(gone)
+    assert [n["at_s"] for n in r.sweep] == pytest.approx([n["at_s"] - 3.0 for n in gone], abs=1e-3)
+    now[0] += 1.0
+    s.press("Ctrl+Space")
+    assert s.shape.paused["at"] == pytest.approx(4.0)
+    now[0] += 60.0
+    s.press("Space")
+    now[0] += 60.0   # long finished
+    assert spoken(s.press("Ctrl+Space")) == ["No scan playing."]
+
+
+def test_page_down_while_paused_goes_into_the_ninth_the_scan_had_reached(s):
+    now = [0.0]
+    s.clock = lambda: now[0]
+    rows = s._shape_rows()
+    s.press("Enter")
+    # Near the end of the last row: the bottom right ninth.
+    now[0] = rows * (scan.WHOLE_ROW_S + scan.WHOLE_GAP_S) - scan.WHOLE_GAP_S - 0.02
+    s.press("Ctrl+Space")
+    frame = s.shape.paused["frame"]
+    r = s.press("Page Down")
+    across = min(int(3 * frame[2] * 0.999 / W), 2) if frame else 2
+    assert spoken(r)[0].endswith(f"Position {across + 1} across and 3 down in grid 3 by 3.")
+    assert s.shape.paused is None
 
 
 def test_space_plays_the_current_row_again(s):
@@ -192,7 +253,7 @@ def test_the_number_of_rows_is_a_setting(s):
     s.shape.row = 9
     s.press("Down")
     assert s.shape.row == 10
-    assert spoken(s.press("Down")) == ["The bottom row."]
+    assert spoken(s.press("Down")) == ["Bottom row."]
     r = s.press("Enter")
     assert len([n for n in r.sweep if n["sound"] != scan.EDGE]) == 10 * scan.SAMPLES
     s.settings.values["shape_scan_rows"] = 5

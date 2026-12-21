@@ -1826,6 +1826,10 @@ report:
   help: "Every item of the list, with its distance and direction to its centre. Choose an order, or type in the filter to list only the names holding what you type. Go to moves you to the chosen item."
   # Each row: the distance and direction are to the item's centre, so no outline is read.
   item: "{name}, {distance} {direction}"
+  # A list of shape mode's parts and groups: its share of the area in place of the distance (P6-T35).
+  item_extra: "{name}, {extra}"
+  sort_size: "Largest first"
+  title_shape: "{name}, {count} items"
   unnamed: "No name"
   centre: "Distance to its centre"
   sort_label: "Order"
@@ -1959,23 +1963,25 @@ shape_mode:
   mainland: "the mainland"
   share: "{share} percent"
   share_small: "under {below} percent"
-  chosen: "{what}, chosen"
+  # What is shown, in the Show group (P6-T35): said first, and drawn bold.
+  chosen: "Selected, {what}"
   panel_hidden: "Information panel and Details hidden."
   panel_shown: "Information panel and Details shown."
   groups:
     measures: "Measures of {name}"
     choice: "Show"
-    parts: "Parts of {name}"
     view: "View"
   measure_item: "{title}: {words} {numbers}"
   part_item: "{name}, {share}"
   # A group of islands in the Show group's tree (P6-T33): "Inner Hebrides, 12 parts, 1.4 percent".
-  group_item: "{name}, {count} parts, {share}"
-  parts_listed: "The largest {shown} of {count} parts are listed."
+  group_extra: "{count} parts, {share}"
   empty_working: "Working out the shape."
   # The scan (P6-T27).
-  row_top: "The top row."
-  row_bottom: "The bottom row."
+  # Ctrl+Space pauses a scan, Space goes on with it (P6-T35).
+  paused: "Paused."
+  nothing_playing: "No scan playing."
+  row_top: "Top row."
+  row_bottom: "Bottom row."
   row_words: "Row {number} of {rows}: {what}."
   row_land: "land from {start} to {end} percent across"
   row_and: ", and from {start} to {end} percent across"

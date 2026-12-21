@@ -337,43 +337,60 @@ def test_shape_mode_keys_do_nothing_outside_it(make):
     assert s.command_for_key("C", "map").name == "where.coordinates"
 
 
-def test_the_panel_lists_the_measures_the_choices_and_the_parts(make):
+def test_the_panel_lists_the_measures_the_show_tree_and_the_view(make):
     s = make(FIJI)
     finish_background(s, s.press("Ctrl+I"))
     name = s.shape.area.name
     groups = s.panel()
-    assert [g["id"] for g in groups] == ["shape_measures", "shape_choice", "shape_parts", "shape_view"]
-    measures, choice, parts, _view = groups
+    # P6-T35: the Parts group went, as the Show group's tree holds every part.
+    assert [g["id"] for g in groups] == ["shape_measures", "shape_choice", "shape_view"]
+    measures, choice, _view = groups
     assert measures["label"] == f"Measures of {name}, 7 items"
     titles = ["Long or round", "Compact, solid and smooth", "Tapering", "Balance", "Parts", "Coast and border",
               "Widest point"]
     for item, title, d in zip(measures["items"], titles, s.shape.described):
         assert item["label"] == f"{title}: {d['words']} {d['numbers']}"
     assert choice["label"] == "Show"
-    # P6-T33: the area itself, chosen, opening to its parts, largest first (Fiji's test pack has no groups).
+    # The area itself, selected and bold, opening to its parts, largest first (Fiji's test pack has no groups).
     [area] = choice["items"]
-    assert area["label"] == f"{name}, chosen" and area["id"] == "shape:choice:whole" and area["expandable"]
+    assert area["label"] == f"Selected, {name}" and area["bold"] and area["expandable"]
+    assert area["id"] == "shape:choice:whole"
     kids = area["children"]
-    assert [k["id"] for k in kids if not k["id"].startswith("heading:")] == [
-        f"shape:tree:{p.number}" for p in s.shape.shape.parts[:200]]
-    if len(s.shape.shape.parts) > 200:
-        assert kids[-1]["label"] == f"The largest 200 of {len(s.shape.shape.parts):,} parts are listed."
+    parts = s.shape.shape.parts
+    # The largest 25, then Run report for all of them (P6-T35).
+    assert [k["id"] for k in kids[:25]] == [f"shape:tree:{p.number}" for p in parts[:25]]
     assert all(k["level"] == 2 for k in kids)
-    first = s.shape.shape.parts[0]
+    first = parts[0]
     assert kids[0]["label"] == words_start(f"{s._shape_part_words(first)}, {s._shape_share_words(first)}")
-    # "Kodiak Island, 0.1 percent." (P6-T30): each part by its name and its share of the whole area.
-    for item, p in zip([i for i in parts["items"] if not i["id"].startswith("heading:")], s.shape.shape.parts):
-        words = s._shape_part_words(p)
-        assert item["label"] == f"{words[0].upper()}{words[1:]}, {s._shape_share_words(p)}"
-    assert parts["items"][0]["label"].endswith(" percent")
-    assert parts["label"].startswith(f"Parts of {name}, ")
+    assert not kids[0].get("bold")
+    if len(parts) > 25:
+        assert len(kids) == 26 and kids[-1]["label"] == f"Run report, {len(parts):,} items"
+
+
+def test_run_report_lists_every_part_of_a_level_largest_first_and_shows_one(make):
+    s = make(FIJI)
+    finish_background(s, s.press("Ctrl+I"))
+    parts = s.shape.shape.parts
+    if len(parts) <= 25:
+        pytest.skip("Fiji in the test pack needs more than 25 parts")
+    line = s.panel()[1]["items"][0]["children"][-1]
+    r = s.run("panel.go", item=line["id"], group="shape_choice")
+    assert r.dialog["kind"] == "report" and r.dialog["title"] == f"{s.shape.area.name}, {len(parts):,} items"
+    assert r.dialog["sort"] == "size" and r.dialog["sorts"][0]["label"] == "Largest first"
+    rows = s.report_rows(0, 30)
+    assert rows[0]["label"] == words_start(f"{s._shape_part_words(parts[0])}, {s._shape_share_words(parts[0])}") \
+        or rows[0]["label"] == f"{s._shape_part_words(parts[0])}, {s._shape_share_words(parts[0])}"
+    assert rows[29]["id"] == f"shape:tree:{parts[29].number}"
+    r = finish_background(s, s.run("report.go", row=29))
+    assert s.shape.choice == "part" and s.shape.part == parts[29].number
+    assert r.focus == {"region": "panel", "group": "shape_choice", "heading": True}
 
 
 def words_start(text):
     return text[0].upper() + text[1:]
 
 
-def test_a_part_from_the_show_tree_or_the_parts_list_is_shown_alone_and_c_is_gone(make):
+def test_a_part_from_the_show_tree_is_shown_alone_and_c_is_gone(make):
     s = make(FIJI)
     finish_background(s, s.press("Ctrl+I"))
     whole = s.shape.measures
@@ -382,13 +399,13 @@ def test_a_part_from_the_show_tree_or_the_parts_list_is_shown_alone_and_c_is_gon
     assert s.shape.choice == "part" and s.shape.part == 1 and s.shape.measures.parts == 1
     assert spoken(r)[0].startswith(f"Showing {s._shape_part_words(s.shape.shape.parts[0])}. ")
     assert s.shape.measures.area_km2 < whole.area_km2
-    r = finish_background(s, s.run("panel.go", item="shape:part:2", group="shape_parts"))
+    r = finish_background(s, s.run("panel.go", item="shape:tree:2", group="shape_choice"))
     assert s.shape.choice == "part" and s.shape.part == 2 and s.shape.measures.part == 2
     second = s._shape_part_words(s.shape.shape.parts[1])
     assert spoken(r)[0].startswith(f"Showing {second}. ")
-    assert "chosen" in s.panel()[2]["items"][1]["label"]
     tree = s.panel()[1]["items"][0]
-    assert not tree["label"].endswith("chosen") and tree["children"][1]["label"].endswith(", chosen")
+    assert not tree["label"].startswith("Selected") and not tree.get("bold")
+    assert tree["children"][1]["label"].startswith(f"Selected, {second}") and tree["children"][1]["bold"]
     r = finish_background(s, s.run("panel.go", item="shape:choice:whole", group="shape_choice"))
     assert s.shape.choice == "whole" and s.shape.measures.parts == whole.parts
     assert spoken(r)[0].startswith("Showing the whole area. ")
@@ -480,7 +497,7 @@ def test_a_chosen_part_alone_is_drawn_and_the_view_fits_it(make):
     finish_background(s, s.press("Ctrl+I"))
     whole_zoom = s.shape.zoom_m
     whole_shapes = len(s.scene(W, H)["shapes"]) - 1
-    r = finish_background(s, s.run("panel.go", item="shape:part:2", group="shape_parts"))
+    r = finish_background(s, s.run("panel.go", item="shape:tree:2", group="shape_choice"))
     assert r.redraw or s.shape.measures is not None
     part = s.shape.shape.parts[1]
     assert s.shape.zoom_m < whole_zoom, "the view is fitted to the part, closer in"
@@ -515,7 +532,7 @@ def test_the_scan_hears_only_the_chosen_part(make):
 def test_the_view_moves_only_within_the_chosen_part(make):
     s = make(FIJI)
     finish_background(s, s.press("Ctrl+I"))
-    finish_background(s, s.run("panel.go", item="shape:part:2", group="shape_parts"))
+    finish_background(s, s.run("panel.go", item="shape:tree:2", group="shape_choice"))
     west, south, east, north = s.shape.box
     whole = s.shape.area.record["bbox"]
     assert north <= whole[3] + 1e-6 and south >= whole[1] - 1e-6
@@ -538,7 +555,7 @@ def test_shift_and_a_number_go_to_shape_modes_groups(make):
     s = make()
     s.press("Ctrl+I")
     assert s.press("Shift+2").focus == {"region": "panel", "group": "shape_choice", "heading": True}
-    assert s.press("Shift+3").focus["group"] == "shape_parts"
+    assert s.press("Shift+3").focus["group"] == "shape_view"
     assert s.press("Shift+8").focus["group"] == "shape_view"
 
 
@@ -645,7 +662,7 @@ def test_moving_onto_a_part_beeps_from_where_it_lies_in_the_whole(make):
     finish_background(s, s.press("Ctrl+I"))
     beeps = {}
     for p in s.shape.shape.parts[:2]:
-        r = s.run("panel.select", item=f"shape:part:{p.number}", group="shape_parts")
+        r = s.run("panel.select", item=f"shape:tree:{p.number}", group="shape_choice")
         assert r.sweep and len(r.sweep) == 1 and r.sweep[0]["at_s"] == 0.0
         beeps[p.number] = r.sweep[0]
     import numpy as np
@@ -663,5 +680,11 @@ def test_moving_onto_a_part_beeps_from_where_it_lies_in_the_whole(make):
     # The area itself, from the middle, as everything is in it.
     whole = s.run("panel.select", item="shape:choice:whole", group="shape_choice").sweep
     assert whole and abs(whole[0]["pan"]) < 0.01
+    # P6-T35: what is shown sounds from the middle, and the rest from where they lie in it, at the edge beyond it.
+    finish_background(s, s.run("panel.go", item="shape:tree:1", group="shape_choice"))
+    mainland = s.run("panel.select", item="shape:tree:1", group="shape_choice").sweep[0]
+    assert abs(mainland["pan"]) < 0.01
+    other = s.run("panel.select", item="shape:tree:2", group="shape_choice").sweep[0]
+    assert abs(other["pan"]) > 0.5 or abs(other["pitch"] / mainland["pitch"] - 1.0) > 0.3
     s.settings.set("mute", True)
-    assert not s.run("panel.select", item="shape:part:1", group="shape_parts").sweep
+    assert not s.run("panel.select", item="shape:tree:1", group="shape_choice").sweep

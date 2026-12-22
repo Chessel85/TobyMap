@@ -901,8 +901,8 @@ class ShapeCommands:
         return [b for b in D.BEACONS if self.settings[f"shape_beacon_{b}"]]
 
     def _shape_drive_step(self, **_a):
-        """One beat of the drive, when drive_due says: the next beacon, from its direction relative to the way the
-        drive is heading, and the edge said where it changes between coast and a neighbour's border. Back at the
+        """One move of the drive, when drive_due says: every beacon that is on, from its direction relative to the way
+        the drive is heading, and the edge said where it changes between coast and a neighbour's border. Back at the
         start, the fanfare, and the drive is over."""
         if not self._shape_drive_running():
             return self.Response()   # a late beat from the shell's clock
@@ -915,9 +915,11 @@ class ShapeCommands:
         now = self.clock()
         drive.due = max(drive.due + D.BEAT_S, now + D.BEAT_S / 2)   # late beats are not caught up in a rush
         step = self._shape_drive_kmh(drive.length_m) / 3.6 * D.BEAT_S
-        on = self._shape_beacons_on()
-        if on:
-            r.sounds = [self._shape_beacon(on[drive.beat % len(on)], drive.heading(step))]
+        # The way over the next two moves, so the beacons swing round a bend and do not shake at every kink.
+        heading = drive.heading(2 * step)
+        if not self.settings["mute"]:
+            r.tones = {"glide_s": D.BEAT_S, "placed": [
+                self._shape_beacon(b, heading) for b in self._shape_beacons_on() if self.earcon_on(f"beacon_{b}")]}
         edge = D.edge_at(s.shape, drive)
         # Said once it is the same for two beats, so a river's mouth or a slip in the outlines is passed over.
         if edge is not None and edge == drive.edge_next and edge != drive.edge:
@@ -930,15 +932,22 @@ class ShapeCommands:
         return r
 
     def _shape_beacon(self, name: str, heading: float) -> dict:
-        """A beacon as a placed sound: each has a sound of its own, the earcon beacon_north and so on, with its
+        """A beacon as a tone, a continuous placed sound: each has a sound of its own, the earcon beacon_north and so on, with its
         volume and file in the Earcons tab (P6-T38)."""
-        from mapcore.sound.scene import place
+        from mapcore.sound.scene import place_tone
 
         sound = f"beacon_{name}"
-        placed = place(sound, D.BEACONS[name], 0.0, heading, 1.0, self.curve(), self.settings["sound_mode"]).to_dict()
+        placed = place_tone(sound, D.BEACONS[name], heading, self.settings["sound_mode"]).to_dict()
         placed["file"] = self.earcon_file(sound)
         placed["gain"] *= placed["file"]["gain"]
         return placed
+
+    def _shape_tones(self, r) -> None:
+        """After every command: the beacons stop when the drive has stopped or all sound is muted (P6-T39)."""
+        if r.tones is None and self._toning and (self.settings["mute"] or not self._shape_drive_running()):
+            r.tones = {"glide_s": D.STOP_S, "placed": []}
+        if r.tones is not None:
+            self._toning = bool(r.tones["placed"])
 
     def _shape_speed_words(self, kmh: float) -> str:
         return say("shape_mode.drive.speed", speed=f"{kmh:,.0f}")

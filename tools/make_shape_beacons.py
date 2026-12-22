@@ -1,57 +1,75 @@
-r"""The four beacons of shape mode's drive round the edge, each a sound of its own (P6-T38; TCH-5, SON-6).
+r"""The four beacons of shape mode's drive round the edge, each a loop with a character of its own (P6-T38, P6-T39;
+TCH-5, SON-6).
 
-tools/make_placeholder_sounds.py writes them into the sounds folder. They differ in kind, not only in pitch, so each is
-known at once: north is a bell, east two knocks on wood, south a deep drum and west a short buzz. They are made, not
-recorded, so they are under the same GPL-3.0 licence as the code.
+tools/make_placeholder_sounds.py writes them into the sounds folder. They sound without a break, so where the beacon
+is can be heard at every moment, and each swells and shimmers slowly, so it is not one flat tone. North is a singing
+glass, east a soft wooden roll, south a deep throb and west a gentle reed. They are made, not recorded, so they are
+under the same GPL-3.0 licence as the code.
+
+Every tone and every swell goes round a whole number of times in LOOP_S, so the end runs into the start.
 """
 from __future__ import annotations
 
 import numpy as np
 
-from make_beacon_samples import RATE, whump
+from make_beacon_samples import RATE
+
+LOOP_S = 5
+T = np.arange(RATE * LOOP_S) / RATE
+LEVEL = 0.12   # each loop's loudness, before the weights in SOUNDS
 
 
-def _ends(x: np.ndarray, rise_s: float = 0.002, fall_s: float = 0.01) -> np.ndarray:
-    """No click at either end."""
-    a, b = int(RATE * rise_s), int(RATE * fall_s)
-    x[:a] *= np.linspace(0, 1, a)
-    x[-b:] *= np.linspace(1, 0, b)
-    return x
+def _tone(hz: float, phase: float = 0.0) -> np.ndarray:
+    return np.sin(2 * np.pi * round(hz * LOOP_S) / LOOP_S * T + phase)
 
 
-def bell() -> np.ndarray:
-    """North: a small, clear bell, its partials out of tune with each other as a bell's are, ringing on."""
-    t = np.arange(int(RATE * 0.38)) / RATE
-    partials = ((1.0, 1.0, 0.16), (2.76, 0.6, 0.08), (5.4, 0.3, 0.04))
-    return _ends(sum(level * np.sin(2 * np.pi * 1050 * ratio * t) * np.exp(-t / decay)
-                     for ratio, level, decay in partials))
+def _swell(seed: int, depth: float) -> np.ndarray:
+    """A slow, uneven rise and fall between 1 - depth and 1."""
+    rng = np.random.default_rng(seed)
+    x = sum(np.sin(2 * np.pi * k / LOOP_S * T + rng.uniform(0, 2 * np.pi)) for k in (1, 2, 3, 5))
+    return 1.0 - depth * (x - x.min()) / (x.max() - x.min())
 
 
-def knocks() -> np.ndarray:
-    """East: two quick, dry knocks on wood."""
-    t = np.arange(int(RATE * 0.06)) / RATE
-    one = _ends((np.sin(2 * np.pi * 620 * t) + 0.5 * np.sin(2 * np.pi * 1490 * t)) * np.exp(-t / 0.012), 0.001)
-    return np.concatenate([one, np.zeros(int(RATE * 0.05)), one])
+def glass() -> np.ndarray:
+    """North: a few pure high notes, each fading up and down in its own time."""
+    notes = ((523.2, 1.0), (784.0, 0.7), (1046.6, 0.5), (1568.0, 0.25))
+    return sum(level * (_tone(hz, i) + 0.5 * _tone(hz + 0.8, 2 * i)) * _swell(10 + i, 0.6)
+               for i, (hz, level) in enumerate(notes))
 
 
-def drum() -> np.ndarray:
-    """South: one deep drum beat, with overtones enough for a laptop's speakers."""
-    return whump(130, 60, 0.35, 0.1, overtone=0.6, knock=0.5)
+def roll() -> np.ndarray:
+    """East: soft knocks on wood, about 11 a second and uneven in strength, over a quiet hum of the same wood."""
+    rng = np.random.default_rng(3)
+    out = 0.12 * (_tone(410) + 0.6 * _tone(615)) * _swell(4, 0.4)
+    t = np.arange(int(RATE * 0.12)) / RATE
+    knock = (np.sin(2 * np.pi * 410 * t) + 0.5 * np.sin(2 * np.pi * 1010 * t)) * np.exp(-t / 0.03)
+    knock[:44] *= np.linspace(0, 1, 44)
+    knock[-441:] *= np.linspace(1, 0, 441)
+    count = 11 * LOOP_S
+    for k in range(count):
+        start = int((k + rng.uniform(-0.12, 0.12)) * len(T) / count)
+        out[(start + np.arange(len(knock))) % len(T)] += knock * rng.uniform(0.5, 1.0)
+    return out
 
 
-def buzz() -> np.ndarray:
-    """West: a short, steady buzz, like a reed."""
-    t = np.arange(int(RATE * 0.22)) / RATE
-    tone = sum(np.sin(2 * np.pi * 280 * n * t) / n for n in range(1, 13))
-    return _ends(tone * (0.65 + 0.35 * np.sin(2 * np.pi * 32 * t)), 0.01, 0.03)
+def throb() -> np.ndarray:
+    """South: a deep note with a slow pulse, and overtones enough for a laptop's speakers."""
+    notes = ((98, 1.0), (147, 0.6), (196, 0.6), (294, 0.4), (392, 0.2))
+    return sum(level * _tone(hz, i) for i, (hz, level) in enumerate(notes)) * (
+        0.75 + 0.25 * np.sin(2 * np.pi * 2 * T)) * _swell(5, 0.3)
 
 
-# The bell and the buzz lie where the ear is keenest, so they are made quieter to sound as loud as the others.
-SOUNDS = {"beacon_north": (bell, 0.35), "beacon_east": (knocks, 0.5), "beacon_south": (drum, 0.6),
-          "beacon_west": (buzz, 0.3)}
+def reed() -> np.ndarray:
+    """West: two reeds a little out of tune with each other, so the buzz slowly comes and goes."""
+    return sum((_tone(262 * n, n) + 0.7 * _tone(262 * n + 0.4 * n, 2 * n)) / n ** 1.2 for n in range(1, 10)) * _swell(6, 0.3)
+
+
+# The deep one is made louder and the bright ones quieter, as the ear hears the middle of its range best.
+SOUNDS = {"beacon_north": (glass, 0.8), "beacon_east": (roll, 0.9), "beacon_south": (throb, 1.5),
+          "beacon_west": (reed, 0.8)}
 
 
 def make(event: str) -> np.ndarray:
-    sound, peak = SOUNDS[event]
+    sound, weight = SOUNDS[event]
     x = sound()
-    return (x / np.abs(x).max() * peak).astype(np.float32)
+    return (x / np.sqrt((x ** 2).mean()) * LEVEL * weight).astype(np.float32)

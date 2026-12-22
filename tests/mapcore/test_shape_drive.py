@@ -1,6 +1,6 @@
 """The drive round a shape's edge (P6-T37; TCH-5, SON-10, SON-6, AD-10): the Listen group chooses the raster scan or
 driving; Space starts and pauses the drive, clockwise from 12 o'clock; Ctrl+Home and Ctrl+End go to 12 and 6 o'clock;
-beacons at any of north, east, south and west, each a sound of its own, in turn; the speed; the neighbours named; the fanfare back at the start."""
+beacons at any of north, east, south and west, each a sound of its own that never stops; the speed; the neighbours named; the fanfare back at the start."""
 import math
 
 import numpy as np
@@ -180,7 +180,7 @@ def test_space_starts_pauses_and_goes_on(s):
     assert at > 0
     r = s.press("Space")
     assert spoken(r) == ["Paused."] and s.drive_due() is None and r.hum["placed"] is None
-    assert not s.run("drive.step").sounds and s.shape.drive.at_m == at   # a late beat does nothing
+    assert not s.run("drive.step").tones and s.shape.drive.at_m == at   # a late beat does nothing
     r = s.press("Space")
     assert spoken(r) == [] and s.drive_due() == 0.0
     beat(s)
@@ -196,24 +196,68 @@ def test_space_works_in_the_listen_group_too(s):
     assert s.drive_due() is None
 
 
-def test_the_beacons_play_in_turn_each_with_its_sound_and_from_its_direction(s):
+def test_the_beacons_sound_together_each_with_its_sound_and_from_its_direction(s):
     for name in ("east", "south", "west"):
         assert spoken(choose(s, name)) == [f"Beacon {name}: on."]
     s.press("Space")
-    from mapcore.sound.scene import BEHIND_PITCH
-
-    for name in ("north", "east", "south", "west", "north"):
+    for _ in range(3):
         drive = s.shape.drive
-        step = s._shape_drive_kmh(drive.length_m) / 3.6 * D.BEAT_S
-        heading = drive.heading(step)
-        [placed] = beat(s).sounds
-        assert placed["sound"] == f"beacon_{name}" and placed["file"]["default"] == f"beacon-{name}.wav"
-        assert turn_between(placed["relative_deg"], D.BEACONS[name] - heading) < 0.01
-        assert placed["pitch"] == (BEHIND_PITCH if placed["behind"] else 1.0)
-    # Switched off while driving, a beacon drops out at the next beat.
+        heading = drive.heading(2 * s._shape_drive_kmh(drive.length_m) / 3.6 * D.BEAT_S)
+        tones = beat(s).tones
+        assert tones["glide_s"] == D.BEAT_S and len(tones["placed"]) == 4
+        for name, placed in zip(D.BEACONS, tones["placed"]):
+            assert placed["sound"] == f"beacon_{name}" and placed["file"]["default"] == f"beacon-{name}.wav"
+            assert turn_between(placed["relative_deg"], D.BEACONS[name] - heading) < 0.01
+    # Switched off while driving, a beacon drops out at the next move.
     for name in ("north", "east", "south"):
         choose(s, name)
-    assert {beat(s).sounds[0]["sound"] for _ in range(4)} == {"beacon_west"}
+    assert [p["sound"] for p in beat(s).tones["placed"]] == ["beacon_west"]
+
+
+def test_the_beacons_stop_with_the_drive_or_when_muted(s):
+    def going():
+        s.press("Space")
+        assert beat(s).tones["placed"]
+
+    going()
+    assert s.press("M").tones is None   # another key leaves them sounding
+    stopped = {"glide_s": D.STOP_S, "placed": []}
+    assert s.press("Space").tones == stopped and s.press("M").tones is None   # stopped once
+    going()
+    assert s.run("sound.mute").tones == stopped and not beat(s).tones
+    s.run("sound.mute")
+    assert beat(s).tones["placed"]
+    assert s.press("Ctrl+I").tones == stopped
+
+
+def test_a_tone_is_lower_and_duller_the_further_behind_with_no_jump():
+    from mapcore.sound.scene import place_tone
+
+    round_ = [place_tone("beacon_north", b, 0.0) for b in range(0, 181, 5)]
+    pitches, cutoffs = [p.pitch for p in round_], [p.cutoff_hz for p in round_]
+    assert pitches == sorted(pitches, reverse=True) and cutoffs == sorted(cutoffs, reverse=True)
+    assert pitches[0] == 1.0 and pitches[-1] == pytest.approx(0.6)
+    assert all(b / a > 0.97 for a, b in zip(pitches, pitches[1:]))   # under half a semitone each 5 degrees
+    ahead_left, behind_left = place_tone("b", 321, 0), place_tone("b", 219, 0)
+    assert ahead_left.pan == pytest.approx(behind_left.pan) and behind_left.pitch < 0.72 * ahead_left.pitch
+
+
+def test_the_loops_never_fall_silent_and_join_end_to_start():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(make_placeholder_sounds.__file__).parent))
+    import make_shape_beacons as loops
+
+    for event in loops.SOUNDS:
+        x = loops.make(event)
+        assert np.abs(x).max() < 0.95
+        n = 44100 // 10   # a tenth of a second
+        level = np.sqrt((x[:len(x) // n * n].reshape(-1, n) ** 2).mean(axis=1))
+        assert level.min() > 0.35 * level.mean(), event          # heard at all times
+        assert level.max() > 1.25 * level.min(), event           # but not one flat tone
+        jumps = np.abs(np.diff(np.concatenate([x, x[:1]])))
+        assert jumps[-1] <= jumps[:-1].max(), event              # no click where it goes round
 
 
 def test_ctrl_home_and_ctrl_end_go_to_12_and_6_o_clock(s):
@@ -244,7 +288,7 @@ def test_back_at_the_start_a_fanfare_and_the_drive_is_over(s):
         assert beats < 400
         if "shape_finished" in r.earcons:
             break
-    assert spoken(r) == ["Back at the start."] and not r.sounds
+    assert spoken(r) == ["Back at the start."] and r.tones["placed"] == []
     assert s.drive_due() is None and s.shape.drive is None and r.hum["placed"] is None
     assert 55 < beats * D.BEAT_S < 66   # the automatic speed
     assert spoken(s.press("Space"))[0].startswith("Driving clockwise")   # and round again
@@ -281,7 +325,7 @@ def test_muted_no_beacons_and_the_orientation_beacon(s):
     choose(s, "north")
     s.shape.drive = None
     assert spoken(s.press("Space"))[0].endswith("No beacon is on.")
-    assert beat(s).sounds == []
+    assert beat(s).tones["placed"] == []
     s.press("Space")
     s.settings.set("mute", True)
     assert spoken(s.press("Space")) == ["Sound is muted, so the drive has nothing to play."]

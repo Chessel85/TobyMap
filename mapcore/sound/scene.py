@@ -24,7 +24,7 @@ The core plays nothing (AD-10).
 from __future__ import annotations
 
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 from mapcore.sound.curve import CurveSettings, gain, muffle_cutoff_hz
 
@@ -78,3 +78,20 @@ def place(sound: str, bearing_deg: float, distance_m: float, ahead_deg: float, r
                   pan=0.0 if abs(pan) < 1e-12 else round(pan, 6), gain=gain(fraction, curve),
                   pitch=(VOICE_BEHIND_PITCH if sound == "voice" else BEHIND_PITCH) if behind else 1.0, cutoff_hz=cutoff, behind=behind, beyond=beyond,
                   distance_m=distance_m, mode=mode)
+
+
+# A continuous sound, a tone (P6-T39): its pitch and brightness fall smoothly from ahead of you to behind, so where it
+# is can be heard at every moment, and ahead on the left is never taken for behind on the left. The pitch behind is
+# TONE_BEHIND_PITCH, about nine semitones lower, and the cut-off goes from TONE_BRIGHT_HZ to TONE_DARK_HZ.
+TONE_BEHIND_PITCH = 0.6
+TONE_BRIGHT_HZ, TONE_DARK_HZ = 9000.0, 1200.0
+TONE_BEHIND_GAIN = 1.35   # makes up for the brightness lost behind you
+
+
+def place_tone(sound: str, bearing_deg: float, ahead_deg: float, mode: str = "stereo") -> Placed:
+    """How a continuous `sound` is heard now from a compass bearing, facing `ahead_deg`. The shells loop it, and
+    glide from one of these to the next."""
+    placed = place(sound, bearing_deg, 0.0, ahead_deg, 1.0, mode=mode)
+    back = (1.0 - math.cos(math.radians(placed.relative_deg))) / 2.0   # 0 ahead, a half to the side, 1 behind
+    return replace(placed, gain=TONE_BEHIND_GAIN ** back, pitch=TONE_BEHIND_PITCH ** back,
+                   cutoff_hz=TONE_BRIGHT_HZ * (TONE_DARK_HZ / TONE_BRIGHT_HZ) ** back)

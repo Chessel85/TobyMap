@@ -160,6 +160,25 @@ def placed(mono: np.ndarray, p: dict) -> np.ndarray:
     return (np.stack([left, right], axis=1) * p["gain"]).astype(np.float32)
 
 
+def tone_response(p: dict, taps: int) -> np.ndarray:
+    """How a tone, a continuous sound, is heard as the core placed it, as one filter for each ear, taps by 2
+    (P6-T39): the muffling, as lowpass() makes it, the loudness, and the equal-power pan or the KEMAR response. The
+    pitch is the mixer's. Going from one of these to another in a straight line is a smooth glide."""
+    n = np.arange(taps)
+    if p["cutoff_hz"] >= RATE / 2 * 0.9:
+        muffle = (n == 0).astype(np.float64)
+    else:
+        a = math.exp(-2 * math.pi * p["cutoff_hz"] / RATE)
+        muffle = (1 - a) ** 2 * (n + 1) * a ** n
+    if p["mode"] == "hrtf" and hrtf_available():
+        h = kemar().response(p["relative_deg"])
+        both = np.stack([np.convolve(muffle, h[:, 0])[:taps], np.convolve(muffle, h[:, 1])[:taps]], axis=1)
+    else:
+        angle = (p["pan"] + 1) * math.pi / 4
+        both = np.stack([muffle * math.cos(angle), muffle * math.sin(angle)], axis=1)
+    return (both * p["gain"]).astype(np.float32)
+
+
 def to_wav_bytes(stereo_samples: np.ndarray) -> bytes:
     peak = float(np.abs(stereo_samples).max()) or 1.0
     scaled = stereo_samples / max(1.0, peak)

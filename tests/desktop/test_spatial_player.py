@@ -554,3 +554,50 @@ def test_a_sweep_is_mixed_with_each_note_at_its_time_and_stopped_by_no_notes():
     assert np.allclose(sweep[:len(one) // 2], one[:len(one) // 2])
     player.sweep([])
     assert not player.mixer.playing("sweep")
+
+
+# The tones, sounds that never stop (P6-T39) -----------------------------------------------------------------------
+
+def _tone_going_round(mode, steps=40, blocks=34):
+    """A tone taken right round in steps of 0.2 seconds, as a drive's beacon: the mix, and the slowest block in ms."""
+    from desktop.audio import player as player_mod, spatial as sp
+    from mapcore.sound.scene import place_tone
+
+    mixer = player_mod.Mixer()
+    t = np.arange(sp.RATE) / sp.RATE
+    mono = (0.3 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
+    out = []
+    for k in range(steps):
+        p = place_tone("beacon_north", 360.0 * k / steps, 0.0, mode).to_dict()
+        mixer.set_tones({"beacon_north": (mono, p["pitch"], sp.tone_response(p, player_mod.TONE_TAPS))}, round(0.2 * sp.RATE))
+        out += [mixer.mix(256) for _ in range(blocks)]
+    return mixer, np.concatenate(out)
+
+
+@pytest.mark.parametrize("mode", ["stereo", "hrtf"])
+def test_a_tone_glides_round_with_no_gap_and_no_click(mode):
+    from desktop.audio import spatial as sp
+
+    if mode == "hrtf" and not sp.hrtf_available():
+        pytest.skip("no KEMAR responses here")
+    mixer, out = _tone_going_round(mode)
+    body = out[sp.RATE // 2:]
+    level = np.sqrt((body[:len(body) // 1024 * 1024].reshape(-1, 1024, 2) ** 2).mean(axis=(1, 2)))
+    assert level.min() > 0.4 * level.max()                 # heard at every moment
+    # A 440 Hz tone moves at most 2 pi 440 / 44100 of its height a sample; a click would jump further.
+    assert np.abs(np.diff(body, axis=0)).max() < 0.08 * np.abs(body).max()
+    quarter, three = len(out) // 4, 3 * len(out) // 4      # to the right, then to the left
+    for at, loud, quiet in ((quarter, 1, 0), (three, 0, 1)):
+        part = np.abs(out[at - 2000:at + 2000]).mean(axis=0)
+        # At 440 Hz the head shades the far ear only a little, so the KEMAR responses differ less than the pan.
+        assert part[loud] > (1.2 if mode == "hrtf" else 1.5) * part[quiet]
+
+
+def test_tones_left_out_fade_and_end():
+    mixer, _out = _tone_going_round("stereo", steps=3)
+    assert mixer.toning == {"beacon_north"}
+    mixer.set_tones({}, 2000)
+    assert mixer.toning == set()
+    tail = np.concatenate([mixer.mix(256) for _ in range(10)])
+    assert np.abs(tail[:256]).max() > 0.05 and np.abs(tail[2304:]).max() == 0.0
+    assert np.abs(np.diff(tail, axis=0)).max() < 0.05

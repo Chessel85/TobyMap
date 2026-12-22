@@ -292,6 +292,52 @@ function fadeOut(h, stop) {
   } catch (e) { /* already ended */ }
 }
 
+// The sounds that never stop (P6-T39, AD-10): the core's tones, each looped and known by its name, gliding from how it
+// is heard now to its new numbers over glide_s. A new one fades in, and one left out fades out. toneState is for the
+// browser tests.
+const tones = new Map();   // name => source
+let tonesWanted = new Map();
+export const toneState = { playing: [], pitch: {}, starts: 0 };
+
+export function playTones(t) {
+  tonesWanted = new Map(t.placed.map((p) => [p.sound, p]));
+  toneState.playing = [...tonesWanted.keys()];
+  for (const p of t.placed) toneState.pitch[p.sound] = p.pitch;
+  for (const [name, source] of tones) {
+    if (tonesWanted.has(name)) { glide(source, tonesWanted.get(name), t.glide_s); continue; }
+    tones.delete(name);
+    fadeOut({ source }, { seconds: t.glide_s, pitch: source.playbackRate.value });
+  }
+  for (const p of t.placed) if (!tones.has(p.sound)) startTone(p, t.glide_s);
+}
+
+async function startTone(first, seconds) {
+  try {
+    const buffer = await bufferFor(first.file);
+    const p = tonesWanted.get(first.sound);   // as it is by now, once loaded
+    if (!p || tones.has(first.sound)) return;
+    const source = connectPlaced(buffer, p);
+    source.loop = true;
+    source.nodes.gain.gain.value = 0;
+    tones.set(p.sound, source);
+    source.start();
+    glide(source, p, seconds);
+    toneState.starts += 1;
+  } catch (e) {
+    // No sound file or no audio: nothing to do; the tone is only a help.
+  }
+}
+
+function glide(source, p, seconds) {
+  const now = audio().currentTime;
+  for (const [param, value] of numbersOf(source, p)) {
+    const from = param.value;
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(from, now);
+    param.linearRampToValueAtTime(value, now + seconds);
+  }
+}
+
 // A turn in network mode (P5-T2i; NAV-5, architecture 7.7): the core's beacon placed every 25 ms from
 // the way you faced to the way you face now, each with its time from the start. The beacon sounding,
 // and one that starts during the turn, move through them on the sound card's own clock, each number
@@ -324,23 +370,27 @@ export function endTurn() {
   if (beaconSource) steer(beaconSource, [], last.placed);
 }
 
+// A placed source's moving parts, each with the core's number for it.
+function numbersOf(source, p) {
+  const nodes = source.nodes;
+  const list = [[source.playbackRate, p.pitch], [nodes.filter.frequency, Math.min(p.cutoff_hz, audio().sampleRate / 2)],
+    [nodes.gain.gain, p.gain]];
+  if (p.mode === "hrtf") {
+    const r = (p.relative_deg * Math.PI) / 180;
+    list.push([nodes.panner.positionX, Math.sin(r)], [nodes.panner.positionZ, -Math.cos(r)]);
+  } else {
+    list.push([nodes.panner.pan, p.pan]);
+  }
+  return list;
+}
+
 // Each of the source's numbers ramped through the frames still to come; at, if given, set at once.
 function steer(source, frames, at) {
   const ctx = audio();
   const nodes = source.nodes;
   if (!nodes) return;
   const now = ctx.currentTime;
-  const params = (p) => {
-    const list = [[source.playbackRate, p.pitch], [nodes.filter.frequency, Math.min(p.cutoff_hz, ctx.sampleRate / 2)],
-      [nodes.gain.gain, p.gain]];
-    if (p.mode === "hrtf") {
-      const r = (p.relative_deg * Math.PI) / 180;
-      list.push([nodes.panner.positionX, Math.sin(r)], [nodes.panner.positionZ, -Math.cos(r)]);
-    } else {
-      list.push([nodes.panner.pan, p.pan]);
-    }
-    return list;
-  };
+  const params = (p) => numbersOf(source, p);
   try {
     for (const [param, value] of params(at || (frames[0] && frames[0].placed) || {})) {
       param.cancelScheduledValues(now);

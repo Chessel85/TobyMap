@@ -1,9 +1,9 @@
 """The drive of shape mode (P6-T37, P6-T38; TCH-5, SON-10, AD-10): round the edge of one part of an area, clockwise
 from 12 o'clock, the edge due north of the part's middle, heard as beacons.
 
-Each beacon is a compass direction, north, east, south or west, and has a sound of its own. The beacons switched on
-play in turn, one a beat, each from its direction relative to the way the drive is heading, and lower when behind, so
-a bend in the edge is heard as the beacons swinging round.
+Each beacon is a compass direction, north, east, south or west, and has a sound of its own, which never stops while
+the drive goes on (P6-T39). It comes from its direction relative to the way the drive is heading, lower and duller the
+further it is behind, so a bend in the edge is heard as the beacon swinging round.
 
 Nothing here plays a sound or keeps a clock: the session asks for a beat when one is due (drive_due), and the shells
 play what it answers, as they do for a drive on the map.
@@ -19,10 +19,11 @@ import shapely
 from mapcore.geo import geodesy
 from mapcore.shape import measures as M
 
-BEAT_S = 0.4              # from one beacon to the next
+BEAT_S = 0.2              # from one move of the drive to the next; the beacons glide between them
 LAP_S = 60.0              # the automatic speed goes round in about this long
 DETAIL_PIXELS = 8.0       # the edge is driven at about this many pixels of the scale, so only the main bends at first
-# Each beacon's bearing, in the order they take turns, clockwise. Its sound is the earcon beacon_north and so on.
+STOP_S = 0.1              # the beacons fade out over this when the drive stops
+# Each beacon's bearing. Its sound is the earcon beacon_north and so on.
 BEACONS = {"north": 0.0, "east": 90.0, "south": 180.0, "west": 270.0}
 
 
@@ -37,7 +38,7 @@ class Drive:
     at_m: float = 0.0         # how far round the drive is
     running: bool = False
     due: float = 0.0          # when the next beat is, by the session's clock
-    beat: int = 0             # beats so far, which say whose turn it is
+    beat: int = 0             # moves so far: 0 for a drive not yet started
     edge: object = None       # what the edge was last said to be: a neighbour's name, or "" for coast
     edge_next: object = None  # what it was at the last beat: said once it is the same for two beats
 

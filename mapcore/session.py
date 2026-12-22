@@ -211,6 +211,10 @@ class Response:
     # speed: the shell loops it, and at a new pitch or loudness changes the loop sounding at once. placed is None when
     # not driving, or with the hum or all sound off: the shell stops the loop.
     hum: dict | None = None
+    # The sounds that never stop, now (P6-T39, AD-10): {"glide_s", "placed": [...]}, the beacons of shape mode's drive.
+    # The shell loops each, known by its "sound", and glides from how it is heard now to these numbers over glide_s;
+    # one not sounding fades in, and one sounding but not here fades out, over the same time. None changes nothing.
+    tones: dict | None = None
     # An address for the shell to open in the browser: the desktop through Qt, the web version in a new
     # tab (P3-T5b, INF-1). Only ever a Wikipedia article; the pack holds only its title (DAT-9).
     open_url: str | None = None
@@ -533,6 +537,7 @@ class MapSession(ShapeCommands):
         self.shape = None
         self._shape_gen = 0
         self._shape_job: dict | None = None
+        self._toning = False   # the beacons of shape mode's drive are sounding (P6-T39)
         self._sweeping = False   # a sweep of shape mode's scan may be playing (P6-T27)
         # Look around (P3-T11a): the items of the scan playing, (area, lat, lon, label), and the one the
         # shell is playing now, for Enter. Any other command ends it.
@@ -876,6 +881,7 @@ class MapSession(ShapeCommands):
             if r.turn is not None or r.beacon is not None:   # a later beacon finishes an earlier turn (P5-T2i)
                 merged.turn = r.turn
             merged.hum = r.hum or merged.hum
+            merged.tones = r.tones or merged.tones
             merged.open_url = r.open_url or merged.open_url
             merged.found = r.found or merged.found
             merged.branch = r.branch or merged.branch
@@ -4094,6 +4100,7 @@ class MapSession(ShapeCommands):
             self._beacon_near = None
         response.beacon = self.beacon()
         response.hum = self.hum()
+        self._shape_tones(response)
         turning, self._turning = self._turning, None
         response.turn = None if turning is None else self._network_turn(*turning, response.beacon)
         if self._drive_swing is not None:   # the move of a drive just made (P5-T6c)

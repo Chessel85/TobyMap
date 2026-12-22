@@ -871,6 +871,10 @@ class MainWindow(QMainWindow):
             self._say(response.voice, self.spatial.last_end if response.voice["after"] and response.sounds else None)
         self._beacon.update(response.beacon, response.turn)
         self._hum(response.hum)
+        if response.tones is not None:   # the beacons of shape mode's drive, which never stop (P6-T39)
+            _played, custom_failed = self.spatial.tones(response.tones)
+            if response.tones["placed"]:
+                self._tell_placed_problems(response.tones["placed"][0], custom_failed)
         if response.scan:
             self.scan.start(response.scan)
         if response.announcements or response.earcons:

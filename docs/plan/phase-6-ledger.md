@@ -4,13 +4,24 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-22 December 2026: P6-T38 done (12 and 6 o'clock, a sound for each beacon). Before it, P6-T37 done (the drive round the edge). Before it, P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
+22 December 2026: P6-T39 done (continuous beacons). Before it, P6-T38 done (12 and 6 o'clock, a sound for each beacon). Before it, P6-T37 done (the drive round the edge). Before it, P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
 
 ### To pick up next
 
-1. The PO tries the four beacon sounds (P6-T38), as more than one beacon did not seem useful with one sound at four pitches. Sharp corners and the map following the drive are left out, as the PO agreed.
+1. The PO tries the continuous beacon (P6-T39) on Chad. Suggested by Claude Code and not answered yet: the outline in words, side by side, such as "Side 1 of 5: straight, 940 kilometres, south-east". Sharp corners and the map following the drive are left out, as the PO agreed.
 2. The next features in docs/design/areaSonification.md: "Proposed: a Currently visible group", then "Option to look into: internal features", one at a time. For "Currently visible": _shape_view_box() gives the grid position's box, and _shape_show_tree the items.
 3. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+
+### What P6-T39 built
+
+* Response.tones: {"glide_s", "placed"}, sounds that never stop, known by name; the shells loop each and glide to its new numbers. None changes nothing; the core sends an empty one once when the drive stops or sound is muted (_shape_tones).
+* scene.place_tone: pitch 0.6 ** back, cut-off 9,000 to 1,200 Hz, gain 1.35 ** back, where back goes from 0 ahead to 1 behind as (1 - cos) / 2.
+* Desktop: Mixer.set_tones and _mix_tones, one filter for each ear (spatial.tone_response, 384 long) faded from the old to the new over the glide, so the pan, the KEMAR responses and the muffling all glide. Web: sounds.playTones, ramps on the Web Audio nodes.
+* BEAT_S 0.2 in place of 0.4; the heading is taken over the next two moves.
+* tools/make_shape_beacons.py makes four 5 second loops. The files made for P6-T38 must be deleted from a sounds folder for the new ones to be made.
+* Tests: the loops never silent and with no click at the join; a tone taken right round in both sound modes with no gap or click; one loop in the browser, never started again.
+* Seen in continuous integration on P6-T38, not looked into: test_a_slow_move_never_piles_up_and_never_keeps_a_key_waiting failed once in Firefox, 40 against under 40.
+* Requirements: TCH-5, SON-6, AD-10.
 
 ### What P6-T38 built
 

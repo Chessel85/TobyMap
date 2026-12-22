@@ -35,7 +35,7 @@ let shapeView = null;   // shape mode (P6-T26): null outside it, else {panel, cl
 
 // window.tobymap is for the browser tests and diagnostics only.
 window.tobymap = { announcements: log, earcons: sounds.played, heard: sounds.heard, clicks: sounds.clicks, ready: false, error: null,
-  paints: 0, timings: [], drawings: [], placed: sounds.placed, turns: sounds.turns, hum: sounds.humState, limiter: sounds.limiterInfo, labels: voice.labels, voiceInfo: voice.info, voiceHalts: voice.counts, voiceState: voice.getState,
+  paints: 0, timings: [], drawings: [], placed: sounds.placed, turns: sounds.turns, hum: sounds.humState, tones: sounds.toneState, limiter: sounds.limiterInfo, labels: voice.labels, voiceInfo: voice.info, voiceHalts: voice.counts, voiceState: voice.getState,
   scanStarted: scan.started, scanPlaying: scan.playing, sweeps: sounds.sweeps,
   // A search in the core, with its time in Pyodide (P3-T8b): for the tests and timing until the dialog comes (P3-T8c).
   search: (text, scope) => client.send({ type: "search", text, scope }),
@@ -167,6 +167,7 @@ function handle(result, keyAt, held = false, named = false) {
     if (r.hum.placed) sounds.playHum(r.hum.placed);
     else if (sounds.humState.playing) sounds.stopHum(r.hum.stop);   // falling in pitch at a drive's end (P5-T13z)
   }
+  if (r.tones) sounds.playTones(r.tones);   // the beacons of shape mode's drive, which never stop (P6-T39)
   if (r.scan) scan.start(r.scan);   // look around (P3-T11a)
   if (r.sweep) sounds.playSweep(r.sweep);   // shape mode's scan (P6-T27); [] stops a sweep playing
   if (r.open_url) openUrl(r.open_url);

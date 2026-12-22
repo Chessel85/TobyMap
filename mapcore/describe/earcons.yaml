@@ -18,10 +18,10 @@
 - {event: scan_outside, file: scan-outside.wav, label: "Scan: outside", meaning: "A low, quieter tone in shape mode's scan, where the row is outside the area.", phase: 6}
 - {event: shape_working, file: shape-working.wav, label: Working out a shape, meaning: "Played every second while shape mode works out a shape's outline and measures, until it is ready.", phase: 6}
 - {event: scan_edge, file: scan-edge.wav, label: "Scan: edge", meaning: "A click in shape mode's scan, where the row crosses the area's edge.", phase: 6}
-- {event: beacon_north, file: beacon-north.wav, label: "Drive: beacon north", meaning: "A bell from the north, while you drive round a shape's edge in shape mode with the north beacon on.", phase: 6}
-- {event: beacon_east, file: beacon-east.wav, label: "Drive: beacon east", meaning: "Two knocks on wood from the east, while you drive round a shape's edge in shape mode with the east beacon on.", phase: 6}
-- {event: beacon_south, file: beacon-south.wav, label: "Drive: beacon south", meaning: "A deep drum from the south, while you drive round a shape's edge in shape mode with the south beacon on.", phase: 6}
-- {event: beacon_west, file: beacon-west.wav, label: "Drive: beacon west", meaning: "A short buzz from the west, while you drive round a shape's edge in shape mode with the west beacon on.", phase: 6}
+- {event: beacon_north, file: beacon-north.wav, label: "Drive: beacon north", meaning: "A singing glass from the north, all the time, while you drive round a shape's edge in shape mode with the north beacon on.", phase: 6}
+- {event: beacon_east, file: beacon-east.wav, label: "Drive: beacon east", meaning: "A soft wooden roll from the east, all the time, while you drive round a shape's edge in shape mode with the east beacon on.", phase: 6}
+- {event: beacon_south, file: beacon-south.wav, label: "Drive: beacon south", meaning: "A deep throb from the south, all the time, while you drive round a shape's edge in shape mode with the south beacon on.", phase: 6}
+- {event: beacon_west, file: beacon-west.wav, label: "Drive: beacon west", meaning: "A gentle reed from the west, all the time, while you drive round a shape's edge in shape mode with the west beacon on.", phase: 6}
 - {event: shape_finished, file: shape-finished.wav, label: Drive finished, meaning: "A small fanfare when a drive round a shape's edge is back where it started.", phase: 6}
 - {event: drive_hum, file: drive-hum.wav, label: Driving hum, meaning: "A low, quiet hum from straight ahead while driving, like an electric car. Its pitch rises with the speed.", phase: 5}
 - {event: line_crossing, file: line-crossing.wav, label: Line crossed, meaning: "Crossing a line of a layer that has a crossing sound.", phase: 2}

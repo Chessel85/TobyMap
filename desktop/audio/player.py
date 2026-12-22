@@ -41,6 +41,7 @@ from desktop.audio import spatial
 
 BLOCK = 256          # frames a block: about 6 ms at 44.1 kHz
 BLOCK_TIMES = 2000   # how many block times are kept
+TONE_TAPS = 384      # the length of a tone's filter, about 9 ms (P6-T39)
 LOOP_FADE_FRAMES = 882   # the driving hum fades in and out over 20 ms (P5-T6f)
 # The sound card's buffer (P5-T13v): "low" gave 24 ms on the PO's laptop, and the card ran dry several times in a
 # drive; 30 ms asked for gives about 36 ms, with no gap in six recorded drives, inside NFR-1's 50 ms for an earcon.
@@ -98,6 +99,9 @@ class Mixer:
         # Stopping with a glide (P5-T13z), "glide" is the frames left in which the rate falls to to_rate and the
         # loudness to nothing, both in a straight line.
         self._loop: dict | None = None
+        # The tones, sounds that never stop (P6-T39), by name: {"samples" mono, "pos", "rate", "to_rate", "before" the
+        # last samples read, "from" and "to" the filters for each ear, "done" and "glide" in frames}.
+        self._tones: dict[str, dict] = {}
         self.limit_gain = 1.0            # the limiter's loudness now, 1 when it is not turning the mix down
 
     def set_loop(self, samples: np.ndarray, rate: float, gain: float) -> None:
@@ -110,6 +114,60 @@ class Mixer:
                 self._loop["pos"] %= len(samples)
                 self._loop["samples"] = samples
             self._loop.update(to_rate=float(rate), to_gain=float(gain), stop=False, glide=None)
+
+    def set_tones(self, tones: dict[str, tuple[np.ndarray, float, np.ndarray]], glide_frames: int) -> None:
+        """The tones that sound from now, each (mono loop, rate, filter for each ear): one sounding already glides
+        to its new rate and filter over glide_frames, a new one fades in, and one left out fades out (P6-T39)."""
+        silent = np.zeros((TONE_TAPS, 2), dtype=np.float32)
+        with self._lock:
+            for name, (samples, rate, response) in tones.items():
+                tone = self._tones.get(name)
+                if tone is None or tone["samples"] is not samples:
+                    tone = self._tones[name] = {"samples": samples, "pos": 0.0, "rate": rate, "to": silent, "done": 0,
+                                                "glide": 0, "before": np.zeros(TONE_TAPS - 1, dtype=np.float32)}
+                self._glide(tone, response, rate, glide_frames)
+            for name, tone in self._tones.items():
+                if name not in tones:
+                    self._glide(tone, silent, tone["rate"], glide_frames)
+                    tone["ending"] = True
+
+    @staticmethod
+    def _glide(tone: dict, response: np.ndarray, rate: float, frames: int) -> None:
+        """A tone sent to a new filter and rate, from where its last glide has reached. Under the lock."""
+        share = min(1.0, tone["done"] / tone["glide"]) if tone["glide"] else 1.0
+        start = tone["to"] if share >= 1.0 else tone["from"] + (tone["to"] - tone["from"]) * np.float32(share)
+        tone.update({"from": start, "to": response, "to_rate": float(rate), "done": 0, "glide": max(1, frames),
+                     "ending": False})
+
+    @property
+    def toning(self) -> set[str]:
+        """The tones sounding, but for those fading out: for tests."""
+        with self._lock:
+            return {name for name, tone in self._tones.items() if not tone["ending"]}
+
+    def _mix_tones(self, out: np.ndarray, frames: int) -> None:
+        """Each tone's next block added to out. Under the lock."""
+        for name, tone in list(self._tones.items()):
+            samples, n = tone["samples"], len(tone["samples"])
+            left = tone["glide"] - tone["done"]
+            rate_to = tone["to_rate"] if left <= frames else tone["rate"] + (tone["to_rate"] - tone["rate"]) * frames / left
+            rates = np.linspace(tone["rate"], rate_to, frames, endpoint=False)
+            pos = tone["pos"] + np.concatenate([[0.0], np.cumsum(rates[:-1])])
+            whole = np.floor(pos)
+            i = whole.astype(np.intp) % n
+            part = samples[i] + (samples[(i + 1) % n] - samples[i]) * (pos - whole).astype(np.float32)
+            heard = np.concatenate([tone["before"], part])
+            for ear in (0, 1):
+                new = np.convolve(heard, tone["to"][:, ear], "valid")
+                if left > 0:
+                    share = np.minimum(1.0, (tone["done"] + np.arange(frames, dtype=np.float32)) / tone["glide"])
+                    old = np.convolve(heard, tone["from"][:, ear], "valid")
+                    new = old + (new - old) * share
+                out[:, ear] += new
+            tone.update(pos=float((pos[-1] + rates[-1]) % n), rate=rate_to, done=tone["done"] + frames,
+                        before=heard[-(TONE_TAPS - 1):])
+            if tone["ending"] and tone["done"] >= tone["glide"]:
+                del self._tones[name]
 
     def stop_loop(self, seconds: float | None = None, rate: float | None = None) -> None:
         """The loop fades out and ends: over LOOP_FADE_FRAMES, or with seconds and rate, falling to that rate as
@@ -294,6 +352,7 @@ class Mixer:
             self._steer_due()
             self._start_beats(frames)
             self._mix_loop(out, frames)
+            self._mix_tones(out, frames)
             keep = []
             for item in self._playing:
                 samples, at, _tag, fade = item
@@ -488,6 +547,22 @@ class SpatialPlayer:
         self.mixer.set_loop(self._loops[key], placed["pitch"], placed["gain"])
         return True, custom_failed
 
+    def tones(self, tones: dict) -> tuple[bool, bool]:
+        """The sounds that never stop (P6-T39, AD-10): the core's tones, each looped, gliding to its new place over
+        glide_s; none stops them. Returns (played, own file failed)."""
+        if self.stream is None:
+            return False, False
+        made, failed = {}, False
+        for placed in tones["placed"]:
+            mono, custom_failed = self._mono(placed["file"])
+            failed |= custom_failed
+            if placed["mode"] == "hrtf" and not spatial.hrtf_available():
+                self.hrtf_missing = True
+            if mono is not None:
+                made[placed["sound"]] = (mono, placed["pitch"], spatial.tone_response(placed, TONE_TAPS))
+        self.mixer.set_tones(made, round(tones["glide_s"] * spatial.RATE))
+        return bool(made), failed
+
     def stop_hum(self, stop: dict | None = None) -> None:
         """The hum ends: at once, or as the core's stop says, falling to its pitch over its seconds (P5-T13z)."""
         if stop:
@@ -628,6 +703,14 @@ class RecordingSpatial:
         self.hum_now = None
         self.hums.append(None)
         self.hum_stops.append(stop)
+
+    tones_set: list | None = None   # each set of tones handed over (P6-T39)
+
+    def tones(self, tones: dict) -> tuple[bool, bool]:
+        if self.tones_set is None:
+            self.tones_set = []
+        self.tones_set.append(tones)
+        return bool(tones["placed"]), False
 
     def steer(self, turn: dict) -> None:
         self.turns.append(turn)

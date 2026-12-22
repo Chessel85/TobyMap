@@ -1128,7 +1128,7 @@ Shape mode (P6-T26; TCH-5, DP331 to DP334) is for learning the shape of one area
 * The beacons that are on sound without a break, together, each from its compass direction relative to the way the drive is heading, so a bend is heard as the beacon swinging round. The further a beacon is behind you, the lower and duller it is, changing smoothly, about nine semitones in all. North is a singing glass, east a soft wooden roll, south a deep throb and west a gentle reed, each slowly swelling (P6-T39).
 * Each beacon's sound is an earcon, such as "Drive: beacon north", with its own volume and file in the Earcons tab. The orientation beacon itself is silent during the drive, and there is no driving hum (P6-T40).
 * Where the edge changes, it says "Border with France." or "Coast."
-* Crossing a line of the clock, out from the middle of the part, says the hour, "1 o'clock." The hours, the borders and "Back at the start." are in the spatial voice, which the screen reader does not cut off when a key is pressed. One waits for the one before it to end (P6-T41).
+* Crossing a line of the clock, out from the middle of the part, says the hour, "1 o'clock.", every time, either way (P6-T42). The hours, the borders and "Back at the start." are in the spatial voice, which the screen reader does not cut off when a key is pressed. One waits for the one before it to end (P6-T41).
 * Back at the start a small fanfare plays, the earcon "Drive finished", and it says "Back at the start." Space then goes round again.
 * The speed is in kilometres an hour, and 0 is automatic: once round in about a minute, whatever the size.
 * With more than one part shown, it says "Choose one part in the Show group first." Lakes and other holes are not driven round.

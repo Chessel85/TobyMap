@@ -29,6 +29,7 @@ STOP_S = 0.1              # the beacons fade out over this when the drive stops
 # What is said on the way, in the spatial voice (P6-T41): a label waits until the one before it has been heard, reckoned
 # from its length at the voice's usual speed, as a newer label stops an older one.
 WORDS_START_S, WORDS_LETTER_S = 0.6, 0.075
+CLEAR_DEG = 1.0           # this far round from the line it started from, a drive is clear of it
 # Each beacon's bearing. Its sound is the earcon beacon_north and so on.
 BEACONS = {"north": 0.0, "east": 90.0, "south": 180.0, "west": 270.0}
 
@@ -89,7 +90,7 @@ class Drive:
     edge: object = None       # what the edge was last said to be: a neighbour's name, or "" for coast
     edge_next: object = None  # what it was at the last beat: said once it is the same for two beats
     middle: tuple = (0.0, 0.0)   # the part's geometric centre, the middle of the clock, as (lat, lon)
-    hour: int = 12            # the line of the clock last crossed, or started from
+    from_hour: int | None = 12   # the line of the clock started from, until well clear of it: it was said at the start
     clock_at: float | None = None   # the bearing from the middle at the last look
     to_say: list = field(default_factory=list)   # what waits for the spatial voice
     voice_free: float = 0.0   # when the label being said will have been heard
@@ -104,27 +105,27 @@ class Drive:
         """To another place on the edge: what the edge is there is said afresh."""
         self.at_m = metres
         self.edge = self.edge_next = self.clock_at = None
-        self.hour = 6 if metres else 12
+        self.from_hour = 6 if metres else 12
         self.to_say = []
         self.car = None
 
     def hour_crossed(self, xy) -> int | None:
-        """The hour whose line, out from the part's middle, was crossed since the last look, going to xy: 1 to 12.
-        None for no line, or the same line again, as where the edge wanders about it (P6-T41)."""
+        """The hour whose line, out from the part's middle, was crossed since the last look, going to xy: 1 to 12,
+        every time, either way (P6-T42). None for no line, or the line started from while still beside it."""
         now = geodesy.bearing_deg(*self.middle, *self.projection.inverse(*xy))
         was, self.clock_at = self.clock_at, now
         if was is None:
             return None
+        started = self.from_hour
+        if started is not None and abs((now - started * 30.0 + 180.0) % 360.0 - 180.0) > CLEAR_DEG:
+            self.from_hour = None
         turned = (now - was + 180.0) % 360.0 - 180.0
         a, b = was / 30.0, (was + turned) / 30.0
         line = math.floor(b) if turned > 0 else math.ceil(b)
         if not (line > math.floor(a) if turned > 0 else line < math.ceil(a)):
             return None
         hour = line % 12 or 12
-        if hour == self.hour:
-            return None
-        self.hour = hour
-        return hour
+        return None if hour == started else hour
 
     def pause(self) -> None:
         """Stopped where it is, the wheel straight again."""

@@ -498,7 +498,7 @@ def test_starting_from_the_listen_group_goes_to_the_map_where_the_arrows_steer(f
 
 # What is said on the way, and the hours (P6-T41) ---------------------------------------------------------------------
 
-def test_the_hours_are_the_lines_out_from_the_middle_each_said_once():
+def test_the_hours_are_the_lines_out_from_the_middle_said_at_every_crossing():
     shape = _diamond()
     drive = D.make(shape, shape.parts[0], 1000.0)
     hours = [drive.hour_crossed(drive.xy_at(drive.length_m * k / 500)) for k in range(500)]
@@ -512,7 +512,9 @@ def test_the_hours_are_the_lines_out_from_the_middle_each_said_once():
         return drive.hour_crossed(shape.projection.forward(np.array([[math.sin(r) / 2, math.cos(r) / 2]]))[0])
 
     assert [go(b) for b in (5, 29, 31, 29, 31, 61, 59, 31, 29, 5, 355, 325)] == [
-        None, None, 1, None, None, 2, None, None, 1, None, 12, 11]
+        None, None, 1, 1, 1, 2, 2, None, 1, None, 12, 11]
+    drive.jump(0.0)   # beside the line started from, it is not said again; once clear of it, it is
+    assert [go(b) for b in (359.99, 0.01, 359.99, 0.01, 5, 355)] == [None, None, None, None, None, 12]
 
 
 def test_from_6_o_clock_the_next_hour_is_7(s):

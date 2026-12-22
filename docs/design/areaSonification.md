@@ -163,7 +163,7 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 after 
 
 ### What is said on the way, in both kinds of drive (P6-T41)
 
-* Crossing a line of the clock, out from the middle of the part, says the hour: "1 o'clock." It is the car that crosses, not the beacon. A line crossed again at once, as in an inlet, is not said again.
+* Crossing a line of the clock, out from the middle of the part, says the hour: "1 o'clock." It is the car that crosses, not the beacon. Every crossing is said, either way, so going back over a line says it again (P6-T42). Only the line you start from is left out, until you are clear of it.
 * The hours, the borders and "Back at the start." are in TobyMap's own spatial voice, from the middle. NVDA stops speaking at every key pressed, and TobyMap cannot change that, so words said by NVDA were lost while steering.
 * A new one waits until the one before it has been heard. The steering keys never stop them; any other key does.
 * They still go to Braille, and to Repeat. If the spatial voice is missing, or sound is muted, NVDA says them.

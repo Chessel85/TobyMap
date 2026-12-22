@@ -331,8 +331,8 @@ class MainWindow(QMainWindow):
         self._keys_quiet.set()
         self._background = _Background(self, self.session, self._keys_quiet)
         self._report_names = _ReportNames(self, self.session)
-        self._report_names.done.connect(lambda job, names: self.handle(self.session.report_names_finish(job, names)))
-        self._background.done.connect(lambda job, found: self.handle(self.session.crossed_finish(job, found)))
+        self._report_names.done.connect(lambda job, names: self._read_done(self.session.report_names_finish, job, names))
+        self._background.done.connect(lambda job, found: self._read_done(self.session.crossed_finish, job, found))
         self.spoken_times: list[float] = []
         self._downloader = None   # made on the first install (P4-T6b)
         self.free_space = storage.free_space   # the tests give a stand-in (P4-T6g)
@@ -444,6 +444,12 @@ class MainWindow(QMainWindow):
         if not self._shown_once:
             self._shown_once = True
             QTimer.singleShot(int(VOICE_AFTER_SHOWN_S * 1000), self, self._load_voice)
+
+    def _read_done(self, finish, job, found) -> None:
+        """What a thread read, back on the window's thread. One already on its way as the window closed is
+        dropped: it started the panel's timer again, and the panel was made from a closed store."""
+        if not self._closed:
+            self.handle(finish(job, found))
 
     def _load_voice(self) -> None:
         """Begin loading the spatial voice, if it waits (P4-T17r)."""

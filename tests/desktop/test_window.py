@@ -1,6 +1,7 @@
 """The desktop window, offscreen, with a recording announcer and recording sounds (UX section 2, ACC-1, ACC-7, ANN-3)."""
 import json
 import sys
+import threading
 import time
 
 import pytest
@@ -610,6 +611,21 @@ def test_keys_dialog_lines_are_not_wrapped_and_symbols_are_words(window, qtbot):
 def test_the_earcons_are_loaded_at_start(window):
     """Checklist 5, second pass: the first tick was quiet, so every earcon is loaded at start."""
     assert {"tick", "blocked"} <= set(window.sounds.preloaded)
+
+
+def test_a_search_that_ends_as_the_window_closes_changes_nothing(window, qtbot):
+    """Its result, already on its way to the window, started the wait for the panel again, and the panel
+    was then made from a closed pack: "seek of closed file", now and then, in the Mac tests."""
+    sent = threading.Event()
+    window._background.done.connect(lambda _job, _found: sent.set(), Qt.ConnectionType.DirectConnection)
+    window.panel_settle_s = 0.3
+    qtbot.keyClick(window.map, Qt.Key.Key_Left)
+    assert sent.wait(5)   # sent, and not yet read: no events are processed before the close
+    spoken = list(window.announcer.texts)
+    window.close()
+    QApplication.processEvents()
+    assert not window._regions_timer.isActive()
+    assert window.announcer.texts == spoken
 
 
 def test_settings_and_place_come_back_after_closing_and_opening(qtbot, test_pack, tmp_path):

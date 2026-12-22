@@ -52,7 +52,7 @@ from mapcore.world.network import NetworkState, Way
 from mapcore.world.state import nearest_index
 from mapcore import network_mode
 from mapcore import network_along
-from mapcore.shape.commands import SHAPE_INSTEAD, ShapeCommands
+from mapcore.shape.commands import SHAPE_INSTEAD, SHAPE_TALKS_ON, ShapeCommands
 
 CROSSED_STEP_S = 0.02   # the web's search along a path runs this long, then looks for a key (P4-T17bf), as a drawing does
 
@@ -537,6 +537,7 @@ class MapSession(ShapeCommands):
         self.shape = None
         self._shape_gen = 0
         self._shape_job: dict | None = None
+        self._voice_lacking = False   # the shell said the spatial voice is missing or failed (P6-T41)
         self._toning = False   # the beacons of shape mode's drive are sounding (P6-T39)
         self._sweeping = False   # a sweep of shape mode's scan may be playing (P6-T27)
         # Look around (P3-T11a): the items of the scan playing, (area, lat, lon, label), and the one the
@@ -4198,7 +4199,8 @@ class MapSession(ShapeCommands):
 
     def _record(self, name: str, response: Response, started: float | None = None) -> Response:
         self._beacon_told(name, response)
-        response.stop_voice = response.voice is None or self.settings["mute"]
+        # Shape mode's drive goes on talking through its own beats and the keys that steer it (P6-T41).
+        response.stop_voice = response.voice is None and name not in SHAPE_TALKS_ON or self.settings["mute"]
         if name != "look.around":   # any other command ends the scan, as the shell stops playing it
             self._scan, self._scan_at = [], None
         if self.settings["mute"]:
@@ -7862,6 +7864,7 @@ class MapSession(ShapeCommands):
 
     def voice_problem(self, problem: str) -> Response:
         """The shell's voice could not do something: "missing", "failed" or "loading" (P2-T7)."""
+        self._voice_lacking = problem != "loading"
         return Response().speak(say(f"voice.{problem}"), ASSERTIVE)
 
     def _repeat(self, **_a) -> Response:

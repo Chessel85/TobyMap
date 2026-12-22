@@ -573,7 +573,7 @@ elsewhere:
     kind: yes_no
     default: false
   - id: shape_drive_speed
-    label: "Speed, in kilometres an hour; 0 is automatic, once round in a minute or two"
+    label: "Speed, in kilometres an hour; 0 is automatic, once round in one to three minutes"
     kind: number
     default: 0
     min: 0

@@ -30,6 +30,8 @@ THICK = 3                     # the thicker outline is this many times the theme
 # Commands of the map that mean the same in shape mode, from a menu: the zoom keys zoom the view.
 # The shells' driving clock sends drive.step for shape mode's drive too (P6-T37).
 SHAPE_INSTEAD = {"zoom.in": "shape.zoom_in", "zoom.out": "shape.zoom_out", "drive.step": "shape.drive_step"}
+# These do not stop the spatial voice, which says the borders and the hours on a drive (P6-T41).
+SHAPE_TALKS_ON = ("shape.drive_step", "shape.steer_left", "shape.steer_right", "shape.steer_straight")
 # Shift and an arrow move one grid position across or down the screen (P6-T32).
 PAN = {"north": (0, -1), "east": (1, 0), "south": (0, 1), "west": (-1, 0)}
 FINE_PIXELS = 1.0             # at a small scale the scan reads the outline in view at about this many pixels
@@ -880,6 +882,7 @@ class ShapeCommands:
                    speed=self._shape_speed_words(self._shape_drive_kmh(drive.length_m)))
         if not (self.earcon_on("beacon_follow") if follows else self._shape_beacons_on()):
             text += " " + say("shape_mode.drive.no_beacons")
+        self._shape_drive_wait(text)
         return self.Response().speak(text, ASSERTIVE)
 
     def _shape_drive_ready(self) -> bool:
@@ -904,8 +907,10 @@ class ShapeCommands:
         drive.jump(0.0 if twelve else drive.six_m)
         if not drive.running:
             drive.beat = 0   # a new start: Space says where from, how far and how fast
-        return self.Response().speak(say("shape_mode.drive.at_twelve") if twelve else say(
-            "shape_mode.drive.at_six", percent=round(100.0 * drive.six_m / drive.length_m)), ASSERTIVE)
+        text = say("shape_mode.drive.at_twelve") if twelve else say(
+            "shape_mode.drive.at_six", percent=round(100.0 * drive.six_m / drive.length_m))
+        self._shape_drive_wait(text)
+        return self.Response().speak(text, ASSERTIVE)
 
     def _shape_beacons_on(self) -> list[str]:
         return [b for b in D.BEACONS if self.settings[f"shape_beacon_{b}"]]
@@ -921,7 +926,7 @@ class ShapeCommands:
         r = self.Response()
         if drive.finished:
             s.drive = None
-            return r.earcon("shape_finished").speak(say("shape_mode.drive.finished"), POLITE)
+            return self._shape_drive_words(r.earcon("shape_finished"), say("shape_mode.drive.finished"))
         if self._shape_follows():
             return self._shape_follow_step(r)
         now = self.clock()
@@ -932,21 +937,50 @@ class ShapeCommands:
         if not self.settings["mute"]:
             r.tones = {"glide_s": D.BEAT_S, "placed": [
                 self._shape_beacon(b, heading) for b in self._shape_beacons_on() if self.earcon_on(f"beacon_{b}")]}
-        self._shape_edge_said(r)
+        self._shape_edge_look()
+        self._shape_clock_look(drive.xy_at(drive.at_m))
+        self._shape_drive_say(r, now)
         drive.beat += 1
         drive.at_m = min(drive.at_m + step, drive.length_m)
         return r
 
-    def _shape_edge_said(self, r) -> None:
-        """The edge where the drive is, said where it changes: once it is the same for two looks, so a river's mouth
-        or a slip in the outlines is passed over."""
+    def _shape_edge_look(self, back_m: float = 0.0) -> None:
+        """The edge where the drive is, or back_m before it, to be said where it changes: once it is the same for two
+        looks, so a river's mouth or a slip in the outlines is passed over."""
         drive = self.shape.drive
-        edge = D.edge_at(self.shape.shape, drive)
+        edge = D.edge_at(self.shape.shape, drive, back_m)
         if edge is not None and edge == drive.edge_next and edge != drive.edge:
             drive.edge = edge
-            r.speak(say("shape_mode.drive.border", name=words.name_after_of(edge)) if edge
-                    else say("shape_mode.drive.coast"), POLITE)
+            drive.to_say.append(say("shape_mode.drive.border", name=words.name_after_of(edge)) if edge
+                                else say("shape_mode.drive.coast"))
         drive.edge_next = edge
+
+    def _shape_clock_look(self, xy) -> None:
+        """A line of the clock crossed on the way to xy, to be said: "1 o'clock." (P6-T41)."""
+        hour = self.shape.drive.hour_crossed(xy)
+        if hour is not None:
+            self.shape.drive.to_say.append(say("shape_mode.drive.hour", hour=hour))
+
+    def _shape_drive_say(self, r, now: float) -> None:
+        """What waits to be said, together, once the label before it has been heard."""
+        drive = self.shape.drive
+        if not drive.to_say or now < drive.voice_free:
+            return
+        text, drive.to_say = " ".join(drive.to_say), []
+        self._shape_drive_wait(text, self.settings["voice_rate"] / 100.0)
+        self._shape_drive_words(r, text)
+
+    def _shape_drive_wait(self, text: str, speed: float = 1.0) -> None:
+        """Nothing more is said on the drive until text has been heard, here or from the screen reader."""
+        self.shape.drive.voice_free = self.clock() + (D.WORDS_START_S + D.WORDS_LETTER_S * len(text)) / max(0.5, speed)
+
+    def _shape_drive_words(self, r, text: str):
+        """Said in the spatial voice, from the middle, as a screen reader stops speaking at every key pressed, and
+        steering is all keys (P6-T41). By the screen reader when that voice cannot be had, or sound is muted."""
+        if self.settings["mute"] or self._voice_lacking:
+            return r.speak(text, POLITE)
+        r.voice = self._spatial_voice(text, 0.0, 0.0, 0.0)
+        return self._label_out(r, text)
 
     # Following a beacon (P6-T40)
 
@@ -957,8 +991,10 @@ class ShapeCommands:
         now = self.clock()
         drive.due = max(drive.due + D.FOLLOW_BEAT_S, now + D.FOLLOW_BEAT_S / 2)
         self._shape_follow_move(r)
-        if drive.beat % 4 == 0:   # as often as a drive that is not steered
-            self._shape_edge_said(r)
+        if drive.beat % 4 == 0:   # not at every quick beat; where the car is, not the beacon ahead of it
+            self._shape_edge_look(drive.car.lead_m)
+        self._shape_clock_look((drive.car.x, drive.car.y))
+        self._shape_drive_say(r, now)
         drive.beat += 1
         return r
 

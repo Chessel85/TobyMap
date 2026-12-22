@@ -14,7 +14,7 @@ play what it answers, as they do for a drive on the map.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import shapely
@@ -26,15 +26,18 @@ BEAT_S = 0.2              # from one move of the drive to the next; the beacons 
 LAP_S = 60.0              # the automatic speed goes round in about this long
 DETAIL_PIXELS = 8.0       # the edge is driven at about this many pixels of the scale, so only the main bends at first
 STOP_S = 0.1              # the beacons fade out over this when the drive stops
+# What is said on the way, in the spatial voice (P6-T41): a label waits until the one before it has been heard, reckoned
+# from its length at the voice's usual speed, as a newer label stops an older one.
+WORDS_START_S, WORDS_LETTER_S = 0.6, 0.075
 # Each beacon's bearing. Its sound is the earcon beacon_north and so on.
 BEACONS = {"north": 0.0, "east": 90.0, "south": 180.0, "west": 270.0}
 
 # Following a beacon (P6-T40).
 FOLLOW_BEAT_S = 0.1       # quicker beats than the drive's, so a key is heard at once
 FOLLOW_DETAIL_PIXELS = 24.0   # the edge followed is smoother than the one driven, as a car cannot follow every inlet
-FOLLOW_LAP_S = 120.0      # the automatic speed goes round in about this long: there is steering to do
-FOLLOW_LEAD_S = 2.5       # the beacon starts this far ahead of the car, in seconds at the speed
-FULL_LOCK_DEG_S = 75.0    # the tightest turn, at any speed
+FOLLOW_LAP_S = 150.0      # the automatic speed goes round in about this long: there is steering to do
+FOLLOW_LEAD_S = 3.5       # the beacon starts this far ahead of the car, in seconds at the speed
+FULL_LOCK_DEG_S = 37.5    # the tightest turn, at any speed: a right angle in about two and a half seconds
 LOCK_S = 0.4              # holding a key builds up to full lock over this
 STRAIGHTEN_S = 0.15       # letting go is back to straight ahead in this, from full lock
 # The car goes at the beacon's speed while it is the starting distance behind. Nearer, it eases off, and further
@@ -85,6 +88,11 @@ class Drive:
     beat: int = 0             # moves so far: 0 for a drive not yet started
     edge: object = None       # what the edge was last said to be: a neighbour's name, or "" for coast
     edge_next: object = None  # what it was at the last beat: said once it is the same for two beats
+    middle: tuple = (0.0, 0.0)   # the part's geometric centre, the middle of the clock, as (lat, lon)
+    hour: int = 12            # the line of the clock last crossed, or started from
+    clock_at: float | None = None   # the bearing from the middle at the last look
+    to_say: list = field(default_factory=list)   # what waits for the spatial voice
+    voice_free: float = 0.0   # when the label being said will have been heard
     car: Car | None = None    # following a beacon: the car, once under way; at_m is then the beacon
     steer: int = 0            # the key held: -1 Left, 1 Right, 0 neither
 
@@ -95,8 +103,28 @@ class Drive:
     def jump(self, metres: float) -> None:
         """To another place on the edge: what the edge is there is said afresh."""
         self.at_m = metres
-        self.edge = self.edge_next = None
+        self.edge = self.edge_next = self.clock_at = None
+        self.hour = 6 if metres else 12
+        self.to_say = []
         self.car = None
+
+    def hour_crossed(self, xy) -> int | None:
+        """The hour whose line, out from the part's middle, was crossed since the last look, going to xy: 1 to 12.
+        None for no line, or the same line again, as where the edge wanders about it (P6-T41)."""
+        now = geodesy.bearing_deg(*self.middle, *self.projection.inverse(*xy))
+        was, self.clock_at = self.clock_at, now
+        if was is None:
+            return None
+        turned = (now - was + 180.0) % 360.0 - 180.0
+        a, b = was / 30.0, (was + turned) / 30.0
+        line = math.floor(b) if turned > 0 else math.ceil(b)
+        if not (line > math.floor(a) if turned > 0 else line < math.ceil(a)):
+            return None
+        hour = line % 12 or 12
+        if hour == self.hour:
+            return None
+        self.hour = hour
+        return hour
 
     def pause(self) -> None:
         """Stopped where it is, the wheel straight again."""
@@ -192,16 +220,17 @@ def make(shape, part, tolerance: float) -> Drive:
     if six is not None:
         flat = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(xy, axis=0).T))])
         six_m = float(np.interp(shapely.LineString(xy).project(shapely.Point(six[1])), flat, along))
-    return Drive(xy=xy, along=along, projection=shape.projection, reach_m=M.BORDER_REACH * tolerance, six_m=six_m)
+    centre = part.geom.centroid
+    return Drive(middle=shape.projection.inverse(centre.x, centre.y), xy=xy, along=along, projection=shape.projection, reach_m=M.BORDER_REACH * tolerance, six_m=six_m)
 
 
-def edge_at(shape, drive: Drive) -> str | None:
-    """What the edge is here: the neighbour's name, "" for coast, or None when the neighbours are not known."""
+def edge_at(shape, drive: Drive, back_m: float = 0.0) -> str | None:
+    """What the edge is here, or back_m before here: the neighbour's name, "" for coast, or None when the neighbours are not known."""
     if shape.neighbours is None:
         return None
     if not len(shape.neighbour_names):
         return ""
-    near = shape.neighbours.query_nearest(shapely.Point(drive.xy_at(drive.at_m)), max_distance=drive.reach_m)
+    near = shape.neighbours.query_nearest(shapely.Point(drive.xy_at(max(0.0, drive.at_m - back_m))), max_distance=drive.reach_m)
     return shape.neighbour_names[int(near[0])] if len(near) else ""
 
 

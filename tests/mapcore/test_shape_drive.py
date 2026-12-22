@@ -28,6 +28,10 @@ def spoken(response):
     return [a["text"] for a in response.announcements if a["channel"] == "speech"]
 
 
+def voiced(response):
+    return [response.voice["text"]] if response.voice else []
+
+
 def turn_between(a, b):
     return abs((a - b + 180) % 360 - 180)
 
@@ -288,7 +292,7 @@ def test_back_at_the_start_a_fanfare_and_the_drive_is_over(s):
         assert beats < 400
         if "shape_finished" in r.earcons:
             break
-    assert spoken(r) == ["Back at the start."] and r.tones["placed"] == []
+    assert voiced(r) == ["Back at the start."] and r.tones["placed"] == []
     assert s.drive_due() is None and s.shape.drive is None and r.hum["placed"] is None
     assert 55 < beats * D.BEAT_S < 66   # the automatic speed
     assert spoken(s.press("Space"))[0].startswith("Driving clockwise")   # and round again
@@ -348,9 +352,11 @@ def test_choosing_the_raster_scan_another_part_or_leaving_ends_the_drive(s):
 
 def test_the_coast_or_border_is_said_where_it_changes_once(s, monkeypatch):
     edges = iter(["", "", "", "France", "", "France", "France", "France", ""])
-    monkeypatch.setattr(D, "edge_at", lambda shape, drive: next(edges))
+    monkeypatch.setattr(D, "edge_at", lambda *_a: next(edges, ""))
+    monkeypatch.setattr(D, "WORDS_LETTER_S", 0.0)
+    monkeypatch.setattr(D, "WORDS_START_S", 0.0)
     s.press("Space")
-    said = [t for _ in range(9) for t in spoken(beat(s))]
+    said = [t for _ in range(9) for t in voiced(beat(s)) if "o'clock" not in t]
     assert said == ["Coast.", "Border with France."]   # a single beat of something else is passed over
 
 
@@ -373,7 +379,7 @@ def test_following_is_a_choice_of_its_own_with_only_its_speed(s):
     assert spoken(r) == ["Following a beacon. Space starts and pauses. Hold Left or Right to steer, and keep the "
                          "beacon ahead of you."]
     assert listen(s) == ["Raster scan", "Driving", "Selected, Following a beacon",
-                         "Speed: automatic, once round in about two minutes"]
+                         "Speed: automatic, once round in about two and a half minutes"]
     assert spoken(s.press("Down")) == ["Following a beacon is chosen in the Listen group, not the raster scan."]
     assert spoken(s.press("Left")) == ["Not moving. Space starts."]
     choose(s, "drive")
@@ -395,7 +401,7 @@ def test_holding_right_brings_a_beacon_on_the_right_to_the_centre_and_past_it(f)
     assert beat(f).tones["placed"][0]["pan"] > 0.7   # heard on the right
     f.press("Right")
     offs = []
-    for _ in range(20):
+    for _ in range(35):
         beat(f)
         offs.append(off_the_nose(f))
     assert offs[-1] < -20 and offs == sorted(offs, reverse=True)
@@ -455,7 +461,7 @@ def test_a_steered_lap_ends_with_the_fanfare_and_keeps_near_the_beacon(f):
         if want != held:
             f.press(want) if want else f.release()
             held = want
-    assert 105 < beats * D.FOLLOW_BEAT_S < 125
+    assert 0.9 * D.FOLLOW_LAP_S < beats * D.FOLLOW_BEAT_S < 1.05 * D.FOLLOW_LAP_S
     assert np.median(offs) < 20 and max(gaps) < 1.5
     assert f.shape.drive is None and r.tones["placed"] == [] and not f.release().announcements
 
@@ -488,6 +494,60 @@ def test_starting_from_the_listen_group_goes_to_the_map_where_the_arrows_steer(f
     r = f.run("panel.hear", item="shape:listen:follow", group="shape_listen")
     assert f.drive_due() is not None and r.focus == {"region": "map"}
     assert f.run("panel.hear", item="shape:listen:follow", group="shape_listen").focus is None
+
+
+# What is said on the way, and the hours (P6-T41) ---------------------------------------------------------------------
+
+def test_the_hours_are_the_lines_out_from_the_middle_each_said_once():
+    shape = _diamond()
+    drive = D.make(shape, shape.parts[0], 1000.0)
+    hours = [drive.hour_crossed(drive.xy_at(drive.length_m * k / 500)) for k in range(500)]
+    assert [h for h in hours if h] == list(range(1, 12))
+    at_three = next(k for k, h in enumerate(hours) if h == 3)
+    assert at_three / 500 == pytest.approx(0.25, abs=0.01)   # the east corner
+    drive.jump(0.0)
+
+    def go(bearing):
+        r = math.radians(bearing)
+        return drive.hour_crossed(shape.projection.forward(np.array([[math.sin(r) / 2, math.cos(r) / 2]]))[0])
+
+    assert [go(b) for b in (5, 29, 31, 29, 31, 61, 59, 31, 29, 5, 355, 325)] == [
+        None, None, 1, None, None, 2, None, None, 1, None, 12, 11]
+
+
+def test_from_6_o_clock_the_next_hour_is_7(s):
+    s.press("Ctrl+End")
+    s.press("Space")
+    said = [t for _ in range(150) for t in voiced(beat(s))]
+    hours = [t for t in " ".join(said).replace("'", "").split(". ") if "oclock" in t]
+    assert hours and hours[0].startswith("7")
+
+
+def test_steering_keys_and_beats_do_not_cut_off_what_is_said_and_other_keys_do(f, monkeypatch):
+    monkeypatch.setattr(D, "edge_at", lambda *_a: None)
+    f.press("Space")
+    f.shape.drive.to_say.append("Border with France.")
+    assert not voiced(beat(f))   # not over the words said as it starts
+    f.shape.drive.voice_free = 0.0
+    r = beat(f)
+    assert voiced(r) == ["Border with France."] and not r.stop_voice and not spoken(r)
+    assert not f.press("Right").stop_voice and not beat(f).stop_voice and not f.release().stop_voice
+    # A label waits for the one before it, and those that waited are said together.
+    f.shape.drive.to_say += ["1 o'clock.", "Coast."]
+    waited = 0
+    while not (now := voiced(beat(f))):
+        waited += 1
+    assert now == ["1 o'clock. Coast."] and waited * D.FOLLOW_BEAT_S > 1
+    assert f.press("Space").stop_voice
+
+
+def test_without_the_spatial_voice_or_with_sound_muted_the_screen_reader_says_it(f):
+    f.press("Space")
+    beat(f)
+    f.voice_problem("missing")
+    f.shape.drive.to_say, f.shape.drive.voice_free = ["Coast."], 0.0
+    r = beat(f)
+    assert spoken(r) == ["Coast."] and r.voice is None
 
 
 def test_the_tool_makes_the_fanfare(tmp_path):

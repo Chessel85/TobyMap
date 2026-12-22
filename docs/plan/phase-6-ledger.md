@@ -4,13 +4,21 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-22 December 2026: P6-T40 done (following a beacon, no hum in shape mode). Not tried by the PO yet. Before it, P6-T39 done (continuous beacons); the PO says a continuous sound works better. Before it, P6-T38 done (12 and 6 o'clock, a sound for each beacon). Before it, P6-T37 done (the drive round the edge). Before it, P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
+22 December 2026: P6-T41 done, from the PO's first try of P6-T40 (slower turning, the hours said, the spatial voice). Before it, P6-T40 done (following a beacon, no hum in shape mode). Before it, P6-T39 done (continuous beacons); the PO says a continuous sound works better. Before it, P6-T38 done (12 and 6 o'clock, a sound for each beacon). Before it, P6-T37 done (the drive round the edge). Before it, P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
 
 ### To pick up next
 
-1. The PO tries following a beacon (P6-T40) on Chad. What to ask: does how long a key is held give a feel for the shape, and are the turning, the speed and the beacon's distance ahead right. The numbers to change are at the top of mapcore/shape/drive.py. Suggested by Claude Code and not answered yet: the outline in words, side by side, such as "Side 1 of 5: straight, 940 kilometres, south-east".
+1. The PO tries following a beacon again (P6-T41) on Chad. What to ask: does how long a key is held give a feel for the shape, and are the turning, the speed and the beacon's distance ahead right. The numbers to change are at the top of mapcore/shape/drive.py. Suggested by Claude Code and not answered yet: the outline in words, side by side, such as "Side 1 of 5: straight, 940 kilometres, south-east".
 2. The next features in docs/design/areaSonification.md: "Proposed: a Currently visible group", then "Option to look into: internal features", one at a time. For "Currently visible": _shape_view_box() gives the grid position's box, and _shape_show_tree the items.
 3. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+
+### What P6-T41 built
+
+* FULL_LOCK_DEG_S 37.5 (was 75), FOLLOW_LAP_S 150 (was 120), FOLLOW_LEAD_S 3.5 (was 2.5), chosen with the simulated drivers again: they follow Chad, Italy and Fiji's largest island as well as before, Great Britain a little less well.
+* Drive.hour_crossed: the bearing from the part's middle, on the ground, and the line crossed since the last look; the same line is not said twice running.
+* Drive.to_say and voice_free: what waits for the spatial voice, and when the last label will have been heard, reckoned from its length (WORDS_START_S, WORDS_LETTER_S). SHAPE_TALKS_ON: the commands whose responses do not stop the voice. voice_problem now keeps that the voice is missing or failed (_voice_lacking), and the screen reader then says them.
+* When following, the border said is where the car is, not the beacon ahead of it.
+* Requirements: TCH-5, SON-3, ANN-3.
 
 ### What P6-T40 built
 

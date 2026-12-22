@@ -546,6 +546,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T38: from your notes on P6-T37. The drive starts at 12 o'clock, the edge due north of the part's middle; Ctrl+Home and Ctrl+End go to 12 and 6 o'clock; each beacon has a sound of its own, a bell, two knocks, a drum and a buzz. Opus.
 * [x] P6-T39: from your walk through Chad's drive. The beacons are continuous, each a slowly changing loop, and fall smoothly in pitch and brightness from ahead of you to behind. Opus.
 * [x] P6-T40: from your notes on P6-T39. No driving hum in shape mode; a third choice in the Listen group, Following a beacon: one beacon goes round the edge and you steer a car after it with Left and Right, held. Opus.
+* [x] P6-T41: from your notes on P6-T40. Turning half as fast, with a longer lap and a longer lead to suit; each hour of the clock said as its line is crossed; the hours and borders in the spatial voice, as NVDA stops at every key. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

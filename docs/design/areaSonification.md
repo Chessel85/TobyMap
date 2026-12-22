@@ -141,7 +141,7 @@ Built in TobyMap as P6-T37, from Ideas 5 and 6 and the PO's notes, and changed a
 
 ## To try: following a beacon round the edge (22 December 2026)
 
-Built in TobyMap as P6-T40, beside the drive above. The PO has not tried it yet.
+Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 after the PO tried it.
 
 ### What the PO asked for
 
@@ -154,12 +154,19 @@ Built in TobyMap as P6-T40, beside the drive above. The PO has not tried it yet.
 
 * "Following a beacon" is the third choice in the Listen group, after the raster scan and Driving. Space starts and pauses. From the Listen group, Space also moves you to the map, where Left and Right steer.
 * Only one beacon sounds, a soft rushing chord of its own. It is continuous, and falls in pitch and brightness as it goes behind you, as the others do. There is no driving hum.
-* The beacon starts 2.5 seconds ahead of you.
-* Full lock turns 75 degrees a second, and is reached in 0.4 seconds. Letting go is straight ahead again in 0.15 seconds. The other key takes over at once.
+* The beacon starts 3.5 seconds ahead of you.
+* Full lock turns 37.5 degrees a second, so a right angle takes about two and a half seconds. It was 75, and a tight turn was over too quickly to be felt (P6-T41). Full lock is reached in 0.4 seconds. Letting go is straight ahead again in 0.15 seconds. The other key takes over at once.
 * The car goes at the beacon's speed, with one easing: it slows, to half at most, when it gets close behind the beacon, and speeds up, by half at most, when it falls back. At exactly the same speed, cutting a corner would overtake the beacon, and going wide would lose it for good. The beacon is also quieter the further back you fall.
-* The automatic speed is once round in about two minutes, not one, as there is steering to do. A speed you set is used by both kinds of drive.
+* The automatic speed is once round in about two and a half minutes, not one, as there is steering to do. A speed you set is used by both kinds of drive.
 * The edge followed is smoother than the one Driving uses, as a car cannot follow every inlet. A closer scale follows more of them.
-* The coast, borders, Ctrl+Home, Ctrl+End and the fanfare are as for Driving. The lap ends when the beacon is back at the start.
+* The coast, borders, Ctrl+Home, Ctrl+End and the fanfare are as for Driving. The hours of the clock and the borders are said in the spatial voice (see "What is said on the way"). The lap ends when the beacon is back at the start.
+
+### What is said on the way, in both kinds of drive (P6-T41)
+
+* Crossing a line of the clock, out from the middle of the part, says the hour: "1 o'clock." It is the car that crosses, not the beacon. A line crossed again at once, as in an inlet, is not said again.
+* The hours, the borders and "Back at the start." are in TobyMap's own spatial voice, from the middle. NVDA stops speaking at every key pressed, and TobyMap cannot change that, so words said by NVDA were lost while steering.
+* A new one waits until the one before it has been heard. The steering keys never stop them; any other key does.
+* They still go to Braille, and to Repeat. If the spatial voice is missing, or sound is muted, NVDA says them.
 
 ### To find out by trying it
 

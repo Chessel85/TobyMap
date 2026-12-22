@@ -1968,6 +1968,7 @@ shape_mode:
   panel_hidden: "Information panel and Details hidden."
   panel_shown: "Information panel and Details shown."
   groups:
+    listen: "Listen"
     measures: "Measures of {name}"
     choice: "Show"
     view: "View"
@@ -1989,6 +1990,31 @@ shape_mode:
   row_all_land: "land all the way across"
   no_row: "No row yet. Press {key} for the top row."
   muted: "Sound is muted, so the scan has nothing to play."
+  # The drive round the edge, and the Listen group that chooses it or the raster scan (P6-T37).
+  drive:
+    choices:
+      scan: "Raster scan"
+      drive: "Driving"
+    chose_scan: "Raster scan. {key} on the map plays every row."
+    chose_drive: "Driving. {key} starts and pauses."
+    beacons:
+      north: "Beacon north: {state}"
+      east: "Beacon east: {state}"
+      south: "Beacon south: {state}"
+      west: "Beacon west: {state}"
+    speed: "{speed} kilometres an hour"
+    speed_item: "Speed: {speed}"
+    automatic: "automatic, once round in about a minute"
+    speed_title: "Driving speed in shape mode"
+    started: "Driving clockwise from the north. {length} at {speed}."
+    no_beacons: "No beacon is on."
+    one_part: "Choose one part in the Show group first."
+    muted: "Sound is muted, so the drive has nothing to play."
+    not_driving: "Not driving."
+    no_scan: "Driving is chosen in the Listen group, not the raster scan."
+    border: "Border with {name}."
+    coast: "Coast."
+    finished: "Back at the start."
   # The view (P6-T28).
   turned: "View turned so the long side lies across: {right} is to the right, {up} at the top."
   north_up: "North at the top again."

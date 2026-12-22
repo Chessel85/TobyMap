@@ -75,7 +75,7 @@ def test_a_large_area_is_worked_out_in_the_background(make, monkeypatch):
     assert s.shape.working
     assert spoken(s.press("M")) == [f"Still working out the shape of {s.shape.area.name}."]
     groups = s.panel()
-    assert groups[0]["empty"] == "Working out the shape." and not groups[0]["items"]
+    assert groups[1]["empty"] == "Working out the shape." and not groups[1]["items"]
     job = s.crossed_job()
     assert job is not None and job.get("shape")
     done = s.crossed_finish(job, s.crossed_search(job))
@@ -345,9 +345,9 @@ def test_the_panel_lists_the_measures_the_show_tree_and_the_view(make):
     finish_background(s, s.press("Ctrl+I"))
     name = s.shape.area.name
     groups = s.panel()
-    # P6-T35: the Parts group went, as the Show group's tree holds every part.
-    assert [g["id"] for g in groups] == ["shape_measures", "shape_choice", "shape_view"]
-    measures, choice, _view = groups
+    # P6-T35: the Parts group went, as the Show group's tree holds every part. P6-T37: Listen is first.
+    assert [g["id"] for g in groups] == ["shape_listen", "shape_measures", "shape_choice", "shape_view"]
+    _listen, measures, choice, _view = groups
     assert measures["label"] == f"Measures of {name}, 7 items"
     titles = ["Long or round", "Compact, solid and smooth", "Tapering", "Balance", "Parts", "Coast and border",
               "Widest point"]
@@ -376,7 +376,7 @@ def test_run_report_lists_every_part_of_a_level_largest_first_and_shows_one(make
     parts = s.shape.shape.parts
     if len(parts) <= 25:
         pytest.skip("Fiji in the test pack needs more than 25 parts")
-    line = s.panel()[1]["items"][0]["children"][-1]
+    line = s.panel()[2]["items"][0]["children"][-1]
     r = s.run("panel.go", item=line["id"], group="shape_choice")
     assert r.dialog["kind"] == "report" and r.dialog["title"] == f"{s.shape.area.name}, {len(parts):,} items"
     assert r.dialog["sort"] == "size" and r.dialog["sorts"][0]["label"] == "Largest first"
@@ -406,7 +406,7 @@ def test_a_part_from_the_show_tree_is_shown_alone_and_c_is_gone(make):
     assert s.shape.choice == "part" and s.shape.part == 2 and s.shape.measures.part == 2
     second = s._shape_part_words(s.shape.shape.parts[1])
     assert spoken(r)[0].startswith(f"Showing {second}. ")
-    tree = s.panel()[1]["items"][0]
+    tree = s.panel()[2]["items"][0]
     assert not tree["label"].startswith("Selected") and not tree.get("bold")
     assert tree["children"][1]["label"].startswith(f"Selected, {second}") and tree["children"][1]["bold"]
     r = finish_background(s, s.run("panel.go", item="shape:choice:whole", group="shape_choice"))
@@ -453,7 +453,7 @@ def test_the_show_tree_puts_each_part_in_its_smallest_group(make):
         g.area_km2 = sum(p.area_km2 for p in s.shape.shape.parts if p.number in g.parts)
     s.shape.shape.groups = [outer, inner]
     s._panel_cache = None
-    kids = s.panel()[1]["items"][0]["children"]
+    kids = s.panel()[2]["items"][0]["children"]
     ids = [k["id"] for k in kids]
     assert "shape:group:1" in ids and f"shape:tree:{numbers[0]}" in ids and f"shape:tree:{numbers[1]}" not in ids
     group = kids[ids.index("shape:group:1")]
@@ -557,8 +557,9 @@ def test_enter_on_a_measure_says_it(make):
 def test_shift_and_a_number_go_to_shape_modes_groups(make):
     s = make()
     s.press("Ctrl+I")
-    assert s.press("Shift+2").focus == {"region": "panel", "group": "shape_choice", "heading": True}
-    assert s.press("Shift+3").focus["group"] == "shape_view"
+    assert s.press("Shift+1").focus["group"] == "shape_listen"
+    assert s.press("Shift+3").focus == {"region": "panel", "group": "shape_choice", "heading": True}
+    assert s.press("Shift+4").focus["group"] == "shape_view"
     assert s.press("Shift+8").focus["group"] == "shape_view"
 
 

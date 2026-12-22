@@ -4,21 +4,25 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-22 December 2026: P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
+22 December 2026: P6-T37 done (the drive round the edge). Before it, P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
 
-### To pick up next (21 December 2026)
+### To pick up next
 
-1. Check continuous integration for the P6-T36 commit.
-2. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+1. The PO tries the drive (P6-T37). Not built, to decide after that: sharp corners said or clicked, and the map following the drive.
+2. The next features in docs/design/areaSonification.md: "Proposed: a Currently visible group", then "Option to look into: internal features", one at a time. For "Currently visible": _shape_view_box() gives the grid position's box, and _shape_show_tree the items.
+3. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
 
-### To pick up next (22 December 2026)
+### What P6-T37 built
 
-1. Check continuous integration for the P6-T36 commit.
-2. The PO wants to start on the next shape mode features, set out in docs/design/areaSonification.md, three new sections:
-   * "Next: the drive around the perimeter": one part only, a beacon from north, the hum, the neighbour said at each border. Talk it through with the PO one point at a time before building (the document's "Claude Input" section asks for that), starting with its three questions.
-   * "Proposed: a Currently visible group": under the Show group, the parts and groups wholly or partly in the current grid position.
-   * "Option to look into: internal features": how the shape is divided up inside, or where features are. Five ways listed, to look into one at a time.
-3. Useful code for the drive: network mode's driving (the hum, mapcore/sound/scene.py, Session drive_due) and the beacon; the chosen part's outline is ShapeMode.measures' part geometry, projected (mapcore/shape/measures.py); the neighbours' STRtree is Shape.neighbours. For "Currently visible": _shape_view_box() gives the grid position's box, and _shape_show_tree the items.
+* mapcore/shape/drive.py: Drive (points clockwise from the most northerly, metres along on the ground, heading from latitude and longitude, not the projection), make, edge_at, auto_speed_kmh, BEACONS (bearing and pitch), BEAT_S 0.4, LAP_S 60, DETAIL_PIXELS 8.
+* The clock is driving's own: Session.drive_due answers for shape mode, and drive.step becomes shape.drive_step through SHAPE_INSTEAD, so neither shell changed. Session.hum and beacon know of the drive.
+* Settings, under elsewhere: shape_listen, shape_beacon_north and the other three, shape_drive_speed (0 automatic). The panel's group shape_listen is Shift+1; the others moved on by one.
+* Shape.neighbour_names, beside the neighbours' STRtree, for "Border with France.". An edge is said once it is the same for two beats.
+* The earcon shape_finished, shape-finished.wav, from tools/make_placeholder_sounds.py.
+* Checked on the world pack: Chad 5,460 km, 150 beats, its six neighbours in order; Italy's mainland, France, Switzerland, Austria, Slovenia and coast; Great Britain; Fiji's largest island. A beat takes under 1 ms, starting under 0.1 s.
+* Continuous integration had failed since P6-T34 on one browser test, test_shape_mode_in_the_browser, which looked for "Position 2 across" at the start of the words, where the scale comes first. The test was wrong, and is put right.
+* Tests: test_shape_drive.py, and one each in the desktop's and the browser's shape mode tests.
+* Requirements: TCH-5, SON-6, SON-10.
 
 ### What P6-T36 built
 

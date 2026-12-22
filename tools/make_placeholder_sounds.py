@@ -57,6 +57,7 @@ TONES = {
     "scan_outside": [(220, 0.05)],
     "scan_edge": [(2400, 0.008)],
     "shape_working": [(1400, 0.012), (0, 0.03), (1400, 0.012)],   # P6-T36: a soft double click each second
+    "shape_finished": [(523, 0.07), (659, 0.07), (784, 0.07), (1047, 0.26)],   # P6-T37: a small fanfare, a rising chord
 }
 VOLUME = 0.35
 SOFTER: dict[str, float] = {"scan_outside": 0.2}   # earcons quieter than VOLUME

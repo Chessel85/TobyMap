@@ -140,6 +140,7 @@ class Shape:
     parts: list[Part]
     neighbours: object = None      # the neighbours' parts near it, projected, in a shapely STRtree; None when not known
     groups: list = field(default_factory=list)   # the groups of islands among the parts (P6-T33)
+    neighbour_names: list = field(default_factory=list)   # whose each shape in neighbours is, for the drive (P6-T37)
 
     @property
     def area_km2(self) -> float:
@@ -151,10 +152,10 @@ class Shape:
         return held[1]
 
 
-def prepare(geoms, neighbours=None) -> Shape:
+def prepare(geoms, neighbours=None, names=None) -> Shape:
     """The parts of an area from its outline as read (shapes in longitude and latitude, cut by the pack tiles), in
     its own projection, largest first. neighbours, when given, are the outlines of the areas beside it, of its own
-    layer: an empty list says it has none, so all its outline is coast."""
+    layer: an empty list says it has none, so all its outline is coast. names says whose each of neighbours is."""
     import shapely
 
     geoms = [g for g in geoms if g is not None and not g.is_empty]
@@ -169,20 +170,22 @@ def prepare(geoms, neighbours=None) -> Shape:
         at = poly.representative_point() if k > 1 else poly.point_on_surface()
         lat, lon = proj.inverse(at.x, at.y)
         parts.append(Part(k, poly.area / 1e6, lat, lon, poly))
-    near = None
+    near, near_names = None, []
     if neighbours is not None:
         # Only what lies near the area is kept, cut in longitude and latitude before it is projected, as a large
         # neighbour, such as Russia beside Norway, reaches round the globe. Never joined: only distances are taken.
         own = shapely.union_all([shapely.envelope(g) for g in geoms]).buffer(1.0).envelope if geoms else None
         flat_n = []
-        for g in neighbours:
+        for g, name in zip(neighbours, names if names is not None else [""] * len(neighbours)):
             if g is None or g.is_empty:
                 continue
             g = shapely.clip_by_rect(g, *own.bounds) if own is not None else g
             if not g.is_empty:
-                flat_n.extend(p for p in shapely.get_parts(_project(g, proj)) if shapely.get_type_id(p) == 3)
+                own_parts = [p for p in shapely.get_parts(_project(g, proj)) if shapely.get_type_id(p) == 3]
+                flat_n.extend(own_parts)
+                near_names.extend([name] * len(own_parts))
         near = shapely.STRtree(flat_n)
-    return Shape(proj, parts, near)
+    return Shape(proj, parts, near, neighbour_names=near_names)
 
 
 def _join(flat) -> list:

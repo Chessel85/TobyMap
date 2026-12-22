@@ -550,6 +550,34 @@ elsewhere:
     label: Slice lines
     kind: yes_no
     default: false
+  # The Listen group of shape mode's panel (P6-T37): the raster scan or driving, the drive's beacons and its speed.
+  - id: shape_listen
+    label: Listen to the shape by
+    kind: choice
+    default: scan
+    choices: [[scan, Raster scan], [drive, Driving]]
+  - id: shape_beacon_north
+    label: Beacon north
+    kind: yes_no
+    default: true
+  - id: shape_beacon_east
+    label: Beacon east
+    kind: yes_no
+    default: false
+  - id: shape_beacon_south
+    label: Beacon south
+    kind: yes_no
+    default: false
+  - id: shape_beacon_west
+    label: Beacon west
+    kind: yes_no
+    default: false
+  - id: shape_drive_speed
+    label: "Speed, in kilometres an hour; 0 goes round in about a minute"
+    kind: number
+    default: 0
+    min: 0
+    max: 10000000
 
 # The verbosity presets (P2-T11; ACC-5, DP144): the switches each one sets. Custom sets
 # none; it is what the preset says when the switches match no preset.

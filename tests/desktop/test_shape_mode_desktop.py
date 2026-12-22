@@ -59,8 +59,8 @@ def test_measures_worked_out_in_the_background_fill_the_panel(qtbot, test_pack, 
     _settle(qtbot, w, lambda: not w.session.shape.working)
     _settle(qtbot, w, lambda: any(t.startswith("The shape of ") for t in w.announcer.texts))
     w.refresh_panel() if hasattr(w, "refresh_panel") else None
-    _settle(qtbot, w, lambda: w.tree.topLevelItemCount() == 3   # Parts went (P6-T35)
-            and w.tree.topLevelItem(0).text(0).startswith("Measures of "))
+    _settle(qtbot, w, lambda: w.tree.topLevelItemCount() == 4   # Listen is first (P6-T37)
+            and w.tree.topLevelItem(1).text(0).startswith("Measures of "))
 
 
 def test_the_scan_reaches_the_sound_player(qtbot, test_pack, tmp_path):
@@ -120,3 +120,21 @@ def test_the_colours_dialog_holds_changes_until_ok_and_refuses_colours_too_close
     QApplication.processEvents()
     assert not box.isVisible()
     assert (w.session.settings["shape_colour"], w.session.settings["shape_brightness"]) == ("white", 80)
+
+
+def test_a_drive_plays_its_beacons_on_the_driving_clock(qtbot, test_pack, tmp_path):
+    # P6-T37: Space starts the drive round the edge, the driving clock sends its beats, and Space pauses it.
+    w = make_window(qtbot, test_pack, tmp_path, state=KENT)
+    qtbot.keyClick(w.map, Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier)
+    _settle(qtbot, w, lambda: w.session.shape is not None and not w.session.shape.working)
+    w.dispatch("panel.go", item="shape:listen:drive", group="shape_listen")
+    w.dispatch("panel.go", item="shape:tree:1", group="shape_choice")
+    _settle(qtbot, w, lambda: not w.session.shape.working)
+    before = len(w.spatial.played)
+    qtbot.keyClick(w.map, Qt.Key.Key_Space)
+    _settle(qtbot, w, lambda: len(w.spatial.played) >= before + 3)
+    assert all(p["sound"] == "beacon" for p in w.spatial.played[before:]) and w.spatial.hum_now is not None
+    qtbot.keyClick(w.map, Qt.Key.Key_Space)
+    QApplication.processEvents()
+    assert w.announcer.texts[-1] == "Paused." and w.spatial.hum_now is None
+    assert w.session.drive_due() is None

@@ -55,13 +55,15 @@ def work(store, area, shape: M.Shape | None, choice: str, part: int | None):
         # A large outline, such as the United Kingdom's 270,000 points, takes seconds to join: said as heavy, so
         # the session hands it to the background at once and shape mode speaks first (P6-T34).
         yield HEAVY if _points(geoms) > HEAVY_POINTS else None
-        neighbours = []
+        neighbours, names = [], []
         for identifier, _km in store.relationships(area.id).get("next", ()):
             other = store.feature(identifier)
             if other is not None and other.layer == area.layer and other.record.get("bbox") is not None:
-                neighbours.extend(store.outline(other, tolerance)[0])
+                found = store.outline(other, tolerance)[0]
+                neighbours.extend(found)
+                names.extend([other.name] * len(found))
                 yield
-        shape = M.prepare(geoms, neighbours)
+        shape = M.prepare(geoms, neighbours, names)
         yield
         yield from name_parts(store, area, shape.parts[:NAMED_PARTS], shape)
         yield from group_rest(store, shape)
@@ -169,6 +171,7 @@ class ShapeMode:
     fine_tolerance: float = 0.0   # the tolerance the last of it was read at
     playing: dict | None = None   # the scan last played, its notes and when it started, for Ctrl+Space (P6-T35)
     paused: dict | None = None    # the scan paused, and how far it had gone, for Space and Page Down
+    drive: object = None          # the drive round the edge (P6-T37), a mapcore.shape.drive.Drive, going or paused
     tree: tuple | None = None     # the Show group's tree as last made, and what it was made for (P6-T35)
     box: tuple | None = None      # the box round the parts chosen (P6-T30); None for the whole area's own box
 

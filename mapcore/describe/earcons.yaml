@@ -18,6 +18,7 @@
 - {event: scan_outside, file: scan-outside.wav, label: "Scan: outside", meaning: "A low, quieter tone in shape mode's scan, where the row is outside the area.", phase: 6}
 - {event: shape_working, file: shape-working.wav, label: Working out a shape, meaning: "Played every second while shape mode works out a shape's outline and measures, until it is ready.", phase: 6}
 - {event: scan_edge, file: scan-edge.wav, label: "Scan: edge", meaning: "A click in shape mode's scan, where the row crosses the area's edge.", phase: 6}
+- {event: shape_finished, file: shape-finished.wav, label: Drive finished, meaning: "A small fanfare when a drive round a shape's edge is back where it started.", phase: 6}
 - {event: drive_hum, file: drive-hum.wav, label: Driving hum, meaning: "A low, quiet hum from straight ahead while driving, like an electric car. Its pitch rises with the speed.", phase: 5}
 - {event: line_crossing, file: line-crossing.wav, label: Line crossed, meaning: "Crossing a line of a layer that has a crossing sound.", phase: 2}
 - {event: meridian_crossed, file: meridianCrossed.wav, label: Meridian crossed, meaning: "Crossing the prime meridian or the 180 degree meridian.", phase: 2}

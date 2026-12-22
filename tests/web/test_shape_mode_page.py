@@ -15,6 +15,11 @@ def wait_for(app, text_start, timeout=60_000):
         f"window.tobymap.announcements.some(a => a.text.startsWith({text_start!r}))", timeout=timeout)
 
 
+def wait_for_part(app, text, timeout=60_000):
+    app.wait_for_function(
+        f"window.tobymap.announcements.some(a => a.text.includes({text!r}))", timeout=timeout)
+
+
 def test_shape_mode_in_the_browser(page, site_url):
     app = open_app(page, site_url, state=KENT)
     app.focus("#map")
@@ -27,7 +32,7 @@ def test_shape_mode_in_the_browser(page, site_url):
     app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
                           ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
     app.keyboard.press("PageDown")   # shape mode's zoom, not the map's
-    wait_for(app, "Position 2 across and 2 down in grid 3 by 3.")
+    wait_for_part(app, "Position 2 across and 2 down in grid 3 by 3.")   # after the scale
     app.keyboard.press("h")
     wait_for(app, "Information panel and Details hidden.")
     assert app.evaluate("document.getElementById('side').hidden")
@@ -70,3 +75,26 @@ def test_the_colours_dialog_in_the_browser(page, site_url):
     app.focus("#map")
     app.keyboard.press("v")
     wait_for(app, "View turned so the long side lies across: ")
+
+
+def test_a_drive_in_the_browser(page, site_url):
+    # P6-T37: driving chosen in the Listen group; Space starts the drive, its beacons play, and Space pauses it.
+    app = open_app(page, site_url, state=KENT)
+    app.focus("#map")
+    app.keyboard.press("Control+i")
+    app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
+                          ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
+    app.keyboard.press("Shift+1")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
+    app.keyboard.press("ArrowDown")
+    app.keyboard.press("ArrowDown")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Driving')")
+    app.keyboard.press("Enter")
+    wait_for(app, "Driving. Space starts and pauses.")
+    before = app.evaluate("window.tobymap.placed.length")
+    app.focus("#map")
+    app.keyboard.press("Space")
+    wait_for(app, "Driving clockwise from the north. ")
+    app.wait_for_function(f"window.tobymap.placed.length >= {before + 3}")
+    app.keyboard.press("Space")
+    wait_for(app, "Paused.")

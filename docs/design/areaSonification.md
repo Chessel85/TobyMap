@@ -107,28 +107,34 @@ Built in TobyMap as P6-T32, with the grid dividing into thirds, as the PO chose.
 * Glossary first: "Shape grid" and "Grid position" are new words. "Grid square" already means something else, in the build.
 * Tests first, in tests/mapcore/test_shape_mode.py; wording held there. Update the user experience description (section 11.3), the release notes, phase-6.md (a new task, P6-T32) and its ledger.
 
-## Next: the drive around the perimeter (proposed, 22 December 2026)
+## Agreed: the drive around the perimeter (22 December 2026)
 
-The next feature, from Ideas 5 and 6. To be talked through with the PO, one point at a time, before building.
+Built in TobyMap as P6-T37, from Ideas 5 and 6 and the PO's notes.
 
-### What it would do
+### What the PO asked for
 
-* A key starts a drive along the edge of what is shown, going clockwise from the most northerly point. The driving hum plays, and an orientation beacon pulses from north, lower in pitch when behind, as in network mode's driving.
-* Turns are heard as the beacon swings round. Sharp corners could be said, "Sharp left", or played as a click.
-* Where the edge changes from coast to a land border, the neighbour is said: "Border with France." Back on the coast: "Coast."
-* The speed is set with the same keys as driving. Ctrl+Space pauses and Space goes on, as in the scan.
-* The drive follows the edge at a detail to suit the scale, so a close scale hears the inlets and a wide one only the main turns.
+* The first group of the Information panel, Listen, chooses the raster scan or driving.
+* The drive starts from the north and goes clockwise.
+* Beacons can be on at any of north, east, south and west. Each has its own pitch, and they play in turn.
+* The speed is set in kilometres an hour. The beacons and the speed are set in the Listen group.
+* Space starts and pauses the drive.
+* Back at the starting point, the drive stops with a small fanfare.
 
-### Only one part
+### As built
 
-* The drive goes round one part only. If the area has more than one part and the whole area is shown, the key says "Choose one part in the Show group first." A group of islands counts as more than one part.
-* Lakes and other holes inside the part are not driven round, at least at first.
+* With Driving chosen, the Listen group also lists the four beacons, each on or off, and the speed. Enter switches a beacon, or opens the speed. North is on at first. All are kept for next time, and a change while driving is heard at the next beacon sound.
+* The pitches: north highest, then east, west, and south lowest. A beacon behind you is a little lower and muffled, as elsewhere in TobyMap, but never as low as the next beacon's pitch.
+* A beacon sounds every 0.4 seconds, whatever the speed. With four on, each is heard every 1.6 seconds.
+* The speed is automatic at first (0 in its box): once round in about a minute, whatever the size of the shape. Chad is 330,000 kilometres an hour, Fiji's largest island 34,000. TobyMap says the length and the speed as the drive starts.
+* The driving hum plays, higher at a faster speed than the automatic one.
+* The drive goes round one part, on its outer edge only. With more than one part shown, Space says "Choose one part in the Show group first."
+* Where the edge changes, it says "Border with France." or "Coast."
+* The edge followed suits the scale when the drive starts, so a closer scale hears more of the inlets, down to the outline the measures use. The map stays still.
 
-### Questions for the PO
+### Not built, to decide after trying it
 
-* Start from the most northerly point, or from where the view is now?
-* Clockwise, or the way the PO chooses?
-* Should the map follow the drive, moving the grid position as it goes, or stay still?
+* Sharp corners said, "Sharp left", or played as a click.
+* The map following the drive, or a mark on the map where the drive is.
 
 ## Proposed: a "Currently visible" group (22 December 2026)
 

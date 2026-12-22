@@ -3954,7 +3954,7 @@ class MapSession(ShapeCommands):
 
         on = bool(self.settings["beacon_on"])
         out = {"on": on, "placed": None, "interval_s": float(self.settings["beacon_interval_s"])}
-        if not on or self.settings["mute"]:
+        if not on or self.settings["mute"] or self._shape_drive_running():   # its own beacons play then (P6-T37)
             return out
         w = self.world
         distance, bearing = self._beacon_target()
@@ -4636,6 +4636,8 @@ class MapSession(ShapeCommands):
     def drive_due(self) -> float | None:
         """Seconds until the next drive step, or None when not driving. The shell's own clock, a sleeping thread
         on the desktop as for a held key, sends drive.step then."""
+        if self.shape is not None:   # shape mode's drive round the edge (P6-T37), on the same clock
+            return self.shape_drive_due()
         if self.driving is None:
             return None
         return max(0.0, self._drive_due - self.clock())
@@ -4657,9 +4659,11 @@ class MapSession(ShapeCommands):
         {"placed": None, "stop": {"seconds", "pitch"}}, falling to that pitch as it fades out over the seconds."""
         from mapcore.sound.scene import place
 
-        if self.driving is None or not self.earcon_on("drive_hum"):
+        shape = self.shape_drive_hum()   # shape mode's drive (P6-T37): at its automatic speed, as HUM_BASE_SPEED
+        driving = self.driving is not None or shape is not None
+        if not driving or not self.earcon_on("drive_hum"):
             was, self._hum_pitch = self._hum_pitch, None
-            if self.driving is None and was is not None and self.earcon_on("drive_hum"):
+            if not driving and was is not None and self.earcon_on("drive_hum"):
                 return {"placed": None, "stop": {"seconds": HUM_STOP_S, "pitch": round(was * HUM_STOP_FALL, 6)}}
             return {"placed": None}
         ahead = describer.facing(self.world) or 0.0
@@ -4667,7 +4671,8 @@ class MapSession(ShapeCommands):
                        self.settings["sound_mode"]).to_dict()
         placed["file"] = self.earcon_file("drive_hum")
         placed["gain"] *= placed["file"]["gain"] * HUM_GAIN   # its own volume in the Earcons tab, halved (P5-T13w)
-        placed["pitch"] = self._hum_pitch = self.hum_pitch(float(self.settings["drive_speed"]))
+        speed = float(self.settings["drive_speed"]) if shape is None else min(HUM_BASE_SPEED * shape, DRIVE_SPEEDS[-1])
+        placed["pitch"] = self._hum_pitch = self.hum_pitch(speed)
         return {"placed": placed}
 
     def _drive_start(self, **_a) -> Response:
@@ -5733,6 +5738,8 @@ class MapSession(ShapeCommands):
         self.panel()   # the items' places are kept as the panel is made
         if not item and self.panel_on_item:
             item, group = self.panel_item, self.panel_group
+        if self.shape is not None and (item or "").startswith("shape:listen:") and self._shape_drives():
+            return self._shape_drive_key()   # Space starts and pauses the drive in the Listen group too (P6-T37)
         groups = [group] if group else registry.panel_groups()
         spot = next((self._spots[(g, item)] for g in groups if (g, item) in self._spots), None)
         if spot is None:   # a group heading: nothing is said or done (the PO, 10 November 2026)

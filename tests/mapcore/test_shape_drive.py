@@ -1,0 +1,282 @@
+"""The drive round a shape's edge (P6-T37; TCH-5, SON-10, SON-6, AD-10): the Listen group chooses the raster scan or
+driving; Space starts and pauses the drive, clockwise from the most northerly point; beacons at any of north, east,
+south and west, each at its own pitch, in turn; the speed; the neighbours named; the fanfare back at the start."""
+import math
+
+import numpy as np
+import pytest
+import shapely
+
+from mapcore.session import MapSession
+from mapcore.shape import drive as D
+from mapcore.shape import measures as M
+from tools import make_placeholder_sounds
+
+KENT = {"lat": 51.2, "lon": 1.2, "zoom_m": 100000, "step_m": 25000}
+FIJI = {"lat": -16.5, "lon": 179.99, "zoom_m": 1000000, "step_m": 1000}
+W, H = 800, 600
+
+
+class Clock:
+    now = 100.0
+
+    def __call__(self):
+        return self.now
+
+
+def spoken(response):
+    return [a["text"] for a in response.announcements if a["channel"] == "speech"]
+
+
+def turn_between(a, b):
+    return abs((a - b + 180) % 360 - 180)
+
+
+# Made-up shapes ---------------------------------------------------------------------------------------------------
+
+def _diamond(neighbours=(), names=()):
+    return M.prepare([shapely.Polygon([(0, 1), (1, 0), (0, -1), (-1, 0)])], list(neighbours), list(names))
+
+
+def test_a_drive_goes_clockwise_from_the_most_northerly_point_and_ends_there():
+    shape = _diamond()
+    drive = D.make(shape, shape.parts[0], 1000.0)
+    lat, lon = shape.projection.inverse(*drive.xy[0])
+    assert lat == pytest.approx(1.0, abs=0.01) and lon == pytest.approx(0.0, abs=0.01)
+    assert np.allclose(drive.xy[0], drive.xy[-1])
+    # Clockwise: a quarter of the way round is the east corner, and three quarters the west.
+    assert shape.projection.inverse(*drive.xy_at(drive.length_m / 4))[1] == pytest.approx(1.0, abs=0.02)
+    assert shape.projection.inverse(*drive.xy_at(drive.length_m * 3 / 4))[1] == pytest.approx(-1.0, abs=0.02)
+    assert drive.length_m == pytest.approx(4 * math.hypot(111_195, 111_195), rel=0.01)
+    headings = []
+    for quarter in range(4):
+        drive.at_m = drive.length_m * (quarter + 0.5) / 4
+        headings.append(drive.heading(1000.0))
+    assert all(turn_between(h, want) < 2 for h, want in zip(headings, (135, 225, 315, 45)))
+
+
+def test_the_heading_is_true_on_the_ground_far_from_the_shapes_middle():
+    # A wide box at 60 north: along its south side, near its west end, the drive goes due west.
+    shape = M.prepare([shapely.box(0, 59, 60, 65)], [])
+    drive = D.make(shape, shape.parts[0], 1000.0)
+    lats, lons = shape.projection.inverse_many(drive.xy)
+    k = int(np.argmin(np.hypot(lats - 59.0, lons - 5.0)))
+    drive.at_m = float(drive.along[k])
+    assert turn_between(drive.heading(1000.0), 270) < 3
+
+
+def test_no_beacon_behind_you_has_the_pitch_of_another():
+    from mapcore.sound.scene import BEHIND_PITCH
+
+    pitches = [p for _b, p in D.BEACONS.values()]
+    heard = sorted(pitches + [p * BEHIND_PITCH for p in pitches])
+    assert all(b / a > 1.05 for a, b in zip(heard, heard[1:]))
+    assert max(D.BEACONS, key=lambda b: D.BEACONS[b][1]) == "north"
+
+
+def test_the_edge_is_coast_or_the_neighbours_border():
+    shape = _diamond([shapely.Polygon([(0, 1), (1, 0), (1, 1)])], ["Eastland"])
+    drive = D.make(shape, shape.parts[0], 1000.0)
+    drive.at_m = drive.length_m / 8
+    assert D.edge_at(shape, drive) == "Eastland"
+    drive.at_m = drive.length_m * 5 / 8
+    assert D.edge_at(shape, drive) == ""
+    alone = _diamond()
+    assert D.edge_at(alone, D.make(alone, alone.parts[0], 1000.0)) == ""
+
+
+def test_the_automatic_speed_goes_round_in_about_a_minute():
+    for km in (3, 120, 5500, 60000):
+        kmh = D.auto_speed_kmh(km * 1000.0)
+        assert 55 < km / kmh * 3600 < 65
+
+
+# In shape mode ------------------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def make(test_pack):
+    made = []
+
+    def _make(state=KENT):
+        s = MapSession(packs=[test_pack], saved_state=dict(state))
+        s.clock = Clock()
+        s.start()
+        s.map_size = (W, H)
+        s.press("Ctrl+I")
+        while s.shape.working:
+            job = s.crossed_job()
+            s.crossed_finish(job, s.crossed_search(job))
+        made.append(s)
+        return s
+
+    yield _make
+    for s in made:
+        s.store.close()
+
+
+@pytest.fixture
+def s(make):
+    """Shape mode with driving chosen and one part shown."""
+    session = make()
+    choose(session, "drive")
+    if len(session.shape.shape.parts) > 1:
+        session.run("panel.go", item="shape:tree:1", group="shape_choice")
+        assert not session.shape.working
+    return session
+
+
+def choose(s, value):
+    return s.run("panel.go", item=f"shape:listen:{value}", group="shape_listen")
+
+
+def beat(s):
+    s.clock.now += s.drive_due()
+    return s.run("drive.step")   # what the shells' driving clock sends
+
+
+def listen(s):
+    [group] = [g for g in s.panel() if g["id"] == "shape_listen"]
+    return [i["label"] for i in group["items"]]
+
+
+def test_the_first_group_chooses_the_raster_scan_or_driving(make):
+    s = make()
+    assert s.panel()[0]["id"] == "shape_listen" and s.panel()[0]["label"] == "Listen"
+    assert listen(s) == ["Selected, Raster scan", "Driving"]
+    r = choose(s, "drive")
+    assert spoken(r) == ["Driving. Space starts and pauses."] and r.settings_changed and r.panel_stale
+    assert listen(s) == ["Raster scan", "Selected, Driving", "Beacon north: on", "Beacon east: off",
+                         "Beacon south: off", "Beacon west: off", "Speed: automatic, once round in about a minute"]
+    r = s.press("Down")
+    assert not r.sweep and spoken(r) == ["Driving is chosen in the Listen group, not the raster scan."]
+    choose(s, "scan")
+    assert s.press("Down").sweep
+
+
+def test_space_starts_pauses_and_goes_on(s):
+    assert s.drive_due() is None
+    r = s.press("Space")
+    [said] = spoken(r)
+    assert said.startswith("Driving clockwise from the north. ") and said.endswith(" kilometres an hour.")
+    assert r.hum["placed"] is not None and s.drive_due() == pytest.approx(D.BEAT_S)
+    for _ in range(5):
+        beat(s)
+    at = s.shape.drive.at_m
+    assert at > 0
+    r = s.press("Space")
+    assert spoken(r) == ["Paused."] and s.drive_due() is None and r.hum["placed"] is None
+    assert not s.run("drive.step").sounds and s.shape.drive.at_m == at   # a late beat does nothing
+    r = s.press("Space")
+    assert spoken(r) == [] and s.drive_due() == 0.0
+    beat(s)
+    assert s.shape.drive.at_m > at
+    s.press("Ctrl+Space")
+    assert s.drive_due() is None
+
+
+def test_space_works_in_the_listen_group_too(s):
+    s.run("panel.hear", item="shape:listen:drive", group="shape_listen")
+    assert s.drive_due() is not None
+    s.run("panel.hear", item="shape:listen:speed", group="shape_listen")
+    assert s.drive_due() is None
+
+
+def test_the_beacons_play_in_turn_each_at_its_pitch_and_from_its_direction(s):
+    for name in ("east", "south", "west"):
+        assert spoken(choose(s, name)) == [f"Beacon {name}: on."]
+    s.press("Space")
+    from mapcore.sound.scene import BEHIND_PITCH
+
+    for name in ("north", "east", "south", "west", "north"):
+        drive = s.shape.drive
+        step = s._shape_drive_kmh(drive.length_m) / 3.6 * D.BEAT_S
+        heading = drive.heading(step)
+        [placed] = beat(s).sounds
+        bearing, pitch = D.BEACONS[name]
+        assert placed["sound"] == "beacon"
+        assert turn_between(placed["relative_deg"], bearing - heading) < 0.01
+        assert placed["pitch"] == pytest.approx(pitch * (BEHIND_PITCH if placed["behind"] else 1.0))
+    # Switched off while driving, a beacon drops out at the next beat.
+    for name in ("north", "east", "south"):
+        choose(s, name)
+    pitches = {round(beat(s).sounds[0]["pitch"] / D.BEACONS["west"][1], 2) for _ in range(4)}
+    assert pitches <= {1.0, BEHIND_PITCH}
+
+
+def test_back_at_the_start_a_fanfare_and_the_drive_is_over(s):
+    s.press("Space")
+    beats = 0
+    while True:
+        r = beat(s)
+        beats += 1
+        assert beats < 400
+        if "shape_finished" in r.earcons:
+            break
+    assert spoken(r) == ["Back at the start."] and not r.sounds
+    assert s.drive_due() is None and s.shape.drive is None and r.hum["placed"] is None
+    assert 55 < beats * D.BEAT_S < 66   # the automatic speed
+    assert spoken(s.press("Space"))[0].startswith("Driving clockwise")   # and round again
+
+
+def test_the_speed_is_set_in_its_dialog_and_changes_a_drive_going_on(s):
+    d = choose(s, "speed").dialog
+    assert d["kind"] == "fields" and d["ok"] and d["cancel"] and [f["id"] for f in d["fields"]] == ["shape_drive_speed"]
+    s.press("Space")
+    beat(s)
+    r = s.run(d["submit"], values={"shape_drive_speed": 3600})
+    assert spoken(r) == ["Speed: 3,600 kilometres an hour."] and "Speed: 3,600 kilometres an hour" in listen(s)
+    before = s.shape.drive.at_m
+    beat(s)
+    assert s.shape.drive.at_m - before == pytest.approx(1000 * D.BEAT_S)
+    assert s.run(d["submit"], values={"shape_drive_speed": -1}).error
+    assert s.settings["shape_drive_speed"] == 3600
+
+
+def test_more_than_one_part_asks_for_one(make):
+    s = make(FIJI)
+    choose(s, "drive")
+    assert len(s.shape.shape.parts) > 1
+    assert spoken(s.press("Space")) == ["Choose one part in the Show group first."] and s.drive_due() is None
+
+
+def test_muted_no_beacons_and_the_orientation_beacon(s):
+    s.settings.set("beacon_on", True)
+    assert s.beacon()["placed"] is not None
+    s.press("Space")
+    assert s.beacon()["placed"] is None   # the drive's own beacons are heard alone
+    s.press("Space")
+    choose(s, "north")
+    s.shape.drive = None
+    assert spoken(s.press("Space"))[0].endswith("No beacon is on.")
+    assert beat(s).sounds == []
+    s.press("Space")
+    s.settings.set("mute", True)
+    assert spoken(s.press("Space")) == ["Sound is muted, so the drive has nothing to play."]
+
+
+def test_choosing_the_raster_scan_another_part_or_leaving_ends_the_drive(s):
+    s.press("Space")
+    choose(s, "scan")
+    assert s.drive_due() is None and s.shape.drive is None
+    choose(s, "drive")
+    s.press("Space")
+    s.run("panel.go", item="shape:choice:whole", group="shape_choice")
+    assert s.drive_due() is None and s.shape.drive is None
+    s.run("panel.go", item="shape:tree:1", group="shape_choice")
+    s.press("Space")
+    assert s.drive_due() is not None
+    r = s.press("Ctrl+I")
+    assert s.shape is None and s.drive_due() is None and r.hum["placed"] is None
+
+
+def test_the_coast_or_border_is_said_where_it_changes_once(s, monkeypatch):
+    edges = iter(["", "", "", "France", "", "France", "France", "France", ""])
+    monkeypatch.setattr(D, "edge_at", lambda shape, drive: next(edges))
+    s.press("Space")
+    said = [t for _ in range(9) for t in spoken(beat(s))]
+    assert said == ["Coast.", "Border with France."]   # a single beat of something else is passed over
+
+
+def test_the_tool_makes_the_fanfare(tmp_path):
+    make_placeholder_sounds.main(["--out", str(tmp_path)])
+    assert (tmp_path / "shape-finished.wav").stat().st_size > 40_000

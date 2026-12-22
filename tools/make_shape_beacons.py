@@ -81,7 +81,17 @@ SOUNDS = {"beacon_north": (glass, 0.8), "beacon_east": (roll, 0.9), "beacon_sout
           "beacon_west": (reed, 0.8), "beacon_follow": (rush, 0.9)}
 
 
+
+def line() -> np.ndarray:
+    """Tracing the edge (P6-T51): the raster scan's land tone, 880 Hz, held steady so its pitch is plain, with a little
+    of the notes above it, which make it easier to place."""
+    return _tone(880.0) + 0.3 * _tone(1760.0, 1.0) + 0.12 * _tone(2640.0, 2.0)
+
+
+STEADY = {"trace_edge": (line, 0.8)}
+
+
 def make(event: str) -> np.ndarray:
-    sound, weight = SOUNDS[event]
+    sound, weight = (SOUNDS | STEADY)[event]
     x = sound()
     return (x / np.sqrt((x ** 2).mean()) * LEVEL * weight).astype(np.float32)

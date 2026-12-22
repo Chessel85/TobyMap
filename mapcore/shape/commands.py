@@ -21,13 +21,15 @@ from mapcore.shape import measures as M
 from mapcore.shape import scan as S
 from mapcore.shape.mode import HEAVY, READ_SHARE, WAIT_S, ShapeMode, long_estimate_m, work
 from mapcore.shape.roam import RoamCommands
+from mapcore.shape.trace import TraceCommands
 
 ASSERTIVE, POLITE = "assertive", "polite"
-LISTEN = ("scan", "drive", "follow", "roam")   # the choices of the Listen group, in order
+LISTEN = ("scan", "roam", "trace", "drive", "follow")   # the choices of the Listen group, in order
 # What can be set for each of them in the Listen group, in a box with OK and Cancel, and the choices' settings.
 LISTEN_SET = {"scan": (), "drive": ("time", "bearing"), "follow": ("time", "gap", "bearing"),
-              "roam": ("heard", "sound")}
-LISTEN_CHOICES = {"bearing": "shape_bearing", "heard": "shape_roam_heard", "sound": "shape_roam_sound"}
+              "roam": ("heard", "sound"), "trace": ("time", "trace_sound")}
+LISTEN_CHOICES = {"bearing": "shape_bearing", "heard": "shape_roam_heard", "sound": "shape_roam_sound",
+                  "trace_sound": "shape_trace_sound"}
 SHAPE_GROUPS = ("shape_listen", "shape_measures", "shape_choice", "shape_view")
 # Shape mode's colours, in their dialog with OK and Cancel (P6-T28), and its three choices, in the panel.
 COLOUR_FIELDS = ("shape_colour", "shape_brightness", "shape_background", "shape_background_brightness")
@@ -50,7 +52,7 @@ BUSY_EVERY_S = 1.0               # the tone of a part in the panel, twice the sc
 FIT_TIGHT = 1.02              # fitted, the land fills the window but for this share, so its outline shows (P6-T30)
 
 
-class ShapeCommands(RoamCommands):
+class ShapeCommands(RoamCommands, TraceCommands):
     """The shape mode half of MapSession: needs its store, settings, map_size, clock and Response."""
 
     def _shape_handlers(self) -> dict:
@@ -857,8 +859,8 @@ class ShapeCommands(RoamCommands):
     # The drive round the edge (P6-T37) ---------------------------------------------------------------------------
 
     def _shape_drives(self) -> bool:
-        """Whether a drive is chosen in the Listen group, either kind, not the raster scan."""
-        return self.settings["shape_listen"] in ("drive", "follow")
+        """Whether a way round the edge is chosen in the Listen group: driving, following a beacon or tracing it."""
+        return self.settings["shape_listen"] in ("drive", "follow", "trace")
 
     def _shape_follows(self) -> bool:
         """Whether the drive chosen is following a beacon, steered with Left and Right (P6-T40)."""
@@ -877,7 +879,8 @@ class ShapeCommands(RoamCommands):
 
     def _shape_lap_setting(self) -> str:
         """The setting for how long once round takes: each kind of drive has its own (P6-T43)."""
-        return "shape_follow_lap_s" if self._shape_follows() else "shape_drive_lap_s"
+        return {"follow": "shape_follow_lap_s", "trace": "shape_trace_lap_s"}.get(
+            self.settings["shape_listen"], "shape_drive_lap_s")
 
     def _shape_drive_speed(self, length_m: float) -> float:
         """Metres a second, to go round in the time set."""
@@ -904,15 +907,19 @@ class ShapeCommands(RoamCommands):
             s.drive.pause()
             return self.Response().speak(say("shape_mode.paused"), ASSERTIVE)
         if self.settings["mute"]:
-            return self.Response().speak(say("shape_mode.drive.muted"), ASSERTIVE)
+            return self.Response().speak(say("shape_mode.drive.trace_muted" if self._shape_traces()
+                                             else "shape_mode.drive.muted"), ASSERTIVE)
         if s.drive is not None and s.drive.beat:   # paused: on from where it stopped, with nothing said over the beacons
-            s.drive.running, s.drive.due = True, self.clock()
+            s.drive.running, s.drive.due, s.drive.then = True, self.clock(), None   # the time paused is not travelled
             if s.drive.car is not None:
                 s.drive.car.then = s.drive.quiet_from = self.clock()   # the time paused is not driven
             return self.Response()
         if not self._shape_drive_ready():
             return self.Response().speak(say("shape_mode.drive.one_part"), ASSERTIVE)
         drive = s.drive
+        if self._shape_traces():   # heard at once, with nothing said over it (P6-T51)
+            drive.running, drive.due, drive.then, drive.voice_free = True, self.clock(), None, 0.0
+            return self.Response()
         drive.running, drive.due = True, self.clock() + D.BEAT_S
         follows = self._shape_follows()
         # Only the way it sets off is said (P6-T44), in the spatial voice, so steering at once does not cut it off.
@@ -971,7 +978,10 @@ class ShapeCommands(RoamCommands):
         r = self.Response()
         if drive.finished:
             s.drive = None
-            return self._shape_drive_words(r.earcon("shape_finished"), say("shape_mode.drive.finished"))
+            r.earcon("shape_finished")
+            return r if self._shape_traces() else self._shape_drive_words(r, say("shape_mode.drive.finished"))
+        if self._shape_traces():
+            return self._shape_trace_step(r)
         if self._shape_follows():
             return self._shape_follow_step(r)
         now = self.clock()
@@ -996,8 +1006,11 @@ class ShapeCommands(RoamCommands):
         edge = D.edge_at(self.shape.shape, drive, back_m)
         if edge is not None and edge == drive.edge_next and edge != drive.edge:
             drive.edge = edge
-            drive.to_say.append(say("shape_mode.drive.border", name=words.name_after_of(edge)) if edge
-                                else say("shape_mode.drive.coast"))
+            if self._shape_traces():
+                drive.to_say.append(self._shape_trace_edge_words(edge))
+            else:
+                drive.to_say.append(say("shape_mode.drive.border", name=words.name_after_of(edge)) if edge
+                                    else say("shape_mode.drive.coast"))
         drive.edge_next = edge
 
     def _shape_clock_look(self, xy) -> None:
@@ -1174,7 +1187,7 @@ class ShapeCommands(RoamCommands):
         return say(f"shape_mode.drive.{item}_item", seconds=value)
 
     def _shape_listen_items(self) -> list[dict]:
-        """The Listen group: the raster scan, driving or following a beacon, the one chosen said first as Selected and
+        """The Listen group: the ways to hear the shape, in the order of LISTEN, the one chosen said first as Selected and
         bold; with driving chosen, its beacons; then what can be set for the one chosen."""
         t = templates()["shape_mode"]
         labels = []

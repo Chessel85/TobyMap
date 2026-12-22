@@ -96,6 +96,8 @@ class Drive:
     clock_at: float | None = None   # the bearing from the middle at the last look
     to_say: list = field(default_factory=list)   # what waits for the spatial voice
     voice_free: float = 0.0   # when the label being said will have been heard
+    then: float | None = None   # tracing (P6-T51): when it was last moved, by the session's clock; None to start from now
+    screen: tuple | None = None   # tracing: where each point is on the screen, and the view that was reckoned on
     car: Car | None = None    # following a beacon: the car, once under way; at_m is then the beacon
     quiet_from: float | None = None   # when it was last steered or set off; None once its way has been said
     speed_m_s: float = 1.0    # how fast it last went

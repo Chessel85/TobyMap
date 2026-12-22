@@ -86,8 +86,8 @@ def test_a_drive_in_the_browser(page, site_url):
                           ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
     app.keyboard.press("Shift+1")
     app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
-    app.keyboard.press("ArrowDown")
-    app.keyboard.press("ArrowDown")
+    for _ in range(4):
+        app.keyboard.press("ArrowDown")
     app.wait_for_function("document.activeElement.textContent.startsWith('Driving')")
     app.keyboard.press("Enter")
     wait_for(app, "Driving. Space starts and pauses.")
@@ -100,6 +100,44 @@ def test_a_drive_in_the_browser(page, site_url):
     wait_for(app, "Paused.")
     app.wait_for_function("window.tobymap.tones.playing.length === 0")
     assert app.evaluate("window.tobymap.tones.starts") == 1   # one loop, never started again
+
+
+def test_tracing_the_edge_in_the_browser(page, site_url):
+    # P6-T51: one tone goes on round the edge, gliding; with beeps chosen, each beat plays one; it ends by itself.
+    app = open_app(page, site_url, state=KENT)
+    app.focus("#map")
+    app.keyboard.press("Control+i")
+    app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
+                          ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
+    app.keyboard.press("Shift+1")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
+    for _ in range(3):
+        app.keyboard.press("ArrowDown")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Tracing the edge')")
+    app.keyboard.press("Enter")
+    wait_for(app, "Tracing the edge. Space starts and pauses.")
+    app.focus("#map")
+    app.keyboard.press("Space")
+    app.wait_for_function("window.tobymap.tones.starts === 1 && window.tobymap.tones.playing[0] === 'trace_edge'")
+    pitch = app.evaluate("window.tobymap.tones.pitch.trace_edge")
+    app.wait_for_function(f"Math.abs(window.tobymap.tones.pitch.trace_edge - {pitch}) > 0.1")
+    app.wait_for_function("window.tobymap.tones.playing.length === 0", timeout=20_000)   # back at the start
+    app.keyboard.press("Shift+1")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
+    for _ in range(7):
+        app.keyboard.press("ArrowDown")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Sound: continuous')")
+    app.keyboard.press("Enter")
+    app.wait_for_selector("dialog[open] select")
+    app.select_option("dialog[open] select", "beep")
+    app.keyboard.press("Enter")
+    wait_for(app, "Sound: beeps.")
+    app.focus("#map")
+    before = app.evaluate("window.tobymap.sweeps.length")
+    app.keyboard.press("Space")
+    app.wait_for_function(f"window.tobymap.sweeps.length >= {before + 5}", timeout=5000)
+    app.keyboard.press("Space")
+    wait_for(app, "Paused.")
 
 
 def test_steering_after_a_beacon_in_the_browser(page, site_url):
@@ -115,7 +153,7 @@ def test_steering_after_a_beacon_in_the_browser(page, site_url):
                           ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
     app.keyboard.press("Shift+1")
     app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
-    for _ in range(3):
+    for _ in range(5):
         app.keyboard.press("ArrowDown")
     app.wait_for_function("document.activeElement.textContent.startsWith('Following a beacon')")
     app.keyboard.press("Enter")
@@ -141,7 +179,7 @@ def test_roaming_in_the_browser(page, site_url):
                           ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
     app.keyboard.press("Shift+1")
     app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
-    for _ in range(4):
+    for _ in range(2):
         app.keyboard.press("ArrowDown")
     app.wait_for_function("document.activeElement.textContent.startsWith('Roaming')")
     app.keyboard.press("Enter")
@@ -168,7 +206,7 @@ def test_roaming_in_the_browser(page, site_url):
     wait_for(app, "1 across, 1 down in grid 1 by 1.")
     app.keyboard.press("Shift+1")
     app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
-    for _ in range(6):
+    for _ in range(7):
         app.keyboard.press("ArrowDown")
     app.wait_for_function("document.activeElement.textContent.startsWith('Sound: a beep for each move')")
     app.keyboard.press("Enter")

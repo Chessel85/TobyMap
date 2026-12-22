@@ -155,10 +155,10 @@ def listen(s):
 def test_the_first_group_chooses_the_raster_scan_or_driving(make):
     s = make()
     assert s.panel()[0]["id"] == "shape_listen" and s.panel()[0]["label"] == "Listen"
-    assert listen(s) == ["Selected, Raster scan", "Driving", "Following a beacon", "Roaming"]
+    assert listen(s) == ["Selected, Raster scan", "Roaming", "Tracing the edge", "Driving", "Following a beacon"]
     r = choose(s, "drive")
     assert spoken(r) == ["Driving. Space starts and pauses."] and r.settings_changed and r.panel_stale
-    assert listen(s) == ["Raster scan", "Selected, Driving", "Following a beacon", "Roaming", "Beacon north: on", "Beacon east: off",
+    assert listen(s) == ["Raster scan", "Roaming", "Tracing the edge", "Selected, Driving", "Following a beacon", "Beacon north: on", "Beacon east: off",
                          "Beacon south: off", "Beacon west: off", "Time to go round: 60 seconds",
                          "Directions in: degrees"]
     r = s.press("Down")
@@ -386,7 +386,7 @@ def test_following_is_a_choice_of_its_own_with_only_its_speed(s):
     r = choose(s, "follow")
     assert spoken(r) == ["Following a beacon. Space starts and pauses. Hold Left or Right to steer, and keep the "
                          "beacon ahead of you."]
-    assert listen(s) == ["Raster scan", "Driving", "Selected, Following a beacon", "Roaming",
+    assert listen(s) == ["Raster scan", "Roaming", "Tracing the edge", "Driving", "Selected, Following a beacon",
                          "Time to go round: 150 seconds", "Beacon ahead by: 3.5 seconds", "Directions in: degrees"]
     assert spoken(s.press("Down")) == ["Following a beacon is chosen in the Listen group, not the raster scan."]
     assert spoken(s.press("Left")) == ["Not moving. Space starts."]

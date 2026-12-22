@@ -46,6 +46,7 @@ Everything built is in TobyMap's shape mode, Ctrl+I. The exact words and keys ar
 * Ideas 3 and 4, the raster scan, by hand and automatic: built. See "The raster scan".
 * Ideas 5 and 6, the drive round the perimeter, with one beacon or more: built. See "The drive around the perimeter".
 * Following a beacon, steering with Left and Right: built, and not in the first list of ideas. See "Following a beacon round the edge".
+* Tracing the edge, the perimeter heard by the scan's pan and pitch: built, and not in the first list of ideas. See "Tracing the edge".
 * Idea 7, a cursor moved around the screen: built as Roaming, with a sound for each move, or pulses that go on and quicken near an edge. See "Roaming".
 * Breaking up multipolygons: built. See "A chosen part is shown alone", "Parts by name and share" and "Scale, moving and the grid".
 * Clusters of small islands: named groups of islands are built, in the Show group. The scan sounds higher the more land there is, so a speck of land differs from solid land, but clusters have no sound of their own.
@@ -225,7 +226,36 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 to P6-
 
 * Whether how long a key is held gives a feel for the shape.
 * Whether the turning, the speed and the beacon's distance ahead are right at first. The time to go round and the distance ahead can be set. A simulated driver kept near the beacon easily round Chad, Italy and Fiji's largest island, but Great Britain's narrow inlets took it behind the car now and then.
-* An idea not discussed yet: the outline in words, side by side, such as "Side 1 of 5: straight, 940 kilometres, south-east".
+* The outline in words, side by side, such as "Side 1 of 5: straight, 940 kilometres, south-east", was turned down by the PO. Tracing the edge, below, came from it.
+
+## Tracing the edge (22 December 2026)
+
+Built in TobyMap as P6-T51. To be tried by the PO.
+
+### What the PO asked for
+
+* Once round the perimeter, clockwise from 12 o'clock, heard as the raster scan and Roaming are: pan for where the edge is across, and pitch for how high up it is.
+* A circuit can be as short as about 10 seconds, and the time can be set.
+* A continuous sound, or beeps.
+* The neighbours are said, as in Driving. The way travelled is not.
+* Roaming moves to just below the raster scan in the Listen group.
+
+### As built
+
+* "Tracing the edge" is the third choice in the Listen group, after the raster scan and Roaming, and before Driving and Following a beacon.
+* Space starts and pauses. Ctrl+Home and Ctrl+End go to 12 and 6 o'clock. One part must be chosen, as for Driving.
+* Once round takes 10 seconds at first, and can be set from 3 to 600, a second at a time.
+* "Sound" is continuous at first, a steady tone at the scan's land pitch, or beeps, the scan's own land sound about 8 times a second.
+* The part's left and right edges are the full left and right of the sound. From its top to its bottom the pitch falls an octave and a half. The scan's rows fall half an octave, but there you count the rows as well; here the pitch is the only thing that says how far up you are.
+* The whole edge is traced whatever grid position is in view. A closer scale traces more of the small inlets. With the view turned by V, it is traced as drawn.
+* A neighbour is said by its name alone, "Sudan.", and the sea is "Coast.", in the spatial voice. If a border is passed before there is time to say it, it is left out. At 10 seconds, Chad's drive leaves out Nigeria; at 20 seconds all six are said.
+* The hours of the clock are not said, as twelve of them would fill the 10 seconds.
+* It ends with the small fanfare and no words.
+
+### To judge by ear
+
+* Whether an octave and a half is the right spread of pitch.
+* Whether the continuous sound or the beeps show the shape better.
 
 ## Roaming (22 December 2026)
 
@@ -240,7 +270,7 @@ Built in TobyMap as P6-T45, from Idea 7 and the PO's notes. To be tried by the P
 
 ### As built (P6-T45, changed as P6-T46 to P6-T50 after the PO tried it)
 
-* "Roaming" is the fourth choice in the Listen group. The cursor starts at the top left, and is drawn as a ring.
+* "Roaming" is the second choice in the Listen group, after the raster scan (P6-T51). The cursor starts at the top left, and is drawn as a ring.
 * It moves over the raster scan's own cells: 33 across and 21 down at first. Both are multiples of 3, so one cell becomes exactly 3 by 3 cells one step closer in. The Sound tab of Settings changes the number down, for the scan and Roaming together, from 6 to 60 in threes. The number across is fixed.
 * The cells cover the land's box, not the whole window. So the land reaches the top, bottom, left and right cells, however tall or wide the area is.
 * A key held keeps moving, with no click between the sounds. It waits 0.2 seconds after the press, so a tap moves one cell, then makes 12 moves a second (P6-T47, P6-T48). "Roaming in shape mode, holding a key: positions a second" in the Sound tab of Settings changes the rate, from 1 to 30.

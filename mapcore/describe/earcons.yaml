@@ -23,7 +23,8 @@
 - {event: beacon_south, file: beacon-south.wav, label: "Drive: beacon south", meaning: "A deep throb from the south, all the time, while you drive round a shape's edge in shape mode with the south beacon on.", phase: 6}
 - {event: beacon_west, file: beacon-west.wav, label: "Drive: beacon west", meaning: "A gentle reed from the west, all the time, while you drive round a shape's edge in shape mode with the west beacon on.", phase: 6}
 - {event: beacon_follow, file: beacon-follow.wav, label: "Drive: beacon to follow", meaning: "A soft rushing chord from the beacon ahead of you, all the time, while you follow it round a shape's edge in shape mode, steering with Left and Right.", phase: 6}
-- {event: shape_finished, file: shape-finished.wav, label: Drive finished, meaning: "A small fanfare when a drive round a shape's edge is back where it started.", phase: 6}
+- {event: trace_edge, file: trace-edge.wav, label: "Tracing the edge: tone", meaning: "A steady tone in shape mode that traces a shape's edge, from the left or right for where it is across, and higher for further up.", phase: 6}
+- {event: shape_finished, file: shape-finished.wav, label: Drive finished, meaning: "A small fanfare when a drive round a shape's edge, or tracing it, is back where it started.", phase: 6}
 - {event: drive_hum, file: drive-hum.wav, label: Driving hum, meaning: "A low, quiet hum from straight ahead while driving, like an electric car. Its pitch rises with the speed.", phase: 5}
 - {event: line_crossing, file: line-crossing.wav, label: Line crossed, meaning: "Crossing a line of a layer that has a crossing sound.", phase: 2}
 - {event: meridian_crossed, file: meridianCrossed.wav, label: Meridian crossed, meaning: "Crossing the prime meridian or the 180 degree meridian.", phase: 2}

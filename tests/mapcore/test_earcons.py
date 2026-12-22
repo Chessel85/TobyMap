@@ -16,8 +16,8 @@ def test_every_earcon_gets_a_short_distinct_file(tmp_path):
     sizes = {}
     for e in earcon_list():
         with wave.open(str(tmp_path / e["file"])) as w:
-            # Short, so it never gets in the way of speech; but the beacons of shape mode's drive are loops (P6-T39).
-            assert w.getnframes() / w.getframerate() < (5.1 if e["event"].startswith("beacon_") else 0.5)
+            # Short, so it never gets in the way of speech; but shape mode's beacons and tracing tone are loops (P6-T39, P6-T51).
+            assert w.getnframes() / w.getframerate() < (5.1 if e["event"].startswith(("beacon_", "trace_")) else 0.5)
             sizes[e["event"]] = (w.getnframes(), (tmp_path / e["file"]).read_bytes())
     assert len({b for _n, b in sizes.values()}) == len(sizes)   # no two are the same
 

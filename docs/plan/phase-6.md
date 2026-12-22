@@ -556,6 +556,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T48: from your notes on P6-T47: when roaming, beeps too play the low sound off the land; a held key waits 0.2 seconds, then makes 12 moves a second. Opus.
 * [x] P6-T49: from your notes on P6-T48: when roaming with pulses, a move past a side plays the blocked sound in place of one pulse; England's Show group no longer has Great Britain in it, but "the mainland". Opus.
 * [x] P6-T50: at your request, when roaming with beeps too, a move past a side plays the blocked sound. Opus.
+* [x] P6-T51: at your request, tracing the edge in shape mode: the perimeter heard by the raster scan's pan and pitch, in 10 seconds or a time you set, as a continuous sound or beeps, with the neighbours said. Roaming moved to just below the raster scan. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

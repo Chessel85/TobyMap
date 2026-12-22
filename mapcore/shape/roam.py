@@ -111,21 +111,26 @@ class RoamCommands:
         r = globe._radius(view, w, h)
         return float(w / 2 + r * px[0]), float(h / 2 - r * py[0])
 
-    def _shape_roam_grid(self, ground) -> None:
-        """To the grid position this (lat, lon) is in, at the scale the view now has, so you go closer in to the edge
-        you are on. The grid is cut on the view on arrival, so that is where it is looked for."""
+    def _shape_arrival_view(self):
+        """The view on arrival, turned as the view is now: what the grid is cut on."""
         from types import SimpleNamespace
 
         from mapcore.render.scene import view_for
 
         s = self.shape
-        if ground is None or s.arrival is None:
-            return
-        w, h = max(self.map_size[0], 1), max(self.map_size[1], 1)
         lat, lon, zoom_m = s.arrival
         arrival = SimpleNamespace(lat=lat, lon=lon, zoom_m=zoom_m, heading=s.heading,
                                   orientation="free" if s.heading else "north-fixed")
-        at = self._shape_roam_screen(view_for(arrival, w, h, heading_up=True), ground)
+        return view_for(arrival, max(self.map_size[0], 1), max(self.map_size[1], 1), heading_up=True)
+
+    def _shape_roam_grid(self, ground) -> None:
+        """To the grid position this (lat, lon) is in, at the scale the view now has, so you go closer in to the edge
+        you are on. The grid is cut on the view on arrival, so that is where it is looked for."""
+        s = self.shape
+        if ground is None or s.arrival is None:
+            return
+        w, h = max(self.map_size[0], 1), max(self.map_size[1], 1)
+        at = self._shape_roam_screen(self._shape_arrival_view(), ground)
         if at is not None:
             n = s.grid_size
             x0, y0, x1, y1 = s.extent or (0.0, 0.0, float(w), float(h))

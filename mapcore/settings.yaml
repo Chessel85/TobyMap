@@ -562,7 +562,7 @@ elsewhere:
     label: Listen to the shape by
     kind: choice
     default: scan
-    choices: [[scan, Raster scan], [drive, Driving], [follow, Following a beacon], [roam, Roaming]]
+    choices: [[scan, Raster scan], [roam, Roaming], [trace, Tracing the edge], [drive, Driving], [follow, Following a beacon]]
   - id: shape_beacon_north
     label: Beacon north
     kind: yes_no
@@ -594,6 +594,19 @@ elsewhere:
     min: 30
     max: 3600
     step: 10
+  # Tracing the edge (P6-T51): once round is short, as there is nothing to steer and no way travelled to follow.
+  - id: shape_trace_lap_s
+    label: "Time to go once round, in seconds"
+    kind: number
+    default: 10
+    min: 3
+    max: 600
+    step: 1
+  - id: shape_trace_sound
+    label: Sound
+    kind: choice
+    default: tone
+    choices: [[tone, continuous], [beep, beeps]]
   # How far ahead the beacon to follow keeps, and how the way travelled is said (P6-T44).
   - id: shape_follow_gap_s
     label: "Beacon ahead of you, in seconds"

@@ -554,6 +554,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T46: from your notes on P6-T45: Roaming and the raster scan share cells in multiples of 3 over the land's box; it starts at the top left, with Ctrl+Home and Ctrl+End for the corners, silent sides and no clicks; a choice of what is heard, and of a beep or a pulse that quickens near an edge; P says the grid position. Opus.
 * [x] P6-T47: from your notes on P6-T46: when roaming, the pulses play the low sound off the land whatever is chosen; a held key repeats with no longer wait first, 8 moves a second, which is a setting. Opus.
 * [x] P6-T48: from your notes on P6-T47: when roaming, beeps too play the low sound off the land; a held key waits 0.2 seconds, then makes 12 moves a second. Opus.
+* [x] P6-T49: from your notes on P6-T48: when roaming with pulses, a move past a side plays the blocked sound in place of one pulse; England's Show group no longer has Great Britain in it, but "the mainland". Opus.
 
 Done when: the Python tests and continuous integration pass.
 

@@ -227,5 +227,8 @@ def test_the_roaming_pulse_goes_on_as_the_mixers_beat(qtbot, test_pack, tmp_path
     qtbot.keyClick(w.map, Qt.Key.Key_Right)
     placed, interval_s = w.spatial.beat_now
     assert placed["sound"] in ("scan_land", "scan_outside") and 0.1 <= interval_s <= 0.5
+    assert not w.spatial.beats_once
+    qtbot.keyClick(w.map, Qt.Key.Key_Up)   # the top: the blocked sound in place of one pulse (P6-T49)
+    assert [p["sound"] for p in w.spatial.beats_once] == ["blocked"] and w.spatial.beat_now is not None
     qtbot.keyClick(w.map, Qt.Key.Key_Space)
     assert w.spatial.beat_now is None and w.announcer.texts[-1] == "Paused."

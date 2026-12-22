@@ -646,6 +646,20 @@ def test_a_part_is_named_after_the_island_region_or_county_of_its_size():
     assert [p.name for p in parts] == [None, "Alaska", "Kodiak Island", None]
 
 
+def test_a_part_is_never_named_after_an_area_that_holds_the_whole_one():
+    """P6-T49: England's Show group had Great Britain in it. The sizes are the world pack's."""
+    from types import SimpleNamespace
+    from mapcore.shape import mode
+
+    britain = SimpleNamespace(id="gb", layer="islands", area_km2=218_623, name="Great Britain")
+    wight = SimpleNamespace(id="w", layer="islands", area_km2=380, name="Isle of Wight")
+    store = SimpleNamespace(at=lambda lat, lon, layers=None: [britain] if lat == 1.0 else [wight])
+    for ident, largest, name in (("england", 129_550, None), ("united kingdom", 217_765, "Great Britain")):
+        parts = [_part(1, largest, 1.0, 1.0), _part(2, 379, 2.0, 2.0)]
+        list(mode.name_parts(store, SimpleNamespace(id=ident), parts))
+        assert [p.name for p in parts] == [name, "Isle of Wight"]
+
+
 def test_the_words_for_a_part_and_its_share(make):
     s = make(FIJI)
     finish_background(s, s.press("Ctrl+I"))

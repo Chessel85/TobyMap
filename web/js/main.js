@@ -104,13 +104,25 @@ function paint(scene) {
 // from where the core last placed it, so a turn or a step moves it at the next sound. A new
 // interval counts from the last sound, as on the desktop, so shape mode's pulse keeps its beat
 // while a key is held (P6-T46). A response's beacon of null changes nothing; placed null stops it.
-const beacon = { placed: null, timer: null, intervalMs: 1000, last: 0 };
+// once is a sound played whole in place of the next one, which then waits for its end, free (P6-T49).
+const beacon = { placed: null, timer: null, intervalMs: 1000, last: 0, once: null, free: 0 };
+function beaconArm() {
+  clearTimeout(beacon.timer);
+  beacon.timer = setTimeout(beaconBeat, Math.max(0, beacon.last + beacon.intervalMs, beacon.free) - performance.now());
+}
 function beaconBeat() {
   const now = performance.now();
-  const due = beacon.last + beacon.intervalMs;
+  const due = Math.max(beacon.last + beacon.intervalMs, beacon.free);
   beacon.last = now - due < beacon.intervalMs / 2 ? Math.min(due, now) : now;   // a timer a little late is caught up
-  beacon.timer = setTimeout(beaconBeat, beacon.last + beacon.intervalMs - now);
-  sounds.playBeacon(beacon.placed);
+  const once = beacon.once;
+  beacon.once = null;
+  beaconArm();
+  const playing = sounds.playBeacon(once || beacon.placed);
+  if (once) playing.then((ms) => {
+    if (beacon.timer === null) return;   // stopped meanwhile
+    beacon.free = performance.now() + ms;
+    beaconArm();
+  });
 }
 function beaconUpdate(b) {
   if (!b) return;
@@ -118,14 +130,15 @@ function beaconUpdate(b) {
   const ms = Math.round(b.interval_s * 1000);
   const changed = ms !== beacon.intervalMs;
   beacon.intervalMs = ms;
+  if (b.once) beacon.once = b.once;
   if (!b.placed) {
     clearTimeout(beacon.timer);
-    beacon.timer = null;
+    beacon.timer = beacon.once = null;
+    beacon.free = 0;
   } else if (beacon.timer === null) {
     beaconBeat();
   } else if (changed) {
-    clearTimeout(beacon.timer);
-    beacon.timer = setTimeout(beaconBeat, Math.max(0, beacon.last + ms - performance.now()));
+    beaconArm();
   }
 }
 

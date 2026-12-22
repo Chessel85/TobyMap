@@ -71,7 +71,7 @@ class _Beacon(QObject):
         if beacon["placed"] is None:
             self.stop()
             return
-        self._window._beat(beacon["placed"], beacon["interval_s"])
+        self._window._beat(beacon["placed"], beacon["interval_s"], beacon.get("once"))
         if turn:
             self._window.spatial.steer(turn)
 
@@ -1075,10 +1075,14 @@ class MainWindow(QMainWindow):
         _played, custom_failed = self.spatial.play(placed, tag=tag)
         self._tell_placed_problems(placed, custom_failed)
 
-    def _beat(self, placed: dict, interval_s: float) -> None:
-        """The beacon's sound, repeated by the sound player (P2-T16h)."""
+    def _beat(self, placed: dict, interval_s: float, once: dict | None = None) -> None:
+        """The beacon's sound, repeated by the sound player (P2-T16h), and once, a sound in place of the next one
+        (P6-T49)."""
         _played, custom_failed = self.spatial.beat(placed, interval_s)
         self._tell_placed_problems(placed, custom_failed)
+        if once is not None:
+            _played, custom_failed = self.spatial.beat_once(once)
+            self._tell_placed_problems(once, custom_failed)
 
     def _hum(self, hum: dict | None) -> None:
         """The driving hum (P5-T6f, NAV-14): the core's hum looped by the sound player, at its new pitch at once, or

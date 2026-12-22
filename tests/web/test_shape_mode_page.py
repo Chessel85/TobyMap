@@ -181,6 +181,13 @@ def test_roaming_in_the_browser(page, site_url):
     count = "window.tobymap.placed.filter((p) => p.sound.startsWith('scan_')).length"
     was = app.evaluate(count)
     app.wait_for_function(f"{count} >= {was} + 4", timeout=5000)
+    blocked = "window.tobymap.placed.filter((p) => p.sound === 'blocked').length"
+    app.keyboard.press("Control+Home")
+    app.keyboard.press("ArrowUp")   # the top: the blocked sound once, and the pulses go on (P6-T49)
+    app.wait_for_function(f"{blocked} === 1", timeout=5000)
+    was = app.evaluate(count)
+    app.wait_for_function(f"{count} >= {was} + 3", timeout=5000)
+    assert app.evaluate(blocked) == 1
     app.keyboard.press("Space")
     wait_for(app, "Paused.")
     was = app.evaluate(count)

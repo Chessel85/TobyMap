@@ -33,6 +33,7 @@ NAMED_PARTS = 200            # the largest this many parts are named, as many as
 NAME_LAYERS = ("islands", "regions", "counties")   # a part takes its name from one of these, islands first
 GROUP_LAYER = "island-groups"   # the parts are grouped by the groups of islands they are in (P6-T33)
 NAME_SIZE = 2.0              # ... when that area is within this many times the part's size, either way
+NAME_WHOLE = 1.1             # ... and no larger than this many times the whole area, as it would then hold it (P6-T49)
 
 
 def box_centre(bbox) -> tuple[float, float]:
@@ -121,11 +122,13 @@ def name_parts(store, area, parts, shape=None):
     """Name each part after the island, region or county it is (P6-T30): the area of those layers at a point inside
     the part, other than the area itself, whose size is within NAME_SIZE times the part's, islands first, then the
     smallest. Kodiak Island and Alaska in the United States; Skye and Lewis in Scotland. A part with no such area,
-    such as the lower 48 states, keeps no name: shape mode calls the largest "the mainland". The groups of islands
+    such as the lower 48 states, keeps no name: shape mode calls the largest "the mainland". Nor does an area larger
+    than the whole one give its name, as Great Britain holds England and is not a part of it (P6-T49). The groups of islands
     at each part's point make the groups the Show group opens to (P6-T33), kept on the shape. A generator that
     yields every few parts."""
     in_groups: dict = {}
     outside: set = set()
+    most = NAME_WHOLE * (shape.area_km2 if shape is not None else sum(p.area_km2 for p in parts))
     for k, p in enumerate(parts):
         if k and k % 20 == 0:
             yield
@@ -138,7 +141,8 @@ def name_parts(store, area, parts, shape=None):
             outside = {g[0] for g in groups}
         in_groups[p.number] = groups
         fits = [a for a in found if a.id != area.id and a.layer in NAME_LAYERS and a.area_km2
-                and 1.0 / NAME_SIZE <= a.area_km2 / max(p.area_km2, 1e-9) <= NAME_SIZE]
+                and 1.0 / NAME_SIZE <= a.area_km2 / max(p.area_km2, 1e-9) <= NAME_SIZE
+                and a.area_km2 <= most]
         if fits:
             fits.sort(key=lambda a: (NAME_LAYERS.index(a.layer), a.area_km2))
             p.name = fits[0].name
@@ -180,6 +184,8 @@ class ShapeMode:
     extent: tuple | None = None   # the land's box on the screen on arrival, in pixels: what the grid and the cells cut up
     roam: tuple | None = None     # the roaming cursor (P6-T46): its cell, what the cells were cut on, its (lat, lon)
     pulsing: bool = False         # the roaming cursor's pulsing sound is going (P6-T46)
+    at_side: bool = False         # the key held has met a side, and the blocked sound has said so (P6-T49)
+    bump: dict | None = None      # the blocked sound placed, to go out with the next response's pulse (P6-T49)
     edges: tuple | None = None    # the land's edges in view for the pulse, after the land and the view they are of
     tree: tuple | None = None     # the Show group's tree as last made, and what it was made for (P6-T35)
     box: tuple | None = None      # the box round the parts chosen (P6-T30); None for the whole area's own box

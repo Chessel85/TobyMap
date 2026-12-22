@@ -231,6 +231,25 @@ def test_the_pulse_goes_on_by_itself_from_the_first_move_until_space(s):
     assert s.press("Left").sweep
 
 
+def test_at_a_side_the_blocked_sound_takes_the_place_of_one_pulse_for_each_press(s):
+    set_to(s, "shape_roam_sound", "pulse")
+    s._shape_roam_put(1, 10)
+    assert "once" not in s.press("Left").beacon
+    r = s.run("shape.roam_left", held=True, repeat=True)   # held into the side
+    assert r.beacon["once"]["sound"] == "blocked" and r.beacon["once"]["pan"] < 0 and not spoken(r)
+    assert r.beacon["placed"]["sound"] in (scan.LAND, scan.OUTSIDE)
+    assert "once" not in s.run("shape.roam_left", held=True, repeat=True).beacon   # still held: once is enough
+    s.release()
+    assert "once" in s.press("Left").beacon      # pressed again
+    assert "once" not in s.press("Num 7").beacon   # it slides along the side
+    s.press("Space")
+    r = s.press("Left")                            # paused, it starts again, so the side is heard
+    assert r.beacon["placed"] is not None and "once" in r.beacon
+    set_to(s, "shape_roam_sound", "beep")
+    r = s.press("Left")
+    assert not r.sweep and "once" not in r.beacon
+
+
 @pytest.mark.parametrize("stop", ["leave", "scan", "mute"])
 def test_the_pulse_stops_with_roaming(s, stop):
     set_to(s, "shape_roam_sound", "pulse")

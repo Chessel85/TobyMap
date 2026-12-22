@@ -297,6 +297,23 @@ def test_stopping_the_beat_lets_the_last_one_finish():
     assert m.beats == [0] and np.abs(out[:600 - 256, 0]).min() > 0.4 and not np.abs(out[600:, 0]).any()
 
 
+def test_a_sound_in_place_of_a_beat_is_played_whole_then_the_beat_goes_on():
+    # P6-T49: roaming's blocked sound, longer than the time between pulses.
+    m = Mixer()
+    m.set_beat(np.ones((100, 2), np.float32) * 0.5, 1000)
+    m.mix(256)
+    m.beat_once(np.ones((2500, 2), np.float32) * -0.4)
+    m.set_beat(np.ones((100, 2), np.float32) * 0.5, 800)   # the next key's pulse does not take it away
+    out = run_blocks(m, 22)                                # from frame 256
+    assert m.beats == [0, 800, 3300, 4100, 4900, 5700]
+    assert out[800 - 256:3300 - 256, 0] == pytest.approx(-0.4) and out[3300 - 256, 0] == pytest.approx(0.5)
+    m.stop_beat()
+    m.beat_once(np.ones((100, 2), np.float32))
+    run_blocks(m, 1)
+    m.set_beat(np.ones((100, 2), np.float32) * 0.5, 1000)
+    assert run_blocks(m, 1)[0, 0] == pytest.approx(0.5)    # none kept from before it stopped
+
+
 def test_a_beat_replaces_the_last_still_sounding():
     m = Mixer()
     m.set_beat(np.ones((3000, 2), np.float32) * 0.5, 1000)

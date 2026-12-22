@@ -199,7 +199,8 @@ class Response:
     # The orientation beacon now (P2-T9, SON-10): {"on", "placed", "interval_s"}, as beacon() gives it.
     # Every command's response has it; None, as in a sound problem's response, means no change. The
     # shell repeats placed every interval_s on its own timer, from where it is now; placed is None
-    # when the beacon is off, muted or silent near the North Pole.
+    # when the beacon is off, muted or silent near the North Pole. With "once", a placed sound, that is
+    # played whole in place of the next one, and then placed goes on (roaming at a side, P6-T49).
     beacon: dict | None = None
     # A turn in network mode (P5-T2i, NAV-5, architecture 7.7): {"seconds", "frames": [{"at_s", "placed"}]}, the
     # beacon placed every TURN_FRAME_S from the way you faced to the way you face now, the first at 0 and the last,
@@ -4116,6 +4117,8 @@ class MapSession(ShapeCommands):
         else:
             self._beacon_near = None
         response.beacon = self.beacon()
+        if self.shape is not None and self.shape.bump is not None:   # roaming, at a side (P6-T49)
+            response.beacon["once"], self.shape.bump = self.shape.bump, None
         response.hum = self.hum()
         self._shape_tones(response)
         turning, self._turning = self._turning, None

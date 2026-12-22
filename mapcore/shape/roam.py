@@ -1,4 +1,4 @@
-"""Roaming in shape mode (P6-T45, P6-T46 to P6-T48; TCH-5, TCH-1, AD-10): the raster scan by hand.
+"""Roaming in shape mode (P6-T45, P6-T46 to P6-T49; TCH-5, TCH-1, AD-10): the raster scan by hand.
 
 The map stays still and you move a cursor about it, the roaming cursor, one scan cell at a time: the arrow keys and
 the number pad's digits, 7 up and to the left, 9 up and to the right, and so on. The cells are the raster scan's own
@@ -7,7 +7,7 @@ the number pad's digits, 7 up and to the left, 9 up and to the right, and so on.
 What is heard is a setting: the land tone for the point at the cell's middle, or for any land in the cell, or the
 scan's own tone, higher the more of the cell is land and low with none. How is another: a beep for each move, or a
 sound that goes on, pulsing faster near an edge. Off the land both play the low tone, so a move with no beep is a side
-stopping you (P6-T47, P6-T48). The pulse is the session's one beat, which the orientation beacon has at other
+stopping you (P6-T47, P6-T48). The pulse goes on there, so the blocked sound takes the place of one pulse (P6-T49). The pulse is the session's one beat, which the orientation beacon has at other
 times, so the shells play it as they do the beacon.
 
 A key held moves on the session's own hold clock: after HOLD_WAIT_S, then at the setting's rate (P6-T47, P6-T48).
@@ -164,15 +164,16 @@ class RoamCommands:
             self._repeat_due = max(self._repeat_due + every, now + every / 2) if repeat \
                 else now + self._shape_roam_wait_s()
             self.holding = name
-        return self._shape_roam_move(*way)
+        return self._shape_roam_move(*way, repeat=repeat)
 
     def _shape_roam_hold(self) -> dict:
         """hold_info() for a roaming key: no clicks, as each move brings its own sound."""
         return {"delay_ms": 1000.0 * self._shape_roam_wait_s(), "every_ms": 1000.0 * self._shape_roam_every_s(),
                 "left": 1, "unlimited": True, "tick": False}
 
-    def _shape_roam_move(self, across: int, down: int):
-        """One cell that way. At a side it does nothing and says nothing; a diagonal move slides along the side."""
+    def _shape_roam_move(self, across: int, down: int, repeat: bool = False):
+        """One cell that way. At a side it says nothing: a beep is not played, and the blocked sound takes the place of one
+        pulse, once for each press (P6-T49). A diagonal move slides along the side."""
         if not self._shape_roams():
             return self.Response()
         not_ready = self._shape_roam_not_ready()
@@ -181,9 +182,18 @@ class RoamCommands:
         col, row = self._shape_roam_cell()
         to = min(max(col + across, 0), S.SAMPLES - 1), min(max(row + down, 0), self._shape_rows() - 1)
         if to == (col, row):
-            return self.Response()
+            return self._shape_roam_side(repeat)
+        self.shape.at_side = False
         self._shape_roam_put(*to)
         return self._shape_roam_play(self.Response(redraw=True))
+
+    def _shape_roam_side(self, repeat: bool):
+        if self.settings["shape_roam_sound"] != "pulse":
+            return self.Response()
+        told, self.shape.at_side = repeat and self.shape.at_side, True
+        if not told and self.earcon_on("blocked"):
+            self.shape.bump = self._shape_roam_placed("blocked", self._shape_roam_cell()[0])
+        return self._shape_roam_play(self.Response())
 
     def _shape_roam_corner(self, top: bool):
         """Ctrl+Home and Ctrl+End: the top left cell in view, or the bottom right one, said."""
@@ -222,8 +232,6 @@ class RoamCommands:
     def _shape_roam_note(self) -> dict | None:
         """The placed sound for the cursor's cell, from where the cell is across and the pitch of its row, as the
         scan plays it: the low tone off the land (P6-T48). None when that sound is switched off."""
-        from mapcore.sound.scene import place
-
         col, row = self._shape_roam_cell()
         heard = self.settings["shape_roam_heard"]
         if heard == "point":
@@ -234,14 +242,21 @@ class RoamCommands:
         sound = S.LAND if land else S.OUTSIDE
         if not self.earcon_on(sound):
             return None
-        direction = -S.PAN_DEG + 2.0 * S.PAN_DEG * (col + 0.5) / S.SAMPLES
-        placed = place(sound, direction % 360.0, 0.0, 0.0, 1.0, self.curve(), self.settings["sound_mode"]).to_dict()
-        placed["file"] = self.earcon_file(sound)
-        placed["gain"] *= placed["file"]["gain"]
+        placed = self._shape_roam_placed(sound, col)
         pitch = S.row_pitch(row + 1, self._shape_rows())
         if land and heard == "share":
             pitch *= S.pitch_of(share)
         placed["pitch"] = float(placed["pitch"] * pitch)
+        return placed
+
+    def _shape_roam_placed(self, sound: str, col: int) -> dict:
+        """An earcon from where a cell this far across is, at its own volume."""
+        from mapcore.sound.scene import place
+
+        direction = -S.PAN_DEG + 2.0 * S.PAN_DEG * (col + 0.5) / S.SAMPLES
+        placed = place(sound, direction % 360.0, 0.0, 0.0, 1.0, self.curve(), self.settings["sound_mode"]).to_dict()
+        placed["file"] = self.earcon_file(sound)
+        placed["gain"] *= placed["file"]["gain"]
         return placed
 
     def _shape_roam_share(self, col: int, row: int) -> float:

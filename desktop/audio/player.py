@@ -86,6 +86,8 @@ class Mixer:
         # A sound repeated at a fixed number of frames, kept by the mixer itself, so nothing the
         # window is doing can delay it: the beacon (P2-T16h, SON-10). [samples, interval, tag, last]
         self._beat: list | None = None
+        self._once: np.ndarray | None = None   # played whole in place of the next beat (P6-T49)
+        self._once_ends = 0              # the frame it ends at: no beat starts before that
         self.beats: list[int] = []       # the frame each beat started at, the last few, for tests
         # A turn (P5-T2i): [frame, samples, last] for the beat, each put in at its frame; _turn counts the turns,
         # so placements made for one that has finished are not used.
@@ -231,6 +233,12 @@ class Mixer:
             self._steer, self._turning = [], False
             self._turn += 1
 
+    def beat_once(self, samples: np.ndarray) -> None:
+        """Play samples in place of the next beat, whole: the beat after waits for the end (P6-T49)."""
+        with self._lock:
+            if self._beat is not None:
+                self._once = samples
+
     def start_turn(self) -> int:
         """A turn begins (P5-T2i): its placements follow, with steer(). Gives the turn's number."""
         with self._lock:
@@ -281,7 +289,8 @@ class Mixer:
     def stop_beat(self) -> None:
         """No more beats; one still sounding is left to finish."""
         with self._lock:
-            self._beat = None
+            self._beat = self._once = None
+            self._once_ends = 0
 
     @property
     def beating(self) -> bool:
@@ -293,14 +302,19 @@ class Mixer:
         if self._beat is None:
             return
         samples, interval, tag, last = self._beat
-        start = self.frames if last is None else max(self.frames, last + interval)
+        start = max(self.frames, self._once_ends, 0 if last is None else last + interval)
         while start < self.frames + frames:
             self._playing = [p for p in self._playing if p[2] != tag]
-            self._playing.append([samples, self.frames - start, tag, None])
+            now, self._once = samples if self._once is None else self._once, None
+            alone = now is not samples
+            if alone:
+                self._once_ends = start + len(now)
+            # Under its own tag, so a beat starting in the block it ends in does not cut its end off.
+            self._playing.append([now, self.frames - start, f"{tag} once" if alone else tag, None])
             self._beat[3] = start
             self.beats.append(start)
             del self.beats[:-BLOCK_TIMES]
-            start += interval
+            start = max(start + interval, self._once_ends)
 
     def add(self, samples: np.ndarray, tag: str | None = None, start_frame: int | None = None,
             keep: bool = False, fade: bool = False) -> int:
@@ -534,6 +548,14 @@ class SpatialPlayer:
         self.mixer.set_beat(samples, round(interval_s * spatial.RATE))
         return True, custom_failed
 
+    def beat_once(self, placed: dict) -> tuple[bool, bool]:
+        """placed played whole in place of the beacon's next beat (P6-T49). Returns (played, own file failed)."""
+        samples, custom_failed = self.render(placed)
+        if samples is None or self.stream is None:
+            return False, custom_failed
+        self.mixer.beat_once(samples)
+        return True, custom_failed
+
     def stop_beat(self) -> None:
         self.mixer.stop_beat()
 
@@ -659,6 +681,7 @@ class RecordingSpatial:
         self.earcons: list[dict] = []
         self.beat_now: tuple[dict, float] | None = None   # the beacon's placed sound and interval
         self.beats_set: list[tuple[dict, float]] = []
+        self.beats_once: list[dict] = []   # each sound given in place of a beat (P6-T49)
         self.turns: list[dict] = []        # each turn handed over (P5-T2i)
         self.hum_now: dict | None = None   # the driving hum looping now (P5-T6f)
         self.hums: list[dict | None] = []  # each hum handed over, None for each stop
@@ -698,6 +721,10 @@ class RecordingSpatial:
     def beat(self, placed: dict, interval_s: float) -> tuple[bool, bool]:
         self.beat_now = (placed, interval_s)
         self.beats_set.append(self.beat_now)
+        return True, False
+
+    def beat_once(self, placed: dict) -> tuple[bool, bool]:
+        self.beats_once.append(placed)
         return True, False
 
     def stop_beat(self) -> None:

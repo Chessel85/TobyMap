@@ -217,7 +217,7 @@ export function stopScan() {
 }
 
 // The orientation beacon (P2-T9, SON-10): a placed sound that stops its last one still
-// playing, so a long sound of your own never piles up.
+// playing, so a long sound of your own never piles up. Gives how long it lasts, in ms (P6-T49).
 let beaconSource = null;
 export async function playBeacon(p) {
   try {
@@ -227,8 +227,9 @@ export async function playBeacon(p) {
     beaconSource = connectPlaced(buffer, now ? now.placed : p);
     if (now) steer(beaconSource, now.rest);
     beaconSource.start();
+    return 1000 * buffer.duration / p.pitch;
   } catch (e) {
-    // No sound file or no audio: nothing to do; the beacon is only a help.
+    return 0;   // No sound file or no audio: nothing to do; the beacon is only a help.
   }
 }
 

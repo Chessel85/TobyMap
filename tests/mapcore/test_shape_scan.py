@@ -188,9 +188,9 @@ def test_space_plays_the_current_row_again(s):
     r = s.press("Space")
     assert s.shape.row == 1 and r.sweep
     s.press("Down")
-    s.press("Down")
-    again = s.press("Space")
-    assert s.shape.row == 3 and again.sweep == s.press("Space").sweep
+    down = s.press("Down")
+    assert s.press("Space").sweep == []   # still playing: stopped (P6-T53)
+    assert s.press("Space").sweep == down.sweep and s.shape.row == 3
     s.press("Ctrl+End")
     s.press("Space")
     assert s.shape.row == scan.ROWS_DEFAULT

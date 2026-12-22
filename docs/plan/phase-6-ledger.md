@@ -9,8 +9,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 ### To pick up next
 
 1. Ask the PO, who has not answered yet: shall the raster scan get a softer click where a row crosses from one subdivision into the next, using the first level down only? It is proposed in docs/design/areaSonification.md, "Proposed next: subdivisions in the raster scan". Build nothing of it before the answer.
-2. Check continuous integration for P6-T53 (run 51175689224), and P6-T52 before it (run 51172654905), both unfinished when this was written, at about 22:00 on 22 December 2026. Look for two things:
-   * test_roaming_in_the_browser in Chromium, which failed in the runs for P6-T47, P6-T50 and P6-T51. P6-T52's change to the test is a likely cure, not a proven one: the fault was never made to happen on this laptop.
+2. Check continuous integration for the commit "P6-T53: a scan test follows the Space rule". P6-T53's own run (51175689224) failed on Windows on that one test, which still expected Space to replay a row that was playing. P6-T52's run (51172654905) passed in both browsers and on Windows; its Mac job never got a machine. Look for two things:
+   * test_roaming_in_the_browser in Chromium, which failed in the runs for P6-T47, P6-T50 and P6-T51. It passed in P6-T52's run, after the change to the test, so the change is a likely cure; one more pass would settle it.
    * tests/web/test_driving_page.py, test_a_slow_move_never_piles_up_and_never_keeps_a_key_waiting, which failed once, for P6-T49 (40 moves asked for, where fewer than 40 are allowed). Not looked into. It also failed once on 19 December.
 3. The Firefox browser tests have not been run on this laptop since they were set to no sound (tests/web/conftest.py). The PO heard them before that, so warn the PO before the first local run. Chromium is always silent.
 4. The PO has still to try P6-T53, Space and Ctrl+Space all through shape mode, and the quieter fanfare.

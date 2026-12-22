@@ -14,6 +14,8 @@ import math
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 
+import numpy as np
+
 from mapcore.geo import geodesy
 from mapcore.render.scene import ZOOM_RADIUS_PX
 from mapcore.shape import measures as M
@@ -23,6 +25,7 @@ FIT_MARGIN = 1.15            # the whole area fills the window with this much ro
 GRID_STEP = 3                # each step down in scale divides the shape grid into thirds each way (P6-T32)
 GRID_CLOSEST_M = 50.0        # no finer grid than this scale, so the closest is about 100 metres
 CLOSEST_ZOOM_M = 100.0
+WIDEN_FROM, WIDEN_MOST = 1.02, 3.0   # a grid position's scale is widened by this much at least, and at most (P6-T46)
 WIDEST_ZOOM_M = geodesy.R_MEAN_M * math.pi / 2   # the whole hemisphere
 WAIT_S = 0.4                 # longer than this, and the rest of the work is done in the background (P6-T25c)
 HEAVY_POINTS = 20_000        # an outline of more points than this is never joined before the first words (P6-T34)
@@ -79,6 +82,8 @@ def group_rest(store, shape):
     import numpy as np
     import shapely
 
+    from mapcore.shape.scan import join
+
     rest = shape.parts[NAMED_PARTS:]
     if not rest or not shape.groups:
         return
@@ -94,7 +99,7 @@ def group_rest(store, shape):
         flat = [shapely.transform(q, shape.projection.forward) for q in geoms if q is not None and not q.is_empty]
         if not flat:
             continue
-        outline = shapely.make_valid(shapely.union_all(flat))
+        outline = shapely.make_valid(join(flat))
         inside = shapely.contains_xy(outline, xy[:, 0], xy[:, 1])
         for p, yes in zip(rest, inside.tolist()):
             if yes:
@@ -172,7 +177,10 @@ class ShapeMode:
     playing: dict | None = None   # the scan last played, its notes and when it started, for Ctrl+Space (P6-T35)
     paused: dict | None = None    # the scan paused, and how far it had gone, for Space and Page Down
     drive: object = None          # the drive round the edge (P6-T37), a mapcore.shape.drive.Drive, going or paused
-    roam: tuple | None = None     # the roaming cursor (P6-T45): x and y on screen, the view and window it moved in
+    extent: tuple | None = None   # the land's box on the screen on arrival, in pixels: what the grid and the cells cut up
+    roam: tuple | None = None     # the roaming cursor (P6-T46): its cell, what the cells were cut on, its (lat, lon)
+    pulsing: bool = False         # the roaming cursor's pulsing sound is going (P6-T46)
+    edges: tuple | None = None    # the land's edges in view for the pulse, after the land and the view they are of
     tree: tuple | None = None     # the Show group's tree as last made, and what it was made for (P6-T35)
     box: tuple | None = None      # the box round the parts chosen (P6-T30); None for the whole area's own box
 
@@ -243,6 +251,19 @@ class ShapeMode:
     def grid_side(self, across: int, down: int) -> str:
         return "left" if across < 0 else "right" if across > 0 else "top" if down < 0 else "bottom"
 
+    def frame(self, width: int, height: int) -> tuple[float, float, float, float]:
+        """The part of the window the scan and roaming cut into cells, (left, top, right, bottom) in pixels (P6-T46):
+        the land's box on arrival, and at every grid position a box that size in the middle of the window, which is
+        that position's own share of it. So a cell is always 3 by 3 cells one step closer in. The whole window
+        before the land is known."""
+        if self.extent is None:
+            return 0.0, 0.0, float(max(width, 1)), float(max(height, 1))
+        if self.level == 0:
+            return self.extent
+        x0, y0, x1, y1 = self.extent
+        w, h = (x1 - x0) / 2.0, (y1 - y0) / 2.0
+        return width / 2.0 - w, height / 2.0 - h, width / 2.0 + w, height / 2.0 + h
+
     def place(self, width: int, height: int) -> None:
         """The camera on the grid position: its middle is where that position's middle lies in the view on arrival,
         as drawn, so in a turned view the grid is on the screen and not along north (P6-T32)."""
@@ -260,7 +281,8 @@ class ShapeMode:
         arrival = SimpleNamespace(lat=lat0, lon=lon0, zoom_m=zoom0, heading=self.heading,
                                   orientation="free" if self.heading else "north-fixed")
         view = view_for(arrival, width, height, heading_up=True)
-        x, y = width * (self.grid_col + 0.5) / n, height * (self.grid_row + 0.5) / n
+        x0, y0, x1, y1 = self.extent or (0.0, 0.0, float(width), float(height))
+        x, y = x0 + (x1 - x0) * (self.grid_col + 0.5) / n, y0 + (y1 - y0) * (self.grid_row + 0.5) / n
         at = None
         for pull in (1.0, 0.9, 0.75, 0.5, 0.25, 0.0):   # a corner off the globe: the nearest point on it
             at = globe.from_screen(view, width, height, width / 2 + pull * (x - width / 2),
@@ -270,6 +292,21 @@ class ShapeMode:
         self.lat, self.lon = at if at is not None else (lat0, lon0)
         self.zoom_m = zoom0 / n
         self.fitted = self.level == 0
+        # In a very large area the ground near its sides is seen aslant on arrival, so face on it is wider than the
+        # view: strips between grid positions were in none of them (P6-T46). The scale is widened to hold it all.
+        rim = [(x + (x1 - x0) * i / (4 * n), y + (y1 - y0) * j / (4 * n)) for i in range(-2, 3) for j in range(-2, 3)
+               if 2 in (abs(i), abs(j))]
+        seen = [p for p in (globe.from_screen(view, width, height, px, py) for px, py in rim) if p is not None]
+        if not seen:
+            return
+        now = view_for(self.camera(), width, height, heading_up=True)
+        px, py, depth = globe.project_points(now, np.array([p[0] for p in seen]), np.array([p[1] for p in seen]))
+        front = depth >= 0
+        if front.any():
+            r = globe._radius(now, width, height)
+            needs = max(float(np.abs(px[front]).max()) * 2 * r / (x1 - x0), float(np.abs(py[front]).max()) * 2 * r / (y1 - y0))
+            if needs > WIDEN_FROM:
+                self.zoom_m *= min(needs, WIDEN_MOST)
 
     def camera(self):
         """The camera as the scene builder reads a place: lat, lon, zoom_m, heading and orientation."""

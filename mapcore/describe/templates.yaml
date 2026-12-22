@@ -1943,6 +1943,7 @@ shape_mode:
   # The shape grid (P6-T32): each step down in scale divides it into thirds; across from the left, down from the top.
   view: "Scale {scale}. {position}"
   position: "Position {across} across and {down} down in grid {size} by {size}."
+  position_said: "{across} across, {down} down in grid {size} by {size}."   # P (P6-T46)
   # After Shift and an arrow, only where the view is now (P6-T33).
   moved: "{across} across, {down} down."
   closest: "The view can go no closer."
@@ -2017,6 +2018,11 @@ shape_mode:
     gap_title: "How far ahead the beacon is"
     bearing_item: "Directions in: {units}"
     bearing_title: "Directions"
+    # What Roaming sounds like (P6-T46).
+    heard_item: "What you hear: {units}"
+    heard_title: "What you hear when roaming"
+    sound_item: "Sound: {units}"
+    sound_title: "The sound when roaming"
     time_range: "The time must be from {least} to {most} seconds."
     # Following a beacon (P6-T40).
     follow_start: "Not moving. {key} starts."
@@ -2037,7 +2043,8 @@ shape_mode:
   # Roaming (P6-T45): a cursor moved about the screen, the map still.
   roam:
     muted: "Sound is muted, so roaming has nothing to play."
-    edge: "The {side} of the screen."
+    top_left: "Top left."
+    bottom_right: "Bottom right."
   # The view (P6-T28).
   turned: "View turned so the long side lies across: {right} is to the right, {up} at the top."
   north_up: "North at the top again."

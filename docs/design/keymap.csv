@@ -66,6 +66,7 @@ Move the view right one grid position,anywhere,Shift+Right,Shift+Right,Shift+Rig
 Show the whole area again,anywhere,Home,Home,Home,Home,None known,No problem known.
 The closest scale in shape mode,anywhere,End,End,End,End,None known,No problem known.
 Say every measure,anywhere,M,M,M,M,None known,No problem known.
+Say the grid position and the size of the grid,anywhere,P,P,P,P,None known,No problem known.
 Say the measure Long or round,anywhere,1,1,1,1,None known,No problem known.
 "Say the measure Compact, solid and smooth",anywhere,2,2,2,2,None known,No problem known.
 Say the measure Tapering,anywhere,3,3,3,3,None known,No problem known.
@@ -76,10 +77,10 @@ Say the measure Widest point,anywhere,7,7,7,7,None known,No problem known.
 Hide or show the Information panel and Details in shape mode,anywhere,H,H,H,H,None known,No problem known.
 Scan the row above,anywhere,Up,Up,Up,Up,None known,No problem known.
 Scan the row below,anywhere,Down,Down,Down,Down,None known,No problem known.
-"To the top of the scan, or 12 o'clock on a drive",anywhere,Ctrl+Home,Cmd+Home,Ctrl+Home,Cmd+Home,None known,No problem known.
-"To the bottom of the scan, or 6 o'clock on a drive",anywhere,Ctrl+End,Cmd+End,Ctrl+End,Cmd+End,None known,No problem known.
-"Scan the row again, go on with a paused scan, or start and pause a drive",anywhere,Space,Space,Space,Space,None known,No problem known.
-Pause the scan or the drive,anywhere,Ctrl+Space,Alt+Space,Ctrl+Space,Alt+Space,None known,No problem known.
+"To the top of the scan, 12 o'clock on a drive, or the top left when roaming",anywhere,Ctrl+Home,Cmd+Home,Ctrl+Home,Cmd+Home,None known,No problem known.
+"To the bottom of the scan, 6 o'clock on a drive, or the bottom right when roaming",anywhere,Ctrl+End,Cmd+End,Ctrl+End,Cmd+End,None known,No problem known.
+"Scan the row again, go on with a paused scan, start and pause a drive, or hear the roaming cursor's place",anywhere,Space,Space,Space,Space,None known,No problem known.
+"Pause the scan, the drive or the roaming sound",anywhere,Ctrl+Space,Alt+Space,Ctrl+Space,Alt+Space,None known,No problem known.
 "Scan every row, top to bottom",anywhere,Enter,Enter,Enter,Enter,None known,No problem known.
 Say the scan row in words,anywhere,W,W,W,W,None known,No problem known.
 "Turn the view so the long side lies across, or north at the top again",anywhere,V,V,V,V,None known,No problem known.

@@ -190,14 +190,16 @@ let sweepGen = 0;
 export const sweeps = [];
 export async function playSweep(notes) {
   const gen = ++sweepGen;
-  for (const s of sweepSources) { try { s.stop(); } catch (e) { /* already ended */ } }
+  for (const source of sweepSources) fadeOut({ source });   // cut off part way, each would click (P6-T46)
   sweepSources = [];
   sweeps.push(notes.length);
   if (!notes.length) return;
   try {
     const buffers = await Promise.all(notes.map((p) => bufferFor(p.file)));
     if (gen !== sweepGen) return;   // another sweep, or a stop, while loading
-    const t0 = audio().currentTime + 0.05;
+    // Many notes are set a little ahead, so the first is not late; one alone, as when roaming, goes at once, or a
+    // held key's next would replace it before it started (P6-T46).
+    const t0 = audio().currentTime + (notes.length > 1 ? 0.05 : 0.005);
     notes.forEach((p, i) => {
       const source = connectPlaced(buffers[i], p);
       source.start(t0 + p.at_s);

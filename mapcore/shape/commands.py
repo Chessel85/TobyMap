@@ -24,6 +24,10 @@ from mapcore.shape.roam import RoamCommands
 
 ASSERTIVE, POLITE = "assertive", "polite"
 LISTEN = ("scan", "drive", "follow", "roam")   # the choices of the Listen group, in order
+# What can be set for each of them in the Listen group, in a box with OK and Cancel, and the choices' settings.
+LISTEN_SET = {"scan": (), "drive": ("time", "bearing"), "follow": ("time", "gap", "bearing"),
+              "roam": ("heard", "sound")}
+LISTEN_CHOICES = {"bearing": "shape_bearing", "heard": "shape_roam_heard", "sound": "shape_roam_sound"}
 SHAPE_GROUPS = ("shape_listen", "shape_measures", "shape_choice", "shape_view")
 # Shape mode's colours, in their dialog with OK and Cancel (P6-T28), and its three choices, in the panel.
 COLOUR_FIELDS = ("shape_colour", "shape_brightness", "shape_background", "shape_background_brightness")
@@ -31,7 +35,8 @@ VIEW_CHOICES = {"turn": "shape_turned", "thick": "shape_thick", "slices": "shape
 THICK = 3                     # the thicker outline is this many times the theme's
 # Commands of the map that mean the same in shape mode, from a menu: the zoom keys zoom the view.
 # The shells' driving clock sends drive.step for shape mode's drive too (P6-T37).
-SHAPE_INSTEAD = {"zoom.in": "shape.zoom_in", "zoom.out": "shape.zoom_out", "drive.step": "shape.drive_step"}
+SHAPE_INSTEAD = {"zoom.in": "shape.zoom_in", "zoom.out": "shape.zoom_out", "drive.step": "shape.drive_step",
+                 "where.position": "shape.position"}
 # These do not stop the spatial voice, which says the borders and the hours on a drive (P6-T41).
 SHAPE_TALKS_ON = ("shape.drive_step", "shape.steer_left", "shape.steer_right", "shape.steer_straight")
 # Shift and an arrow move one grid position across or down the screen (P6-T32).
@@ -55,6 +60,7 @@ class ShapeCommands(RoamCommands):
             "shape.zoom_out": lambda **a: self._shape_zoom(False),
             "shape.fit": self._shape_fit,
             "shape.measures": self._shape_say_measures,
+            "shape.position": self._shape_position_said,
             "shape.panel": self._shape_panel_toggle,
             "shape.row_up": lambda **a: self._shape_row(-1),
             "shape.row_down": lambda **a: self._shape_row(+1),
@@ -108,6 +114,12 @@ class ShapeCommands(RoamCommands):
         s = self.shape
         return say("shape_mode.view", scale=self._shape_scale(),
                    position=say("shape_mode.position", across=s.grid_col + 1, down=s.grid_row + 1, size=s.grid_size))
+
+    def _shape_position_said(self, **_a):
+        """P: "3 across, 1 down in grid 9 by 9." (P6-T46)"""
+        s = self.shape
+        return self.Response().speak(say("shape_mode.position_said", across=s.grid_col + 1, down=s.grid_row + 1,
+                                         size=s.grid_size), ASSERTIVE)
 
     def _shape_moved(self) -> str:
         """ "1 in, 2 down." after a move: the scale and the grid's size stay the same (P6-T33)."""
@@ -187,8 +199,9 @@ class ShapeCommands(RoamCommands):
         s.described = M.describe(s.measures, self._units(), self.settings["coordinates"])
         self._panel_cache = None
         self._shape_set_heading()
-        if s.fitted:   # now the land is known, the view is fitted to it, not to its box
-            self._shape_fit_view()
+        # Now the land is known, the view is fitted to it, not to its box, and the grid is cut on it (P6-T46).
+        if s.fitted or s.extent is None:
+            self._shape_fit_view(keep_grid=not s.fitted)
 
     def shape_job_steps(self, job: dict):
         """The background work, as steps, for the web's worker (crossed_more)."""
@@ -228,13 +241,14 @@ class ShapeCommands(RoamCommands):
         this one is in (P6-T32)."""
         s = self.shape
         ninth = self._shape_paused_ninth() if closer else None
+        cursor = self._shape_roam_ground() if closer and self._shape_roams() else None
         if not (s.grid_in() if closer else s.grid_out()):
             return self.Response().speak(say("shape_mode.closest" if closer else "shape_mode.widest"), ASSERTIVE)
         if ninth is not None:   # paused: into the ninth the scan had reached, not the middle (P6-T35)
             s.grid_col += ninth[0] - 1
             s.grid_row += ninth[1] - 1
-        elif closer and self._shape_roams():
-            self._shape_roam_grid()
+        elif cursor is not None:
+            self._shape_roam_grid(cursor)
         s.paused = s.playing = None
         s.place(*self.map_size)
         s.row = None   # the scan starts again at the top row at each new grid position (P6-T33)
@@ -243,12 +257,13 @@ class ShapeCommands(RoamCommands):
     def _shape_closest(self, **_a):
         """End: the closest scale, keeping the middle of the view (P6-T33)."""
         s = self.shape
+        cursor = self._shape_roam_ground() if self._shape_roams() else None
         if not s.grid_in():
             return self.Response().speak(say("shape_mode.closest"), ASSERTIVE)
         while s.grid_in():
             pass
-        if self._shape_roams():
-            self._shape_roam_grid()
+        if cursor is not None:
+            self._shape_roam_grid(cursor)
         s.place(*self.map_size)
         s.row = None
         return self.Response(redraw=True).speak(self._shape_position(), ASSERTIVE)
@@ -291,6 +306,7 @@ class ShapeCommands(RoamCommands):
             s.zoom_m = s.fit_zoom_m = min(max(s.zoom_m * share * FIT_TIGHT, CLOSEST_ZOOM_M), WIDEST_ZOOM_M)
         s.fitted = True
         s.arrival = (s.lat, s.lon, s.zoom_m)
+        s.extent = self._shape_land_screen()
         s.fine.clear()
         if not keep_grid:
             s.grid_reset()
@@ -503,6 +519,7 @@ class ShapeCommands(RoamCommands):
             s.choice, s.part = "whole", None
         s.land = s.land_lat_lon = None
         s.drive = s.roam = None   # the drive was round what was shown before (P6-T37)
+        s.pulsing = False
         s.box = None if choice == "whole" or s.shape is None else M.box_of(s.shape, self._shape_chosen())
         self._shape_fit_view()
         r = self.Response(panel_stale=True, redraw=True)
@@ -537,8 +554,12 @@ class ShapeCommands(RoamCommands):
         s = self.shape
         if s.working:
             return self._shape_not_ready()
+        cursor = self._shape_roam_ground() if self._shape_roams() else None
         self.settings.set("shape_turned", not self.settings["shape_turned"])
         self._shape_set_heading()
+        if cursor is not None:   # the grid has turned: to the position the cursor is in now (P6-T46)
+            self._shape_roam_grid(cursor)
+            s.place(*self.map_size)
         r = self.Response(redraw=True, settings_changed=True, panel_stale=True)
         if not self.settings["shape_turned"]:
             return r.speak(say("shape_mode.north_up"), ASSERTIVE)
@@ -604,14 +625,15 @@ class ShapeCommands(RoamCommands):
     # The scan (P6-T27) ------------------------------------------------------------------------------------------
 
     def _shape_rows(self) -> int:
-        return max(S.ROWS_MIN, min(S.ROWS_MAX, int(self.settings["shape_scan_rows"])))
+        """The setting's rows, to the nearest multiple of 3 (P6-T46)."""
+        return max(S.ROWS_MIN, min(S.ROWS_MAX, 3 * round(int(self.settings["shape_scan_rows"]) / 3)))
 
     def _shape_scan_row(self, number: int, frame=False) -> S.Row:
-        """One scan row; frame, the land's box on screen, when the caller has it already, as for every row."""
+        """One scan row; frame, when the caller has it already, as for every row."""
         s = self.shape
         w, h = self.map_size
         return S.row(s.shape, self._shape_scan_land(), s.camera(), w, h, number, self._shape_rows(),
-                     frame=self._shape_land_screen() if frame is False else frame)
+                     frame=s.frame(w, h) if frame is False else frame)
 
     def _shape_scan_land(self):
         """The land the scan hears (P6-T32). At the scale on arrival, or wherever a pixel is no finer than the
@@ -632,7 +654,7 @@ class ShapeCommands(RoamCommands):
         geoms, s.fine_tolerance = self.store.outline(s.area, pixel, within=self._shape_view_box())
         projection = s.shape.projection
         fine = [shapely.transform(g, projection.forward) for g in geoms if g is not None and not g.is_empty]
-        fine = shapely.union_all(fine) if fine else shapely.Polygon()
+        fine = S.join(fine) if fine else shapely.Polygon()
         if s.choice != "whole":   # only the chosen parts: the fine land near the coarse parts' land
             fine = shapely.intersection(fine, shapely.buffer(land, 3.0 * coarse))
         shapely.prepare(fine)
@@ -717,12 +739,13 @@ class ShapeCommands(RoamCommands):
 
     def _shape_row_edge(self, top: bool):
         """Ctrl+Home and Ctrl+End: to the top or the bottom, without a scan; the next Up or Down plays the top row
-        or the bottom row (P6-T34). With driving chosen, to 12 or 6 o'clock on the edge (P6-T38)."""
+        or the bottom row (P6-T34). With driving chosen, to 12 or 6 o'clock on the edge (P6-T38); roaming, to the top
+        left or the bottom right (P6-T46)."""
         s = self.shape
         if self._shape_drives():
             return self._shape_drive_jump(top)
         if self._shape_roams():
-            return self.Response().speak(self._shape_no_scan(), ASSERTIVE)
+            return self._shape_roam_corner(top)
         s.row = None if top else self._shape_rows() + 1
         return self.Response().speak(say("shape_mode.row_top" if top else "shape_mode.row_bottom"), ASSERTIVE)
 
@@ -754,7 +777,7 @@ class ShapeCommands(RoamCommands):
     def _shape_play(self, numbers: list[int], sweep_s: float, gap_s: float):
         """Play these rows' sweeps, and keep what is playing and when it started, so Ctrl+Space can pause it."""
         s = self.shape
-        frame = self._shape_land_screen()
+        frame = s.frame(*self.map_size)
         notes = self._shape_notes([self._shape_scan_row(n, frame) for n in numbers], sweep_s, gap_s)
         s.paused = None
         s.playing = {"notes": notes, "started": self.clock(), "numbers": numbers, "sweep_s": sweep_s,
@@ -770,6 +793,8 @@ class ShapeCommands(RoamCommands):
             if s.drive is not None and s.drive.running:
                 return self._shape_drive_key()
             return self.Response().speak(say("shape_mode.drive.not_driving"), ASSERTIVE)
+        if self._shape_roam_pulses():
+            return self._shape_roam_pause()
         playing = s.playing
         if playing is not None:
             at = playing["offset"] + self.clock() - playing["started"]
@@ -791,19 +816,15 @@ class ShapeCommands(RoamCommands):
         return self.Response(sweep=notes)
 
     def _shape_paused_ninth(self) -> tuple[int, int] | None:
-        """Where the paused scan had reached, as the ninth of the window it is in: (across, down), from 0."""
+        """Where the paused scan had reached, as the ninth of the frame it is in: (across, down), from 0."""
         held = self.shape.paused
         if held is None:
             return None
-        w, h = self.map_size
-        x0, y0, x1, y1 = held["frame"] if held["frame"] is not None else (0.0, 0.0, float(w), float(h))
         step = held["sweep_s"] + held["gap_s"]
         k = min(int(held["at"] // step), len(held["numbers"]) - 1)
         within = min(max(held["at"] - k * step, 0.0), held["sweep_s"])
-        rows = self._shape_rows()
-        y = y0 + (held["numbers"][k] - 0.5) * (y1 - y0) / rows
-        x = x0 + min(within / held["sweep_s"], 0.999) * (x1 - x0)
-        return (min(max(int(3 * x / max(w, 1)), 0), 2), min(max(int(3 * y / max(h, 1)), 0), 2))
+        across = min(within / held["sweep_s"], 0.999)
+        return int(3 * across), min(int(3 * (held["numbers"][k] - 0.5) / self._shape_rows()), 2)
 
     def _shape_row_text(self, row: S.Row, rows: int) -> str:
         t = templates()["shape_mode"]
@@ -1094,6 +1115,7 @@ class ShapeCommands(RoamCommands):
             if value != self.settings["shape_listen"]:
                 self.settings.set("shape_listen", value)
                 s.drive = s.playing = s.paused = s.roam = None
+                s.pulsing = False
             key = self._key_said("shape.scan_all" if value == "scan" else "shape.row_again")
             return r.speak(say(f"shape_mode.drive.chose_{value}", key=key, left=self._key_said("shape.steer_left"),
                                right=self._key_said("shape.steer_right")), ASSERTIVE)
@@ -1102,7 +1124,7 @@ class ShapeCommands(RoamCommands):
             self.settings.set(setting, not self.settings[setting])
             return self.Response(settings_changed=True, panel_stale=True).speak(self._shape_beacon_words(value) + ".",
                                                                                 ASSERTIVE)
-        if value in ("time", "gap", "bearing"):
+        if value in LISTEN_SET[self.settings["shape_listen"]]:
             from mapcore import settings as settings_mod
 
             setting = self._shape_drive_setting(value)
@@ -1115,14 +1137,14 @@ class ShapeCommands(RoamCommands):
 
     def _shape_drive_setting(self, item: str) -> str:
         """The setting an item of the Listen group opens."""
-        return {"time": self._shape_lap_setting(), "gap": "shape_follow_gap_s", "bearing": "shape_bearing"}[item]
+        return {"time": self._shape_lap_setting(), "gap": "shape_follow_gap_s", **LISTEN_CHOICES}[item]
 
     def _shape_drive_set_apply(self, values: dict | None = None, **_a):
-        """OK in the box of the time, the gap or the directions. A drive going on takes it at its next beat."""
+        """OK in the box of something set in the Listen group. A drive or a pulse going on takes it at its next beat."""
         from mapcore import settings as settings_mod
 
         said = []
-        for item in ("time", "gap", "bearing"):
+        for item in ("time", "gap", *LISTEN_CHOICES):
             setting = self._shape_drive_setting(item)
             if setting not in (values or {}):
                 continue
@@ -1133,6 +1155,8 @@ class ShapeCommands(RoamCommands):
                 return self.Response(error=say("shape_mode.drive.time_range", least=field["min"], most=field["max"]))
             self.settings.set(setting, chosen)
             said.append(self._shape_drive_item(item) + ".")
+        if self.shape is not None and self.settings["shape_roam_sound"] != "pulse":
+            self.shape.pulsing = False
         return self.Response(settings_changed=True, panel_stale=True).speak(" ".join(said), ASSERTIVE)
 
     def _shape_beacon_words(self, name: str) -> str:
@@ -1140,29 +1164,28 @@ class ShapeCommands(RoamCommands):
         return t["drive"]["beacons"][name].format(state=t["on"] if self.settings[f"shape_beacon_{name}"] else t["off"])
 
     def _shape_drive_item(self, item: str) -> str:
-        """ "Time to go round: 150 seconds", "Beacon ahead by: 3.5 seconds" or "Directions in: degrees"."""
+        """ "Time to go round: 150 seconds", "Beacon ahead by: 3.5 seconds", "Directions in: degrees" or "Sound: ..."."""
         value = self.settings[self._shape_drive_setting(item)]
-        if item == "bearing":
+        if item in LISTEN_CHOICES:
             from mapcore import settings as settings_mod
 
-            return say("shape_mode.drive.bearing_item",
-                       units=dict(map(tuple, settings_mod.fields()["shape_bearing"]["choices"]))[value])
+            return say(f"shape_mode.drive.{item}_item",
+                       units=dict(map(tuple, settings_mod.fields()[LISTEN_CHOICES[item]]["choices"]))[value])
         return say(f"shape_mode.drive.{item}_item", seconds=value)
 
     def _shape_listen_items(self) -> list[dict]:
         """The Listen group: the raster scan, driving or following a beacon, the one chosen said first as Selected and
-        bold; with driving chosen, its beacons, and with either drive, what can be set."""
+        bold; with driving chosen, its beacons; then what can be set for the one chosen."""
         t = templates()["shape_mode"]
         labels = []
         for value in LISTEN:
             chosen = self.settings["shape_listen"] == value
             label = t["drive"]["choices"][value]
             labels.append((value, t["chosen"].format(what=label) if chosen else label, chosen))
-        if self._shape_drives():
-            if not self._shape_follows():
-                labels += [(b, self._shape_beacon_words(b), False) for b in D.BEACONS]
-            labels += [(i, self._shape_drive_item(i), False)
-                       for i in (("time", "gap", "bearing") if self._shape_follows() else ("time", "bearing"))]
+        listen = self.settings["shape_listen"]
+        if listen == "drive":
+            labels += [(b, self._shape_beacon_words(b), False) for b in D.BEACONS]
+        labels += [(i, self._shape_drive_item(i), False) for i in LISTEN_SET[listen]]
         return [{"id": f"shape:listen:{value}", "label": label, "level": 1, "name": label, "distance_m": 0.0,
                  "bearing_deg": 0.0, **({"bold": True} if chosen else {})} for value, label, chosen in labels]
 

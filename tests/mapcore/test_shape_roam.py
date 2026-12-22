@@ -1,16 +1,14 @@
-"""Roaming in shape mode (P6-T45; TCH-5, TCH-1, AD-3, AD-10): a cursor moved about the screen by the arrow keys and
-the number pad's digits, the map still; the scan's land tone or outside tone where it is, panned across and a little
-higher towards the top; the cursor kept at its place on the ground when the view changes."""
+"""Roaming in shape mode (P6-T45, P6-T46; TCH-5, TCH-1, AD-3, AD-10): a cursor moved about the raster scan's cells by
+the arrow keys and the number pad's digits, the map still; each cell heard as the scan plays it, or as the settings say;
+a beep for each move, or a pulse that quickens near an edge; the cursor kept at its place when the view changes."""
 import pytest
 
 from mapcore.commands import registry
-from mapcore.render import globe
 from mapcore.session import MapSession
 from mapcore.shape import roam, scan
 
 KENT = {"lat": 51.2, "lon": 1.2, "zoom_m": 100000, "step_m": 25000}
 W, H = 800, 600
-STEP = W / roam.STEPS
 
 
 def spoken(response):
@@ -32,95 +30,217 @@ def s(test_pack):
     session.store.close()
 
 
-def place_at(s, x, y):
-    s.shape.roam = (x, y, s._shape_roam_view(), (W, H))
+def cell(s):
+    return s._shape_roam_cell()
+
+
+def ground_xy(s, ground):
+    return s._shape_roam_screen(s._shape_roam_view(), ground)
+
+
+def set_to(s, setting, value):
+    return s.run("shape.drive_set_apply", values={setting: value})
+
+
+def test_it_starts_at_the_top_left_and_each_move_is_a_scan_cell(s):
+    assert (roam.S.SAMPLES % 3, s._shape_rows() % 3) == (0, 0)
+    assert cell(s) == (0, 0)
+    x0, y0, x1, y1 = s.shape.frame(W, H)
+    s.press("Right")
+    x, y = ground_xy(s, s._shape_roam_ground())
+    assert (x, y) == pytest.approx((x0 + 1.5 * (x1 - x0) / scan.SAMPLES, y0 + 0.5 * (y1 - y0) / s._shape_rows()), abs=0.01)
 
 
 @pytest.mark.parametrize("key, across, down", [
     ("Left", -1, 0), ("Right", 1, 0), ("Up", 0, -1), ("Down", 0, 1), ("Num 7", -1, -1), ("Num 8", 0, -1),
     ("Num 9", 1, -1), ("Num 4", -1, 0), ("Num 6", 1, 0), ("Num 1", -1, 1), ("Num 2", 0, 1), ("Num 3", 1, 1)])
 def test_each_key_moves_the_cursor_its_own_way_and_the_map_stays_still(s, key, across, down):
+    s._shape_roam_put(10, 10)
     view = s._shape_roam_view()
     r = s.press(key)
-    assert s._shape_roam_at() == pytest.approx((W / 2 + across * STEP, H / 2 + down * STEP))
+    assert cell(s) == (10 + across, 10 + down)
     assert len(r.sweep) == 1 and r.sweep[0]["at_s"] == 0.0 and not spoken(r) and r.redraw
     assert s._shape_roam_view() == view
 
 
-def test_land_and_outside_have_the_scans_sounds(s, monkeypatch):
-    for land, sound in ((True, scan.LAND), (False, scan.OUTSIDE)):
-        monkeypatch.setattr(s, "_shape_roam_on_land", lambda x, y, land=land: land)
-        [note] = s.press("Space").sweep
-        assert note["sound"] == sound and note["file"]["event"] == sound
-        assert note["pitch"] == pytest.approx(1.0)   # half way down, the land tone as for a cell all land
+def test_every_cell_sounds_as_the_raster_scan_plays_it(s):
+    """The same cells and the same sounds, at the scale on arrival and closer in."""
+    for _ in range(2):
+        for number in (1, 8, 15, s._shape_rows()):
+            row = s._shape_scan_row(number)
+            notes = [n for n in s._shape_notes([row], 1.0, 0.0) if n["sound"] != scan.EDGE]
+            for col in range(0, scan.SAMPLES, 4):
+                s._shape_roam_put(col, number - 1)
+                [note] = s.press("Space").sweep
+                assert note["sound"] == notes[col]["sound"], (number, col)
+                assert note["pitch"] == pytest.approx(notes[col]["pitch"], rel=0.01)
+                assert note["pan"] == pytest.approx(notes[col]["pan"], abs=1e-4)
+        s.press("Page Down")
 
 
-def test_the_cursor_is_on_land_where_the_scan_hears_land(s):
-    frame = s._shape_land_screen()
-    rows = s._shape_rows()
-    agreed = 0
-    for number in range(1, rows + 1):
-        row = s._shape_scan_row(number, frame)
-        y = frame[1] + (number - 0.5) * (frame[3] - frame[1]) / rows
-        for i, share in enumerate(row.share):
-            if share in (0.0, 1.0):
-                x = frame[0] + (i + 0.5) * (frame[2] - frame[0]) / len(row.share)
-                assert s._shape_roam_on_land(x, y) == bool(share), (number, i)
-                agreed += 1
-    assert agreed > 100
+def test_the_land_reaches_every_side_of_the_cells(s):
+    """The PO went round the outside of Chad and met no land: the cells cover the land's box, not the window."""
+    s.map_resized(2 * W, H)
+    rows = [s._shape_scan_row(n).inside for n in range(1, s._shape_rows() + 1)]
+    assert rows[0].any() and rows[-1].any() and any(r[0] for r in rows) and any(r[-1] for r in rows)
 
 
-def test_the_sound_is_panned_across_and_higher_towards_the_top(s):
-    def heard(x, y):
-        place_at(s, x, y)
-        return s.press("Space").sweep[0]
+def test_a_cell_is_3_by_3_cells_one_step_closer_in(s):
+    s._shape_roam_put(20, 12)
+    before = s._shape_roam_ground()
+    share = s._shape_roam_share(20, 12)
+    s.press("Page Down")
+    s.shape.fine[(s.shape.level, s.shape.grid_col, s.shape.grid_row)] = s._shape_land()   # the same outline as before
+    assert (s.shape.grid_col, s.shape.grid_row) == (20 // 11, 12 // 7)
+    col, row = cell(s)
+    assert (col, row) == (20 % 11 * 3 + 1, 12 % 7 * 3 + 1)
+    shares = [s._shape_roam_share(col + i, row + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]
+    assert sum(shares) / 9 == pytest.approx(share, abs=0.03)
+    assert s._shape_roam_ground() == before
 
-    assert heard(0, H / 2)["pan"] < -0.9 and heard(W, H / 2)["pan"] > 0.9 and abs(heard(W / 2, H / 2)["pan"]) < 0.01
-    assert roam.pitch(0.0) == scan.row_pitch(1, 20) and roam.pitch(1.0) == scan.row_pitch(20, 20)
-    assert roam.pitch(0.0) > roam.pitch(0.5) > roam.pitch(1.0)
+
+def test_the_sound_is_a_choice_of_the_point_the_cell_or_how_much_is_land(s, monkeypatch):
+    monkeypatch.setattr(s, "_shape_roam_share", lambda col, row: s.share)
+    monkeypatch.setattr(s, "_shape_roam_on_land", lambda: s.on_land)
+    s._shape_roam_put(5, s._shape_rows() // 2)
+
+    def heard(share, on_land):
+        s.share, s.on_land = share, on_land
+        return [(n["sound"], round(n["pitch"], 3)) for n in s.press("Space").sweep]
+
+    assert s.settings["shape_roam_heard"] == "share"
+    assert heard(1.0, True) == [(scan.LAND, 1.0)] and heard(0.0, False) == [(scan.OUTSIDE, 1.0)]
+    assert heard(0.5, False) == [(scan.LAND, round(scan.pitch_of(0.5), 3))]
+    r = set_to(s, "shape_roam_heard", "point")
+    assert spoken(r) == ["What you hear: land or silence, at the middle of the cell."]
+    assert heard(0.5, True) == [(scan.LAND, 1.0)] and heard(0.5, False) == []
+    set_to(s, "shape_roam_heard", "cell")
+    assert heard(0.01, False) == [(scan.LAND, 1.0)] and heard(0.0, False) == []
 
 
-def test_the_side_of_the_screen_is_said_and_a_diagonal_move_slides_along_it(s):
-    place_at(s, 0.0, H / 2)
+def test_at_a_side_nothing_is_heard_or_said_and_a_diagonal_move_slides_along_it(s):
+    s._shape_roam_put(0, 10)
     r = s.press("Left")
-    assert spoken(r) == ["The left of the screen."] and not r.sweep
-    assert s.press("Num 7").sweep and s._shape_roam_at() == pytest.approx((0.0, H / 2 - STEP))
-    place_at(s, W / 2, H)
-    assert spoken(s.press("Down")) == ["The bottom of the screen."]
+    assert not spoken(r) and not r.sweep and cell(s) == (0, 10)
+    assert s.press("Num 7").sweep and cell(s) == (0, 9)
+    s._shape_roam_put(3, s._shape_rows() - 1)
+    r = s.press("Down")
+    assert not spoken(r) and not r.sweep
 
 
-def test_a_closer_scale_goes_in_where_the_cursor_is_and_keeps_its_place(s):
-    place_at(s, W * 0.8, H * 0.2)
+def test_ctrl_home_and_ctrl_end_go_to_the_corners_and_say_so(s):
+    r = s.press("Ctrl+End")
+    assert spoken(r) == ["Bottom right."] and cell(s) == (scan.SAMPLES - 1, s._shape_rows() - 1) and r.sweep
+    assert spoken(s.press("Ctrl+Home")) == ["Top left."] and cell(s) == (0, 0)
+
+
+def test_the_cursor_keeps_its_place_on_the_ground_when_the_view_changes(s):
+    s._shape_roam_put(29, 3)
     before = s._shape_roam_ground()
     s.press("Page Down")
-    assert (s.shape.grid_col, s.shape.grid_row) == (2, 0)
-    x, y = s._shape_roam_at()
-    assert 0 < x < W and 0 < y < H
-    assert globe.from_screen(s._shape_roam_view(), W, H, x, y) == pytest.approx(before, abs=1e-6)
+    assert (s.shape.grid_col, s.shape.grid_row) == (2, 0) and s._shape_roam_ground() == before
+    x, y = ground_xy(s, before)
+    x0, y0, x1, y1 = s.shape.frame(W, H)
+    assert x0 < x < x1 and y0 < y < y1
     s.press("Page Up")
-    assert s._shape_roam_at() == pytest.approx((W * 0.8, H * 0.2), abs=0.5)
+    assert cell(s) == (29, 3)
+    s.press("V")
+    assert s._shape_roam_ground() == before
+    s.press("V")
     s.press("End")
-    x, y = s._shape_roam_at()
-    assert 0 <= x <= W and 0 <= y <= H and s.press("Space").sweep
+    assert s._shape_roam_ground() == pytest.approx(before, abs=1e-6)
+    s.press("Home")
+    assert cell(s) == (29, 3)
 
 
 def test_the_next_grid_position_is_entered_at_the_side_you_left(s):
+    s._shape_roam_put(16, 10)
     s.press("Page Down")
-    place_at(s, W, H / 2)
-    s.press("Shift+Right")
-    assert s._shape_roam_at()[0] < W * 0.1
+    s._shape_roam_put(scan.SAMPLES - 1, 9)
+    r = s.press("Shift+Right")
+    assert spoken(r) == ["3 across, 2 down."] and cell(s)[0] == 0 and abs(cell(s)[1] - 9) <= 1
+
+
+def test_p_says_the_grid_position_whatever_is_chosen(s):
+    assert spoken(s.press("P")) == ["1 across, 1 down in grid 1 by 1."]
+    s.press("Page Down")
+    s.press("Page Down")
+    for value in ("roam", "scan", "drive", "follow"):
+        s.run("panel.go", item=f"shape:listen:{value}", group="shape_listen")
+        assert spoken(s.press("P")) == ["1 across, 1 down in grid 9 by 9."]
+
+
+# The pulse --------------------------------------------------------------------------------------------------------
+
+def test_the_pulse_is_steady_far_from_an_edge_and_quickens_near_it():
+    assert roam.pulse_s(500, 100) == roam.pulse_s(100, 100) == pytest.approx(roam.PULSE_FAR_S)
+    assert roam.pulse_s(0, 100) == pytest.approx(roam.PULSE_NEAR_S)
+    times = [roam.pulse_s(d, 100) for d in range(0, 101, 10)]
+    assert times == sorted(times) and len(set(times)) == len(times)
+    lowest = scan.pitch_of(0.0) * scan.row_pitch(scan.ROWS_DEFAULT, scan.ROWS_DEFAULT)
+    assert roam.PULSE_NEAR_S >= 0.05 / lowest   # a pulse ends before the next
+
+
+def test_the_pulse_goes_on_by_itself_from_the_first_move_until_space(s):
+    s._shape_roam_put(16, 10)
+    assert spoken(set_to(s, "shape_roam_sound", "pulse")) == ["Sound: pulses, faster near an edge."]
+    r = s.press("Right")
+    assert not r.sweep and r.beacon["placed"]["sound"] in (scan.LAND, scan.OUTSIDE)
+    assert roam.PULSE_NEAR_S <= r.beacon["interval_s"] <= roam.PULSE_FAR_S
+    assert s.press("P").beacon["placed"] is not None   # other keys leave it going
+    r = s.press("Space")
+    assert spoken(r) == ["Paused."] and r.beacon["placed"] is None
+    r = s.press("Space")
+    assert not spoken(r) and r.beacon["placed"] is not None
+    assert spoken(s.press("Ctrl+Space")) == ["Paused."]
+    s.press("Left")
+    r = set_to(s, "shape_roam_sound", "beep")
+    assert r.beacon["placed"] is None
+    assert s.press("Left").sweep
+
+
+@pytest.mark.parametrize("stop", ["leave", "scan", "mute"])
+def test_the_pulse_stops_with_roaming(s, stop):
+    set_to(s, "shape_roam_sound", "pulse")
+    assert s.press("Right").beacon["placed"] is not None
+    if stop == "leave":
+        r = s.press("Ctrl+I")
+    elif stop == "scan":
+        r = s.run("panel.go", item="shape:listen:scan", group="shape_listen")
+    else:
+        s.settings.set("mute", True)
+        r = s.press("P")
+    assert r.beacon["placed"] is None
+
+
+@pytest.mark.parametrize("closer", [0, 1])
+def test_the_pulse_is_faster_the_nearer_the_edge(s, closer):
+    """Along a row, from the pixels to the nearest edge measured another way: on the edge lines' own points."""
+    set_to(s, "shape_roam_sound", "pulse")
+    s._shape_roam_put(0, 0)   # closer in at the corner, as the middle of the made-up Kent has no edge in view
+    for _ in range(closer):
+        s.press("Page Down")
+    seen = []
+    for col in range(scan.SAMPLES):
+        s._shape_roam_put(col, 9)
+        s.shape.pulsing = True
+        at = s._shape_roam_point()
+        far = s._shape_roam_edges().distance(roam.shapely.Point(*at))
+        seen.append((far, s.beacon()["interval_s"]))
+    seen.sort()
+    assert [i for _far, i in seen] == sorted(i for _far, i in seen) and seen[0][1] < seen[-1][1]
 
 
 def test_the_cursor_is_drawn(s):
-    s.press("Num 9")
+    s.press("Num 3")
     x, y = s.scene(W, H)["network"]["junction"]
-    assert (x, y) == pytest.approx((W / 2 + STEP, H / 2 - STEP), abs=0.5)
+    assert (x, y) == pytest.approx(ground_xy(s, s._shape_roam_ground()), abs=0.5)
     s.run("panel.go", item="shape:listen:scan", group="shape_listen")
     assert s.scene(W, H)["network"] is None
 
 
 def test_the_scans_keys_say_roaming_is_chosen_and_the_digits_still_say_the_measures(s):
-    for key in ("Enter", "Ctrl+Home", "W"):
+    for key in ("Enter", "W"):
         assert spoken(s.press(key)) == ["Roaming is chosen in the Listen group, not the raster scan."]
     assert spoken(s.press("1")) == [s.shape.described[0]["words"]]
 

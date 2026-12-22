@@ -601,3 +601,33 @@ def test_tones_left_out_fade_and_end():
     tail = np.concatenate([mixer.mix(256) for _ in range(10)])
     assert np.abs(tail[:256]).max() > 0.05 and np.abs(tail[2304:]).max() == 0.0
     assert np.abs(np.diff(tail, axis=0)).max() < 0.05
+
+
+def test_a_held_keys_sounds_replace_each_other_without_a_click():
+    # P6-T46: each new sound cut the last off part way through its wave, heard as a click with every beep.
+    rate, block = 44100, 441
+    t = np.arange(int(0.05 * rate)) / rate
+    tone = np.sin(2 * np.pi * 880 * t) * np.minimum(1.0, np.minimum(t, 0.05 - t) / 0.005)
+    tone = np.stack([tone, tone], axis=1).astype(np.float32) * 0.3
+
+    def steepest(fade):
+        mixer = Mixer()
+        out = []
+        for i in range(60):
+            if i % 3 == 0:   # a key repeating every 30 ms
+                mixer.add(tone, "sweep", fade=fade)
+            out.append(mixer.mix(block))
+        return float(np.abs(np.diff(np.concatenate(out)[:, 0])).max())
+
+    smooth = 0.3 * 2 * np.pi * 880 / rate   # the steepest the tone itself goes
+    assert steepest(True) < 2.1 * smooth   # two at once, one going and one coming
+    assert steepest(False) > steepest(True) * 1.5
+
+
+def test_a_sound_stopped_with_a_fade_ends_in_a_block():
+    mixer = Mixer()
+    mixer.add(np.ones((4410, 2), dtype=np.float32) * 0.5, "sweep")
+    mixer.mix(441)
+    mixer.stop("sweep", fade=True)
+    last = mixer.mix(441)[:, 0]
+    assert last[0] == pytest.approx(0.5) and last[-1] < 0.01 and not mixer.playing("sweep")

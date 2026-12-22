@@ -303,21 +303,29 @@ class Mixer:
             start += interval
 
     def add(self, samples: np.ndarray, tag: str | None = None, start_frame: int | None = None,
-            keep: bool = False) -> int:
+            keep: bool = False, fade: bool = False) -> int:
         """Play samples from the next block, or from start_frame if that is later. A sound with a
         tag replaces one with the same tag (a newer label stops the older, ANN-3). Gives the frame
-        it ends at. With keep, one with the same tag plays on, as a label that waits its turn (P6-T44)."""
+        it ends at. With keep, one with the same tag plays on, as a label that waits its turn (P6-T44). With
+        fade, the one replaced fades out across the next block, as cutting it off part way clicks (P6-T46)."""
         with self._lock:
             if tag is not None and not keep:
-                self._playing = [p for p in self._playing if p[2] != tag]
+                self._drop(tag, fade)
             wait = max(0, (start_frame or 0) - self.frames)
             self._playing.append([samples, -wait, tag, None])
             self.last_end = self.frames + wait + len(samples)
             return self.last_end
 
-    def stop(self, tag: str) -> None:
+    def _drop(self, tag: str, fade: bool) -> None:
+        """The sounds with this tag gone, or fading out if they have started. Under the lock."""
+        going = [p for p in self._playing if p[2] == tag and p[1] > 0] if fade else []
+        for item in going:
+            item[3] = "out"
+        self._playing = [p for p in self._playing if p[2] != tag] + going
+
+    def stop(self, tag: str, fade: bool = False) -> None:
         with self._lock:
-            self._playing = [p for p in self._playing if p[2] != tag]
+            self._drop(tag, fade)
 
     def playing(self, tag: str) -> bool:
         with self._lock:
@@ -616,7 +624,7 @@ class SpatialPlayer:
         """Shape mode's scan (P6-T27, AD-10): every note of the core's sweep, each placed as the core says and
         started at its at_s, mixed into one sound that replaces a sweep still playing. No notes stops it."""
         if not notes:
-            self.mixer.stop("sweep")
+            self.mixer.stop("sweep", fade=True)
             return False, False
         if self.stream is None:
             return False, False
@@ -631,7 +639,7 @@ class SpatialPlayer:
         out = np.zeros((max(start + len(s) for start, s in rendered), 2), dtype=np.float32)
         for start, s in rendered:
             out[start:start + len(s)] += s
-        self.mixer.add(out, "sweep")
+        self.mixer.add(out, "sweep", fade=True)
         return True, failed
 
     def stop(self, tag: str) -> None:

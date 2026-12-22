@@ -101,18 +101,31 @@ function paint(scene) {
 }
 
 // The orientation beacon (P2-T9, SON-10): played at once when it starts, then every interval
-// from where the core last placed it, so a turn or a step moves it at the next sound. A
-// response's beacon of null changes nothing; placed null stops it.
-const beacon = { placed: null, timer: null, intervalMs: 1000 };
+// from where the core last placed it, so a turn or a step moves it at the next sound. A new
+// interval counts from the last sound, as on the desktop, so shape mode's pulse keeps its beat
+// while a key is held (P6-T46). A response's beacon of null changes nothing; placed null stops it.
+const beacon = { placed: null, timer: null, intervalMs: 1000, last: 0 };
+function beaconBeat() {
+  const now = performance.now();
+  const due = beacon.last + beacon.intervalMs;
+  beacon.last = now - due < beacon.intervalMs / 2 ? Math.min(due, now) : now;   // a timer a little late is caught up
+  beacon.timer = setTimeout(beaconBeat, beacon.last + beacon.intervalMs - now);
+  sounds.playBeacon(beacon.placed);
+}
 function beaconUpdate(b) {
   if (!b) return;
   beacon.placed = b.placed;
   const ms = Math.round(b.interval_s * 1000);
-  if (!b.placed || ms !== beacon.intervalMs) { clearInterval(beacon.timer); beacon.timer = null; }
+  const changed = ms !== beacon.intervalMs;
   beacon.intervalMs = ms;
-  if (b.placed && beacon.timer === null) {
-    sounds.playBeacon(b.placed);
-    beacon.timer = setInterval(() => { if (beacon.placed) sounds.playBeacon(beacon.placed); }, ms);
+  if (!b.placed) {
+    clearTimeout(beacon.timer);
+    beacon.timer = null;
+  } else if (beacon.timer === null) {
+    beaconBeat();
+  } else if (changed) {
+    clearTimeout(beacon.timer);
+    beacon.timer = setTimeout(beaconBeat, Math.max(0, beacon.last + ms - performance.now()));
   }
 }
 

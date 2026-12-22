@@ -197,13 +197,27 @@ def test_roaming_with_the_number_pad_and_a_held_arrow(qtbot, test_pack, tmp_path
     qtbot.keyClick(w.map, Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier)
     _settle(qtbot, w, lambda: w.session.shape is not None and not w.session.shape.working)
     w.dispatch("panel.go", item="shape:listen:roam", group="shape_listen")
-    x, y = w.session._shape_roam_at()
-    qtbot.keyClick(w.map, Qt.Key.Key_9, Qt.KeyboardModifier.KeypadModifier)
-    at = w.session._shape_roam_at()
-    assert at[0] > x and at[1] < y and len(w.spatial.sweeps[-1]) == 1
+    assert w.session._shape_roam_cell() == (0, 0)
+    for _ in range(4):
+        qtbot.keyClick(w.map, Qt.Key.Key_3, Qt.KeyboardModifier.KeypadModifier)
+    assert w.session._shape_roam_cell() == (4, 4) and len(w.spatial.sweeps[-1]) == 1
     for repeat in (False, True, True):
         QApplication.sendEvent(w.map, QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Left, Qt.KeyboardModifier.NoModifier,
                                                 "", repeat))
-    assert w.session._shape_roam_at()[0] < x
+    assert w.session._shape_roam_cell() == (1, 4)
     qtbot.keyClick(w.map, Qt.Key.Key_1)   # the number row still says a measure
     assert w.announcer.texts[-1] == w.session.shape.described[0]["words"]
+
+
+def test_the_roaming_pulse_goes_on_as_the_mixers_beat(qtbot, test_pack, tmp_path):
+    # P6-T46: the pulse is the player's one beat, so it goes on between keys, and Space stops it.
+    w = make_window(qtbot, test_pack, tmp_path, state=KENT)
+    qtbot.keyClick(w.map, Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier)
+    _settle(qtbot, w, lambda: w.session.shape is not None and not w.session.shape.working)
+    w.dispatch("panel.go", item="shape:listen:roam", group="shape_listen")
+    w.dispatch("shape.drive_set_apply", values={"shape_roam_sound": "pulse"})
+    qtbot.keyClick(w.map, Qt.Key.Key_Right)
+    placed, interval_s = w.spatial.beat_now
+    assert placed["sound"] in ("scan_land", "scan_outside") and 0.1 <= interval_s <= 0.5
+    qtbot.keyClick(w.map, Qt.Key.Key_Space)
+    assert w.spatial.beat_now is None and w.announcer.texts[-1] == "Paused."

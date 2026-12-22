@@ -179,10 +179,8 @@ def test_page_down_while_paused_goes_into_the_ninth_the_scan_had_reached(s):
     # Near the end of the last row: the bottom right ninth.
     now[0] = rows * (scan.WHOLE_ROW_S + scan.WHOLE_GAP_S) - scan.WHOLE_GAP_S - 0.02
     s.press("Ctrl+Space")
-    frame = s.shape.paused["frame"]
     r = s.press("Page Down")
-    across = min(int(3 * frame[2] * 0.999 / W), 2) if frame else 2
-    assert spoken(r)[0].endswith(f"Position {across + 1} across and 3 down in grid 3 by 3.")
+    assert spoken(r)[0].endswith("Position 3 across and 3 down in grid 3 by 3.")
     assert s.shape.paused is None
 
 
@@ -233,7 +231,7 @@ def test_w_says_the_row_in_words(s):
     assert text.startswith(f"Row {scan.ROWS_DEFAULT // 2} of {scan.ROWS_DEFAULT}: land from ")
     assert text.endswith(" percent across.")
     s.shape.row = 1
-    assert spoken(s.press("W"))[0].startswith("Row 1 of 20: ")
+    assert spoken(s.press("W"))[0].startswith("Row 1 of 21: ")
     s.shape.row = None
     assert spoken(s.press("W")) == ["No row yet. Press Down for the top row."]
 
@@ -249,16 +247,17 @@ def test_row_words_for_made_up_rows(s):
 
 
 def test_the_number_of_rows_is_a_setting(s):
+    """To the nearest multiple of 3, as each step closer in divides by 3 (P6-T46)."""
     s.settings.values["shape_scan_rows"] = 10
-    s.shape.row = 9
+    s.shape.row = 8
     s.press("Down")
-    assert s.shape.row == 10
+    assert s.shape.row == 9
     assert spoken(s.press("Down")) == ["Bottom row."]
     r = s.press("Enter")
-    assert len([n for n in r.sweep if n["sound"] != scan.EDGE]) == 10 * scan.SAMPLES
+    assert len([n for n in r.sweep if n["sound"] != scan.EDGE]) == 9 * scan.SAMPLES
     s.settings.values["shape_scan_rows"] = 5
     s.press("Up")
-    assert s.shape.row == 5   # fewer rows: the row is kept inside them
+    assert s.shape.row == 6   # fewer rows: the row is kept inside them
 
 
 def test_muted_the_scan_says_so(s):
@@ -303,3 +302,19 @@ def test_the_rows_tones_fall_a_little_from_top_to_bottom():
             assert a[3] == b[3] == 1.0
         else:
             assert a[3] / b[3] == pytest.approx(2 ** 0.5)
+
+
+def test_outlines_that_cross_themselves_are_mended_and_joined(monkeypatch):
+    """P6-T46: Canada's shape failed on one. Whether a join fails on such an outline depends on its points, so the
+    first join is made to."""
+    bow = shapely.Polygon([(0, 0), (2, 2), (2, 0), (0, 2)])
+    real, tried = shapely.union_all, []
+
+    def union_all(shapes, **kwargs):
+        tried.append(shapes)
+        if len(tried) == 1:
+            raise shapely.errors.GEOSException("TopologyException")
+        return real(shapes, **kwargs)
+    monkeypatch.setattr(shapely, "union_all", union_all)
+    joined = scan.join([bow, shapely.box(5, 0, 6, 1)])
+    assert joined.is_valid and joined.area == pytest.approx(3.0) and len(shapely.get_parts(joined)) == 3

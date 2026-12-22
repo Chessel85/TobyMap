@@ -226,6 +226,7 @@ def test_shift_and_an_arrow_move_one_grid_position_and_stop_at_the_edge(make):
     s = make()
     finish_background(s, s.press("Ctrl+I"))
     whole = s.shape.zoom_m
+    x0, y0, x1, y1 = s.shape.extent   # the grid cuts up the land's box, not the window (P6-T46)
     r = s.press("Shift+Up")
     assert spoken(r) == ["The top of the grid."] and not r.redraw
     s.press("Page Down")
@@ -233,7 +234,7 @@ def test_shift_and_an_arrow_move_one_grid_position_and_stop_at_the_edge(make):
     assert r.redraw and spoken(r) == ["2 across, 1 down."]   # moving says only where (P6-T33)
     assert spoken(s.press("Shift+Up")) == ["The top of the grid."]
     assert spoken(s.press("Shift+Left")) == ["1 across, 1 down."]
-    assert _arrival_xy(s) == pytest.approx((W / 6, H / 6), abs=2.0)
+    assert _arrival_xy(s) == pytest.approx((x0 + (x1 - x0) / 6, y0 + (y1 - y0) / 6), abs=2.0)
     assert spoken(s.press("Shift+Left")) == ["The left of the grid."]
     s.press("Shift+Right")
     assert spoken(s.press("Shift+Right")) == ["3 across, 1 down."]
@@ -241,7 +242,7 @@ def test_shift_and_an_arrow_move_one_grid_position_and_stop_at_the_edge(make):
     for _ in range(2):
         s.press("Shift+Down")
     assert spoken(s.press("Shift+Down")) == ["The bottom of the grid."]
-    assert _arrival_xy(s) == pytest.approx((5 * W / 6, 5 * H / 6), abs=2.0)
+    assert _arrival_xy(s) == pytest.approx((x1 - (x1 - x0) / 6, y1 - (y1 - y0) / 6), abs=2.0)
     # Page Down from 3, 3 goes to the middle of it, 8, 8 of 9 by 9; Page Up back to the one it is in.
     assert spoken(s.press("Page Down"))[0].endswith("Position 8 across and 8 down in grid 9 by 9.")
     s.press("Shift+Left")
@@ -693,3 +694,28 @@ def test_moving_onto_a_part_beeps_from_where_it_lies_in_the_whole(make):
     assert abs(other["pan"]) > 0.5 or abs(other["pitch"] / mainland["pitch"] - 1.0) > 0.3
     s.settings.set("mute", True)
     assert not s.run("panel.select", item="shape:tree:1", group="shape_choice").sweep
+
+
+@pytest.mark.parametrize("wide", [2.0, 25.0])
+def test_no_ground_falls_between_two_grid_positions(wide):
+    """P6-T46: on the globe the sides of a very large area are seen aslant on arrival, so each grid position's view
+    is widened there to hold all of its own share. A small area's scale is just divided by 3."""
+    from mapcore.render import globe
+    from mapcore.render.scene import ZOOM_RADIUS_PX, view_for
+
+    s = mode_mod.ShapeMode(area=None, gen=1, lat=0.0, lon=0.0)
+    s.zoom_m = 111_000.0 * wide * 2 * ZOOM_RADIUS_PX / W
+    s.arrival, s.extent = (0.0, 0.0, s.zoom_m), (0.0, 0.0, float(W), float(H))
+    arrival = view_for(s.camera(), W, H, heading_up=True)
+    s.level = 1
+    for s.grid_col in range(3):
+        for s.grid_row in range(3):
+            s.place(W, H)
+            view = view_for(s.camera(), W, H, heading_up=True)
+            assert s.zoom_m >= s.arrival[2] / 3 and (wide > 5 or s.zoom_m == pytest.approx(s.arrival[2] / 3))
+            for i in (0.0, 0.5, 1.0):
+                for j in (0.0, 0.5, 1.0):
+                    at = globe.from_screen(arrival, W, H, W * (s.grid_col + i) / 3, H * (s.grid_row + j) / 3)
+                    px, py, _d = globe.project_points(view, [at[0]], [at[1]])
+                    r = globe._radius(view, W, H)
+                    assert abs(r * px[0]) <= W / 2 * 1.021 and abs(r * py[0]) <= H / 2 * 1.021

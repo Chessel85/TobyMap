@@ -155,3 +155,26 @@ def test_roaming_in_the_browser(page, site_url):
         {key: "9", code: "Numpad9", bubbles: true, cancelable: true}))""")
     app.wait_for_function(f"window.tobymap.sweeps.length === {before + 2}")
     assert app.evaluate("window.tobymap.sweeps.slice(-2)") == [1, 1]
+    # P6-T46: P says the grid position; and the pulsing sound, chosen in the group, goes on by itself until Space.
+    app.keyboard.press("p")
+    wait_for(app, "1 across, 1 down in grid 1 by 1.")
+    app.keyboard.press("Shift+1")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
+    for _ in range(6):
+        app.keyboard.press("ArrowDown")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Sound: a beep for each move')")
+    app.keyboard.press("Enter")
+    app.wait_for_selector("dialog[open] select")
+    app.select_option("dialog[open] select", "pulse")
+    app.keyboard.press("Enter")
+    wait_for(app, "Sound: pulses, faster near an edge.")
+    app.focus("#map")
+    app.keyboard.press("ArrowRight")
+    count = "window.tobymap.placed.filter((p) => p.sound.startsWith('scan_')).length"
+    was = app.evaluate(count)
+    app.wait_for_function(f"{count} >= {was} + 4", timeout=5000)
+    app.keyboard.press("Space")
+    wait_for(app, "Paused.")
+    was = app.evaluate(count)
+    app.wait_for_timeout(1200)
+    assert app.evaluate(count) == was

@@ -20,11 +20,13 @@ import shapely
 from mapcore.render import globe
 from mapcore.render.scene import view_for
 
-ROWS_DEFAULT = 20          # the setting "Scan rows in shape mode" at first
-ROWS_MIN, ROWS_MAX = 5, 60
-SAMPLES = 32               # samples across a row
+# Rows and samples are multiples of 3, as each step closer in divides the view into thirds: a cell is then exactly
+# 3 by 3 cells of the next scale (P6-T46).
+ROWS_DEFAULT = 21          # the setting "Scan rows in shape mode" at first
+ROWS_MIN, ROWS_MAX = 6, 60
+SAMPLES = 33               # samples across a row
 ROW_S = 1.6                # one row's sweep, Up or Down
-WHOLE_ROW_S = 0.5          # each row's sweep when every row is played, so 20 rows take about 12 seconds
+WHOLE_ROW_S = 0.5          # each row's sweep when every row is played, so 21 rows take about 13 seconds
 WHOLE_GAP_S = 0.15         # the gap between rows when every row is played
 PAN_DEG = 80.0             # the left and right ends of a sweep, as directions from ahead: nearly full left and right
 LAND, OUTSIDE, EDGE = "scan_land", "scan_outside", "scan_edge"
@@ -65,6 +67,16 @@ class Row:
         return out
 
 
+def join(shapes) -> object:
+    """Shapes joined to one, their polygons only. An outline valid in longitude and latitude can cross itself once
+    projected, as one in Canada does, and cannot be joined as it is: each is mended first then (P6-T46)."""
+    try:
+        return shapely.union_all(shapes)
+    except shapely.errors.GEOSException:
+        parts = shapely.get_parts(shapely.get_parts(shapely.make_valid(np.array(shapes, dtype=object))))
+        return shapely.union_all([p for p in parts if p.geom_type == "Polygon"])
+
+
 def land_of(shape, parts=None) -> object:
     """The area's land, in its own projection, prepared for quick point tests: the parts given (P6-T30), else all
     its parts."""
@@ -79,8 +91,8 @@ def land_of(shape, parts=None) -> object:
 def row(shape, land, camera, width: int, height: int, number: int, rows: int, samples: int = SAMPLES,
         frame=None) -> Row:
     """Scan row `number` (1 at the top) of `rows`, over the view the camera shows in a window width by height.
-    frame, when given, is the part of the window scanned, (left, top, right, bottom) in pixels: the land's own box
-    in view, so no row or sample is spent on the space round it (P6-T30). Else the whole window."""
+    frame, when given, is the part of the window scanned, (left, top, right, bottom) in pixels: ShapeMode.frame,
+    so no row or sample is spent on the space round the land (P6-T30). Else the whole window."""
     view = view_for(camera, width, height, heading_up=True)   # a turned view as drawn (P6-T28)
     x0, y0, x1, y1 = frame if frame is not None else (0.0, 0.0, float(width), float(height))
     top, bottom = y0 + (number - 1) * (y1 - y0) / rows, y0 + number * (y1 - y0) / rows

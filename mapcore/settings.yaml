@@ -329,11 +329,12 @@ tabs:
         kind: yes_no
         default: false
       - id: shape_scan_rows   # P6-T27: the scan rows the view is cut into in shape mode
-        label: "Scan rows in shape mode"
+        label: "Rows in shape mode's raster scan and Roaming, a multiple of 3"
         kind: number
-        default: 20
-        min: 5
+        default: 21
+        min: 6
         max: 60
+        step: 3
       # The orientation beacon (P2-T9, SON-10). B switches it too. Pins join the target in Phase 4.
       - id: beacon_on
         label: Orientation beacon on
@@ -600,6 +601,18 @@ elsewhere:
     kind: choice
     default: exact
     choices: [[exact, degrees], [clock, clock face], [points4, 4 compass points], [points8, 8 compass points], [points16, 16 compass points]]
+  # Roaming (P6-T46): what the cursor hears, and whether it is a beep for each move or goes on, pulsing.
+  - id: shape_roam_heard
+    label: What you hear
+    kind: choice
+    default: share
+    choices: [[point, "land or silence, at the middle of the cell"], [cell, "land or silence, for any land in the cell"],
+              [share, "higher for more land in the cell, low for none"]]
+  - id: shape_roam_sound
+    label: Sound
+    kind: choice
+    default: beep
+    choices: [[beep, a beep for each move], [pulse, "pulses, faster near an edge"]]
 
 # The verbosity presets (P2-T11; ACC-5, DP144): the switches each one sets. Custom sets
 # none; it is what the preset says when the switches match no preset.

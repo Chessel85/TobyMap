@@ -79,6 +79,7 @@ keys:
   shape.fit: Home
   shape.closest: End
   shape.measures: M
+  shape.position: P
   shape.measure_1: "1"
   shape.measure_2: "2"
   shape.measure_3: "3"

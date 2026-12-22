@@ -46,7 +46,7 @@ Everything built is in TobyMap's shape mode, Ctrl+I. The exact words and keys ar
 * Ideas 3 and 4, the raster scan, by hand and automatic: built. See "The raster scan".
 * Ideas 5 and 6, the drive round the perimeter, with one beacon or more: built. See "The drive around the perimeter".
 * Following a beacon, steering with Left and Right: built, and not in the first list of ideas. See "Following a beacon round the edge".
-* Idea 7, a cursor moved around the screen: built as Roaming, with one sound for each move. A beep that repeats by itself, and faster near the edge, is not built. See "Roaming".
+* Idea 7, a cursor moved around the screen: built as Roaming, with a sound for each move, or pulses that go on and quicken near an edge. See "Roaming".
 * Breaking up multipolygons: built. See "A chosen part is shown alone", "Parts by name and share" and "Scale, moving and the grid".
 * Clusters of small islands: named groups of islands are built, in the Show group. The scan sounds higher the more land there is, so a speck of land differs from solid land, but clusters have no sound of their own.
 * The current map view, and the mousepad: not built.
@@ -57,21 +57,21 @@ Built in TobyMap as P6-T27, and changed as P6-T31 and P6-T33 to P6-T36 after the
 
 ### What you hear
 
-* The land in view is cut into rows, 20 at first. The Sound tab of Settings changes this, from 5 to 60.
+* The land in view is cut into rows, 21 at first. The Sound tab of Settings changes this, from 6 to 60, always a multiple of 3 (P6-T46).
 * Each row is a sweep from left to right, over about a second and a half, with each sound coming from where it is across the view.
 * Land is a high tone, outside is a low, quieter tone, and crossing the edge is a click.
-* A row has 32 sounds. Each covers a cell, a 32nd of the row's width. A cell with any land in it sounds as land, so small islands are heard. The tone is higher the more of the cell is land, up to an octave.
+* A row has 33 sounds. Each covers a cell, a 33rd of the row's width. A cell with any land in it sounds as land, so small islands are heard. The tone is higher the more of the cell is land, up to an octave.
 * Lower rows sound a little lower, half an octave from the top row to the bottom row, so you hear how far down you are. The clicks keep one pitch.
-* The rows cover only the land's extent, so none is spent on the space round it.
+* The rows cover only the land's extent, so none is spent on the space round it. Closer in, they cover the grid position's share of that extent, so the cells divide neatly by 3 (P6-T46).
 
 ### The keys
 
 * Down and Up play the next row down and up. The first press plays the top row, on entering and at each new grid position.
 * Space plays the row again.
 * Ctrl+Home and Ctrl+End go to the top and bottom rows.
-* Enter plays every row, top to bottom, in about 12 seconds for 20 rows.
+* Enter plays every row, top to bottom, in about 13 seconds for 21 rows.
 * Ctrl+Space pauses, and Space goes on. While paused, Page Down goes closer in to the part of the view the scan had reached.
-* W says the row in words: "Row 8 of 20: land from 25 to 50 percent across, and from 75 to 88 percent across."
+* W says the row in words: "Row 8 of 21: land from 25 to 50 percent across, and from 75 to 88 percent across."
 
 ## Agreed: the view and its colours (21 December 2026)
 
@@ -147,7 +147,8 @@ Built in TobyMap as P6-T32, with the grid dividing into thirds, as the PO chose.
 ### As built (P6-T32)
 
 * Each grid position's view has its middle where that position's middle lies in the view on arrival, and its scale is the scale on arrival divided by 3 for each step.
-* Turning the view with V keeps the grid position, on the new grid of the turned view.
+* The grid cuts up the land's box on arrival, not the window (P6-T46). In a very large area, such as Russia, the positions near the sides are shown at a slightly larger scale, so no land falls between two of them.
+* Turning the view with V keeps the grid position, on the new grid of the turned view. When roaming, it goes to the position the cursor is in.
 * At the scale on arrival the scan hears the outline the measures use. Closer in, wherever a pixel is finer than that outline, it reads the outline of what is in view at about a pixel, and keeps it for the grid position.
 
 ### For Claude Code, when building this
@@ -237,22 +238,37 @@ Built in TobyMap as P6-T45, from Idea 7 and the PO's notes. To be tried by the P
 * The number pad's digits move too: 7 north-west, 8 north, 9 north-east, 4 west, 6 east, 1 south-west, 2 south and 3 south-east.
 * It is a raster scan by hand, where you control the position both across and down, so you can follow an edge.
 
-### As built
+### As built (P6-T45, changed as P6-T46 after the PO tried it)
 
-* "Roaming" is the fourth choice in the Listen group. The cursor starts in the middle of the screen, and is drawn as a ring.
-* Each move is a 50th of the screen's width, the same distance across and down. A key held keeps moving. Nothing is said, so only the sounds are heard.
-* The sound comes from where the cursor is across the screen. It is a little higher towards the top, by the scan's half octave from top to bottom.
-* Only the point under the cursor counts, so an island smaller than a move can be stepped over. A closer scale finds it.
-* At the edge it says "The left of the screen." A diagonal move slides along the edge.
-* Space plays the sound again where you are.
-* Page Down and End go closer in where the cursor is, not in the middle. When the view changes, the cursor stays at its place on the ground, or at the side of the screen nearest it. So to follow an edge off the right of the screen, press Shift+Right and carry on from the left.
+* "Roaming" is the fourth choice in the Listen group. The cursor starts at the top left, and is drawn as a ring.
+* It moves over the raster scan's own cells: 33 across and 21 down at first. Both are multiples of 3, so one cell becomes exactly 3 by 3 cells one step closer in. The Sound tab of Settings changes the number down, for the scan and Roaming together, from 6 to 60 in threes. The number across is fixed.
+* The cells cover the land's box, not the whole window. So the land reaches the top, bottom, left and right cells, however tall or wide the area is.
+* A key held keeps moving, with no click between the sounds. At a side there is no sound and nothing is said. A diagonal move slides along the side.
+* Ctrl+Home goes to the top left and Ctrl+End to the bottom right, and says so.
+* The sound comes from where the cell is across, and is a little higher towards the top, as in the scan.
+* Page Down and End draw the grid position the cursor is in, filling the view, and the cursor stays at its exact place on the ground.
+* Shift and an arrow show the next grid position and say it. If you were at the right side, Shift+Right puts you at the left side of the next one, so an edge can be followed on.
+* P says the grid position and the size of the grid, "3 across, 1 down in grid 9 by 9.", whatever is chosen in the Listen group.
 * The directions are on the screen as drawn. With the view turned by V, 8 is the top of the screen, not north.
 * The number pad needs Num Lock on. With it off, NVDA uses those keys for itself. The number row still says the measures.
 
-### Left for later
+### The choices of sound
 
-* Whether a move is the right size, and whether half an octave from top to bottom is enough to hear.
-* From Idea 7: a beep that repeats by itself, faster nearer the edge.
+Two items under the Listen group's choices, while Roaming is chosen. Each opens with OK and Cancel.
+
+* "What you hear" has three choices:
+  * Higher for more land in the cell, low for none. This is the choice at first, and is what the raster scan plays.
+  * Land or silence, for any land in the cell.
+  * Land or silence, at the middle of the cell.
+* "Sound" has two choices:
+  * A beep for each move. This is the choice at first. Space plays it again.
+  * Pulses, faster near an edge. They start at the first move and go on by themselves. Space pauses and goes on, and Ctrl+Space pauses.
+* The pulses are 0.45 seconds apart away from any edge. Within 15 percent of the longer side of the land's box they quicken, to 0.12 seconds apart on the edge itself. Only edges in view count, and distance is on the screen, so going closer in spreads the change out.
+
+### To judge by ear
+
+* Whether 33 by 21 cells is too coarse or too fine.
+* The speed of the pulses, and how far from the edge they start to quicken.
 
 ## Proposed: a "Currently visible" group (22 December 2026)
 

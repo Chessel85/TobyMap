@@ -3970,6 +3970,8 @@ class MapSession(ShapeCommands):
         faced that way, for each frame of a turn (P5-T2i); None is the way you face."""
         from mapcore.sound.scene import place
 
+        if self._shape_roam_pulses():   # the one beat is the roaming cursor's pulse then (P6-T46)
+            return self._shape_roam_pulse()
         on = bool(self.settings["beacon_on"])
         out = {"on": on, "placed": None, "interval_s": float(self.settings["beacon_interval_s"])}
         if not on or self.settings["mute"] or self._shape_drive_running():   # its own beacons play then (P6-T37)

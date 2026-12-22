@@ -74,6 +74,8 @@ keys:
   shape.pan_south: Shift+Down
   shape.pan_west: Shift+Left
   shape.pan_east: Shift+Right
+  shape.steer_left: Left
+  shape.steer_right: Right
   shape.fit: Home
   shape.closest: End
   shape.measures: M

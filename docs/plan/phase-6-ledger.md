@@ -4,13 +4,22 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-22 December 2026: P6-T39 done (continuous beacons), pushed as e4f2394, with continuous integration green. Not heard by the PO yet. Before it, P6-T38 done (12 and 6 o'clock, a sound for each beacon). Before it, P6-T37 done (the drive round the edge). Before it, P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
+22 December 2026: P6-T40 done (following a beacon, no hum in shape mode). Not tried by the PO yet. Before it, P6-T39 done (continuous beacons); the PO says a continuous sound works better. Before it, P6-T38 done (12 and 6 o'clock, a sound for each beacon). Before it, P6-T37 done (the drive round the edge). Before it, P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
 
 ### To pick up next
 
-1. The PO tries the continuous beacon (P6-T39) on Chad, north alone first. What to ask: is it annoying after a whole lap, is behind clearly told from ahead, and is the driving hum too much beside it. The hum has only its one switch, in the Earcons tab of Settings, which is ordinary driving's too. Suggested by Claude Code and not answered yet: the outline in words, side by side, such as "Side 1 of 5: straight, 940 kilometres, south-east". Sharp corners and the map following the drive are left out, as the PO agreed.
+1. The PO tries following a beacon (P6-T40) on Chad. What to ask: does how long a key is held give a feel for the shape, and are the turning, the speed and the beacon's distance ahead right. The numbers to change are at the top of mapcore/shape/drive.py. Suggested by Claude Code and not answered yet: the outline in words, side by side, such as "Side 1 of 5: straight, 940 kilometres, south-east".
 2. The next features in docs/design/areaSonification.md: "Proposed: a Currently visible group", then "Option to look into: internal features", one at a time. For "Currently visible": _shape_view_box() gives the grid position's box, and _shape_show_tree the items.
 3. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+
+### What P6-T40 built
+
+* drive.Car and Drive.follow: the beacon is at_m and the car has a place, a heading and a lock, on the flat of the shape's projection, moved in steps of 20 ms up to the session's clock. A key down or up moves them first, so a hold counts to the moment, not to the beat of 0.1 seconds.
+* The keys are shape.steer_left and shape.steer_right, held commands with no repeats, as hold_due gives none in shape mode. Letting go is each shell's own release, which session.release turns into shape.steer_straight. The web page looked for a released key among the map's keys only; it now looks among shape mode's in shape mode.
+* The numbers were chosen with simulated drivers, with a reaction time of a quarter to a third of a second, on Chad, Italy, Great Britain and Fiji's largest island in the world pack. A lead of 2.5 seconds followed much better than 1.5, and an edge at 24 pixels of the scale much better than 8.
+* Session.hum no longer knows of shape mode's drive.
+* The earcon beacon_follow, from tools/make_shape_beacons.py. Not heard by anyone yet.
+* Requirements: TCH-5, SON-6, SON-10.
 
 ### What P6-T39 built
 

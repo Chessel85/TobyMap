@@ -51,7 +51,7 @@ TONES = {
     "layer_park": [(440, 0.1), (554, 0.1), (659, 0.14)],
     "layer_poi": [(1040, 0.05), (1040, 0.05)],
     "beacon": [],   # made by make_beacon_samples.soft_whump instead (P2-T16h)
-    "beacon_north": [], "beacon_east": [], "beacon_south": [], "beacon_west": [],   # make_shape_beacons.py (P6-T38)
+    "beacon_north": [], "beacon_east": [], "beacon_south": [], "beacon_west": [], "beacon_follow": [],   # make_shape_beacons.py (P6-T38)
     "drive_hum": [],   # made by make_hum_samples.soft_whine instead, a loop (P5-T6f)
     # P6-T27: shape mode's scan. Each sample of a row is 50 ms, so the tones last as long and run into each other.
     "scan_land": [(880, 0.05)],

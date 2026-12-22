@@ -133,8 +133,31 @@ def test_a_drive_plays_its_beacons_on_the_driving_clock(qtbot, test_pack, tmp_pa
     qtbot.keyClick(w.map, Qt.Key.Key_Space)
     _settle(qtbot, w, lambda: len(w.spatial.tones_set or []) >= 3)
     assert all([p["sound"] for p in t["placed"]] == ["beacon_north"] for t in w.spatial.tones_set)
-    assert w.spatial.hum_now is not None
+    assert w.spatial.hum_now is None   # the beacons are heard alone (P6-T40)
     qtbot.keyClick(w.map, Qt.Key.Key_Space)
     QApplication.processEvents()
     assert w.announcer.texts[-1] == "Paused." and w.spatial.hum_now is None
     assert w.session.drive_due() is None and w.spatial.tones_set[-1]["placed"] == []
+
+
+def test_left_and_right_steer_while_they_are_held(qtbot, test_pack, tmp_path):
+    # P6-T40: following a beacon, a key down turns the wheel and the key up lets it go.
+    w = make_window(qtbot, test_pack, tmp_path, state=KENT)
+    qtbot.keyClick(w.map, Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier)
+    _settle(qtbot, w, lambda: w.session.shape is not None and not w.session.shape.working)
+    w.dispatch("panel.go", item="shape:listen:follow", group="shape_listen")
+    w.dispatch("panel.go", item="shape:tree:1", group="shape_choice")
+    _settle(qtbot, w, lambda: not w.session.shape.working)
+    qtbot.keyClick(w.map, Qt.Key.Key_Space)
+    _settle(qtbot, w, lambda: len(w.spatial.tones_set or []) >= 2)
+    drive = w.session.shape.drive
+    qtbot.keyPress(w.map, Qt.Key.Key_Right)
+    assert drive.steer == 1
+    _settle(qtbot, w, lambda: drive.car.lock == 1.0)
+    qtbot.keyRelease(w.map, Qt.Key.Key_Right)
+    assert drive.steer == 0
+    _settle(qtbot, w, lambda: drive.car.lock == 0.0)
+    qtbot.keyPress(w.map, Qt.Key.Key_Left)
+    assert drive.steer == -1
+    qtbot.keyRelease(w.map, Qt.Key.Key_Left)
+    qtbot.keyClick(w.map, Qt.Key.Key_Space)

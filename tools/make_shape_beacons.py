@@ -1,9 +1,10 @@
-r"""The four beacons of shape mode's drive round the edge, each a loop with a character of its own (P6-T38, P6-T39;
+r"""The beacons of shape mode's drives round the edge, the four compass ones and the one to follow (P6-T40), each a loop with a character of its own (P6-T38, P6-T39;
 TCH-5, SON-6).
 
 tools/make_placeholder_sounds.py writes them into the sounds folder. They sound without a break, so where the beacon
 is can be heard at every moment, and each swells and shimmers slowly, so it is not one flat tone. North is a singing
-glass, east a soft wooden roll, south a deep throb and west a gentle reed. They are made, not recorded, so they are
+glass, east a soft wooden roll, south a deep throb and west a gentle reed. The one to follow is a chord with a soft
+rush of air in it, as a sound with many pitches at once is the easiest to place. They are made, not recorded, so they are
 under the same GPL-3.0 licence as the code.
 
 Every tone and every swell goes round a whole number of times in LOOP_S, so the end runs into the start.
@@ -64,9 +65,20 @@ def reed() -> np.ndarray:
     return sum((_tone(262 * n, n) + 0.7 * _tone(262 * n + 0.4 * n, 2 * n)) / n ** 1.2 for n in range(1, 10)) * _swell(6, 0.3)
 
 
+def rush() -> np.ndarray:
+    """The beacon to follow: a soft chord, and air from 500 to 5,000 Hz, which goes round as the loop does."""
+    rng = np.random.default_rng(7)
+    hz = np.fft.rfftfreq(len(T), 1 / RATE)
+    band = np.where((hz > 500) & (hz < 5000), 1.0 / np.maximum(hz, 1.0) ** 0.5, 0.0)
+    air = np.fft.irfft(band * np.exp(1j * rng.uniform(0, 2 * np.pi, len(hz))), len(T))
+    chord = sum((_tone(f, n) + 0.5 * _tone(2 * f, n + 1) + 0.25 * _tone(3 * f, n + 2)) * _swell(20 + n, 0.4)
+                for n, f in enumerate((220.0, 330.0, 440.0)))
+    return (chord / chord.std() + 0.6 * air / air.std()) * _swell(8, 0.35)
+
+
 # The deep one is made louder and the bright ones quieter, as the ear hears the middle of its range best.
 SOUNDS = {"beacon_north": (glass, 0.8), "beacon_east": (roll, 0.9), "beacon_south": (throb, 1.5),
-          "beacon_west": (reed, 0.8)}
+          "beacon_west": (reed, 0.8), "beacon_follow": (rush, 0.9)}
 
 
 def make(event: str) -> np.ndarray:

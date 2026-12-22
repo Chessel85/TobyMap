@@ -101,3 +101,34 @@ def test_a_drive_in_the_browser(page, site_url):
     wait_for(app, "Paused.")
     app.wait_for_function("window.tobymap.tones.playing.length === 0")
     assert app.evaluate("window.tobymap.tones.starts") == 1   # one loop, never started again
+
+
+def test_steering_after_a_beacon_in_the_browser(page, site_url):
+    # P6-T40: Right held steers and its release reaches the core, though Right is another command on the map.
+    page.add_init_script("""window.sentToWorker = [];
+        const post = Worker.prototype.postMessage;
+        Worker.prototype.postMessage = function (m, ...rest) {
+            window.sentToWorker.push(m.type === "run" ? m.commands[0][0] : m.type); return post.call(this, m, ...rest); };""")
+    app = open_app(page, site_url, state=KENT)
+    app.focus("#map")
+    app.keyboard.press("Control+i")
+    app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
+                          ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
+    app.keyboard.press("Shift+1")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
+    for _ in range(3):
+        app.keyboard.press("ArrowDown")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Following a beacon')")
+    app.keyboard.press("Enter")
+    wait_for(app, "Following a beacon. Space starts and pauses.")
+    app.keyboard.press("Space")   # from the Listen group, it goes to the map
+    wait_for(app, "Following the beacon clockwise from 12 o'clock. ")
+    app.wait_for_function("document.activeElement.id === 'map'")
+    app.wait_for_function("window.tobymap.tones.playing[0] === 'beacon_follow'")
+    app.keyboard.down("ArrowRight")
+    app.wait_for_function("window.tobymap.tones.pitch.beacon_follow < 0.75")   # turned away from the beacon
+    app.evaluate("window.sentToWorker.length = 0")
+    app.keyboard.up("ArrowRight")
+    app.wait_for_function("window.sentToWorker.includes('release')")
+    app.keyboard.press("Space")
+    wait_for(app, "Paused.")

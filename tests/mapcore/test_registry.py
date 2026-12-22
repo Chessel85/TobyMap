@@ -169,9 +169,10 @@ def test_keymap_and_menus_for_a_platform():
     assert "app.exit" in desktop_items
 
 
-def test_held_and_latest_only_commands_are_the_four_moves():
-    assert sorted(registry.held_keys("desktop")) == ["move.east", "move.north", "move.south", "move.west"]
-    assert sorted(registry.latest_only("web")) == sorted(registry.held_keys("web"))
+def test_the_moves_are_held_and_latest_only_and_steering_is_held():
+    assert sorted(registry.held_keys("desktop")) == ["move.east", "move.north", "move.south", "move.west",
+                                                         "shape.steer_left", "shape.steer_right"]   # P6-T40
+    assert sorted(registry.latest_only("web")) == ["move.east", "move.north", "move.south", "move.west"]
 
 
 def test_changed_keys_replace_the_default():

@@ -545,6 +545,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T37: the drive round the edge, from your notes of 22 December 2026. The Listen group, first in the panel, chooses the raster scan or driving; clockwise from the north; beacons at any of north, east, south and west, each at its own pitch, in turn; the speed in kilometres an hour; Space starts and pauses; a small fanfare back at the start. Opus.
 * [x] P6-T38: from your notes on P6-T37. The drive starts at 12 o'clock, the edge due north of the part's middle; Ctrl+Home and Ctrl+End go to 12 and 6 o'clock; each beacon has a sound of its own, a bell, two knocks, a drum and a buzz. Opus.
 * [x] P6-T39: from your walk through Chad's drive. The beacons are continuous, each a slowly changing loop, and fall smoothly in pitch and brightness from ahead of you to behind. Opus.
+* [x] P6-T40: from your notes on P6-T39. No driving hum in shape mode; a third choice in the Listen group, Following a beacon: one beacon goes round the edge and you steer a car after it with Left and Right, held. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

@@ -128,7 +128,7 @@ Built in TobyMap as P6-T37, from Ideas 5 and 6 and the PO's notes, and changed a
 * The beacons are continuous (P6-T39). A pulse every 0.4 seconds left gaps in which a short turn was lost. With more than one on, they sound together.
 * Ahead and behind: a beacon's pitch and brightness fall smoothly the further it is behind you, about nine semitones from straight ahead to straight behind. In stereo, ahead on the left and behind on the left come from the same place, and the PO took one for the other near Niger on Chad's drive.
 * The speed is automatic at first (0 in its box): once round in about a minute, whatever the size of the shape. Chad is 330,000 kilometres an hour, Fiji's largest island 34,000. TobyMap says the length and the speed as the drive starts.
-* The driving hum plays, higher at a faster speed than the automatic one.
+* There is no driving hum: it added little (P6-T40).
 * The drive goes round one part, on its outer edge only. With more than one part shown, Space says "Choose one part in the Show group first."
 * Where the edge changes, it says "Border with France." or "Coast."
 * The edge followed suits the scale when the drive starts, so a closer scale hears more of the inlets, down to the outline the measures use. The map stays still.
@@ -138,6 +138,33 @@ Built in TobyMap as P6-T37, from Ideas 5 and 6 and the PO's notes, and changed a
 ### Still to find out
 
 * Whether more than one beacon is useful, now that each has its own sound.
+
+## To try: following a beacon round the edge (22 December 2026)
+
+Built in TobyMap as P6-T40, beside the drive above. The PO has not tried it yet.
+
+### What the PO asked for
+
+* One beacon moves round the perimeter, and you steer a car after it, at the same speed, keeping the beacon in front of you.
+* You start pointing the right way. When the beacon goes off to the right, hold Right to bring it back to the centre.
+* Letting go of a key quickly goes back to straight ahead. Holding one quite quickly builds up to full lock, the tightest turn.
+* The question it answers: does feeling how long a key is held give a feel for the shape?
+
+### As built
+
+* "Following a beacon" is the third choice in the Listen group, after the raster scan and Driving. Space starts and pauses. From the Listen group, Space also moves you to the map, where Left and Right steer.
+* Only one beacon sounds, a soft rushing chord of its own. It is continuous, and falls in pitch and brightness as it goes behind you, as the others do. There is no driving hum.
+* The beacon starts 2.5 seconds ahead of you.
+* Full lock turns 75 degrees a second, and is reached in 0.4 seconds. Letting go is straight ahead again in 0.15 seconds. The other key takes over at once.
+* The car goes at the beacon's speed, with one easing: it slows, to half at most, when it gets close behind the beacon, and speeds up, by half at most, when it falls back. At exactly the same speed, cutting a corner would overtake the beacon, and going wide would lose it for good. The beacon is also quieter the further back you fall.
+* The automatic speed is once round in about two minutes, not one, as there is steering to do. A speed you set is used by both kinds of drive.
+* The edge followed is smoother than the one Driving uses, as a car cannot follow every inlet. A closer scale follows more of them.
+* The coast, borders, Ctrl+Home, Ctrl+End and the fanfare are as for Driving. The lap ends when the beacon is back at the start.
+
+### To find out by trying it
+
+* Whether how long a key is held gives a feel for the shape.
+* Whether the turning, the speed and the beacon's distance ahead are right. A simulated driver kept near the beacon easily round Chad, Italy and Fiji's largest island, but Great Britain's narrow inlets took it behind the car now and then.
 
 ## Proposed: a "Currently visible" group (22 December 2026)
 

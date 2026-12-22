@@ -1995,8 +1995,10 @@ shape_mode:
     choices:
       scan: "Raster scan"
       drive: "Driving"
+      follow: "Following a beacon"
     chose_scan: "Raster scan. {key} on the map plays every row."
     chose_drive: "Driving. {key} starts and pauses."
+    chose_follow: "Following a beacon. {key} starts and pauses. Hold {left} or {right} to steer, and keep the beacon ahead of you."
     beacons:
       north: "Beacon north: {state}"
       east: "Beacon east: {state}"
@@ -2005,8 +2007,13 @@ shape_mode:
     speed: "{speed} kilometres an hour"
     speed_item: "Speed: {speed}"
     automatic: "automatic, once round in about a minute"
+    automatic_follow: "automatic, once round in about two minutes"
     speed_title: "Driving speed in shape mode"
     started: "Driving clockwise from {place}. {length} at {speed}."
+    # Following a beacon (P6-T40).
+    follow_started: "Following the beacon clockwise from {place}. {length} at {speed}."
+    follow_start: "Not moving. {key} starts."
+    no_steer: "To steer, choose Following a beacon in the Listen group."
     # Ctrl+Home and Ctrl+End on a drive (P6-T38): above and below the middle of the part, on its edge.
     twelve: "12 o'clock"
     six: "6 o'clock"
@@ -2016,7 +2023,7 @@ shape_mode:
     one_part: "Choose one part in the Show group first."
     muted: "Sound is muted, so the drive has nothing to play."
     not_driving: "Not driving."
-    no_scan: "Driving is chosen in the Listen group, not the raster scan."
+    no_scan: "{choice} is chosen in the Listen group, not the raster scan."
     border: "Border with {name}."
     coast: "Coast."
     finished: "Back at the start."

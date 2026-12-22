@@ -555,7 +555,7 @@ elsewhere:
     label: Listen to the shape by
     kind: choice
     default: scan
-    choices: [[scan, Raster scan], [drive, Driving]]
+    choices: [[scan, Raster scan], [drive, Driving], [follow, Following a beacon]]
   - id: shape_beacon_north
     label: Beacon north
     kind: yes_no
@@ -573,7 +573,7 @@ elsewhere:
     kind: yes_no
     default: false
   - id: shape_drive_speed
-    label: "Speed, in kilometres an hour; 0 goes round in about a minute"
+    label: "Speed, in kilometres an hour; 0 is automatic, once round in a minute or two"
     kind: number
     default: 0
     min: 0

@@ -562,7 +562,7 @@ document.addEventListener("keyup", (e) => {
   if (registry && e.key === "Shift" && !e.repeat) scratchEnd();
   if (!registry || heldKey === null || e.repeat) return;
   const key = keyName(e);
-  const name = key && (registry.keymap.map[key] || registry.keymap.global[key]);
+  const name = key && (registry.keymap[shapeView ? "shape" : "map"][key] || registry.keymap.global[key]);   // P6-T40
   if (name === heldKey) release();
 });
 window.addEventListener("blur", () => { if (heldKey) release(); if (registry) scratchEnd(); });

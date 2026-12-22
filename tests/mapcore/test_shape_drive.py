@@ -157,10 +157,10 @@ def listen(s):
 def test_the_first_group_chooses_the_raster_scan_or_driving(make):
     s = make()
     assert s.panel()[0]["id"] == "shape_listen" and s.panel()[0]["label"] == "Listen"
-    assert listen(s) == ["Selected, Raster scan", "Driving"]
+    assert listen(s) == ["Selected, Raster scan", "Driving", "Following a beacon"]
     r = choose(s, "drive")
     assert spoken(r) == ["Driving. Space starts and pauses."] and r.settings_changed and r.panel_stale
-    assert listen(s) == ["Raster scan", "Selected, Driving", "Beacon north: on", "Beacon east: off",
+    assert listen(s) == ["Raster scan", "Selected, Driving", "Following a beacon", "Beacon north: on", "Beacon east: off",
                          "Beacon south: off", "Beacon west: off", "Speed: automatic, once round in about a minute"]
     r = s.press("Down")
     assert not r.sweep and spoken(r) == ["Driving is chosen in the Listen group, not the raster scan."]
@@ -173,7 +173,7 @@ def test_space_starts_pauses_and_goes_on(s):
     r = s.press("Space")
     [said] = spoken(r)
     assert said.startswith("Driving clockwise from 12 o'clock. ") and said.endswith(" kilometres an hour.")
-    assert r.hum["placed"] is not None and s.drive_due() == pytest.approx(D.BEAT_S)
+    assert r.hum["placed"] is None and s.drive_due() == pytest.approx(D.BEAT_S)
     for _ in range(5):
         beat(s)
     at = s.shape.drive.at_m
@@ -352,6 +352,142 @@ def test_the_coast_or_border_is_said_where_it_changes_once(s, monkeypatch):
     s.press("Space")
     said = [t for _ in range(9) for t in spoken(beat(s))]
     assert said == ["Coast.", "Border with France."]   # a single beat of something else is passed over
+
+
+# Following a beacon (P6-T40) -----------------------------------------------------------------------------------------
+
+@pytest.fixture
+def f(s):
+    choose(s, "follow")
+    return s
+
+
+def off_the_nose(s):
+    """Where the beacon is off the car's nose, right positive."""
+    drive = s.shape.drive
+    return (drive.car.bearing_to(drive.xy_at(drive.at_m)) - drive.car.heading + 180) % 360 - 180
+
+
+def test_following_is_a_choice_of_its_own_with_only_its_speed(s):
+    r = choose(s, "follow")
+    assert spoken(r) == ["Following a beacon. Space starts and pauses. Hold Left or Right to steer, and keep the "
+                         "beacon ahead of you."]
+    assert listen(s) == ["Raster scan", "Driving", "Selected, Following a beacon",
+                         "Speed: automatic, once round in about two minutes"]
+    assert spoken(s.press("Down")) == ["Following a beacon is chosen in the Listen group, not the raster scan."]
+    assert spoken(s.press("Left")) == ["Not moving. Space starts."]
+    choose(s, "drive")
+    assert spoken(s.press("Right")) == ["To steer, choose Following a beacon in the Listen group."]
+
+
+def test_the_car_starts_facing_the_beacon_which_sounds_alone(f):
+    assert spoken(f.press("Space"))[0].startswith("Following the beacon clockwise from 12 o'clock. ")
+    r = beat(f)
+    [placed] = r.tones["placed"]
+    assert placed["sound"] == "beacon_follow" and placed["pan"] == pytest.approx(0, abs=0.01) and placed["pitch"] > 0.99
+    assert r.hum["placed"] is None and f.drive_due() == pytest.approx(D.FOLLOW_BEAT_S)
+
+
+def test_holding_right_brings_a_beacon_on_the_right_to_the_centre_and_past_it(f):
+    f.press("Space")
+    beat(f)
+    f.shape.drive.car.heading -= 60
+    assert beat(f).tones["placed"][0]["pan"] > 0.7   # heard on the right
+    f.press("Right")
+    offs = []
+    for _ in range(20):
+        beat(f)
+        offs.append(off_the_nose(f))
+    assert offs[-1] < -20 and offs == sorted(offs, reverse=True)
+    f.release()
+    assert f.shape.drive.steer == 0
+
+
+def test_the_wheel_builds_up_to_full_lock_and_straightens_quickly():
+    car = D.Car(0.0, 0.0, 0.0, 1.0, 0.0)
+    car.move(1, 1.0, D.LOCK_S / 2)
+    assert car.lock == pytest.approx(0.5)
+    for _ in range(3):
+        car.move(1, 1.0, D.LOCK_S / 2)
+    assert car.lock == 1.0
+    before = car.heading
+    car.move(1, 1.0, 0.1)
+    assert car.heading - before == pytest.approx(D.FULL_LOCK_DEG_S * 0.1)
+    car.move(0, 1.0, D.STRAIGHTEN_S)
+    assert car.lock == pytest.approx(0.0)
+    before = car.heading
+    car.move(0, 1.0, 1.0)
+    assert car.heading == before
+    car.move(1, 1.0, 1.0)
+    car.move(-1, 1.0, 0.1)
+    assert car.lock == pytest.approx(-0.25)   # the other key does not first unwind this one
+
+
+def test_a_tap_between_two_beats_counts_for_as_long_as_it_was_held(f):
+    f.press("Space")
+    beat(f)
+    turned = []
+    for held in (0.03, 0.06):
+        before = f.shape.drive.car.heading
+        f.press("Left")
+        f.clock.now += held
+        f.release()
+        f.clock.now += 0.3
+        f.run("drive.step")
+        turned.append(turn_between(f.shape.drive.car.heading, before))
+    assert 0 < turned[0] < turned[1]
+
+
+def test_a_steered_lap_ends_with_the_fanfare_and_keeps_near_the_beacon(f):
+    f.press("Space")
+    beats, held, offs, gaps = 0, None, [], []
+    while True:
+        r = beat(f)
+        beats += 1
+        assert beats < 2000
+        if "shape_finished" in r.earcons:
+            break
+        car, at = f.shape.drive.car, f.shape.drive.xy_at(f.shape.drive.at_m)
+        off = off_the_nose(f)
+        offs.append(abs(off))
+        gaps.append(car.distance_to(at) / car.lead_m)
+        want = None if abs(off) < 10 else "Right" if off > 0 else "Left"
+        if want != held:
+            f.press(want) if want else f.release()
+            held = want
+    assert 105 < beats * D.FOLLOW_BEAT_S < 125
+    assert np.median(offs) < 20 and max(gaps) < 1.5
+    assert f.shape.drive is None and r.tones["placed"] == [] and not f.release().announcements
+
+
+def test_pausing_straightens_the_wheel_and_the_time_paused_is_not_driven(f):
+    f.press("Space")
+    beat(f)
+    f.press("Right")
+    beat(f)
+    f.press("Space")
+    drive = f.shape.drive
+    at = (drive.at_m, drive.car.x, drive.car.y)
+    assert drive.steer == 0 and drive.car.lock == 0 and not f.release().announcements
+    f.clock.now += 60
+    f.press("Space")
+    f.run("drive.step")
+    assert (drive.at_m, drive.car.x, drive.car.y) == pytest.approx(at)
+
+
+def test_ctrl_end_moves_the_car_with_the_beacon(f):
+    f.press("Space")
+    beat(f)
+    f.press("Ctrl+End")
+    beat(f)
+    drive = f.shape.drive
+    assert drive.at_m > drive.six_m and abs(off_the_nose(f)) < 0.01
+
+
+def test_starting_from_the_listen_group_goes_to_the_map_where_the_arrows_steer(f):
+    r = f.run("panel.hear", item="shape:listen:follow", group="shape_listen")
+    assert f.drive_due() is not None and r.focus == {"region": "map"}
+    assert f.run("panel.hear", item="shape:listen:follow", group="shape_listen").focus is None
 
 
 def test_the_tool_makes_the_fanfare(tmp_path):

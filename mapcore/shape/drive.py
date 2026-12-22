@@ -5,6 +5,9 @@ Each beacon is a compass direction, north, east, south or west, and has a sound 
 the drive goes on (P6-T39). It comes from its direction relative to the way the drive is heading, lower and duller the
 further it is behind, so a bend in the edge is heard as the beacon swinging round.
 
+Following a beacon (P6-T40) is the other way to drive: one beacon goes round the edge and you steer a car after it,
+with Left and Right, to keep it ahead of you. How long a key is held tells how far the edge turns.
+
 Nothing here plays a sound or keeps a clock: the session asks for a beat when one is due (drive_due), and the shells
 play what it answers, as they do for a drive on the map.
 """
@@ -26,6 +29,47 @@ STOP_S = 0.1              # the beacons fade out over this when the drive stops
 # Each beacon's bearing. Its sound is the earcon beacon_north and so on.
 BEACONS = {"north": 0.0, "east": 90.0, "south": 180.0, "west": 270.0}
 
+# Following a beacon (P6-T40).
+FOLLOW_BEAT_S = 0.1       # quicker beats than the drive's, so a key is heard at once
+FOLLOW_DETAIL_PIXELS = 24.0   # the edge followed is smoother than the one driven, as a car cannot follow every inlet
+FOLLOW_LAP_S = 120.0      # the automatic speed goes round in about this long: there is steering to do
+FOLLOW_LEAD_S = 2.5       # the beacon starts this far ahead of the car, in seconds at the speed
+FULL_LOCK_DEG_S = 75.0    # the tightest turn, at any speed
+LOCK_S = 0.4              # holding a key builds up to full lock over this
+STRAIGHTEN_S = 0.15       # letting go is back to straight ahead in this, from full lock
+# The car goes at the beacon's speed while it is the starting distance behind. Nearer, it eases off, and further
+# back it makes up ground, so cutting a corner never overtakes the beacon and going wide never loses it.
+EASE_SLOWEST, EASE_FASTEST = 0.5, 1.5
+LONGEST_STEP_S = 0.5      # a clock later than this holds the car and the beacon still for the rest
+
+
+@dataclass
+class Car:
+    """The car that follows the beacon, on the flat of the shape's projection. Headings are clockwise from its up."""
+    x: float
+    y: float
+    heading: float
+    lead_m: float         # how far behind the beacon it keeps
+    then: float           # when it was last moved, by the session's clock
+    lock: float = 0.0     # how far the wheel is turned: -1 full left, 1 full right
+
+    def bearing_to(self, xy) -> float:
+        return math.degrees(math.atan2(xy[0] - self.x, xy[1] - self.y)) % 360.0
+
+    def distance_to(self, xy) -> float:
+        return math.hypot(xy[0] - self.x, xy[1] - self.y)
+
+    def move(self, wanted: int, speed_m_s: float, seconds: float) -> None:
+        """Drive on, with the key held: -1 Left, 1 Right, 0 neither."""
+        if wanted and self.lock * wanted < 0:
+            self.lock = 0.0   # the other key: at once from straight ahead
+        change = seconds / (LOCK_S if wanted else STRAIGHTEN_S)
+        self.lock += max(-change, min(change, wanted - self.lock))
+        self.heading = (self.heading + FULL_LOCK_DEG_S * self.lock * seconds) % 360.0
+        way = math.radians(self.heading)
+        self.x += math.sin(way) * speed_m_s * seconds
+        self.y += math.cos(way) * speed_m_s * seconds
+
 
 @dataclass
 class Drive:
@@ -41,6 +85,8 @@ class Drive:
     beat: int = 0             # moves so far: 0 for a drive not yet started
     edge: object = None       # what the edge was last said to be: a neighbour's name, or "" for coast
     edge_next: object = None  # what it was at the last beat: said once it is the same for two beats
+    car: Car | None = None    # following a beacon: the car, once under way; at_m is then the beacon
+    steer: int = 0            # the key held: -1 Left, 1 Right, 0 neither
 
     @property
     def length_m(self) -> float:
@@ -50,6 +96,32 @@ class Drive:
         """To another place on the edge: what the edge is there is said afresh."""
         self.at_m = metres
         self.edge = self.edge_next = None
+        self.car = None
+
+    def pause(self) -> None:
+        """Stopped where it is, the wheel straight again."""
+        self.running, self.steer = False, 0
+        if self.car is not None:
+            self.car.lock = 0.0
+
+    def follow(self, speed_m_s: float, now: float) -> None:
+        """Bring the beacon and the car up to now (P6-T40). The first time, the car is put on the edge where the drive
+        is, facing the beacon, which starts ahead of it."""
+        if self.car is None:
+            x, y = self.xy_at(self.at_m)
+            self.at_m = min(self.at_m + speed_m_s * FOLLOW_LEAD_S, self.length_m)
+            self.car = Car(x, y, 0.0, 1.0, now)
+            self.car.heading = self.car.bearing_to(self.xy_at(self.at_m))
+        car = self.car
+        car.lead_m = max(speed_m_s * FOLLOW_LEAD_S, 1.0)
+        left = min(max(0.0, now - car.then), LONGEST_STEP_S)
+        car.then = now
+        while left > 1e-9:
+            step = min(left, 0.02)
+            left -= step
+            self.at_m = min(self.at_m + speed_m_s * step, self.length_m)
+            ease = car.distance_to(self.xy_at(self.at_m)) / car.lead_m
+            car.move(self.steer, speed_m_s * max(EASE_SLOWEST, min(EASE_FASTEST, ease)), step)
 
     @property
     def finished(self) -> bool:
@@ -133,8 +205,8 @@ def edge_at(shape, drive: Drive) -> str | None:
     return shape.neighbour_names[int(near[0])] if len(near) else ""
 
 
-def auto_speed_kmh(length_m: float) -> float:
-    """The speed that goes round in about LAP_S, to two figures: 330,000 kilometres an hour for Chad."""
-    kmh = max(length_m / LAP_S * 3.6, 1.0)
+def auto_speed_kmh(length_m: float, lap_s: float = LAP_S) -> float:
+    """The speed that goes round in about lap_s, to two figures: 330,000 kilometres an hour for Chad."""
+    kmh = max(length_m / lap_s * 3.6, 1.0)
     size = 10.0 ** (math.floor(math.log10(kmh)) - 1)
     return max(1.0, float(round(round(kmh / size) * size)))

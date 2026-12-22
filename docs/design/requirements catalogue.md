@@ -1188,6 +1188,7 @@ The high level requirements document stays the product owner's own statement of 
   * The measures are worked out when shape mode opens or the choice of parts changes, never on a step. Where that takes longer than a moment, as for Canada, the panel fills in when they are ready, and keys are answered meanwhile.
   * The scan: Down and Up move a row, each row played as a sweep from left to right, panned as it goes: a high tone over the area, a low tone outside, a click at each edge (TCH-1's tones). The rows cover what is in view, 20 by default, as a setting. One key plays every row; another says the row in words.
   * The drive round the edge, chosen in place of the scan: clockwise round one part from 12 o'clock, with beacons at any of north, east, south and west, each with its own continuous sound, lower and duller the further it is behind. Space starts and pauses it, its speed is set in kilometres an hour, keys go to 12 and 6 o'clock, and a small fanfare plays back at the start (P6-T37 to P6-T39).
+  * Following a beacon, the other drive: one beacon goes round the edge and you steer after it, holding Left or Right to keep it ahead. A key held builds up to the tightest turn, and let go it is straight ahead again. Neither drive has the driving hum (P6-T40).
   * Foreground and background colours and brightness are chosen in a dialog with OK and Cancel; colours too close together are refused. The view can be turned so the long side lies across, the outline drawn thicker, and the 10 slice lines drawn.
 
 ---

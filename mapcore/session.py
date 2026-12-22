@@ -947,6 +947,8 @@ class MapSession(ShapeCommands):
         release plays no tick of its own where nothing changed: it was heard as a second
         click when the key was let go (Phase 2 web checklist 2.10)."""
         self.holding = None
+        if self.shape is not None and self.shape.drive is not None and self.shape.drive.steer:
+            return self.run("shape.steer_straight")   # following a beacon, the wheel goes straight again (P6-T40)
         if self.held_turns and not self.held_moves:
             self.held_turns = 0
             r = self._heading_said(Response(redraw=True, panel_stale=True))
@@ -4666,8 +4668,7 @@ class MapSession(ShapeCommands):
         {"placed": None, "stop": {"seconds", "pitch"}}, falling to that pitch as it fades out over the seconds."""
         from mapcore.sound.scene import place
 
-        shape = self.shape_drive_hum()   # shape mode's drive (P6-T37): at its automatic speed, as HUM_BASE_SPEED
-        driving = self.driving is not None or shape is not None
+        driving = self.driving is not None   # not shape mode's drive, whose beacons are heard alone (P6-T40)
         if not driving or not self.earcon_on("drive_hum"):
             was, self._hum_pitch = self._hum_pitch, None
             if not driving and was is not None and self.earcon_on("drive_hum"):
@@ -4678,8 +4679,7 @@ class MapSession(ShapeCommands):
                        self.settings["sound_mode"]).to_dict()
         placed["file"] = self.earcon_file("drive_hum")
         placed["gain"] *= placed["file"]["gain"] * HUM_GAIN   # its own volume in the Earcons tab, halved (P5-T13w)
-        speed = float(self.settings["drive_speed"]) if shape is None else min(HUM_BASE_SPEED * shape, DRIVE_SPEEDS[-1])
-        placed["pitch"] = self._hum_pitch = self.hum_pitch(speed)
+        placed["pitch"] = self._hum_pitch = self.hum_pitch(float(self.settings["drive_speed"]))
         return {"placed": placed}
 
     def _drive_start(self, **_a) -> Response:
@@ -5746,7 +5746,10 @@ class MapSession(ShapeCommands):
         if not item and self.panel_on_item:
             item, group = self.panel_item, self.panel_group
         if self.shape is not None and (item or "").startswith("shape:listen:") and self._shape_drives():
-            return self._shape_drive_key()   # Space starts and pauses the drive in the Listen group too (P6-T37)
+            r = self._shape_drive_key()   # Space starts and pauses the drive in the Listen group too (P6-T37)
+            if self._shape_drive_running() and self._shape_follows():
+                r.focus = {"region": "map"}   # Left and Right steer there; in the panel they open and close (P6-T40)
+            return r
         groups = [group] if group else registry.panel_groups()
         spot = next((self._spots[(g, item)] for g in groups if (g, item) in self._spots), None)
         if spot is None:   # a group heading: nothing is said or done (the PO, 10 November 2026)

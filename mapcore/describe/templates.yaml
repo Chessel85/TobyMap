@@ -2004,7 +2004,7 @@ shape_mode:
       follow: "Following a beacon"
     chose_scan: "Raster scan. {key} on the map plays every row."
     chose_roam: "Roaming. The arrow keys, or the number pad with Num Lock on, move over the map."
-    chose_trace: "Tracing the edge. {key} starts and pauses."
+    chose_trace: "Tracing the edge. {key} starts and stops, and {pause} pauses."
     chose_drive: "Driving. {key} starts and pauses."
     chose_follow: "Following a beacon. {key} starts and pauses. Hold {left} or {right} to steer, and keep the beacon ahead of you."
     beacons:
@@ -2026,8 +2026,8 @@ shape_mode:
     sound_item: "Sound: {units}"
     sound_title: "The sound when roaming"
     # Tracing the edge (P6-T51).
-    trace_sound_item: "Sound: {units}"
-    trace_sound_title: "The sound when tracing the edge"
+    trace_stopped: "Stopped."
+    trace_not_going: "Not tracing."
     trace_border: "{name}."
     trace_muted: "Sound is muted, so tracing has nothing to play."
     time_range: "The time must be from {least} to {most} seconds."

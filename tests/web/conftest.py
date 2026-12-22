@@ -42,6 +42,16 @@ class _IsolatedHandler(_QuietHandler):
         super().end_headers()
 
 
+@pytest.fixture(scope="session")
+def browser_type_launch_args(browser_type_launch_args, browser_name):
+    """No sound from the browsers: Playwright mutes Chromium itself, but not Firefox, whose tests were heard through
+    the PO's speakers (P6-T52). Web Audio still runs, so what the tests look at is the same."""
+    if browser_name != "firefox":
+        return browser_type_launch_args
+    prefs = dict(browser_type_launch_args.get("firefox_user_prefs") or {}, **{"media.volume_scale": "0.0"})
+    return dict(browser_type_launch_args, firefox_user_prefs=prefs)
+
+
 def _serve(handler_class):
     handler = functools.partial(handler_class, directory=str(WEB_DIR))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)

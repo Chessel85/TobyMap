@@ -230,32 +230,27 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 to P6-
 
 ## Tracing the edge (22 December 2026)
 
-Built in TobyMap as P6-T51. To be tried by the PO.
+Built in TobyMap as P6-T51, and changed as P6-T52 after the PO tried it. The PO says the pitch works really nicely.
 
 ### What the PO asked for
 
 * Once round the perimeter, clockwise from 12 o'clock, heard as the raster scan and Roaming are: pan for where the edge is across, and pitch for how high up it is.
 * A circuit can be as short as about 10 seconds, and the time can be set.
-* A continuous sound, or beeps.
+* A continuous sound. Beeps were tried too, and dropped, as they were not much good.
 * The neighbours are said, as in Driving. The way travelled is not.
 * Roaming moves to just below the raster scan in the Listen group.
 
 ### As built
 
 * "Tracing the edge" is the third choice in the Listen group, after the raster scan and Roaming, and before Driving and Following a beacon.
-* Space starts and pauses. Ctrl+Home and Ctrl+End go to 12 and 6 o'clock. One part must be chosen, as for Driving.
+* Space starts. While it goes, Space stops it and goes back to where it started, and Ctrl+Space pauses it, for Space to go on with. Ctrl+Home and Ctrl+End go to 12 and 6 o'clock. One part must be chosen, as for Driving.
 * Once round takes 10 seconds at first, and can be set from 3 to 600, a second at a time.
-* "Sound" is continuous at first, a steady tone at the scan's land pitch, or beeps, the scan's own land sound about 8 times a second.
+* The sound is one steady tone, at the scan's land pitch.
 * The part's left and right edges are the full left and right of the sound. From its top to its bottom the pitch falls an octave and a half. The scan's rows fall half an octave, but there you count the rows as well; here the pitch is the only thing that says how far up you are.
 * The whole edge is traced whatever grid position is in view. A closer scale traces more of the small inlets. With the view turned by V, it is traced as drawn.
 * A neighbour is said by its name alone, "Sudan.", and the sea is "Coast.", in the spatial voice. If a border is passed before there is time to say it, it is left out. At 10 seconds, Chad's drive leaves out Nigeria; at 20 seconds all six are said.
 * The hours of the clock are not said, as twelve of them would fill the 10 seconds.
-* It ends with the small fanfare and no words.
-
-### To judge by ear
-
-* Whether an octave and a half is the right spread of pitch.
-* Whether the continuous sound or the beeps show the shape better.
+* It ends with the small fanfare and no words. The fanfare is at three quarters of its first volume, here and on the drives.
 
 ## Roaming (22 December 2026)
 

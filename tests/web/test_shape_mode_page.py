@@ -103,7 +103,7 @@ def test_a_drive_in_the_browser(page, site_url):
 
 
 def test_tracing_the_edge_in_the_browser(page, site_url):
-    # P6-T51: one tone goes on round the edge, gliding; with beeps chosen, each beat plays one; it ends by itself.
+    # P6-T51: one tone goes on round the edge, gliding, and ends by itself; Ctrl+Space pauses it, and Space stops it (P6-T52).
     app = open_app(page, site_url, state=KENT)
     app.focus("#map")
     app.keyboard.press("Control+i")
@@ -115,29 +115,22 @@ def test_tracing_the_edge_in_the_browser(page, site_url):
         app.keyboard.press("ArrowDown")
     app.wait_for_function("document.activeElement.textContent.startsWith('Tracing the edge')")
     app.keyboard.press("Enter")
-    wait_for(app, "Tracing the edge. Space starts and pauses.")
+    wait_for(app, "Tracing the edge. Space starts and stops")
     app.focus("#map")
     app.keyboard.press("Space")
     app.wait_for_function("window.tobymap.tones.starts === 1 && window.tobymap.tones.playing[0] === 'trace_edge'")
     pitch = app.evaluate("window.tobymap.tones.pitch.trace_edge")
     app.wait_for_function(f"Math.abs(window.tobymap.tones.pitch.trace_edge - {pitch}) > 0.1")
     app.wait_for_function("window.tobymap.tones.playing.length === 0", timeout=20_000)   # back at the start
-    app.keyboard.press("Shift+1")
-    app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
-    for _ in range(7):
-        app.keyboard.press("ArrowDown")
-    app.wait_for_function("document.activeElement.textContent.startsWith('Sound: continuous')")
-    app.keyboard.press("Enter")
-    app.wait_for_selector("dialog[open] select")
-    app.select_option("dialog[open] select", "beep")
-    app.keyboard.press("Enter")
-    wait_for(app, "Sound: beeps.")
-    app.focus("#map")
-    before = app.evaluate("window.tobymap.sweeps.length")
     app.keyboard.press("Space")
-    app.wait_for_function(f"window.tobymap.sweeps.length >= {before + 5}", timeout=5000)
-    app.keyboard.press("Space")
+    app.wait_for_function("window.tobymap.tones.playing.length === 1")
+    app.keyboard.press("Control+Space")
     wait_for(app, "Paused.")
+    app.keyboard.press("Space")
+    app.wait_for_function("window.tobymap.tones.playing.length === 1")
+    app.keyboard.press("Space")
+    wait_for(app, "Stopped.")
+    app.wait_for_function("window.tobymap.tones.playing.length === 0")
 
 
 def test_steering_after_a_beacon_in_the_browser(page, site_url):
@@ -214,6 +207,8 @@ def test_roaming_in_the_browser(page, site_url):
     app.select_option("dialog[open] select", "pulse")
     app.keyboard.press("Enter")
     wait_for(app, "Sound: pulses, faster near an edge.")
+    # The focus comes back to the item just after the words: without this wait, a slow browser took it from the map again.
+    app.wait_for_function("document.activeElement.textContent.startsWith('Sound: pulses')")
     app.focus("#map")
     app.keyboard.press("ArrowRight")
     count = "window.tobymap.placed.filter((p) => p.sound.startsWith('scan_')).length"

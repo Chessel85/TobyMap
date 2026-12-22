@@ -61,7 +61,8 @@ TONES = {
     "shape_finished": [(523, 0.07), (659, 0.07), (784, 0.07), (1047, 0.26)],   # P6-T37: a small fanfare, a rising chord
 }
 VOLUME = 0.35
-SOFTER: dict[str, float] = {"scan_outside": 0.2}   # earcons quieter than VOLUME
+# Earcons quieter than VOLUME: the fanfare at three quarters of it, the PO's choice (P6-T52).
+SOFTER: dict[str, float] = {"scan_outside": 0.2, "shape_finished": 0.75 * VOLUME}
 
 
 def samples(tones, volume: float = VOLUME) -> list[int]:

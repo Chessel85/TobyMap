@@ -1,6 +1,6 @@
 """Tracing the edge in shape mode (P6-T51; TCH-5, TCH-1, AD-3, AD-10): once round one part from 12 o'clock, clockwise,
 heard as the raster scan is, from the left or right for where the edge is across, and higher for further up; one sound
-that goes on, or beeps; the time it takes; the neighbours named, and nothing else said."""
+that goes on; Space and Ctrl+Space; the time it takes; the neighbours named, and nothing else said."""
 import sys
 from pathlib import Path
 
@@ -65,7 +65,7 @@ def s(test_pack):
         session.crossed_finish(job, session.crossed_search(job))
     if len(session.shape.shape.parts) > 1:
         session.run("panel.go", item="shape:tree:1", group="shape_choice")
-    assert spoken(choose(session, "trace")) == ["Tracing the edge. Space starts and pauses."]
+    assert spoken(choose(session, "trace")) == ["Tracing the edge. Space starts and stops, and Ctrl+Space pauses."]
     yield session
     session.store.close()
 
@@ -75,9 +75,9 @@ def labels(s):
     return [i["label"] for i in group["items"]]
 
 
-def test_it_is_in_the_listen_group_after_roaming_with_its_time_and_sound(s):
+def test_it_is_in_the_listen_group_after_roaming_with_its_time(s):
     assert labels(s) == ["Raster scan", "Roaming", "Selected, Tracing the edge", "Driving", "Following a beacon",
-                         "Time to go round: 10 seconds", "Sound: continuous"]
+                         "Time to go round: 10 seconds"]
 
 
 def test_the_tone_follows_the_edge_by_pan_and_pitch(s):
@@ -121,29 +121,6 @@ def test_the_time_is_set_in_its_dialog(s):
     assert set_to(s, "shape_trace_lap_s", 2).error == "The time must be from 3 to 600 seconds."
 
 
-def test_beeps_are_the_scans_land_sound_one_at_a_time(s):
-    [field] = choose(s, "trace_sound").dialog["fields"]
-    assert [c[0] for c in field["choices"]] == ["tone", "beep"]
-    assert spoken(set_to(s, "shape_trace_sound", "beep")) == ["Sound: beeps."]
-    rs = lap(s)
-    beeps = [r.sweep for r in rs if r.sweep]
-    assert all(len(b) == 1 and b[0]["sound"] == "scan_land" and b[0]["at_s"] == 0.0 for b in beeps)
-    assert len(beeps) == pytest.approx(10 / T.BEEP_S, abs=3)
-    assert not any(r.tones and r.tones["placed"] for r in rs)
-    # No beep is cut off by the next: the lowest is 50 ms at the lowest pitch.
-    assert 0.05 / T.pitch_at(0.0) <= T.BEEP_S
-
-
-def test_changing_the_sound_on_the_way_stops_the_other_one(s):
-    s.press("Space")
-    assert beat(s).tones["placed"]
-    set_to(s, "shape_trace_sound", "beep")
-    r = beat(s)
-    assert r.tones["placed"] == [] and r.sweep
-    set_to(s, "shape_trace_sound", "tone")
-    assert beat(s).tones["placed"]
-
-
 def test_only_the_neighbours_are_said_by_name_alone(s, monkeypatch):
     third = []
 
@@ -164,18 +141,33 @@ def test_a_neighbour_already_passed_is_not_said_late(s, monkeypatch):
     assert said == ["A.", "C."]
 
 
-def test_space_pauses_and_the_time_paused_is_not_travelled(s):
+def test_ctrl_space_pauses_and_space_goes_on(s):
     s.press("Space")
     for _ in range(10):
         beat(s)
     at = s.shape.drive.at_m
-    r = s.press("Space")
+    r = s.press("Ctrl+Space")
     assert spoken(r) == ["Paused."] and r.tones["placed"] == [] and s.drive_due() is None
-    s.clock.now += 30
+    assert spoken(s.press("Ctrl+Space")) == ["Not tracing."]
+    s.clock.now += 30   # the time paused is not travelled
     s.press("Space")
     beat(s)
     assert 0 <= s.shape.drive.at_m - at < s.shape.drive.length_m / 50
-    assert spoken(s.press("Ctrl+Space")) == ["Paused."]
+
+
+@pytest.mark.parametrize("key", ["Ctrl+Home", "Ctrl+End"])
+def test_space_while_it_goes_stops_it_back_at_its_start(s, key):
+    s.press(key)
+    start = s.shape.drive.at_m
+    s.press("Space")
+    for _ in range(10):
+        beat(s)
+    assert s.shape.drive.at_m > start
+    r = s.press("Space")
+    assert spoken(r) == ["Stopped."] and r.tones["placed"] == [] and s.drive_due() is None
+    assert s.shape.drive.at_m == start
+    s.press("Space")
+    assert voiced(beat(s)) == [] and s.shape.drive.at_m == pytest.approx(start)
 
 
 def test_ctrl_end_starts_from_6_o_clock(s):

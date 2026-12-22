@@ -27,9 +27,8 @@ ASSERTIVE, POLITE = "assertive", "polite"
 LISTEN = ("scan", "roam", "trace", "drive", "follow")   # the choices of the Listen group, in order
 # What can be set for each of them in the Listen group, in a box with OK and Cancel, and the choices' settings.
 LISTEN_SET = {"scan": (), "drive": ("time", "bearing"), "follow": ("time", "gap", "bearing"),
-              "roam": ("heard", "sound"), "trace": ("time", "trace_sound")}
-LISTEN_CHOICES = {"bearing": "shape_bearing", "heard": "shape_roam_heard", "sound": "shape_roam_sound",
-                  "trace_sound": "shape_trace_sound"}
+              "roam": ("heard", "sound"), "trace": ("time",)}
+LISTEN_CHOICES = {"bearing": "shape_bearing", "heard": "shape_roam_heard", "sound": "shape_roam_sound"}
 SHAPE_GROUPS = ("shape_listen", "shape_measures", "shape_choice", "shape_view")
 # Shape mode's colours, in their dialog with OK and Cancel (P6-T28), and its three choices, in the panel.
 COLOUR_FIELDS = ("shape_colour", "shape_brightness", "shape_background", "shape_background_brightness")
@@ -793,8 +792,9 @@ class ShapeCommands(RoamCommands, TraceCommands):
         s = self.shape
         if self._shape_drives():
             if s.drive is not None and s.drive.running:
-                return self._shape_drive_key()
-            return self.Response().speak(say("shape_mode.drive.not_driving"), ASSERTIVE)
+                return self._shape_drive_pause()
+            return self.Response().speak(say("shape_mode.drive.trace_not_going" if self._shape_traces()
+                                             else "shape_mode.drive.not_driving"), ASSERTIVE)
         if self._shape_roam_pulses():
             return self._shape_roam_pause()
         playing = s.playing
@@ -904,8 +904,9 @@ class ShapeCommands(RoamCommands, TraceCommands):
         if s.working or s.shape is None:
             return self._shape_not_ready()
         if self._shape_drive_running():
-            s.drive.pause()
-            return self.Response().speak(say("shape_mode.paused"), ASSERTIVE)
+            if self._shape_traces():
+                return self._shape_trace_stop()
+            return self._shape_drive_pause()
         if self.settings["mute"]:
             return self.Response().speak(say("shape_mode.drive.trace_muted" if self._shape_traces()
                                              else "shape_mode.drive.muted"), ASSERTIVE)
@@ -919,6 +920,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
         drive = s.drive
         if self._shape_traces():   # heard at once, with nothing said over it (P6-T51)
             drive.running, drive.due, drive.then, drive.voice_free = True, self.clock(), None, 0.0
+            drive.began_m = drive.at_m
             return self.Response()
         drive.running, drive.due = True, self.clock() + D.BEAT_S
         follows = self._shape_follows()
@@ -936,6 +938,10 @@ class ShapeCommands(RoamCommands, TraceCommands):
         r = self.Response()
         self._shape_drive_say(r, self.clock())
         return r
+
+    def _shape_drive_pause(self):
+        self.shape.drive.pause()
+        return self.Response().speak(say("shape_mode.paused"), ASSERTIVE)
 
     def _shape_drive_ready(self) -> bool:
         """The drive made, at 12 o'clock, if there is none yet: False when more than one part is shown."""
@@ -1130,7 +1136,8 @@ class ShapeCommands(RoamCommands, TraceCommands):
                 s.drive = s.playing = s.paused = s.roam = None
                 s.pulsing = False
             key = self._key_said("shape.scan_all" if value == "scan" else "shape.row_again")
-            return r.speak(say(f"shape_mode.drive.chose_{value}", key=key, left=self._key_said("shape.steer_left"),
+            return r.speak(say(f"shape_mode.drive.chose_{value}", key=key, pause=self._key_said("shape.pause"),
+                               left=self._key_said("shape.steer_left"),
                                right=self._key_said("shape.steer_right")), ASSERTIVE)
         if value in D.BEACONS:
             setting = f"shape_beacon_{value}"

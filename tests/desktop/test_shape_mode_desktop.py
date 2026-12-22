@@ -140,8 +140,8 @@ def test_a_drive_plays_its_beacons_on_the_driving_clock(qtbot, test_pack, tmp_pa
     assert w.session.drive_due() is None and w.spatial.tones_set[-1]["placed"] == []
 
 
-def test_tracing_the_edge_plays_its_tone_or_its_beeps(qtbot, test_pack, tmp_path):
-    # P6-T51: on the driving clock, one tone that glides, or a beep at each beat; Space pauses.
+def test_tracing_the_edge_plays_its_tone(qtbot, test_pack, tmp_path):
+    # P6-T51: on the driving clock, one tone that glides; Ctrl+Space pauses, and Space while it goes stops it (P6-T52).
     w = make_window(qtbot, test_pack, tmp_path, state=KENT)
     qtbot.keyClick(w.map, Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier)
     _settle(qtbot, w, lambda: w.session.shape is not None and not w.session.shape.working)
@@ -151,13 +151,13 @@ def test_tracing_the_edge_plays_its_tone_or_its_beeps(qtbot, test_pack, tmp_path
     qtbot.keyClick(w.map, Qt.Key.Key_Space)
     _settle(qtbot, w, lambda: len(w.spatial.tones_set or []) >= 4)
     assert all([p["sound"] for p in t["placed"]] == ["trace_edge"] for t in w.spatial.tones_set)
-    w.dispatch("shape.drive_set_apply", values={"shape_trace_sound": "beep"})
-    before = len(w.spatial.sweeps or [])
-    _settle(qtbot, w, lambda: len(w.spatial.sweeps or []) >= before + 3)
-    assert w.spatial.tones_set[-1]["placed"] == [] and w.spatial.sweeps[-1][0]["sound"] == "scan_land"
+    qtbot.keyClick(w.map, Qt.Key.Key_Space, Qt.KeyboardModifier.ControlModifier)
+    QApplication.processEvents()
+    assert w.announcer.texts[-1] == "Paused." and w.session.drive_due() is None and w.spatial.tones_set[-1]["placed"] == []
+    qtbot.keyClick(w.map, Qt.Key.Key_Space)
     qtbot.keyClick(w.map, Qt.Key.Key_Space)
     QApplication.processEvents()
-    assert w.announcer.texts[-1] == "Paused." and w.session.drive_due() is None and w.spatial.sweeps[-1] == []
+    assert w.announcer.texts[-1] == "Stopped." and w.session.drive_due() is None
 
 
 def test_left_and_right_steer_while_they_are_held(qtbot, test_pack, tmp_path):

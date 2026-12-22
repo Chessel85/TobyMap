@@ -8,7 +8,7 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ### To pick up next
 
-1. The PO tries following a beacon again (P6-T41) on Chad. What to ask: does how long a key is held give a feel for the shape, and are the turning, the speed and the beacon's distance ahead right. The numbers to change are at the top of mapcore/shape/drive.py. Suggested by Claude Code and not answered yet: the outline in words, side by side, such as "Side 1 of 5: straight, 940 kilometres, south-east".
+1. Nothing waits on following a beacon: the PO judged it good enough for now (22 December 2026). What is left for later is in docs/design/areaSonification.md, which now also covers the scan, the view and the measures. The numbers to change are at the top of mapcore/shape/drive.py.
 2. The next features in docs/design/areaSonification.md: "Proposed: a Currently visible group", then "Option to look into: internal features", one at a time. For "Currently visible": _shape_view_box() gives the grid position's box, and _shape_show_tree the items.
 3. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
 

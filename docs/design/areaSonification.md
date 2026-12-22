@@ -38,6 +38,54 @@ This rapid development prototype could:
 6. Enhanced drive with two beacons.  Beacons Alternating between the north and south poles. Or what about due east and due west?
 7. User can move a cursor around the screen with a repeating beep sound that pans left and right with position on screen, and has a higher pitch nearer top.  But drops an octave when not within the shape.  Possibly have the beep pulsing and the pulse rate be faster nearer the edge.  will help user move down a penninsula.
 
+## Where each idea stands (22 December 2026)
+
+Everything built is in TobyMap's shape mode, Ctrl+I. The exact words and keys are in the user experience description, section 11.3.
+
+* Ideas 1 and 2, the whole country as large as possible, in high contrast colours: built. See "The view and its colours".
+* Ideas 3 and 4, the raster scan, by hand and automatic: built. See "The raster scan".
+* Ideas 5 and 6, the drive round the perimeter, with one beacon or more: built. See "The drive around the perimeter".
+* Following a beacon, steering with Left and Right: built, and not in the first list of ideas. See "Following a beacon round the edge".
+* Idea 7, a cursor moved around the screen with a repeating beep: not built.
+* Breaking up multipolygons: built. See "A chosen part is shown alone", "Parts by name and share" and "Scale, moving and the grid".
+* Clusters of small islands: named groups of islands are built, in the Show group. The scan sounds higher the more land there is, so a speck of land differs from solid land, but clusters have no sound of their own.
+* The current map view, and the mousepad: not built.
+
+## Agreed: the raster scan (21 December 2026)
+
+Built in TobyMap as P6-T27, and changed as P6-T31 and P6-T33 to P6-T36 after the PO tried it. "Raster scan" is the first choice in the Listen group.
+
+### What you hear
+
+* The land in view is cut into rows, 20 at first. The Sound tab of Settings changes this, from 5 to 60.
+* Each row is a sweep from left to right, over about a second and a half, with each sound coming from where it is across the view.
+* Land is a high tone, outside is a low, quieter tone, and crossing the edge is a click.
+* A row has 32 sounds. Each covers a cell, a 32nd of the row's width. A cell with any land in it sounds as land, so small islands are heard. The tone is higher the more of the cell is land, up to an octave.
+* Lower rows sound a little lower, half an octave from the top row to the bottom row, so you hear how far down you are. The clicks keep one pitch.
+* The rows cover only the land's extent, so none is spent on the space round it.
+
+### The keys
+
+* Down and Up play the next row down and up. The first press plays the top row, on entering and at each new grid position.
+* Space plays the row again.
+* Ctrl+Home and Ctrl+End go to the top and bottom rows.
+* Enter plays every row, top to bottom, in about 12 seconds for 20 rows.
+* Ctrl+Space pauses, and Space goes on. While paused, Page Down goes closer in to the part of the view the scan had reached.
+* W says the row in words: "Row 8 of 20: land from 25 to 50 percent across, and from 75 to 88 percent across."
+
+## Agreed: the view and its colours (21 December 2026)
+
+Built in TobyMap as P6-T26 and P6-T28.
+
+* The shape fills the window, yellow on black at first. T opens the colours and their brightness. Colours too close together are refused, below a contrast of 7 to 1.
+* H hides the Information panel and Details, so the shape has the whole window.
+* V turns the view so the long side lies across the screen, and the scan follows it.
+* O switches a thicker outline. S switches the slice lines, which show where the tapering measure cuts the shape.
+
+## Built, to be reviewed: the measures (21 December 2026)
+
+Built in TobyMap as P6-T26. M says all seven, and 1 to 7 say one each: long or round; compact, solid and smooth; tapering; balance; parts; coast and border; and widest point. Each is a sentence in plain words, then its numbers. Which to keep is under "To do".
+
 # Breaking Multipolygons Up 
 
 The raster scan sonification should give a good idea of how many parts there are. Chad will clearly be  one polygon.
@@ -49,21 +97,23 @@ Would this work for the USA where Hawaii is politically significant but is an ar
 
 ## Agreed: a chosen part is shown alone (21 December 2026)
 
-Shape mode lets you choose the whole area, its largest part, or one part from a list of parts, largest first. Whatever is chosen is shown alone: it is the only land drawn, the only land the scan hears, and the only land measured. The view is fitted to it, Home fits it again, and the view moves only within it. C shows the largest part, and C again the whole area. The choice "the largest part and the parts near it" was removed, as it was of no clear value. Built in TobyMap as P6-T30.
+Shape mode lets you choose the whole area, its largest part, or one part from a list of parts, largest first. Whatever is chosen is shown alone: it is the only land drawn, the only land the scan hears, and the only land measured. The view is fitted to it, Home fits it again, and the view moves only within it. The choice "the largest part and the parts near it" was removed, as it was of no clear value. Built in TobyMap as P6-T30. What is shown is chosen in the Show group of the Information panel (P6-T33).
 
 ## Agreed: parts by name and share (21 December 2026)
 
-Each part is named after the island, region or county it is, when one is about its size: Alaska and Kodiak Island in the United States, Lewis and Skye in Scotland. The largest part with no such name is "the mainland". The Parts group lists each by its name and its share of the whole area, "Kodiak Island, under 0.1 percent". Moving onto a part plays a tone from where it lies in the whole: panned left for the west and right for the east, higher towards the north. Built as P6-T31.
+Each part is named after the island, region or county it is, when one is about its size: Alaska and Kodiak Island in the United States, Lewis and Skye in Scotland. The largest part with no such name is "the mainland". The Show group lists each by its name and its share of the whole area, "Kodiak Island, under 0.1 percent". Moving onto a part plays a tone from where it lies in what is shown: panned left for the west and right for the east, higher towards the north. Built as P6-T31, and moved from a Parts group of its own to the Show group in P6-T35.
 
 The view fills the window with the land itself, and the scan rows cover only the land's extent, from its top to its bottom and from its left edge to its right.
 
-Still open: only the largest 200 parts are listed and named. Hawaii is not part of the United States' shape, because TobyMap keeps distant parts of a country, such as Hawaii, as areas of their own.
+Each level of the Show group lists its largest 25, then Run report, which lists them all (P6-T35).
+
+Still open: only the largest 200 parts are named. Hawaii is not part of the United States' shape, because TobyMap keeps distant parts of a country, such as Hawaii, as areas of their own.
 
 ## Agreed: scale, moving and the grid (21 December 2026)
 
 Built in TobyMap as P6-T32, with the grid dividing into thirds, as the PO chose. What was there before is kept below, for the record.
 
-### What there is now
+### What there was before P6-T32
 
 * Page Down halves the width of the view and Page Up doubles it, keeping the same middle. It says "The view is 1,200 kilometres across."
 * Page Up can go out to twice the scale that shows all of what is chosen. The closest is about 100 metres.
@@ -90,8 +140,8 @@ Built in TobyMap as P6-T32, with the grid dividing into thirds, as the PO chose.
 
 ### Changed after trying it (P6-T33)
 
-* Moving says only "2 in, 3 down."; a change of scale says "Scale 300 kilometres. Position 2 in and 3 down in grid 9 by 9."
-* End goes to the closest scale. The scan starts at the top row, and again at each new grid position; Ctrl+Home and Ctrl+End play the top and bottom rows.
+* Moving says only "2 across, 3 down."; a change of scale says "Scale 300 kilometres. Position 2 across and 3 down in grid 9 by 9." (the words as they are since P6-T34).
+* End goes to the closest scale. The scan starts at the top row, and again at each new grid position; Ctrl+Home and Ctrl+End go to the top and bottom rows.
 * The Show group is a tree: the area opens to its parts and its groups of islands, from the map's Island groups layer, each group to the groups and islands in it. Polygons are grouped by islands, not by administrative areas. C is removed. Hawaii will appear as the Hawaiian Islands, opening to each island, once the review of which land belongs in its country (below) puts it in the United States.
 
 ### As built (P6-T32)
@@ -139,9 +189,9 @@ Built in TobyMap as P6-T37, from Ideas 5 and 6 and the PO's notes, and changed a
 
 * Whether more than one beacon is useful, now that each has its own sound.
 
-## To try: following a beacon round the edge (22 December 2026)
+## Agreed: following a beacon round the edge (22 December 2026)
 
-Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 after the PO tried it.
+Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 to P6-T44 as the PO tried it. The PO judged it about 80 percent of the way there, and good enough to leave for now.
 
 ### What the PO asked for
 
@@ -158,7 +208,7 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 after 
 * Full lock turns 37.5 degrees a second, so a right angle takes about two and a half seconds. It was 75, and a tight turn was over too quickly to be felt (P6-T41). Full lock is reached in 0.4 seconds. Letting go is straight ahead again in 0.15 seconds. The other key takes over at once.
 * The car goes at the beacon's speed, with one easing: it slows, to half at most, when it gets close behind the beacon, and speeds up, by half at most, when it falls back. At exactly the same speed, cutting a corner would overtake the beacon, and going wide would lose it for good. The beacon is also quieter the further back you fall.
 * Once round takes 150 seconds at first, not 60, as there is steering to do. Each kind of drive keeps its own time, set in seconds from the Listen group: Up and Down change it by 10, or type a number (P6-T43).
-* After 2 seconds without steering, it says which way you are going, once: \"Travelling 170 degrees.\" It is said again after you next steer (P6-T43).
+* After 2 seconds without steering, it says which way you are going, once: "Travelling 170 degrees." It is said again after you next steer (P6-T43).
 * The edge followed is smoother than the one Driving uses, as a car cannot follow every inlet. A closer scale follows more of them.
 * The coast, borders, Ctrl+Home, Ctrl+End and the fanfare are as for Driving. The hours of the clock and the borders are said in the spatial voice (see "What is said on the way"). The lap ends when the beacon is back at the start.
 
@@ -170,10 +220,11 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 after 
 * One sentence is said at a time. The next waits until the one before it has ended, and nearly half a second more, so the voice never overlaps itself (P6-T44). The steering keys never stop them; any other key does.
 * They still go to Braille, and to Repeat. If the spatial voice is missing, or sound is muted, NVDA says them.
 
-### To find out by trying it
+### Left for later
 
 * Whether how long a key is held gives a feel for the shape.
-* Whether the turning, the speed and the beacon's distance ahead are right. A simulated driver kept near the beacon easily round Chad, Italy and Fiji's largest island, but Great Britain's narrow inlets took it behind the car now and then.
+* Whether the turning, the speed and the beacon's distance ahead are right at first. The time to go round and the distance ahead can be set. A simulated driver kept near the beacon easily round Chad, Italy and Fiji's largest island, but Great Britain's narrow inlets took it behind the car now and then.
+* An idea not discussed yet: the outline in words, side by side, such as "Side 1 of 5: straight, 940 kilometres, south-east".
 
 ## Proposed: a "Currently visible" group (22 December 2026)
 

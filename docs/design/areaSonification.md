@@ -116,18 +116,18 @@ Built in TobyMap as P6-T37, from Ideas 5 and 6 and the PO's notes, and changed a
 * The first group of the Information panel, Listen, chooses the raster scan or driving.
 * The drive starts from 12 o'clock and goes clockwise. Ctrl+Home goes to 12 o'clock and Ctrl+End to 6 o'clock.
 * Beacons can be on at any of north, east, south and west. Each has a sound of its own, which never stops during the drive.
-* The speed is set in kilometres an hour. The beacons and the speed are set in the Listen group.
+* The speed was first set in kilometres an hour, and since P6-T43 as the time to go once round. The beacons and the speed are set in the Listen group.
 * Space starts and pauses the drive.
 * Back at the starting point, the drive stops with a small fanfare.
 
 ### As built
 
-* With Driving chosen, the Listen group also lists the four beacons, each on or off, and the speed. Enter switches a beacon, or opens the speed. North is on at first. All are kept for next time, and a change while driving is heard within half a second.
+* With Driving chosen, the Listen group also lists the four beacons, each on or off, and the time to go round. Enter switches a beacon, or opens the time. North is on at first. All are kept for next time, and a change while driving is heard within half a second.
 * 12 o'clock is where a line due north from the middle of the part, its geometric centre, last meets the edge, and 6 o'clock the same due south. So 12 o'clock is not always the most northerly point, and 6 o'clock is not always half the distance round: TobyMap says how far round it is.
 * The sounds: north a singing glass, east a soft wooden roll, south a deep throb, west a gentle reed. Each swells and shimmers slowly, so it is not one flat tone. Each has its own volume and file in the Earcons tab.
 * The beacons are continuous (P6-T39). A pulse every 0.4 seconds left gaps in which a short turn was lost. With more than one on, they sound together.
 * Ahead and behind: a beacon's pitch and brightness fall smoothly the further it is behind you, about nine semitones from straight ahead to straight behind. In stereo, ahead on the left and behind on the left come from the same place, and the PO took one for the other near Niger on Chad's drive.
-* The speed is automatic at first (0 in its box): once round in about a minute, whatever the size of the shape. Chad is 330,000 kilometres an hour, Fiji's largest island 34,000. TobyMap says the length and the speed as the drive starts.
+* Once round takes 60 seconds at first, whatever the size of the shape. The time is set in seconds (P6-T43). TobyMap says the length and the time as the drive starts.
 * There is no driving hum: it added little (P6-T40).
 * The drive goes round one part, on its outer edge only. With more than one part shown, Space says "Choose one part in the Show group first."
 * Where the edge changes, it says "Border with France." or "Coast."
@@ -157,14 +157,15 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 after 
 * The beacon starts 3.5 seconds ahead of you.
 * Full lock turns 37.5 degrees a second, so a right angle takes about two and a half seconds. It was 75, and a tight turn was over too quickly to be felt (P6-T41). Full lock is reached in 0.4 seconds. Letting go is straight ahead again in 0.15 seconds. The other key takes over at once.
 * The car goes at the beacon's speed, with one easing: it slows, to half at most, when it gets close behind the beacon, and speeds up, by half at most, when it falls back. At exactly the same speed, cutting a corner would overtake the beacon, and going wide would lose it for good. The beacon is also quieter the further back you fall.
-* The automatic speed is once round in about two and a half minutes, not one, as there is steering to do. A speed you set is used by both kinds of drive.
+* Once round takes 150 seconds at first, not 60, as there is steering to do. Each kind of drive keeps its own time, set in seconds from the Listen group: Up and Down change it by 10, or type a number (P6-T43).
+* After 2 seconds without steering, it says which way you are going, once: \"Travelling 170 degrees.\" It is said again after you next steer (P6-T43).
 * The edge followed is smoother than the one Driving uses, as a car cannot follow every inlet. A closer scale follows more of them.
 * The coast, borders, Ctrl+Home, Ctrl+End and the fanfare are as for Driving. The hours of the clock and the borders are said in the spatial voice (see "What is said on the way"). The lap ends when the beacon is back at the start.
 
 ### What is said on the way, in both kinds of drive (P6-T41)
 
 * Crossing a line of the clock, out from the middle of the part, says the hour: "1 o'clock." It is the car that crosses, not the beacon. Every crossing is said, either way, so going back over a line says it again (P6-T42). Only the line you start from is left out, until you are clear of it.
-* The hours, the borders and "Back at the start." are in TobyMap's own spatial voice, from the middle. NVDA stops speaking at every key pressed, and TobyMap cannot change that, so words said by NVDA were lost while steering.
+* The hours, the borders and "Back at the start." are in TobyMap's own spatial voice, from a fifth of the way to the left, so they are not where the beacon is (P6-T43). NVDA stops speaking at every key pressed, and TobyMap cannot change that, so words said by NVDA were lost while steering.
 * A new one waits until the one before it has been heard. The steering keys never stop them; any other key does.
 * They still go to Braille, and to Repeat. If the spatial voice is missing, or sound is muted, NVDA says them.
 

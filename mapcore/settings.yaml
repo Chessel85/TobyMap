@@ -572,12 +572,21 @@ elsewhere:
     label: Beacon west
     kind: yes_no
     default: false
-  - id: shape_drive_speed
-    label: "Speed, in kilometres an hour; 0 is automatic, once round in one to three minutes"
+  # How long once round takes (P6-T43), one for each kind of drive, as steering wants longer. It was a speed before.
+  - id: shape_drive_lap_s
+    label: "Time to go once round, in seconds"
     kind: number
-    default: 0
-    min: 0
-    max: 10000000
+    default: 60
+    min: 30
+    max: 3600
+    step: 10
+  - id: shape_follow_lap_s
+    label: "Time to go once round, in seconds"
+    kind: number
+    default: 150
+    min: 30
+    max: 3600
+    step: 10
 
 # The verbosity presets (P2-T11; ACC-5, DP144): the switches each one sets. Custom sets
 # none; it is what the preset says when the switches match no preset.

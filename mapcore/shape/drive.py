@@ -23,20 +23,19 @@ from mapcore.geo import geodesy
 from mapcore.shape import measures as M
 
 BEAT_S = 0.2              # from one move of the drive to the next; the beacons glide between them
-LAP_S = 60.0              # the automatic speed goes round in about this long
 DETAIL_PIXELS = 8.0       # the edge is driven at about this many pixels of the scale, so only the main bends at first
 STOP_S = 0.1              # the beacons fade out over this when the drive stops
 # What is said on the way, in the spatial voice (P6-T41): a label waits until the one before it has been heard, reckoned
 # from its length at the voice's usual speed, as a newer label stops an older one.
 WORDS_START_S, WORDS_LETTER_S = 0.6, 0.075
 CLEAR_DEG = 1.0           # this far round from the line it started from, a drive is clear of it
+VOICE_DEG = -11.5         # from a little to the left, a fifth of the way over, so it is not where the beacon is (P6-T43)
 # Each beacon's bearing. Its sound is the earcon beacon_north and so on.
 BEACONS = {"north": 0.0, "east": 90.0, "south": 180.0, "west": 270.0}
 
 # Following a beacon (P6-T40).
 FOLLOW_BEAT_S = 0.1       # quicker beats than the drive's, so a key is heard at once
 FOLLOW_DETAIL_PIXELS = 24.0   # the edge followed is smoother than the one driven, as a car cannot follow every inlet
-FOLLOW_LAP_S = 150.0      # the automatic speed goes round in about this long: there is steering to do
 FOLLOW_LEAD_S = 3.5       # the beacon starts this far ahead of the car, in seconds at the speed
 FULL_LOCK_DEG_S = 37.5    # the tightest turn, at any speed: a right angle in about two and a half seconds
 LOCK_S = 0.4              # holding a key builds up to full lock over this
@@ -44,6 +43,7 @@ STRAIGHTEN_S = 0.15       # letting go is back to straight ahead in this, from f
 # The car goes at the beacon's speed while it is the starting distance behind. Nearer, it eases off, and further
 # back it makes up ground, so cutting a corner never overtakes the beacon and going wide never loses it.
 EASE_SLOWEST, EASE_FASTEST = 0.5, 1.5
+QUIET_S = 2.0             # not steered for this long, the car's way is said once (P6-T43)
 LONGEST_STEP_S = 0.5      # a clock later than this holds the car and the beacon still for the rest
 
 
@@ -95,6 +95,7 @@ class Drive:
     to_say: list = field(default_factory=list)   # what waits for the spatial voice
     voice_free: float = 0.0   # when the label being said will have been heard
     car: Car | None = None    # following a beacon: the car, once under way; at_m is then the beacon
+    quiet_from: float | None = None   # when it was last steered or set off; None once its way has been said
     steer: int = 0            # the key held: -1 Left, 1 Right, 0 neither
 
     @property
@@ -133,6 +134,16 @@ class Drive:
         if self.car is not None:
             self.car.lock = 0.0
 
+    def travelling(self, now: float) -> int | None:
+        """The compass bearing the car travels, in whole degrees from 0 to 359, once it has not been steered for
+        QUIET_S; None before that, and once it has been said (P6-T43)."""
+        if self.car is None or self.quiet_from is None or now - self.quiet_from < QUIET_S - 1e-6:
+            return None
+        self.quiet_from = None
+        car, way = self.car, math.radians(self.car.heading)
+        on = (car.x + car.lead_m * 0.1 * math.sin(way), car.y + car.lead_m * 0.1 * math.cos(way))
+        return round(geodesy.bearing_deg(*self.projection.inverse(car.x, car.y), *self.projection.inverse(*on))) % 360
+
     def follow(self, speed_m_s: float, now: float) -> None:
         """Bring the beacon and the car up to now (P6-T40). The first time, the car is put on the edge where the drive
         is, facing the beacon, which starts ahead of it."""
@@ -140,8 +151,11 @@ class Drive:
             x, y = self.xy_at(self.at_m)
             self.at_m = min(self.at_m + speed_m_s * FOLLOW_LEAD_S, self.length_m)
             self.car = Car(x, y, 0.0, 1.0, now)
+            self.quiet_from = now
             self.car.heading = self.car.bearing_to(self.xy_at(self.at_m))
         car = self.car
+        if self.steer:
+            self.quiet_from = now
         car.lead_m = max(speed_m_s * FOLLOW_LEAD_S, 1.0)
         left = min(max(0.0, now - car.then), LONGEST_STEP_S)
         car.then = now
@@ -233,10 +247,3 @@ def edge_at(shape, drive: Drive, back_m: float = 0.0) -> str | None:
         return ""
     near = shape.neighbours.query_nearest(shapely.Point(drive.xy_at(max(0.0, drive.at_m - back_m))), max_distance=drive.reach_m)
     return shape.neighbour_names[int(near[0])] if len(near) else ""
-
-
-def auto_speed_kmh(length_m: float, lap_s: float = LAP_S) -> float:
-    """The speed that goes round in about lap_s, to two figures: 330,000 kilometres an hour for Chad."""
-    kmh = max(length_m / lap_s * 3.6, 1.0)
-    size = 10.0 ** (math.floor(math.log10(kmh)) - 1)
-    return max(1.0, float(round(round(kmh / size) * size)))

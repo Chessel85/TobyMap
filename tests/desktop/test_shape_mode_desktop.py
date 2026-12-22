@@ -161,3 +161,28 @@ def test_left_and_right_steer_while_they_are_held(qtbot, test_pack, tmp_path):
     assert drive.steer == -1
     qtbot.keyRelease(w.map, Qt.Key.Key_Left)
     qtbot.keyClick(w.map, Qt.Key.Key_Space)
+
+
+def test_the_time_to_go_round_goes_up_and_down_by_ten_or_is_typed(qtbot, test_pack, tmp_path):
+    # P6-T43: the time dialog's number box.
+    from desktop.dialogs import FieldsDialog
+
+    w = make_window(qtbot, test_pack, tmp_path, state=KENT)
+    qtbot.keyClick(w.map, Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier)
+    _settle(qtbot, w, lambda: w.session.shape is not None and not w.session.shape.working)
+    w.dispatch("panel.go", item="shape:listen:follow", group="shape_listen")
+    w.dispatch("panel.go", item="shape:listen:time", group="shape_listen")
+    _settle(qtbot, w, lambda: bool(w.findChildren(FieldsDialog)) and w.findChildren(FieldsDialog)[-1].isVisible())
+    box = w.findChildren(FieldsDialog)[-1]
+    time = box.controls["shape_follow_lap_s"]
+    assert time.value() == 150
+    qtbot.keyClick(time, Qt.Key.Key_Up)
+    assert time.value() == 160
+    qtbot.keyClick(time, Qt.Key.Key_Down)
+    qtbot.keyClick(time, Qt.Key.Key_Down)
+    assert time.value() == 140
+    time.selectAll()
+    qtbot.keyClicks(time, "175")
+    box.ok_button.click()
+    QApplication.processEvents()
+    assert w.session.settings["shape_follow_lap_s"] == 175

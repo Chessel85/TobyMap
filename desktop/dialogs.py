@@ -1855,6 +1855,7 @@ class SettingsDialog(QDialog):
             step = f.get("step", 1)
             if step == int(step):
                 spin = NumberBox()
+                spin.setSingleStep(int(step))
                 spin.setRange(int(f["min"]), int(f["max"]))
                 spin.setValue(int(value))
             else:

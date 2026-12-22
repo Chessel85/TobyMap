@@ -2004,14 +2004,13 @@ shape_mode:
       east: "Beacon east: {state}"
       south: "Beacon south: {state}"
       west: "Beacon west: {state}"
-    speed: "{speed} kilometres an hour"
-    speed_item: "Speed: {speed}"
-    automatic: "automatic, once round in about a minute"
-    automatic_follow: "automatic, once round in about two and a half minutes"
-    speed_title: "Driving speed in shape mode"
-    started: "Driving clockwise from {place}. {length} at {speed}."
+    # How long once round takes (P6-T43).
+    time_item: "Time to go round: {seconds} seconds"
+    time_title: "Time to go round"
+    time_range: "The time must be from {least} to {most} seconds."
+    started: "Driving clockwise from {place}. {length}. Once round takes {seconds} seconds."
     # Following a beacon (P6-T40).
-    follow_started: "Following the beacon clockwise from {place}. {length} at {speed}."
+    follow_started: "Following the beacon clockwise from {place}. {length}. Once round takes {seconds} seconds."
     follow_start: "Not moving. {key} starts."
     no_steer: "To steer, choose Following a beacon in the Listen group."
     # Ctrl+Home and Ctrl+End on a drive (P6-T38): above and below the middle of the part, on its edge.
@@ -2026,6 +2025,7 @@ shape_mode:
     no_scan: "{choice} is chosen in the Listen group, not the raster scan."
     border: "Border with {name}."
     hour: "{hour} o'clock."
+    travelling: "Travelling {degrees} degrees."
     coast: "Coast."
     finished: "Back at the start."
   # The view (P6-T28).

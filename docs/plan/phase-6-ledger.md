@@ -4,13 +4,20 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-22 December 2026: P6-T42 done (every crossing of an hour said). Before it, P6-T41 done, from the PO's first try of P6-T40 (slower turning, the hours said, the spatial voice). Before it, P6-T40 done (following a beacon, no hum in shape mode). Before it, P6-T39 done (continuous beacons); the PO says a continuous sound works better. Before it, P6-T38 done (12 and 6 o'clock, a sound for each beacon). Before it, P6-T37 done (the drive round the edge). Before it, P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
+22 December 2026: P6-T43 done (the voice to the left, the bearing after 2 seconds, the time to go round in place of the speed). Before it, P6-T42 done (every crossing of an hour said). Before it, P6-T41 done, from the PO's first try of P6-T40 (slower turning, the hours said, the spatial voice). Before it, P6-T40 done (following a beacon, no hum in shape mode). Before it, P6-T39 done (continuous beacons); the PO says a continuous sound works better. Before it, P6-T38 done (12 and 6 o'clock, a sound for each beacon). Before it, P6-T37 done (the drive round the edge). Before it, P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
 
 ### To pick up next
 
 1. The PO tries following a beacon again (P6-T41) on Chad. What to ask: does how long a key is held give a feel for the shape, and are the turning, the speed and the beacon's distance ahead right. The numbers to change are at the top of mapcore/shape/drive.py. Suggested by Claude Code and not answered yet: the outline in words, side by side, such as "Side 1 of 5: straight, 940 kilometres, south-east".
 2. The next features in docs/design/areaSonification.md: "Proposed: a Currently visible group", then "Option to look into: internal features", one at a time. For "Currently visible": _shape_view_box() gives the grid position's box, and _shape_show_tree the items.
 3. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+
+### What P6-T43 built
+
+* Settings shape_drive_lap_s (60) and shape_follow_lap_s (150) in place of shape_drive_speed, which is passed over if saved. The desktop's whole number box now uses a setting's step.
+* Drive.travelling: the car's true bearing, once QUIET_S has passed since it was steered, set off or went on after a pause, asked only when the voice is free, so it is never out of date.
+* drive.VOICE_DEG: where the voice comes from, 11.5 degrees left, a pan of 0.2 in stereo.
+* Requirements: TCH-5, SON-3.
 
 ### What P6-T41 built
 

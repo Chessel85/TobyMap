@@ -194,13 +194,13 @@ commands:
   - {name: shape.slices, label: "Slice lines in shape mode, shown or hidden", region: shape}
   - {name: shape.colours, label: "Shape mode colours and brightness", region: shape}
   - {name: shape.colours_apply, label: Keep the shape mode colours, region: global, pointer: true}
-  # The drive round the edge (P6-T37): each beat, in place of drive.step, and OK in its speed dialog.
+  # The drive round the edge (P6-T37): each beat, in place of drive.step, and OK in its time dialog.
   - {name: shape.drive_step, label: The next beat of a drive in shape mode, region: shape, pointer: true}
   # Following a beacon (P6-T40): held, the wheel turns to full lock; let go, the shell's release sends steer_straight.
   - {name: shape.steer_left, label: Steer left when following a beacon in shape mode, region: shape, held: true}
   - {name: shape.steer_right, label: Steer right when following a beacon in shape mode, region: shape, held: true}
   - {name: shape.steer_straight, label: Steer straight ahead in shape mode, region: shape, pointer: true}
-  - {name: shape.drive_speed_apply, label: Keep the driving speed in shape mode, region: global, pointer: true}
+  - {name: shape.drive_time_apply, label: Keep the time to go round in shape mode, region: global, pointer: true}
   # Map curtain, closed or open (P4-T17ax, R9; P5-T13aj, was Draw the map). Ticked when the map is not drawn.
   - {name: map.curtain, label: Map curtain, region: global, toggle: true}
   # Every setting back to a new installation's, after a yes in a message box (P2-T18h). Sent by the Reset all

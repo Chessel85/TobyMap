@@ -8,9 +8,15 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ### To pick up next
 
-1. Nothing waits on following a beacon: the PO judged it good enough for now (22 December 2026). What is left for later is in docs/design/areaSonification.md, which now also covers the scan, the view and the measures. The numbers to change are at the top of mapcore/shape/drive.py.
-2. The next features in docs/design/areaSonification.md: "Proposed: a Currently visible group", then "Option to look into: internal features", one at a time. For "Currently visible": _shape_view_box() gives the grid position's box, and _shape_show_tree the items.
-3. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+1. Ask the PO, who has not answered yet: shall the raster scan get a softer click where a row crosses from one subdivision into the next, using the first level down only? It is proposed in docs/design/areaSonification.md, "Proposed next: subdivisions in the raster scan". Build nothing of it before the answer.
+2. Check continuous integration for P6-T53 (run 51175689224), and P6-T52 before it (run 51172654905), both unfinished when this was written, at about 22:00 on 22 December 2026. Look for two things:
+   * test_roaming_in_the_browser in Chromium, which failed in the runs for P6-T47, P6-T50 and P6-T51. P6-T52's change to the test is a likely cure, not a proven one: the fault was never made to happen on this laptop.
+   * tests/web/test_driving_page.py, test_a_slow_move_never_piles_up_and_never_keeps_a_key_waiting, which failed once, for P6-T49 (40 moves asked for, where fewer than 40 are allowed). Not looked into. It also failed once on 19 December.
+3. The Firefox browser tests have not been run on this laptop since they were set to no sound (tests/web/conftest.py). The PO heard them before that, so warn the PO before the first local run. Chromium is always silent.
+4. The PO has still to try P6-T53, Space and Ctrl+Space all through shape mode, and the quieter fanfare.
+5. Nothing waits on following a beacon: the PO judged it good enough for now (22 December 2026). What is left for later is in docs/design/areaSonification.md, which now also covers the scan, the view and the measures. The numbers to change are at the top of mapcore/shape/drive.py.
+6. The other features in docs/design/areaSonification.md: "Proposed: a Currently visible group", then the rest of "Option to look into: internal features", one at a time. For "Currently visible": _shape_view_box() gives the grid position's box, and _shape_show_tree the items.
+7. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
 
 ### What P6-T53 built
 

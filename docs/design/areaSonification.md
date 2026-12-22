@@ -304,6 +304,16 @@ Two items under the Listen group's choices, while Roaming is chosen. Each opens 
 * It changes as the grid position or the scale changes. Enter shows that one alone, as in the Show group.
 * It would also help choose the one part to drive round.
 
+## Proposed next: subdivisions in the raster scan (22 December 2026)
+
+Suggested by Claude Code as the next sonification feature, from "internal features" below. Waiting for the PO's answer; nothing is built.
+
+* Every sound so far tells you about the outline. This one tells you how the inside is divided.
+* As a row sweeps across France, a new, softer click plays each time it crosses from one region into the next. The click at the country's own edge stays as it is. You would hear how many regions a row crosses, whether they are wide or narrow, and where they are crowded together.
+* It is a choice in the Listen group, so the plain scan stays as it is.
+* Only the first level down is used, such as France's regions and not its departments, or England's counties, so that a country with many small divisions is not a rattle of clicks.
+* A later step, if it works: the spatial voice says each subdivision's name as the scan enters it. That needs a slower sweep, as a row takes only about a second and a half.
+
 ## Option to look into: internal features (22 December 2026)
 
 The idea: give some idea of how the current shape is divided up inside, or where features are within it. Ways it might be done, to look into one at a time:

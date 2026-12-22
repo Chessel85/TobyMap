@@ -552,6 +552,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T44: at your request, on shape mode's drives: how far ahead the beacon keeps, from 0 to 10 seconds in tenths; the voice from half way to the left; only the way it sets off said at the start; directions in degrees, clock face or 4, 8 or 16 compass points; one sentence at a time, never overlapping, with a pause between. Opus.
 * [x] P6-T45: at your request, Roaming, a fourth choice in shape mode's Listen group: the map stays still and the arrow keys, or the number pad's digits in eight directions, move a cursor that plays the scan's land or outside sound. Opus.
 * [x] P6-T46: from your notes on P6-T45: Roaming and the raster scan share cells in multiples of 3 over the land's box; it starts at the top left, with Ctrl+Home and Ctrl+End for the corners, silent sides and no clicks; a choice of what is heard, and of a beep or a pulse that quickens near an edge; P says the grid position. Opus.
+* [x] P6-T47: from your notes on P6-T46: when roaming, the pulses play the low sound off the land whatever is chosen; a held key repeats with no longer wait first, 8 moves a second, which is a setting. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

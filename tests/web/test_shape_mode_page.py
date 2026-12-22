@@ -155,6 +155,14 @@ def test_roaming_in_the_browser(page, site_url):
         {key: "9", code: "Numpad9", bubbles: true, cancelable: true}))""")
     app.wait_for_function(f"window.tobymap.sweeps.length === {before + 2}")
     assert app.evaluate("window.tobymap.sweeps.slice(-2)") == [1, 1]
+    # P6-T47: held, the page's own beat goes on moving, with no repeat from the system, until it is let go.
+    app.keyboard.down("ArrowRight")
+    app.wait_for_function(f"window.tobymap.sweeps.length >= {before + 6}", timeout=5000)
+    app.keyboard.up("ArrowRight")
+    app.wait_for_timeout(500)
+    stopped = app.evaluate("window.tobymap.sweeps.length")
+    app.wait_for_timeout(500)
+    assert app.evaluate("window.tobymap.sweeps.length") == stopped
     # P6-T46: P says the grid position; and the pulsing sound, chosen in the group, goes on by itself until Space.
     app.keyboard.press("p")
     wait_for(app, "1 across, 1 down in grid 1 by 1.")

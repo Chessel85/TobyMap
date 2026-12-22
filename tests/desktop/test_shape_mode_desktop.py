@@ -201,10 +201,18 @@ def test_roaming_with_the_number_pad_and_a_held_arrow(qtbot, test_pack, tmp_path
     for _ in range(4):
         qtbot.keyClick(w.map, Qt.Key.Key_3, Qt.KeyboardModifier.KeypadModifier)
     assert w.session._shape_roam_cell() == (4, 4) and len(w.spatial.sweeps[-1]) == 1
-    for repeat in (False, True, True):
-        QApplication.sendEvent(w.map, QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Left, Qt.KeyboardModifier.NoModifier,
-                                                "", repeat))
-    assert w.session._shape_roam_cell() == (1, 4)
+    # Held, the hold clock moves it, not the system's repeats, until it is let go (P6-T47).
+    def left(kind, repeat=False):
+        QApplication.sendEvent(w.map, QKeyEvent(kind, Qt.Key.Key_Left, Qt.KeyboardModifier.NoModifier, "", repeat))
+
+    left(QEvent.Type.KeyPress)
+    left(QEvent.Type.KeyPress, True)
+    qtbot.waitUntil(lambda: w.session._shape_roam_cell()[0] <= 1, timeout=3000)
+    left(QEvent.Type.KeyRelease)
+    assert w.session.hold_due() is None
+    stopped = w.session._shape_roam_cell()
+    qtbot.wait(300)
+    assert w.session._shape_roam_cell() == stopped and stopped[1] == 4
     qtbot.keyClick(w.map, Qt.Key.Key_1)   # the number row still says a measure
     assert w.announcer.texts[-1] == w.session.shape.described[0]["words"]
 

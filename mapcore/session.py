@@ -991,6 +991,9 @@ class MapSession(ShapeCommands):
         play each click at its due time without waiting for the worker."""
         if self.holding is None:
             return None
+        if self.holding.startswith("shape.roam_"):   # roaming in shape mode (P6-T47)
+            return {"command": self.holding, **self._shape_roam_hold(), "earcon": self.earcon_file("tick"),
+                    "silence_ms": HOLD_SILENCE_S * 1000}
         rate = max(1, self.settings["repeat_rate"])
         limit = math.ceil(rate * HOLD_LOOKAHEAD_S) + 1
         probe = copy.copy(self.world)

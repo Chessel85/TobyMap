@@ -1,13 +1,17 @@
-"""Roaming in shape mode (P6-T45, P6-T46; TCH-5, TCH-1, AD-10): the raster scan by hand.
+"""Roaming in shape mode (P6-T45, P6-T46, P6-T47; TCH-5, TCH-1, AD-10): the raster scan by hand.
 
 The map stays still and you move a cursor about it, the roaming cursor, one scan cell at a time: the arrow keys and
 the number pad's digits, 7 up and to the left, 9 up and to the right, and so on. The cells are the raster scan's own
 (ShapeMode.frame, scan.SAMPLES across and the setting's rows down), so both sound the same at the same place.
 
-What is heard is a setting: the land tone or silence for the point at the cell's middle, or for any land in the
-cell, or the scan's own tone, higher the more of the cell is land and low with none. How is another: a beep for each
-move, or a sound that goes on, pulsing faster near an edge. The pulse is the session's one beat, which the
-orientation beacon has at other times, so the shells play it as they do the beacon.
+What is heard is a setting: the land tone for the point at the cell's middle, or for any land in the cell, or the
+scan's own tone, higher the more of the cell is land and low with none. How is another: a beep for each move, or a
+sound that goes on, pulsing faster near an edge. Off the land the first two are silent as beeps, but the pulse plays
+the low tone, so it never seems to have stopped (P6-T47). The pulse is the session's one beat, which the orientation
+beacon has at other times, so the shells play it as they do the beacon.
+
+A key held moves on the session's own hold clock, at the setting's rate from the press, with no longer wait before the
+first repeat (P6-T47).
 
 ShapeCommands takes these in as a mixin.
 """
@@ -38,11 +42,10 @@ class RoamCommands:
     """The roaming part of ShapeCommands."""
 
     def _roam_handlers(self) -> dict:
-        h = {f"shape.roam_{word}": (lambda a_=across, d=down, **a: self._shape_roam_move(a_, d))
-             for word, (across, down) in ARROWS.items()}
-        h.update({f"shape.roam_pad_{n}": (lambda a_=across, d=down, **a: self._shape_roam_move(a_, d))
-                  for n, (across, down) in PAD.items()})
-        return h
+        moves = {f"shape.roam_{word}": way for word, way in ARROWS.items()}
+        moves.update({f"shape.roam_pad_{n}": way for n, way in PAD.items()})
+        return {name: (lambda name=name, way=way, repeat=False, **_a: self._shape_roam_key(name, way, repeat))
+                for name, way in moves.items()}
 
     def _shape_roams(self) -> bool:
         return self.shape is not None and self.settings["shape_listen"] == "roam"
@@ -143,6 +146,26 @@ class RoamCommands:
             return self.Response().speak(say("shape_mode.roam.muted"), ASSERTIVE)
         return None
 
+    def _shape_roam_every_s(self) -> float:
+        """Seconds from one move to the next while a key is held, and from the press to the first of them."""
+        return 1.0 / max(1.0, float(self.settings["shape_roam_rate"]))
+
+    def _shape_roam_key(self, name: str, way: tuple[int, int], repeat: bool):
+        """A key pressed, or its next move while held, at the time hold_due() gave (P6-T47)."""
+        if not self._shape_roams() or self._shape_roam_not_ready() is not None:
+            self.holding = None   # what is wrong is said once, not at every repeat
+        else:
+            now, every = self.clock(), self._shape_roam_every_s()
+            # On the beat; very late, from now, as for the movement keys.
+            self._repeat_due = max(self._repeat_due + every, now + every / 2) if repeat else now + every
+            self.holding = name
+        return self._shape_roam_move(*way)
+
+    def _shape_roam_hold(self) -> dict:
+        """hold_info() for a roaming key: no clicks, as each move brings its own sound."""
+        ms = 1000.0 * self._shape_roam_every_s()
+        return {"delay_ms": ms, "every_ms": ms, "left": 1, "unlimited": True, "tick": False}
+
     def _shape_roam_move(self, across: int, down: int):
         """One cell that way. At a side it does nothing and says nothing; a diagonal move slides along the side."""
         if not self._shape_roams():
@@ -193,7 +216,7 @@ class RoamCommands:
 
     def _shape_roam_note(self) -> dict | None:
         """The placed sound for the cursor's cell, from where the cell is across and the pitch of its row, as the
-        scan plays it; None where it is silent."""
+        scan plays it; None where it is silent, as a beep off the land is unless the choice is how much is land."""
         from mapcore.sound.scene import place
 
         col, row = self._shape_roam_cell()
@@ -203,7 +226,7 @@ class RoamCommands:
         else:
             share = self._shape_roam_share(col, row)
         land = share > S.SPECK
-        if not land and heard != "share":
+        if not land and heard != "share" and self.settings["shape_roam_sound"] != "pulse":
             return None
         sound = S.LAND if land else S.OUTSIDE
         if not self.earcon_on(sound):

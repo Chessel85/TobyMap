@@ -335,6 +335,12 @@ tabs:
         min: 6
         max: 60
         step: 3
+      - id: shape_roam_rate   # P6-T47: also the wait before the first repeat, so a tap must be shorter than one move
+        label: "Roaming in shape mode, holding a key: positions a second"
+        kind: number
+        default: 8
+        min: 1
+        max: 30
       # The orientation beacon (P2-T9, SON-10). B switches it too. Pins join the target in Phase 4.
       - id: beacon_on
         label: Orientation beacon on
@@ -606,7 +612,7 @@ elsewhere:
     label: What you hear
     kind: choice
     default: share
-    choices: [[point, "land or silence, at the middle of the cell"], [cell, "land or silence, for any land in the cell"],
+    choices: [[point, land at the middle of the cell], [cell, any land in the cell],
               [share, "higher for more land in the cell, low for none"]]
   - id: shape_roam_sound
     label: Sound

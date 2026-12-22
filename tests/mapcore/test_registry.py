@@ -170,8 +170,10 @@ def test_keymap_and_menus_for_a_platform():
 
 
 def test_the_moves_are_held_and_latest_only_and_steering_is_held():
-    assert sorted(registry.held_keys("desktop")) == ["move.east", "move.north", "move.south", "move.west",
-                                                         "shape.steer_left", "shape.steer_right"]   # P6-T40
+    held = [name for name in registry.held_keys("desktop") if not name.startswith("shape.roam_")]
+    assert len(registry.held_keys("desktop")) - len(held) == 12   # roaming's arrows and number pad (P6-T47)
+    assert sorted(held) == ["move.east", "move.north", "move.south", "move.west",
+                            "shape.steer_left", "shape.steer_right"]   # P6-T40
     assert sorted(registry.latest_only("web")) == ["move.east", "move.north", "move.south", "move.west"]
 
 

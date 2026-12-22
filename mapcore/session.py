@@ -106,7 +106,7 @@ HALF_WORLD_M = geodesy.A_M * math.pi   # no point on the Earth is further than t
 CONTAINS_KIND = {"sea-places": "seas"}
 SCAN_GAP_S = 0.3   # the pause after one item's label before the next item's sound
 TURN_FRAME_S = 0.025   # a network turn places the beacon this often, 10 times in the 0.25 seconds at first (P5-T2i)
-REGIONS = ("map", "panel", "details", "menu", "shape")
+REGIONS = ("map", "panel", "details", "menu", "shape", "shape_roam")
 # Holding an arrow key (DP129, DP140). The shells step on a timer of their own, at
 # the times the core gives, so the clicks never wait for the map to be drawn.
 PANEL_SETTLE_S = 0.5    # the panel and Details wait this long after the last move (P4-T16b)
@@ -792,7 +792,7 @@ class MapSession(ShapeCommands):
                 # A box's answer, such as Go to's, still works, and leaves shape mode as a jump does.
                 return self._record(name, Response().speak(
                     say("shape_mode.not_here", key=self._key_said("shape.toggle")), ASSERTIVE))
-        elif _region_of(name) == "shape":
+        elif _region_of(name) in ("shape", "shape_roam"):
             return Response()   # a shape mode command outside shape mode, as from a test: nothing
         shape_place = (self.world.lat, self.world.lon) if self.shape is not None else None
         handler = self._handlers[name]  # KeyError for an unknown command
@@ -911,8 +911,8 @@ class MapSession(ShapeCommands):
         """A key pressed in a region ("map", "panel", "details" or "menu").
         Returns None when the key is not one of ours, so the shell lets it through.
         In the key describer nothing is carried out: the key is only described."""
-        if region == "map" and self.shape is not None:
-            region = "shape"   # shape mode's keys in place of the map's (P6-T26)
+        if region == "map":
+            region = self._map_region()   # shape mode's keys in place of the map's (P6-T26)
         command = self.command_for_key(key, region)
         if self.describing:
             if command is not None and command.name == "help.describer":
@@ -932,8 +932,12 @@ class MapSession(ShapeCommands):
         Information panel, are not described."""
         commands = registry.commands_for_key(self.platform, key, self.keys())
         # Shape mode's keys take the map's place while it is on, and are not the map's otherwise (P6-T26).
-        hidden = "map" if self.shape is not None else "shape"
-        commands = [c for c in commands if c.region != hidden] or commands
+        # Roaming, its own keys take the place of shape mode's in turn (P6-T45).
+        shown = self._map_region()
+        if shown == "shape_roam" and not any(c.region == shown for c in commands):
+            shown = "shape"
+        hidden = {"map", "shape", "shape_roam"} - {shown}
+        commands = [c for c in commands if c.region not in hidden] or commands
         key = self.key_text(key)
         if not commands:
             return say("describer.unassigned", key=key)
@@ -3832,9 +3836,13 @@ class MapSession(ShapeCommands):
     def command_for_key(self, key: str, region: str = "map"):
         """The command a key runs in a region, with the keys in use; None when the key is not one of ours. In shape
         mode the map has shape mode's keys in place of its own (P6-T26)."""
-        if region == "map" and self.shape is not None:
-            region = "shape"
+        if region == "map":
+            region = self._map_region()
         return registry.command_for_key(self.platform, key, region, self.keys())
+
+    def _map_region(self) -> str:
+        """The region whose keys the map has now: its own, shape mode's (P6-T26), or roaming's (P6-T45)."""
+        return "map" if self.shape is None else "shape_roam" if self._shape_roams() else "shape"
 
     def key_text(self, key: str) -> str:
         """A key as it is said and shown on this system: "Ctrl+Comma", or on a Mac "Shift+Command+F"."""
@@ -8118,9 +8126,11 @@ class MapSession(ShapeCommands):
         lines = [line.format(region=region_name) for line in templates()["dialogs"]["keys_intro_region"]]
         keys = self.keys()
         for c in registry.for_platform(self.platform):
-            if c.pointer or c.region not in ("global", region):
+            if c.pointer or c.region not in ("global", region, registry.FALLS_TO.get(region)):
                 continue
             key = registry.key_of(c, keys)
+            if key and registry.command_for_key(self.platform, key, region, keys) != c and c.region != "global":
+                continue   # another command has this key here, as roaming has the arrow keys (P6-T45)
             lines.append(say("dialogs.keys_line", label=c.label, key=self.key_text(key)) if key
                          else say("dialogs.keys_menu_only", label=c.label, menu=c.menu))
         return Response(dialog={"kind": "text", "title": say("dialogs.keys_title"), "text": "\n".join(lines)})

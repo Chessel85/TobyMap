@@ -48,6 +48,8 @@ def key_name(event: QKeyEvent, mac: bool | None = None) -> str | None:
         base = _NAMED[key]
     elif digit is not None:
         base = digit
+    elif event.modifiers() & Qt.KeyboardModifier.KeypadModifier and Qt.Key.Key_0 <= key <= Qt.Key.Key_9:
+        base = f"Num {chr(int(key.value))}"   # the number pad's digits, with Num Lock on (P6-T45)
     elif Qt.Key.Key_A <= key <= Qt.Key.Key_Z or Qt.Key.Key_0 <= key <= Qt.Key.Key_9:
         base = chr(int(key.value))
     elif 0x21 <= int(key.value) <= 0x7E or 0xA1 <= int(key.value) <= 0xFF:

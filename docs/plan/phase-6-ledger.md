@@ -4,13 +4,21 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-22 December 2026: P6-T44 done (the beacon's gap and the units of directions set, a shorter start, the voice never over itself). Before it, P6-T43 done (the voice to the left, the bearing after 2 seconds, the time to go round in place of the speed). Before it, P6-T42 done (every crossing of an hour said). Before it, P6-T41 done, from the PO's first try of P6-T40 (slower turning, the hours said, the spatial voice). Before it, P6-T40 done (following a beacon, no hum in shape mode). Before it, P6-T39 done (continuous beacons); the PO says a continuous sound works better. Before it, P6-T38 done (12 and 6 o'clock, a sound for each beacon). Before it, P6-T37 done (the drive round the edge). Before it, P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
+22 December 2026: P6-T45 done (roaming: a cursor moved about the screen), to be tried by the PO. Before it, P6-T44 done (the beacon's gap and the units of directions set, a shorter start, the voice never over itself). Before it, P6-T43 done (the voice to the left, the bearing after 2 seconds, the time to go round in place of the speed). Before it, P6-T42 done (every crossing of an hour said). Before it, P6-T41 done, from the PO's first try of P6-T40 (slower turning, the hours said, the spatial voice). Before it, P6-T40 done (following a beacon, no hum in shape mode). Before it, P6-T39 done (continuous beacons); the PO says a continuous sound works better. Before it, P6-T38 done (12 and 6 o'clock, a sound for each beacon). Before it, P6-T37 done (the drive round the edge). Before it, P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
 
 ### To pick up next
 
 1. Nothing waits on following a beacon: the PO judged it good enough for now (22 December 2026). What is left for later is in docs/design/areaSonification.md, which now also covers the scan, the view and the measures. The numbers to change are at the top of mapcore/shape/drive.py.
 2. The next features in docs/design/areaSonification.md: "Proposed: a Currently visible group", then "Option to look into: internal features", one at a time. For "Currently visible": _shape_view_box() gives the grid position's box, and _shape_show_tree the items.
 3. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+
+### What P6-T45 built
+
+* mapcore/shape/roam.py: RoamCommands, a mixin of ShapeCommands. STEPS is the size of a move. ShapeMode.roam keeps the cursor with the view it moved in, so any change of view is allowed for when it is next read.
+* A key region of its own, shape_roam, before shape mode's keys (registry.FALLS_TO). shape_view()["keys"] tells the web page which region's keys the map has.
+* The number pad's digits have key names of their own, Num 0 to Num 9. Where no command is on one, it is the same digit's key, as before. The key maps can use them for any command.
+* The cursor is drawn with network mode's junction ring, so neither shell paints anything new.
+* Requirements: TCH-5, TCH-1, AD-3, AD-10.
 
 ### What P6-T44 built
 

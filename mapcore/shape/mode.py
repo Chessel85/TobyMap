@@ -172,6 +172,7 @@ class ShapeMode:
     playing: dict | None = None   # the scan last played, its notes and when it started, for Ctrl+Space (P6-T35)
     paused: dict | None = None    # the scan paused, and how far it had gone, for Space and Page Down
     drive: object = None          # the drive round the edge (P6-T37), a mapcore.shape.drive.Drive, going or paused
+    roam: tuple | None = None     # the roaming cursor (P6-T45): x and y on screen, the view and window it moved in
     tree: tuple | None = None     # the Show group's tree as last made, and what it was made for (P6-T35)
     box: tuple | None = None      # the box round the parts chosen (P6-T30); None for the whole area's own box
 

@@ -550,6 +550,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T42: at your request, an hour is said every time its line is crossed, not only the first. Opus.
 * [x] P6-T43: at your request, on shape mode's drives: the voice from a fifth of the way to the left; "Travelling 170 degrees." after 2 seconds without steering; the speed set as the time to go round, 150 seconds at first when following a beacon and 60 when driving. Opus.
 * [x] P6-T44: at your request, on shape mode's drives: how far ahead the beacon keeps, from 0 to 10 seconds in tenths; the voice from half way to the left; only the way it sets off said at the start; directions in degrees, clock face or 4, 8 or 16 compass points; one sentence at a time, never overlapping, with a pause between. Opus.
+* [x] P6-T45: at your request, Roaming, a fourth choice in shape mode's Listen group: the map stays still and the arrow keys, or the number pad's digits in eight directions, move a cursor that plays the scan's land or outside sound. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

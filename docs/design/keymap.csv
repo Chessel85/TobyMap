@@ -91,6 +91,18 @@ The next beat of a drive in shape mode,anywhere,No key,No key,No key,No key,None
 Steer left when following a beacon in shape mode,anywhere,Left,Left,Left,Left,None known,No problem known.
 Steer right when following a beacon in shape mode,anywhere,Right,Right,Right,Right,None known,No problem known.
 Steer straight ahead in shape mode,anywhere,No key,No key,No key,No key,None known,No problem known.
+Move the roaming cursor up,anywhere,Up,Up,Up,Up,None known,No problem known.
+Move the roaming cursor down,anywhere,Down,Down,Down,Down,None known,No problem known.
+Move the roaming cursor left,anywhere,Left,Left,Left,Left,None known,No problem known.
+Move the roaming cursor right,anywhere,Right,Right,Right,Right,None known,No problem known.
+Number pad: move the roaming cursor up and left,anywhere,Num 7,Num 7,Num 7,Num 7,None known,No problem known.
+Number pad: move the roaming cursor up,anywhere,Num 8,Num 8,Num 8,Num 8,None known,No problem known.
+Number pad: move the roaming cursor up and right,anywhere,Num 9,Num 9,Num 9,Num 9,None known,No problem known.
+Number pad: move the roaming cursor left,anywhere,Num 4,Num 4,Num 4,Num 4,None known,No problem known.
+Number pad: move the roaming cursor right,anywhere,Num 6,Num 6,Num 6,Num 6,None known,No problem known.
+Number pad: move the roaming cursor down and left,anywhere,Num 1,Num 1,Num 1,Num 1,None known,No problem known.
+Number pad: move the roaming cursor down,anywhere,Num 2,Num 2,Num 2,Num 2,None known,No problem known.
+Number pad: move the roaming cursor down and right,anywhere,Num 3,Num 3,Num 3,Num 3,None known,No problem known.
 Keep what a drive in shape mode was set to,anywhere,No key,No key,No key,No key,None known,No problem known.
 Map curtain,anywhere,Ctrl+Shift+H,Shift+Cmd+H,Alt+Shift+H,Ctrl+Shift+H,None known,No problem known.
 Reset all settings,anywhere,No key,No key,No key,No key,None known,No problem known.

@@ -9,7 +9,7 @@ from mapcore.commands import keys as keymaps
 from mapcore.commands import registry
 from mapcore.session import MapSession
 
-REGIONS = {"map", "panel", "details", "global", "shape"}   # shape: shape mode's own keys (P6-T26)
+REGIONS = {"map", "panel", "details", "global", "shape", "shape_roam"}   # shape mode's own keys (P6-T26), and roaming's (P6-T45)
 PLATFORMS = {"desktop", "web"}
 FORBIDDEN = yaml.safe_load((Path(__file__).resolve().parents[1] / "data" / "forbidden_keys.yaml").read_text())
 

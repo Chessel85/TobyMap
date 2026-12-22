@@ -99,6 +99,19 @@ keys:
   shape.thick: O
   shape.slices: S
   shape.colours: T
+  # Roaming (P6-T45): the arrows, and the number pad's digits with Num Lock on.
+  shape.roam_up: Up
+  shape.roam_down: Down
+  shape.roam_left: Left
+  shape.roam_right: Right
+  shape.roam_pad_7: Num 7
+  shape.roam_pad_8: Num 8
+  shape.roam_pad_9: Num 9
+  shape.roam_pad_4: Num 4
+  shape.roam_pad_6: Num 6
+  shape.roam_pad_1: Num 1
+  shape.roam_pad_2: Num 2
+  shape.roam_pad_3: Num 3
   # Map curtain (P5-T13aj).
   map.curtain: Ctrl+Shift+H
   # Look around (SON-4, INF-10).

@@ -555,7 +555,7 @@ elsewhere:
     label: Listen to the shape by
     kind: choice
     default: scan
-    choices: [[scan, Raster scan], [drive, Driving], [follow, Following a beacon]]
+    choices: [[scan, Raster scan], [drive, Driving], [follow, Following a beacon], [roam, Roaming]]
   - id: shape_beacon_north
     label: Beacon north
     kind: yes_no

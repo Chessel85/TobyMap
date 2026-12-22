@@ -273,6 +273,8 @@ Older documents written before this glossary, such as architecture section 6 and
 * Full lock: when following a beacon, the tightest turn, reached by holding Left or Right for 0.4 seconds (P6-T40).
 * Beacon ahead by: when following a beacon, how far ahead of you it keeps, as the time you take to travel that far, 3.5 seconds at first (P6-T44).
 * Line of the clock: on a drive round the edge, one of the 12 lines from the middle of the part out through each hour, 12 due north and 3 due east. Crossing one says the hour (P6-T41).
+* Roaming: in shape mode, moving a cursor about the screen with the arrow keys or the number pad while the map stays still, hearing land or outside at each move (P6-T45).
+* Roaming cursor: the point moved when roaming, drawn as a ring. It does not change where you are on the map (P6-T45).
 * Tone (P6-T39): a sound that goes on without a break and glides as its direction changes, such as a shape beacon. Lower and duller the further it is behind you.
 * 12 o'clock and 6 o'clock (on a drive round the edge): where the edge is due north and due south of the middle of the part, its geometric centre. Where that line meets the edge more than once, the furthest place (P6-T38).
 * Shape beacon: in shape mode, a sound from one compass direction, north, east, south or west, heard during a drive round the edge. Each has a sound of its own, a singing glass, a wooden roll, a throb and a reed, which never stops during the drive (P6-T37 to P6-T39). Not the orientation beacon, which is silent during such a drive.

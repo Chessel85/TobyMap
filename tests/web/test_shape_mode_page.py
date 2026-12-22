@@ -130,3 +130,28 @@ def test_steering_after_a_beacon_in_the_browser(page, site_url):
     app.wait_for_function("window.sentToWorker.includes('release')")
     app.keyboard.press("Space")
     wait_for(app, "Paused.")
+
+
+def test_roaming_in_the_browser(page, site_url):
+    # P6-T45: roaming chosen in the Listen group; an arrow and the number pad's 9 each play one sound.
+    app = open_app(page, site_url, state=KENT)
+    app.focus("#map")
+    app.keyboard.press("Control+i")
+    app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
+                          ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
+    app.keyboard.press("Shift+1")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
+    for _ in range(4):
+        app.keyboard.press("ArrowDown")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Roaming')")
+    app.keyboard.press("Enter")
+    wait_for(app, "Roaming. The arrow keys")
+    app.focus("#map")
+    before = app.evaluate("window.tobymap.sweeps.length")
+    app.keyboard.press("ArrowRight")
+    app.wait_for_function(f"window.tobymap.sweeps.length === {before + 1}")
+    # Playwright's number pad has Num Lock off, so the digit is sent as a browser sends it with Num Lock on.
+    app.evaluate("""document.activeElement.dispatchEvent(new KeyboardEvent("keydown",
+        {key: "9", code: "Numpad9", bubbles: true, cancelable: true}))""")
+    app.wait_for_function(f"window.tobymap.sweeps.length === {before + 2}")
+    assert app.evaluate("window.tobymap.sweeps.slice(-2)") == [1, 1]

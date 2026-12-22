@@ -31,7 +31,7 @@ let registry = null, words = null, menubar = null, tree = null;
 let lastScene = null, returnFocus = null, describing = false, heldKey = null, lastSave = null;
 let toggles = {};   // the ticks of the menu items, from the core
 let sideHiddenByShape = false;   // the panel and Details hidden by shape mode's H (P6-T34)
-let shapeView = null;   // shape mode (P6-T26): null outside it, else {panel, close, name}, from the core
+let shapeView = null;   // shape mode (P6-T26): null outside it, else {panel, close, name, keys}, from the core
 
 // window.tobymap is for the browser tests and diagnostics only.
 window.tobymap = { announcements: log, earcons: sounds.played, heard: sounds.heard, clicks: sounds.clicks, ready: false, error: null,
@@ -531,7 +531,7 @@ document.addEventListener("keydown", (e) => {
   }
   // The region's own keys (the map's, or the Information panel's), then the keys that work anywhere. In shape mode
   // the map has shape mode's keys in place of its own (P6-T26).
-  const keysOf = region === "map" && shapeView ? "shape" : region;
+  const keysOf = region === "map" && shapeView ? shapeView.keys : region;
   const name = (keysOf && registry.keymap[keysOf] && registry.keymap[keysOf][key]) || registry.keymap.global[key];
   if (!name) return;
   e.preventDefault();
@@ -562,7 +562,7 @@ document.addEventListener("keyup", (e) => {
   if (registry && e.key === "Shift" && !e.repeat) scratchEnd();
   if (!registry || heldKey === null || e.repeat) return;
   const key = keyName(e);
-  const name = key && (registry.keymap[shapeView ? "shape" : "map"][key] || registry.keymap.global[key]);   // P6-T40
+  const name = key && (registry.keymap[shapeView ? shapeView.keys : "map"][key] || registry.keymap.global[key]);   // P6-T40
   if (name === heldKey) release();
 });
 window.addEventListener("blur", () => { if (heldKey) release(); if (registry) scratchEnd(); });

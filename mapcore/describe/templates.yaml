@@ -62,6 +62,7 @@ ui:
   loading: "Loading TobyMap. This can take a few seconds the first time."
   # Shape mode (P6-T26): its region's name in F1 help, and its Close button (ACC-7).
   shape: Shape mode
+  shape_roam: Shape mode, roaming
   shape_close: Close shape mode
 
 panel:
@@ -361,6 +362,7 @@ keys:
 # Keys that are a symbol are said as a word, because a screen reader may not
 # say punctuation (PO feedback on checklist 2, second pass): "Ctrl+Comma". A
 # symbol not listed here is named from its Unicode name.
+number_pad_key: "Number pad {digit}"   # P6-T45
 key_names:
   ",": Comma
   ".": Full stop
@@ -410,6 +412,7 @@ describer:
     panel: in the Information panel
     details: in Details
     shape: in shape mode
+    shape_roam: when roaming in shape mode
 
 diagnostics:
   title: Diagnostics
@@ -1996,7 +1999,9 @@ shape_mode:
       scan: "Raster scan"
       drive: "Driving"
       follow: "Following a beacon"
+      roam: "Roaming"
     chose_scan: "Raster scan. {key} on the map plays every row."
+    chose_roam: "Roaming. The arrow keys, or the number pad with Num Lock on, move over the map."
     chose_drive: "Driving. {key} starts and pauses."
     chose_follow: "Following a beacon. {key} starts and pauses. Hold {left} or {right} to steer, and keep the beacon ahead of you."
     beacons:
@@ -2029,6 +2034,10 @@ shape_mode:
     travelling: "Travelling {direction}."
     coast: "Coast."
     finished: "Back at the start."
+  # Roaming (P6-T45): a cursor moved about the screen, the map still.
+  roam:
+    muted: "Sound is muted, so roaming has nothing to play."
+    edge: "The {side} of the screen."
   # The view (P6-T28).
   turned: "View turned so the long side lies across: {right} is to the right, {up} at the top."
   north_up: "North at the top again."

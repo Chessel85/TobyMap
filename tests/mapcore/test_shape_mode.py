@@ -53,7 +53,8 @@ def test_ctrl_i_enters_shape_mode_on_the_current_area_and_says_so(make):
     assert s.toggles()["shape.toggle"]
     assert r.redraw and r.panel_stale and r.menus_changed
     assert s.map_label() == f"Shape mode: {area.name}"
-    assert s.shape_view() == {"panel": True, "close": "Close shape mode", "name": area.name, "busy": None}
+    assert s.shape_view() == {"panel": True, "close": "Close shape mode", "name": area.name, "busy": None,
+                              "keys": "shape"}
 
 
 def test_the_measures_are_said_when_shape_mode_opens(make):

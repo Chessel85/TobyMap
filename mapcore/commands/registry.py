@@ -11,6 +11,7 @@ these names, then looks them up in the keys built here:
 * letters and digits: "C", "R", "1"
 * named keys: Up, Down, Left, Right, Page Up, Page Down, Home, End, Space,
   Enter, Backspace, Delete, Escape, Tab, F1 to F12
+* the number pad's digits: Num 0 to Num 9. Where no command is on one, it is the same digit's key (P6-T45)
 * modifiers first, in the order Ctrl, Alt, Shift, Cmd, joined with "+":
   "Shift+Space", "Ctrl+Space", "Ctrl+Shift+Page Up", "Shift+Cmd+F". On a Mac,
   Ctrl is the Control key, Alt is Option and Cmd is Command; Windows has no Cmd.
@@ -31,7 +32,10 @@ __all__ = ["MODIFIERS", "split_key"]   # kept here too, for the shells and tools
 REGISTRY_FILE = Path(__file__).resolve().parent / "registry.yaml"
 ALL_PLATFORMS = ("desktop", "web")
 NAMED_KEYS = {"Up", "Down", "Left", "Right", "Page Up", "Page Down", "Home", "End", "Space", "Enter",
-              "Backspace", "Delete", "Escape", "Tab", "Insert", "Caps Lock", *(f"F{i}" for i in range(1, 13))}
+              "Backspace", "Delete", "Escape", "Tab", "Insert", "Caps Lock", *(f"F{i}" for i in range(1, 13)),
+              *(f"Num {i}" for i in range(10))}
+# A region whose keys come before another's, which has every other key: roaming's before shape mode's (P6-T45).
+FALLS_TO = {"shape_roam": "shape"}
 
 
 @dataclass(frozen=True)
@@ -68,7 +72,15 @@ def key_text(key: str, system: str = "windows") -> str:
 
             word = unicodedata.name(base, base).capitalize()
         base = word
+    elif base.startswith("Num "):
+        base = templates()["number_pad_key"].format(digit=base[4:])
     return "+".join(mods + [base])
+
+
+def without_pad(key: str) -> str:
+    """The number pad's digit as the same digit's key: "Ctrl+Num 7" is "Ctrl+7". Any other key as it is."""
+    mods, base = split_key(key)
+    return keymaps.join_key(mods, base[4:]) if base.startswith("Num ") else key
 
 
 def valid_key(key: str) -> bool:
@@ -180,13 +192,21 @@ def key_of(command: Command, keys: dict[str, str]) -> str:
 
 
 def keymap(platform: str, keys: dict | None = None) -> dict[str, dict[str, str]]:
-    """{region: {key: command name}} for one platform."""
+    """{region: {key: command name}} for one platform. The number pad's digits, and the keys a region takes from
+    another (FALLS_TO), are written out, so a shell only looks a key up."""
     keys = _keys(platform, keys)
     out: dict[str, dict[str, str]] = {"map": {}, "panel": {}, "details": {}, "global": {}}
     for c in for_platform(platform):
         key = key_of(c, keys)
         if key:
             out.setdefault(c.region, {})[key] = c.name
+    for of in out.values():
+        for key, name in list(of.items()):
+            mods, base = split_key(key)
+            if len(base) == 1 and base.isdigit():
+                of.setdefault(keymaps.join_key(mods, f"Num {base}"), name)
+    for region, other in FALLS_TO.items():
+        out[region] = {**out.get(other, {}), **out.get(region, {})}
     return out
 
 
@@ -194,14 +214,20 @@ def command_for_key(platform: str, key: str, region: str = "map", keys: dict | N
     """The command a key runs when the given region has focus: the region's own
     keys (the map's, or the Information panel's), then the keys that work anywhere."""
     keys = _keys(platform, keys)
-    found = [c for c in for_platform(platform) if key_of(c, keys) == key and c.region in (region, "global")]
-    return next((c for c in found if c.region == region), found[0] if found else None)
+    regions = [r for r in (region, FALLS_TO.get(region), "global") if r]
+    commands = for_platform(platform)
+    for where in regions:
+        for name in dict.fromkeys((key, without_pad(key))):
+            for c in commands:
+                if c.region == where and key_of(c, keys) == name:
+                    return c
+    return None
 
 
 def commands_for_key(platform: str, key: str, keys: dict | None = None) -> list[Command]:
     """Every command on a key, in any region: what the key describer lists."""
     keys = _keys(platform, keys)
-    return [c for c in for_platform(platform) if key and key_of(c, keys) == key]
+    return [c for c in for_platform(platform) if key and key_of(c, keys) in (key, without_pad(key))]
 
 
 def clash(platform: str, command: str, key: str, keys: dict | None = None) -> Command | None:

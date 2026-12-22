@@ -46,7 +46,7 @@ Everything built is in TobyMap's shape mode, Ctrl+I. The exact words and keys ar
 * Ideas 3 and 4, the raster scan, by hand and automatic: built. See "The raster scan".
 * Ideas 5 and 6, the drive round the perimeter, with one beacon or more: built. See "The drive around the perimeter".
 * Following a beacon, steering with Left and Right: built, and not in the first list of ideas. See "Following a beacon round the edge".
-* Idea 7, a cursor moved around the screen with a repeating beep: not built.
+* Idea 7, a cursor moved around the screen: built as Roaming, with one sound for each move. A beep that repeats by itself, and faster near the edge, is not built. See "Roaming".
 * Breaking up multipolygons: built. See "A chosen part is shown alone", "Parts by name and share" and "Scale, moving and the grid".
 * Clusters of small islands: named groups of islands are built, in the Show group. The scan sounds higher the more land there is, so a speck of land differs from solid land, but clusters have no sound of their own.
 * The current map view, and the mousepad: not built.
@@ -225,6 +225,34 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 to P6-
 * Whether how long a key is held gives a feel for the shape.
 * Whether the turning, the speed and the beacon's distance ahead are right at first. The time to go round and the distance ahead can be set. A simulated driver kept near the beacon easily round Chad, Italy and Fiji's largest island, but Great Britain's narrow inlets took it behind the car now and then.
 * An idea not discussed yet: the outline in words, side by side, such as "Side 1 of 5: straight, 940 kilometres, south-east".
+
+## Roaming (22 December 2026)
+
+Built in TobyMap as P6-T45, from Idea 7 and the PO's notes. To be tried by the PO.
+
+### What the PO asked for
+
+* The map stays still. Left, Right, Up and Down move a cursor about the screen.
+* On land, a panned and pitched sound plays. Off land, a much lower one plays. They are the raster scan's sounds for a cell that is all land and a cell with none.
+* The number pad's digits move too: 7 north-west, 8 north, 9 north-east, 4 west, 6 east, 1 south-west, 2 south and 3 south-east.
+* It is a raster scan by hand, where you control the position both across and down, so you can follow an edge.
+
+### As built
+
+* "Roaming" is the fourth choice in the Listen group. The cursor starts in the middle of the screen, and is drawn as a ring.
+* Each move is a 50th of the screen's width, the same distance across and down. A key held keeps moving. Nothing is said, so only the sounds are heard.
+* The sound comes from where the cursor is across the screen. It is a little higher towards the top, by the scan's half octave from top to bottom.
+* Only the point under the cursor counts, so an island smaller than a move can be stepped over. A closer scale finds it.
+* At the edge it says "The left of the screen." A diagonal move slides along the edge.
+* Space plays the sound again where you are.
+* Page Down and End go closer in where the cursor is, not in the middle. When the view changes, the cursor stays at its place on the ground, or at the side of the screen nearest it. So to follow an edge off the right of the screen, press Shift+Right and carry on from the left.
+* The directions are on the screen as drawn. With the view turned by V, 8 is the top of the screen, not north.
+* The number pad needs Num Lock on. With it off, NVDA uses those keys for itself. The number row still says the measures.
+
+### Left for later
+
+* Whether a move is the right size, and whether half an octave from top to bottom is enough to hear.
+* From Idea 7: a beep that repeats by itself, faster nearer the edge.
 
 ## Proposed: a "Currently visible" group (22 December 2026)
 

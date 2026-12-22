@@ -25,6 +25,9 @@ export function keyName(event, mac = MAC) {
   // so the key itself is used: Shift+5 is "Shift+5" everywhere (DP109).
   const digit = /^Digit([0-9])$/.exec(event.code || "");
   if (!base && digit && event.shiftKey) base = digit[1];
+  // The number pad's digits, with Num Lock on, have names of their own, "Num 7" (P6-T45).
+  const pad = /^Numpad([0-9])$/.exec(event.code || "");
+  if (!base && pad && event.key === pad[1]) base = "Num " + pad[1];
   if (!base && event.key.length === 1) base = event.key.toUpperCase();
   if (!base) return null;
   const parts = [];

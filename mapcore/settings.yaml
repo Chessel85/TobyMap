@@ -335,10 +335,10 @@ tabs:
         min: 6
         max: 60
         step: 3
-      - id: shape_roam_rate   # P6-T47: also the wait before the first repeat, so a tap must be shorter than one move
+      - id: shape_roam_speed   # P6-T47; the wait before the first repeat is roam.HOLD_WAIT_S
         label: "Roaming in shape mode, holding a key: positions a second"
         kind: number
-        default: 8
+        default: 12
         min: 1
         max: 30
       # The orientation beacon (P2-T9, SON-10). B switches it too. Pins join the target in Phase 4.

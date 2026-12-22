@@ -1,4 +1,4 @@
-"""Roaming in shape mode (P6-T45, P6-T46, P6-T47; TCH-5, TCH-1, AD-10): the raster scan by hand.
+"""Roaming in shape mode (P6-T45, P6-T46 to P6-T48; TCH-5, TCH-1, AD-10): the raster scan by hand.
 
 The map stays still and you move a cursor about it, the roaming cursor, one scan cell at a time: the arrow keys and
 the number pad's digits, 7 up and to the left, 9 up and to the right, and so on. The cells are the raster scan's own
@@ -6,12 +6,11 @@ the number pad's digits, 7 up and to the left, 9 up and to the right, and so on.
 
 What is heard is a setting: the land tone for the point at the cell's middle, or for any land in the cell, or the
 scan's own tone, higher the more of the cell is land and low with none. How is another: a beep for each move, or a
-sound that goes on, pulsing faster near an edge. Off the land the first two are silent as beeps, but the pulse plays
-the low tone, so it never seems to have stopped (P6-T47). The pulse is the session's one beat, which the orientation
-beacon has at other times, so the shells play it as they do the beacon.
+sound that goes on, pulsing faster near an edge. Off the land both play the low tone, so a move with no beep is a side
+stopping you (P6-T47, P6-T48). The pulse is the session's one beat, which the orientation beacon has at other
+times, so the shells play it as they do the beacon.
 
-A key held moves on the session's own hold clock, at the setting's rate from the press, with no longer wait before the
-first repeat (P6-T47).
+A key held moves on the session's own hold clock: after HOLD_WAIT_S, then at the setting's rate (P6-T47, P6-T48).
 
 ShapeCommands takes these in as a mixin.
 """
@@ -27,6 +26,7 @@ ASSERTIVE = "assertive"
 # Each command's move: across and down the screen. The number pad's are named by their digits.
 ARROWS = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
 PAD = {7: (-1, -1), 8: (0, -1), 9: (1, -1), 4: (-1, 0), 6: (1, 0), 1: (-1, 1), 2: (0, 1), 3: (1, 1)}
+HOLD_WAIT_S = 0.2       # from a press to the first repeat, so a tap moves one cell; no shorter than one move
 PULSE_FAR_S = 0.45      # from one pulse to the next, away from any edge
 PULSE_NEAR_S = 0.12     # ... and on an edge: no shorter than the lowest land tone lasts, so none is cut off
 PULSE_REACH = 0.15      # the pulse quickens within this share of the longer side of the land's box on screen
@@ -147,8 +147,12 @@ class RoamCommands:
         return None
 
     def _shape_roam_every_s(self) -> float:
-        """Seconds from one move to the next while a key is held, and from the press to the first of them."""
-        return 1.0 / max(1.0, float(self.settings["shape_roam_rate"]))
+        """Seconds from one move to the next while a key is held."""
+        return 1.0 / max(1.0, float(self.settings["shape_roam_speed"]))
+
+    def _shape_roam_wait_s(self) -> float:
+        """Seconds from the press to the first repeat (P6-T48)."""
+        return max(HOLD_WAIT_S, self._shape_roam_every_s())
 
     def _shape_roam_key(self, name: str, way: tuple[int, int], repeat: bool):
         """A key pressed, or its next move while held, at the time hold_due() gave (P6-T47)."""
@@ -157,14 +161,15 @@ class RoamCommands:
         else:
             now, every = self.clock(), self._shape_roam_every_s()
             # On the beat; very late, from now, as for the movement keys.
-            self._repeat_due = max(self._repeat_due + every, now + every / 2) if repeat else now + every
+            self._repeat_due = max(self._repeat_due + every, now + every / 2) if repeat \
+                else now + self._shape_roam_wait_s()
             self.holding = name
         return self._shape_roam_move(*way)
 
     def _shape_roam_hold(self) -> dict:
         """hold_info() for a roaming key: no clicks, as each move brings its own sound."""
-        ms = 1000.0 * self._shape_roam_every_s()
-        return {"delay_ms": ms, "every_ms": ms, "left": 1, "unlimited": True, "tick": False}
+        return {"delay_ms": 1000.0 * self._shape_roam_wait_s(), "every_ms": 1000.0 * self._shape_roam_every_s(),
+                "left": 1, "unlimited": True, "tick": False}
 
     def _shape_roam_move(self, across: int, down: int):
         """One cell that way. At a side it does nothing and says nothing; a diagonal move slides along the side."""
@@ -216,7 +221,7 @@ class RoamCommands:
 
     def _shape_roam_note(self) -> dict | None:
         """The placed sound for the cursor's cell, from where the cell is across and the pitch of its row, as the
-        scan plays it; None where it is silent, as a beep off the land is unless the choice is how much is land."""
+        scan plays it: the low tone off the land (P6-T48). None when that sound is switched off."""
         from mapcore.sound.scene import place
 
         col, row = self._shape_roam_cell()
@@ -226,8 +231,6 @@ class RoamCommands:
         else:
             share = self._shape_roam_share(col, row)
         land = share > S.SPECK
-        if not land and heard != "share" and self.settings["shape_roam_sound"] != "pulse":
-            return None
         sound = S.LAND if land else S.OUTSIDE
         if not self.earcon_on(sound):
             return None

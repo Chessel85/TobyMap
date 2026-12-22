@@ -113,38 +113,38 @@ def test_the_sound_is_a_choice_of_the_point_the_cell_or_how_much_is_land(s, monk
     assert heard(0.5, False) == [(scan.LAND, round(scan.pitch_of(0.5), 3))]
     r = set_to(s, "shape_roam_heard", "point")
     assert spoken(r) == ["What you hear: land at the middle of the cell."]
-    assert heard(0.5, True) == [(scan.LAND, 1.0)] and heard(0.5, False) == []
+    assert heard(0.5, True) == [(scan.LAND, 1.0)] and heard(0.5, False) == [(scan.OUTSIDE, 1.0)]
     set_to(s, "shape_roam_heard", "cell")
-    assert heard(0.01, False) == [(scan.LAND, 1.0)] and heard(0.0, False) == []
+    assert heard(0.01, False) == [(scan.LAND, 1.0)] and heard(0.0, False) == [(scan.OUTSIDE, 1.0)]
 
 
 @pytest.mark.parametrize("heard", ["point", "cell"])
-def test_off_the_land_the_pulse_plays_the_low_tone_where_a_beep_is_silent(s, monkeypatch, heard):
+def test_off_the_land_a_beep_and_the_pulse_play_the_low_tone(s, monkeypatch, heard):
     monkeypatch.setattr(s, "_shape_roam_share", lambda col, row: 0.0)
     monkeypatch.setattr(s, "_shape_roam_on_land", lambda: False)
     set_to(s, "shape_roam_heard", heard)
-    assert s.press("Right").sweep == []
+    assert [n["sound"] for n in s.press("Right").sweep] == [scan.OUTSIDE]
     set_to(s, "shape_roam_sound", "pulse")
     assert s.press("Right").beacon["placed"]["sound"] == scan.OUTSIDE
 
 
-def test_a_held_key_repeats_at_once_at_its_own_rate(s):
-    """P6-T47: from the press to the first repeat is no longer than from one repeat to the next."""
+def test_a_held_key_waits_a_little_then_repeats_at_its_own_rate(s):
+    """P6-T47, P6-T48: a fifth of a second from the press to the first repeat, then 12 moves a second."""
     now = [100.0]
     s.clock = lambda: now[0]
     s.press("Right")
-    assert s.hold_due() == pytest.approx(1 / 8)
+    assert s.hold_due() == pytest.approx(0.2)
     info = s.hold_info()
-    assert info["delay_ms"] == info["every_ms"] == pytest.approx(125) and info["unlimited"] and not info["tick"]
+    assert (info["delay_ms"], info["every_ms"]) == pytest.approx((200, 1000 / 12)) and info["unlimited"] and not info["tick"]
     for n in range(2, 5):
         now[0] += s.hold_due()
         assert s.run("shape.roam_right", held=True, repeat=True).sweep and cell(s) == (n, 0)
-        assert s.hold_due() == pytest.approx(1 / 8)
+        assert s.hold_due() == pytest.approx(1 / 12)
     s.release()
     assert s.hold_due() is None and s.hold_info() is None and cell(s) == (4, 0)
-    s.settings.set("shape_roam_rate", 20)
+    s.settings.set("shape_roam_speed", 2)
     s.press("Num 3")
-    assert s.hold_due() == pytest.approx(1 / 20)
+    assert s.hold_due() == pytest.approx(1 / 2)   # never shorter than one move
     s.release()
     s.settings.set("mute", True)
     assert spoken(s.press("Right")) and s.hold_due() is None   # said once

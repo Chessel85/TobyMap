@@ -10,7 +10,8 @@ spatial player's mixer. So the voice never goes through the screen reader.
 * Labels are made on that thread too, about 100 ms each, so the window never waits.
 * Above 100 percent speed, the core's time stretching makes up what Piper cannot, and makes
   the voice behind you lower without slowing it (P2-T16g).
-* A newer label stops an older one, whether it is still being made or already playing (ANN-3).
+* A newer label stops an older one, whether it is still being made or already playing (ANN-3), unless it has
+  "queue_s": then it waits for every label before it to end, and that many seconds more (P6-T44).
 * A label that waits for the item's sound (Response.voice["after"]) starts when that sound ends.
 
 The voice files are not kept in git. tools/fetch_vendor.py --voice puts them in
@@ -123,6 +124,7 @@ class SpatialVoice:
         self.timings: list[dict] = []   # each label: text and milliseconds from asking to sound
         self._gen = 0
         self._pending = 0
+        self._end = 0   # the mixer frame the last label ends at, for one that waits its turn (P6-T44)
         self._lock = threading.Lock()
         self._jobs: queue.Queue = queue.Queue()
         self._thread = threading.Thread(target=self._run, name="spatial voice", daemon=True)
@@ -169,17 +171,22 @@ class SpatialVoice:
         mixer frame the label may start at, after the item's sound."""
         if self.state != "ready":
             return self.state
+        queued = voice.get("queue_s") is not None
         with self._lock:
-            self._gen += 1
+            if not queued:
+                self._gen += 1
+                self._end = 0
             self._pending += 1
             gen = self._gen
-        self.player.mixer.stop("voice")   # a newer label stops the older one at once (ANN-3)
+        if not queued:
+            self.player.mixer.stop("voice")   # a newer label stops the older one at once (ANN-3)
         self._jobs.put((gen, voice, start_frame, time.perf_counter()))
         return self.state
 
     def stop(self) -> None:
         with self._lock:
             self._gen += 1
+            self._end = 0
         self.player.mixer.stop("voice")
 
     @property
@@ -212,7 +219,10 @@ class SpatialVoice:
         with self._lock:
             if gen != self._gen or samples is None:
                 return
-            self.player.mixer.add(samples, tag="voice", start_frame=start_frame)
+            queue_s = voice.get("queue_s")
+            if queue_s is not None and self._end:
+                start_frame = max(start_frame or 0, self._end + round(queue_s * RATE))
+            self._end = self.player.mixer.add(samples, tag="voice", start_frame=start_frame, keep=queue_s is not None)
         self.timings.append({"text": voice["text"], "ms": (time.perf_counter() - asked) * 1000})
         del self.timings[:-200]
 

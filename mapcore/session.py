@@ -187,7 +187,8 @@ class Response:
     # makes it, at the same pitch, 1 for none; pitch is the voice's own, lower behind you, made
     # without slowing it (P2-T16g). Both go to stretch.shape_voice; placed["pitch"] is then 1;
     # after says the label waits for the sounds of this response to finish. A newer label
-    # stops an older one that is still playing (ANN-3).
+    # stops an older one that is still playing (ANN-3), unless it has "queue_s": then it waits until every label
+    # before it has ended, and that many seconds more, and stops none of them (P6-T44).
     voice: dict | None = None
     # True when the shell stops the spatial voice before anything else in this response, so it never
     # talks over the screen reader (P2-T17n, SON-3). Every command's response has it, except one that
@@ -7865,7 +7866,10 @@ class MapSession(ShapeCommands):
     def voice_problem(self, problem: str) -> Response:
         """The shell's voice could not do something: "missing", "failed" or "loading" (P2-T7)."""
         self._voice_lacking = problem != "loading"
-        return Response().speak(say(f"voice.{problem}"), ASSERTIVE)
+        text = say(f"voice.{problem}")
+        if self._shape_drive_running() and self.last_spoken:   # what it was to say on shape mode's drive (P6-T44)
+            text += " " + self.last_spoken
+        return Response().speak(text, ASSERTIVE)
 
     def _repeat(self, **_a) -> Response:
         return Response().speak(self.last_spoken or say("history.nothing_to_repeat"), ASSERTIVE)

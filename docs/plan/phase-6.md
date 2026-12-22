@@ -549,6 +549,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T41: from your notes on P6-T40. Turning half as fast, with a longer lap and a longer lead to suit; each hour of the clock said as its line is crossed; the hours and borders in the spatial voice, as NVDA stops at every key. Opus.
 * [x] P6-T42: at your request, an hour is said every time its line is crossed, not only the first. Opus.
 * [x] P6-T43: at your request, on shape mode's drives: the voice from a fifth of the way to the left; "Travelling 170 degrees." after 2 seconds without steering; the speed set as the time to go round, 150 seconds at first when following a beacon and 60 when driving. Opus.
+* [x] P6-T44: at your request, on shape mode's drives: how far ahead the beacon keeps, from 0 to 10 seconds in tenths; the voice from half way to the left; only the way it sets off said at the start; directions in degrees, clock face or 4, 8 or 16 compass points; one sentence at a time, never overlapping, with a pause between. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

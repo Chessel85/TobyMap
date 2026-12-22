@@ -271,6 +271,7 @@ Older documents written before this glossary, such as architecture section 6 and
 * Drive round the edge: in shape mode, a drive along the outer edge of one part of an area, clockwise from 12 o'clock, heard as shape beacons (P6-T37, P6-T38). Not driving on the map, which moves you.
 * Following a beacon: in shape mode, the other drive round the edge. A beacon goes round the edge and you steer a car after it with Left and Right, to keep it ahead of you (P6-T40).
 * Full lock: when following a beacon, the tightest turn, reached by holding Left or Right for 0.4 seconds (P6-T40).
+* Beacon ahead by: when following a beacon, how far ahead of you it keeps, as the time you take to travel that far, 3.5 seconds at first (P6-T44).
 * Line of the clock: on a drive round the edge, one of the 12 lines from the middle of the part out through each hour, 12 due north and 3 due east. Crossing one says the hour (P6-T41).
 * Tone (P6-T39): a sound that goes on without a break and glides as its direction changes, such as a shape beacon. Lower and duller the further it is behind you.
 * 12 o'clock and 6 o'clock (on a drive round the edge): where the edge is due north and due south of the middle of the part, its geometric centre. Where that line meets the edge more than once, the furthest place (P6-T38).

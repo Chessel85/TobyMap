@@ -25,24 +25,26 @@ from mapcore.shape import measures as M
 BEAT_S = 0.2              # from one move of the drive to the next; the beacons glide between them
 DETAIL_PIXELS = 8.0       # the edge is driven at about this many pixels of the scale, so only the main bends at first
 STOP_S = 0.1              # the beacons fade out over this when the drive stops
-# What is said on the way, in the spatial voice (P6-T41): a label waits until the one before it has been heard, reckoned
-# from its length at the voice's usual speed, as a newer label stops an older one.
+# What is said on the way, in the spatial voice (P6-T41): one sentence at a time, each once the one before it has been
+# heard, reckoned from its length at the voice's usual speed. The shells make sure of it, and of the pause between
+# (P6-T44), so a long one is never talked over.
+SENTENCE_PAUSE_S = 0.45
 WORDS_START_S, WORDS_LETTER_S = 0.6, 0.075
 CLEAR_DEG = 1.0           # this far round from the line it started from, a drive is clear of it
-VOICE_DEG = -11.5         # from a little to the left, a fifth of the way over, so it is not where the beacon is (P6-T43)
+VOICE_DEG = -30.0         # from the left, half way over in stereo, so it is not where the beacon is (P6-T43, P6-T44)
 # Each beacon's bearing. Its sound is the earcon beacon_north and so on.
 BEACONS = {"north": 0.0, "east": 90.0, "south": 180.0, "west": 270.0}
 
 # Following a beacon (P6-T40).
 FOLLOW_BEAT_S = 0.1       # quicker beats than the drive's, so a key is heard at once
 FOLLOW_DETAIL_PIXELS = 24.0   # the edge followed is smoother than the one driven, as a car cannot follow every inlet
-FOLLOW_LEAD_S = 3.5       # the beacon starts this far ahead of the car, in seconds at the speed
 FULL_LOCK_DEG_S = 37.5    # the tightest turn, at any speed: a right angle in about two and a half seconds
 LOCK_S = 0.4              # holding a key builds up to full lock over this
 STRAIGHTEN_S = 0.15       # letting go is back to straight ahead in this, from full lock
 # The car goes at the beacon's speed while it is the starting distance behind. Nearer, it eases off, and further
 # back it makes up ground, so cutting a corner never overtakes the beacon and going wide never loses it.
 EASE_SLOWEST, EASE_FASTEST = 0.5, 1.5
+NEAR_S = 1.0              # within this many seconds' travel of the beacon, it is heard from the way it goes (P6-T44)
 QUIET_S = 2.0             # not steered for this long, the car's way is said once (P6-T43)
 LONGEST_STEP_S = 0.5      # a clock later than this holds the car and the beacon still for the rest
 
@@ -96,6 +98,7 @@ class Drive:
     voice_free: float = 0.0   # when the label being said will have been heard
     car: Car | None = None    # following a beacon: the car, once under way; at_m is then the beacon
     quiet_from: float | None = None   # when it was last steered or set off; None once its way has been said
+    speed_m_s: float = 1.0    # how fast it last went
     steer: int = 0            # the key held: -1 Left, 1 Right, 0 neither
 
     @property
@@ -134,37 +137,70 @@ class Drive:
         if self.car is not None:
             self.car.lock = 0.0
 
-    def travelling(self, now: float) -> int | None:
-        """The compass bearing the car travels, in whole degrees from 0 to 359, once it has not been steered for
-        QUIET_S; None before that, and once it has been said (P6-T43)."""
+    def aim(self) -> tuple[float, float]:
+        """Where the beacon is heard from: where it is, but with the car nearly on it, on along the edge from there, as
+        something you are on top of has no direction, and the gap may be set to nothing (P6-T44)."""
+        at = self.xy_at(self.at_m)
+        near = self.speed_m_s * NEAR_S
+        short = near - self.car.distance_to(at)
+        if short <= 0:
+            return at
+        a = min(self.at_m, self.length_m - near)
+        (x0, y0), (x1, y1) = self.xy_at(a), self.xy_at(a + near)
+        long = math.hypot(x1 - x0, y1 - y0) or 1.0
+        return at[0] + (x1 - x0) / long * short, at[1] + (y1 - y0) / long * short
+
+    def off_the_nose(self) -> float:
+        """How far round the beacon is from the way the car points, -180 to 180, right positive."""
+        return (self.car.bearing_to(self.aim()) - self.car.heading + 180.0) % 360.0 - 180.0
+
+    def loudness(self) -> float:
+        """1 with the beacon at its gap or nearer, falling to a half when the car is far behind."""
+        return max(0.5, min(1.0, max(self.car.lead_m, self.speed_m_s)
+                            / max(self.car.distance_to(self.xy_at(self.at_m)), 1.0)))
+
+    def _ease(self) -> float:
+        """How many times the beacon's speed the car goes, to keep its gap. A car that has overtaken it waits."""
+        car, at = self.car, self.xy_at(self.at_m)
+        away = car.distance_to(at)
+        if away < self.speed_m_s and abs(self.off_the_nose()) > 90.0:
+            away = -away
+        return max(EASE_SLOWEST, min(EASE_FASTEST, 1.0 + (away - car.lead_m) / max(car.lead_m, self.speed_m_s)))
+
+    def car_bearing(self) -> float:
+        """The compass bearing the car travels, on the ground."""
+        car, way, on = self.car, math.radians(self.car.heading), self.length_m / 1000.0
+        return geodesy.bearing_deg(*self.projection.inverse(car.x, car.y),
+                                   *self.projection.inverse(car.x + on * math.sin(way), car.y + on * math.cos(way)))
+
+    def travelling(self, now: float) -> float | None:
+        """The compass bearing the car travels, once it has not been steered for QUIET_S; None before that, and once
+        it has been said (P6-T43)."""
         if self.car is None or self.quiet_from is None or now - self.quiet_from < QUIET_S - 1e-6:
             return None
         self.quiet_from = None
-        car, way = self.car, math.radians(self.car.heading)
-        on = (car.x + car.lead_m * 0.1 * math.sin(way), car.y + car.lead_m * 0.1 * math.cos(way))
-        return round(geodesy.bearing_deg(*self.projection.inverse(car.x, car.y), *self.projection.inverse(*on))) % 360
+        return self.car_bearing()
 
-    def follow(self, speed_m_s: float, now: float) -> None:
-        """Bring the beacon and the car up to now (P6-T40). The first time, the car is put on the edge where the drive
-        is, facing the beacon, which starts ahead of it."""
+    def follow(self, speed_m_s: float, now: float, gap_s: float) -> None:
+        """Bring the beacon and the car up to now (P6-T40), the beacon to be gap_s seconds' travel ahead. The first
+        time, the car is put on the edge where the drive is, facing the beacon, which starts ahead of it."""
+        self.speed_m_s = speed_m_s
         if self.car is None:
             x, y = self.xy_at(self.at_m)
-            self.at_m = min(self.at_m + speed_m_s * FOLLOW_LEAD_S, self.length_m)
+            self.at_m = min(self.at_m + speed_m_s * gap_s, self.length_m)
             self.car = Car(x, y, 0.0, 1.0, now)
-            self.quiet_from = now
-            self.car.heading = self.car.bearing_to(self.xy_at(self.at_m))
+            self.car.heading = self.car.bearing_to(self.aim())
         car = self.car
         if self.steer:
             self.quiet_from = now
-        car.lead_m = max(speed_m_s * FOLLOW_LEAD_S, 1.0)
+        car.lead_m = speed_m_s * gap_s
         left = min(max(0.0, now - car.then), LONGEST_STEP_S)
         car.then = now
         while left > 1e-9:
             step = min(left, 0.02)
             left -= step
             self.at_m = min(self.at_m + speed_m_s * step, self.length_m)
-            ease = car.distance_to(self.xy_at(self.at_m)) / car.lead_m
-            car.move(self.steer, speed_m_s * max(EASE_SLOWEST, min(EASE_FASTEST, ease)), step)
+            car.move(self.steer, speed_m_s * self._ease(), step)
 
     @property
     def finished(self) -> bool:

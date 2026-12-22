@@ -93,7 +93,6 @@ def test_a_drive_in_the_browser(page, site_url):
     wait_for(app, "Driving. Space starts and pauses.")
     app.focus("#map")
     app.keyboard.press("Space")
-    wait_for(app, "Driving clockwise from 12 o'clock. ")
     app.wait_for_function("window.tobymap.tones.starts === 1 && window.tobymap.tones.playing[0] === 'beacon_north'")
     pitch = app.evaluate("window.tobymap.tones.pitch.beacon_north")
     app.wait_for_function(f"window.tobymap.tones.pitch.beacon_north !== {pitch}")   # it glides as the edge bends
@@ -122,7 +121,6 @@ def test_steering_after_a_beacon_in_the_browser(page, site_url):
     app.keyboard.press("Enter")
     wait_for(app, "Following a beacon. Space starts and pauses.")
     app.keyboard.press("Space")   # from the Listen group, it goes to the map
-    wait_for(app, "Following the beacon clockwise from 12 o'clock. ")
     app.wait_for_function("document.activeElement.id === 'map'")
     app.wait_for_function("window.tobymap.tones.playing[0] === 'beacon_follow'")
     app.keyboard.down("ArrowRight")

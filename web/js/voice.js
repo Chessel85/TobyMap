@@ -6,6 +6,8 @@
 // * The voice starts loading as soon as the page is up, in its own worker.
 // * One label is made at a time. A label asked for while another is being made waits, and
 //   only the newest waiting one is made; a newer label stops one already playing (ANN-3).
+// * A label with queue_s stops nothing: it waits until every label before it has ended, and that many seconds
+//   more (P6-T44).
 // * A label that waits for the item's sound starts on the sound card's clock when it ends.
 // * Above what Piper can speak, the core's time stretching makes it faster at the same pitch,
 //   and behind you lower without slowing it, in the core's worker (P2-T16g, mapcore/sound/stretch.py).
@@ -15,7 +17,9 @@ let worker = null;
 let state = "loading";
 let making = null;       // the label being made: {gen, voice, after, asked}
 let waiting = null;      // the newest label asked for while one was being made
-let playing = null;      // the source now playing
+let queued = [];         // labels with queue_s still to be made, in order
+let lastEnd = 0;         // when the last label ends, on the sound card's clock
+const playing = new Set();   // the labels playing, or set to start
 let gen = 0;
 let speaking = false;    // the newest label is being made, or is waiting to start or playing (look around waits for it)
 let stretcher = null;   // (samples, rate, factor, pitch) => a promise of the samples reshaped by the core
@@ -56,9 +60,16 @@ export function getState() {
 // null. Gives the voice's state at once: unless it is "ready", nothing is said.
 export function say(v, after) {
   if (state !== "ready") return state;
+  speaking = true;
+  if (v.queue_s != null) {
+    const job = { gen, voice: v, after, asked: performance.now() };
+    if (making) queued.push(job);
+    else ask(job);
+    return state;
+  }
   stop();
   gen += 1;
-  speaking = true;
+  queued = [];
   const job = { gen, voice: v, after, asked: performance.now() };
   if (making) waiting = job;
   else ask(job);
@@ -73,6 +84,7 @@ export function halt() {
   stop();
   gen += 1;
   waiting = null;
+  queued = [];
   speaking = false;
 }
 
@@ -82,10 +94,11 @@ export function busy() {
 }
 
 export function stop() {
-  if (playing) {
-    try { playing.stop(); } catch (e) { /* already ended */ }
-    playing = null;
+  for (const source of playing) {
+    try { source.stop(); } catch (e) { /* already ended */ }
   }
+  playing.clear();
+  lastEnd = 0;
 }
 
 function ask(job) {
@@ -100,6 +113,8 @@ async function finished(m) {
     const next = waiting;
     waiting = null;
     ask(next);
+  } else if (queued.length) {
+    ask(queued.shift());
   }
   if (!job || job.gen !== gen) return;   // a newer label was asked for
   if (m.type === "error") { speaking = false; return; }
@@ -118,13 +133,16 @@ async function finished(m) {
   const at = job.after ? await job.after : 0;
   if (job.gen !== gen) return;
   const source = sounds.connectPlaced(buffer, job.voice.placed);
-  source.start(Math.max(ctx.currentTime, at));
-  playing = source;
+  const turn = job.voice.queue_s != null && lastEnd ? lastEnd + job.voice.queue_s : 0;
+  const starts = Math.max(ctx.currentTime, at, turn);
+  source.start(starts);
+  lastEnd = starts + samples.length / m.rate;
+  playing.add(source);
   source.onended = () => {
-    if (playing === source) playing = null;
-    if (job.gen === gen) speaking = false;
+    playing.delete(source);
+    if (job.gen === gen && !playing.size && !making && !queued.length) speaking = false;
   };
-  labels.push({ text: job.voice.text, relative_deg: job.voice.placed.relative_deg, pitch,
+  labels.push({ starts, ends: lastEnd, text: job.voice.text, relative_deg: job.voice.placed.relative_deg, pitch,
                 ms: Math.round(performance.now() - job.asked), made_ms: Math.round(made), threads: info.threads,
                 stretch: factor, seconds: samples.length / m.rate, piper_seconds: m.samples.length / m.rate });
 }

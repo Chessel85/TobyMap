@@ -72,7 +72,7 @@ class ShapeCommands:
             "shape.steer_left": lambda **a: self._shape_steer(-1),
             "shape.steer_right": lambda **a: self._shape_steer(1),
             "shape.steer_straight": lambda **a: self._shape_steer(0),
-            "shape.drive_time_apply": self._shape_drive_time_apply,
+            "shape.drive_set_apply": self._shape_drive_set_apply,
         }
         for word, (across, down) in PAN.items():
             h[f"shape.pan_{word}"] = (lambda a_=across, d=down, **a: self._shape_pan(a_, d))
@@ -879,14 +879,20 @@ class ShapeCommands:
         drive = s.drive
         drive.running, drive.due = True, self.clock() + D.BEAT_S
         follows = self._shape_follows()
-        text = say("shape_mode.drive.follow_started" if follows else "shape_mode.drive.started",
-                   place=say("shape_mode.drive.six" if drive.at_m else "shape_mode.drive.twelve"),
-                   length=words.distance_text(drive.length_m - drive.at_m, self._units()),
-                   seconds=self.settings[self._shape_lap_setting()])
+        # Only the way it sets off is said (P6-T44), in the spatial voice, so steering at once does not cut it off.
+        if follows:
+            self._shape_follow_on()
+            drive.beat = 1   # under way, so a pause now goes on from here
+            heading = drive.car_bearing()
+        else:
+            heading = drive.heading(2 * self._shape_drive_speed(drive.length_m) * D.BEAT_S)
+        drive.to_say = [self._shape_travelling(heading)]
         if not (self.earcon_on("beacon_follow") if follows else self._shape_beacons_on()):
-            text += " " + say("shape_mode.drive.no_beacons")
-        self._shape_drive_wait(text)
-        return self.Response().speak(text, ASSERTIVE)
+            drive.to_say.append(say("shape_mode.drive.no_beacons"))
+        drive.voice_free = 0.0
+        r = self.Response()
+        self._shape_drive_say(r, self.clock())
+        return r
 
     def _shape_drive_ready(self) -> bool:
         """The drive made, at 12 o'clock, if there is none yet: False when more than one part is shown."""
@@ -965,11 +971,11 @@ class ShapeCommands:
             self.shape.drive.to_say.append(say("shape_mode.drive.hour", hour=hour))
 
     def _shape_drive_say(self, r, now: float) -> None:
-        """What waits to be said, together, once the label before it has been heard."""
+        """The next sentence that waits to be said, once the one before it has been heard."""
         drive = self.shape.drive
         if not drive.to_say or now < drive.voice_free:
             return
-        text, drive.to_say = " ".join(drive.to_say), []
+        text = drive.to_say.pop(0)
         self._shape_drive_wait(text, self.settings["voice_rate"] / 100.0)
         self._shape_drive_words(r, text)
 
@@ -978,14 +984,23 @@ class ShapeCommands:
         self.shape.drive.voice_free = self.clock() + (D.WORDS_START_S + D.WORDS_LETTER_S * len(text)) / max(0.5, speed)
 
     def _shape_drive_words(self, r, text: str):
-        """Said in the spatial voice, from a little to the left, as a screen reader stops speaking at every key pressed, and
-        steering is all keys (P6-T41). By the screen reader when that voice cannot be had, or sound is muted."""
+        """Said in the spatial voice, from the left, as a screen reader stops speaking at every key pressed, and steering
+        is all keys (P6-T41). It waits its turn behind what that voice is saying, with a pause between (P6-T44). Said
+        by the screen reader when that voice cannot be had, or sound is muted."""
         if self.settings["mute"] or self._voice_lacking:
             return r.speak(text, POLITE)
-        r.voice = self._spatial_voice(text, D.VOICE_DEG % 360.0, 0.0, 0.0)
+        r.voice = dict(self._spatial_voice(text, D.VOICE_DEG % 360.0, 0.0, 0.0), queue_s=D.SENTENCE_PAUSE_S)
         return self._label_out(r, text)
 
+    def _shape_travelling(self, bearing: float) -> str:
+        """ "Travelling 170 degrees.", in the units chosen in the Listen group (P6-T44)."""
+        return say("shape_mode.drive.travelling", direction=words.bearing_text(bearing, self.settings["shape_bearing"]))
+
     # Following a beacon (P6-T40)
+
+    def _shape_follow_on(self) -> None:
+        drive = self.shape.drive
+        drive.follow(self._shape_drive_speed(drive.length_m), self.clock(), float(self.settings["shape_follow_gap_s"]))
 
     def _shape_follow_step(self, r):
         """One beat of following a beacon: the beacon and the car brought up to now, and the beacon heard from where
@@ -997,28 +1012,26 @@ class ShapeCommands:
         if drive.beat % 4 == 0:   # not at every quick beat; where the car is, not the beacon ahead of it
             self._shape_edge_look(drive.car.lead_m)
         self._shape_clock_look((drive.car.x, drive.car.y))
-        if now >= drive.voice_free:   # only when it can be said at once, as the car may be steered meanwhile
-            degrees = drive.travelling(now)
-            if degrees is not None:
-                drive.to_say.append(say("shape_mode.drive.travelling", degrees=degrees))
+        if now >= drive.voice_free and not drive.to_say:   # only if said at once, as the car may be steered meanwhile
+            bearing = drive.travelling(now)
+            if bearing is not None:
+                drive.to_say.append(self._shape_travelling(bearing))
         self._shape_drive_say(r, now)
         drive.beat += 1
         return r
 
     def _shape_follow_move(self, r) -> None:
         drive = self.shape.drive
-        drive.follow(self._shape_drive_speed(drive.length_m), self.clock())
+        self._shape_follow_on()
         if self.settings["mute"]:
             return
         placed = []
         if self.earcon_on("beacon_follow"):
             from mapcore.sound.scene import place_tone
 
-            car, at = drive.car, drive.xy_at(drive.at_m)
-            tone = place_tone("beacon_follow", car.bearing_to(at), car.heading, self.settings["sound_mode"]).to_dict()
+            tone = place_tone("beacon_follow", drive.off_the_nose(), 0.0, self.settings["sound_mode"]).to_dict()
             tone["file"] = self.earcon_file("beacon_follow")
-            # Quieter the further back the car falls, to half at twice the distance it keeps.
-            tone["gain"] *= tone["file"]["gain"] * max(0.5, min(1.0, car.lead_m / max(car.distance_to(at), 1.0)))
+            tone["gain"] *= tone["file"]["gain"] * drive.loudness()
             placed.append(tone)
         r.tones = {"glide_s": D.FOLLOW_BEAT_S, "placed": placed}
 
@@ -1073,41 +1086,56 @@ class ShapeCommands:
             self.settings.set(setting, not self.settings[setting])
             return self.Response(settings_changed=True, panel_stale=True).speak(self._shape_beacon_words(value) + ".",
                                                                                 ASSERTIVE)
-        if value == "time":
+        if value in ("time", "gap", "bearing"):
             from mapcore import settings as settings_mod
 
-            setting = self._shape_lap_setting()
+            setting = self._shape_drive_setting(value)
             field = settings_mod.fields()[setting]
             return self.Response(dialog={
-                "kind": "fields", "title": say("shape_mode.drive.time_title"), "submit": "shape.drive_time_apply",
+                "kind": "fields", "title": say(f"shape_mode.drive.{value}_title"), "submit": "shape.drive_set_apply",
                 "ok": say("ui.ok"), "cancel": say("ui.cancel"),
                 "fields": [dict(field, value=self.settings[setting])]})
         return self.Response()
 
-    def _shape_drive_time_apply(self, values: dict | None = None, **_a):
-        """OK in the time dialog. A drive going on takes the new time at its next beat."""
+    def _shape_drive_setting(self, item: str) -> str:
+        """The setting an item of the Listen group opens."""
+        return {"time": self._shape_lap_setting(), "gap": "shape_follow_gap_s", "bearing": "shape_bearing"}[item]
+
+    def _shape_drive_set_apply(self, values: dict | None = None, **_a):
+        """OK in the box of the time, the gap or the directions. A drive going on takes it at its next beat."""
         from mapcore import settings as settings_mod
 
-        for setting, value in (values or {}).items():
-            field = settings_mod.fields()[setting]
+        said = []
+        for item in ("time", "gap", "bearing"):
+            setting = self._shape_drive_setting(item)
+            if setting not in (values or {}):
+                continue
+            field, value = settings_mod.fields()[setting], values[setting]
             try:
                 chosen = settings_mod.checked(setting, value)
             except (ValueError, TypeError):
                 return self.Response(error=say("shape_mode.drive.time_range", least=field["min"], most=field["max"]))
             self.settings.set(setting, chosen)
-        return self.Response(settings_changed=True, panel_stale=True).speak(self._shape_time_item() + ".", ASSERTIVE)
+            said.append(self._shape_drive_item(item) + ".")
+        return self.Response(settings_changed=True, panel_stale=True).speak(" ".join(said), ASSERTIVE)
 
     def _shape_beacon_words(self, name: str) -> str:
         t = templates()["shape_mode"]
         return t["drive"]["beacons"][name].format(state=t["on"] if self.settings[f"shape_beacon_{name}"] else t["off"])
 
-    def _shape_time_item(self) -> str:
-        """ "Time to go round: 150 seconds"."""
-        return say("shape_mode.drive.time_item", seconds=self.settings[self._shape_lap_setting()])
+    def _shape_drive_item(self, item: str) -> str:
+        """ "Time to go round: 150 seconds", "Beacon ahead by: 3.5 seconds" or "Directions in: degrees"."""
+        value = self.settings[self._shape_drive_setting(item)]
+        if item == "bearing":
+            from mapcore import settings as settings_mod
+
+            return say("shape_mode.drive.bearing_item",
+                       units=dict(map(tuple, settings_mod.fields()["shape_bearing"]["choices"]))[value])
+        return say(f"shape_mode.drive.{item}_item", seconds=value)
 
     def _shape_listen_items(self) -> list[dict]:
         """The Listen group: the raster scan, driving or following a beacon, the one chosen said first as Selected and
-        bold; with driving chosen, its beacons and the time to go round, and with following, the time."""
+        bold; with driving chosen, its beacons, and with either drive, what can be set."""
         t = templates()["shape_mode"]
         labels = []
         for value in ("scan", "drive", "follow"):
@@ -1117,7 +1145,8 @@ class ShapeCommands:
         if self._shape_drives():
             if not self._shape_follows():
                 labels += [(b, self._shape_beacon_words(b), False) for b in D.BEACONS]
-            labels.append(("time", self._shape_time_item(), False))
+            labels += [(i, self._shape_drive_item(i), False)
+                       for i in (("time", "gap", "bearing") if self._shape_follows() else ("time", "bearing"))]
         return [{"id": f"shape:listen:{value}", "label": label, "level": 1, "name": label, "distance_m": 0.0,
                  "bearing_deg": 0.0, **({"bold": True} if chosen else {})} for value, label, chosen in labels]
 

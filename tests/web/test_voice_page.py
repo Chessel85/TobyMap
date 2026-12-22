@@ -216,3 +216,24 @@ def test_each_item_says_its_own_distance_when_an_area_is_in_two_groups(page, sit
     app.keyboard.press("F3")
     app.wait_for_function("document.activeElement.getAttribute('role') === 'treeitem'")
     assert app.evaluate("document.activeElement.closest('[data-id^=\"group:\"]').dataset.id") == "group:crossed"   # past its layer's heading (P4-T17bf)
+
+
+def test_labels_that_wait_their_turn_never_overlap(page, site_url):
+    # P6-T44: shape mode's drives say one sentence after another, with a pause between; a key stops them all.
+    app = open_app(page, site_url, state=STATION_WEST)
+    voice_ready(app)
+    app.keyboard.press("F3")   # a key, as a browser plays nothing before one
+    app.wait_for_timeout(300)
+    say = """async (texts) => {
+        const voice = await import(new URL("js/voice.js", location.href).href);
+        const placed = { sound: "voice", relative_deg: 330, pan: -0.5, gain: 1, pitch: 1, cutoff_hz: 20000,
+                         behind: false, beyond: false, distance_m: 0, mode: "stereo" };
+        for (const text of texts) voice.say({ text, placed, rate: 1, stretch: 1, pitch: 1, after: false, queue_s: 0.45 });
+    }"""
+    before = app.evaluate("window.tobymap.labels.length")
+    app.evaluate(say, ["Coast.", "1 o'clock.", "Travelling 170 degrees."])
+    app.wait_for_function(f"window.tobymap.labels.length >= {before} + 3", timeout=30_000)
+    said = app.evaluate(f"window.tobymap.labels.slice({before})")
+    assert [x["text"] for x in said] == ["Coast.", "1 o'clock.", "Travelling 170 degrees."]
+    for a, b in zip(said, said[1:]):
+        assert b["starts"] - a["ends"] >= 0.449

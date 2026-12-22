@@ -127,7 +127,7 @@ Built in TobyMap as P6-T37, from Ideas 5 and 6 and the PO's notes, and changed a
 * The sounds: north a singing glass, east a soft wooden roll, south a deep throb, west a gentle reed. Each swells and shimmers slowly, so it is not one flat tone. Each has its own volume and file in the Earcons tab.
 * The beacons are continuous (P6-T39). A pulse every 0.4 seconds left gaps in which a short turn was lost. With more than one on, they sound together.
 * Ahead and behind: a beacon's pitch and brightness fall smoothly the further it is behind you, about nine semitones from straight ahead to straight behind. In stereo, ahead on the left and behind on the left come from the same place, and the PO took one for the other near Niger on Chad's drive.
-* Once round takes 60 seconds at first, whatever the size of the shape. The time is set in seconds (P6-T43). TobyMap says the length and the time as the drive starts.
+* Once round takes 60 seconds at first, whatever the size of the shape. The time is set in seconds (P6-T43). As the drive starts, only the way it sets off is said, "Travelling 118 degrees." (P6-T44).
 * There is no driving hum: it added little (P6-T40).
 * The drive goes round one part, on its outer edge only. With more than one part shown, Space says "Choose one part in the Show group first."
 * Where the edge changes, it says "Border with France." or "Coast."
@@ -154,7 +154,7 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 after 
 
 * "Following a beacon" is the third choice in the Listen group, after the raster scan and Driving. Space starts and pauses. From the Listen group, Space also moves you to the map, where Left and Right steer.
 * Only one beacon sounds, a soft rushing chord of its own. It is continuous, and falls in pitch and brightness as it goes behind you, as the others do. There is no driving hum.
-* The beacon starts 3.5 seconds ahead of you.
+* The beacon keeps 3.5 seconds ahead of you: the distance you travel in that time. It is set in the Listen group, from 0 to 10 seconds in tenths (P6-T44). Shorter, a corner is heard later and more sharply; longer, sooner and more smoothly. At 0 you are on top of the beacon, and hear which way the edge goes from there. Under about 2 seconds the car's tightest turn is wider than the gap, so the simulated driver missed bends and had to come round again.
 * Full lock turns 37.5 degrees a second, so a right angle takes about two and a half seconds. It was 75, and a tight turn was over too quickly to be felt (P6-T41). Full lock is reached in 0.4 seconds. Letting go is straight ahead again in 0.15 seconds. The other key takes over at once.
 * The car goes at the beacon's speed, with one easing: it slows, to half at most, when it gets close behind the beacon, and speeds up, by half at most, when it falls back. At exactly the same speed, cutting a corner would overtake the beacon, and going wide would lose it for good. The beacon is also quieter the further back you fall.
 * Once round takes 150 seconds at first, not 60, as there is steering to do. Each kind of drive keeps its own time, set in seconds from the Listen group: Up and Down change it by 10, or type a number (P6-T43).
@@ -165,8 +165,9 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 after 
 ### What is said on the way, in both kinds of drive (P6-T41)
 
 * Crossing a line of the clock, out from the middle of the part, says the hour: "1 o'clock." It is the car that crosses, not the beacon. Every crossing is said, either way, so going back over a line says it again (P6-T42). Only the line you start from is left out, until you are clear of it.
-* The hours, the borders and "Back at the start." are in TobyMap's own spatial voice, from a fifth of the way to the left, so they are not where the beacon is (P6-T43). NVDA stops speaking at every key pressed, and TobyMap cannot change that, so words said by NVDA were lost while steering.
-* A new one waits until the one before it has been heard. The steering keys never stop them; any other key does.
+* The hours, the borders and "Back at the start." are in TobyMap's own spatial voice, from half way to the left, so they are not where the beacon is (P6-T44; a fifth of the way in P6-T43). NVDA stops speaking at every key pressed, and TobyMap cannot change that, so words said by NVDA were lost while steering.
+* Directions are said in degrees, by the clock face, or in 4, 8 or 16 compass points, chosen in the Listen group (P6-T44).
+* One sentence is said at a time. The next waits until the one before it has ended, and nearly half a second more, so the voice never overlaps itself (P6-T44). The steering keys never stop them; any other key does.
 * They still go to Braille, and to Repeat. If the spatial voice is missing, or sound is muted, NVDA says them.
 
 ### To find out by trying it

@@ -2007,15 +2007,16 @@ shape_mode:
     # How long once round takes (P6-T43).
     time_item: "Time to go round: {seconds} seconds"
     time_title: "Time to go round"
+    # The gap to the beacon followed, and how directions are said (P6-T44).
+    gap_item: "Beacon ahead by: {seconds} seconds"
+    gap_title: "How far ahead the beacon is"
+    bearing_item: "Directions in: {units}"
+    bearing_title: "Directions"
     time_range: "The time must be from {least} to {most} seconds."
-    started: "Driving clockwise from {place}. {length}. Once round takes {seconds} seconds."
     # Following a beacon (P6-T40).
-    follow_started: "Following the beacon clockwise from {place}. {length}. Once round takes {seconds} seconds."
     follow_start: "Not moving. {key} starts."
     no_steer: "To steer, choose Following a beacon in the Listen group."
     # Ctrl+Home and Ctrl+End on a drive (P6-T38): above and below the middle of the part, on its edge.
-    twelve: "12 o'clock"
-    six: "6 o'clock"
     at_twelve: "12 o'clock."
     at_six: "6 o'clock, {percent} percent of the way round."
     no_beacons: "No beacon is on."
@@ -2025,7 +2026,7 @@ shape_mode:
     no_scan: "{choice} is chosen in the Listen group, not the raster scan."
     border: "Border with {name}."
     hour: "{hour} o'clock."
-    travelling: "Travelling {degrees} degrees."
+    travelling: "Travelling {direction}."
     coast: "Coast."
     finished: "Back at the start."
   # The view (P6-T28).

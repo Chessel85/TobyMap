@@ -587,6 +587,19 @@ elsewhere:
     min: 30
     max: 3600
     step: 10
+  # How far ahead the beacon to follow keeps, and how the way travelled is said (P6-T44).
+  - id: shape_follow_gap_s
+    label: "Beacon ahead of you, in seconds"
+    kind: number
+    default: 3.5
+    min: 0
+    max: 10
+    step: 0.1
+  - id: shape_bearing
+    label: Say directions in
+    kind: choice
+    default: exact
+    choices: [[exact, degrees], [clock, clock face], [points4, 4 compass points], [points8, 8 compass points], [points16, 16 compass points]]
 
 # The verbosity presets (P2-T11; ACC-5, DP144): the switches each one sets. Custom sets
 # none; it is what the preset says when the switches match no preset.

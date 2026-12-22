@@ -253,3 +253,24 @@ def test_a_voice_made_not_to_start_loads_only_when_told(player):
     v.start_loading()   # a second time changes nothing
     assert v.wait() and v.state == "ready" and v.loading_begun
     v.close()
+
+
+def test_labels_that_wait_their_turn_never_overlap_and_have_a_pause_between(player):
+    # P6-T44: shape mode's drives say one sentence after another.
+    v = voice_for(player, ToneSpeaker())
+    for text in ("1 o'clock.", "Coast.", "Travelling 170 degrees."):
+        v.say(dict(label(text, 330.0), queue_s=0.45))
+    assert v.wait()
+    out = np.abs(player.mixer.mix(RATE * 3)).max(axis=1) > 0.01
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], np.convolve(out, np.ones(400), "same") > 0, [0]]).astype(int)))
+    assert len(edges) == 6, "three labels, all heard"
+    for end, start in ((edges[1], edges[2]), (edges[3], edges[4])):
+        assert 0.4 < (start - end) / RATE < 0.5
+    # Any other label, or a key, stops those waiting too.
+    for text in ("2 o'clock.", "Coast."):
+        v.say(dict(label(text, 330.0), queue_s=0.45))
+    v.say(label("Berlin", 90.0))
+    assert v.wait() and len(voice_samples(player.mixer)) == 1
+    v.say(dict(label("Coast.", 330.0), queue_s=0.45))
+    v.stop()
+    assert v.wait() and voice_samples(player.mixer) == []

@@ -159,7 +159,8 @@ def test_the_first_group_chooses_the_raster_scan_or_driving(make):
     r = choose(s, "drive")
     assert spoken(r) == ["Driving. Space starts and pauses."] and r.settings_changed and r.panel_stale
     assert listen(s) == ["Raster scan", "Selected, Driving", "Following a beacon", "Beacon north: on", "Beacon east: off",
-                         "Beacon south: off", "Beacon west: off", "Time to go round: 60 seconds"]
+                         "Beacon south: off", "Beacon west: off", "Time to go round: 60 seconds",
+                         "Directions in: degrees"]
     r = s.press("Down")
     assert not r.sweep and spoken(r) == ["Driving is chosen in the Listen group, not the raster scan."]
     choose(s, "scan")
@@ -169,8 +170,8 @@ def test_the_first_group_chooses_the_raster_scan_or_driving(make):
 def test_space_starts_pauses_and_goes_on(s):
     assert s.drive_due() is None
     r = s.press("Space")
-    [said] = spoken(r)
-    assert said.startswith("Driving clockwise from 12 o'clock. ") and said.endswith(" kilometres. Once round takes 60 seconds.")
+    [said] = voiced(r)
+    assert said.startswith("Travelling ") and said.endswith(" degrees.") and not spoken(r)
     assert r.hum["placed"] is None and s.drive_due() == pytest.approx(D.BEAT_S)
     for _ in range(5):
         beat(s)
@@ -263,7 +264,7 @@ def test_ctrl_home_and_ctrl_end_go_to_12_and_6_o_clock(s):
     drive = s.shape.drive
     percent = round(100 * drive.six_m / drive.length_m)
     assert spoken(r) == [f"6 o'clock, {percent} percent of the way round."] and s.drive_due() is None
-    assert spoken(s.press("Space"))[0].startswith("Driving clockwise from 6 o'clock. ")
+    assert voiced(s.press("Space"))[0].startswith("Travelling ") and drive.at_m == drive.six_m
     beat(s)
     assert drive.at_m > drive.six_m
     r = s.press("Ctrl+Home")   # while driving, it drives on from there
@@ -272,7 +273,7 @@ def test_ctrl_home_and_ctrl_end_go_to_12_and_6_o_clock(s):
     assert 0 < drive.at_m < drive.six_m
     s.press("Space")
     s.press("Ctrl+Home")
-    assert spoken(s.press("Space"))[0].startswith("Driving clockwise from 12 o'clock. ")
+    assert voiced(s.press("Space"))[0].startswith("Travelling ") and drive.at_m == 0.0
     choose(s, "scan")
     assert spoken(s.press("Ctrl+End")) == ["Bottom row."]
 
@@ -289,7 +290,7 @@ def test_back_at_the_start_a_fanfare_and_the_drive_is_over(s):
     assert voiced(r) == ["Back at the start."] and r.tones["placed"] == []
     assert s.drive_due() is None and s.shape.drive is None and r.hum["placed"] is None
     assert 55 < beats * D.BEAT_S < 66   # the time at first
-    assert spoken(s.press("Space"))[0].startswith("Driving clockwise")   # and round again
+    assert voiced(s.press("Space"))[0].startswith("Travelling ")   # and round again
 
 
 def test_the_time_to_go_round_is_set_in_its_dialog_one_for_each_kind_of_drive(s):
@@ -334,8 +335,9 @@ def test_muted_no_beacons_and_the_orientation_beacon(s):
     s.press("Space")
     choose(s, "north")
     s.shape.drive = None
-    assert spoken(s.press("Space"))[0].endswith("No beacon is on.")
+    s.press("Space")
     assert beat(s).tones["placed"] == []
+    assert ["No beacon is on."] in [voiced(beat(s)) for _ in range(30)]   # after the way it sets off
     s.press("Space")
     s.settings.set("mute", True)
     assert spoken(s.press("Space")) == ["Sound is muted, so the drive has nothing to play."]
@@ -385,7 +387,7 @@ def test_following_is_a_choice_of_its_own_with_only_its_speed(s):
     assert spoken(r) == ["Following a beacon. Space starts and pauses. Hold Left or Right to steer, and keep the "
                          "beacon ahead of you."]
     assert listen(s) == ["Raster scan", "Driving", "Selected, Following a beacon",
-                         "Time to go round: 150 seconds"]
+                         "Time to go round: 150 seconds", "Beacon ahead by: 3.5 seconds", "Directions in: degrees"]
     assert spoken(s.press("Down")) == ["Following a beacon is chosen in the Listen group, not the raster scan."]
     assert spoken(s.press("Left")) == ["Not moving. Space starts."]
     choose(s, "drive")
@@ -393,7 +395,7 @@ def test_following_is_a_choice_of_its_own_with_only_its_speed(s):
 
 
 def test_the_car_starts_facing_the_beacon_which_sounds_alone(f):
-    assert spoken(f.press("Space"))[0].startswith("Following the beacon clockwise from 12 o'clock. ")
+    assert voiced(f.press("Space"))[0].startswith("Travelling ")
     r = beat(f)
     [placed] = r.tones["placed"]
     assert placed["sound"] == "beacon_follow" and placed["pan"] == pytest.approx(0, abs=0.01) and placed["pitch"] > 0.99
@@ -540,13 +542,15 @@ def test_steering_keys_and_beats_do_not_cut_off_what_is_said_and_other_keys_do(f
     r = beat(f)
     assert voiced(r) == ["Border with France."] and not r.stop_voice and not spoken(r)
     assert not f.press("Right").stop_voice and not beat(f).stop_voice and not f.release().stop_voice
-    # A label waits for the one before it, and those that waited are said together.
+    # One sentence at a time, each after the one before it has been heard.
     f.shape.drive.to_say += ["1 o'clock.", "Coast."]
     f.shape.drive.quiet_from = None   # not the way it travels, tested on its own
     waited = 0
     while not (now := voiced(beat(f))):
         waited += 1
-    assert now == ["1 o'clock. Coast."] and waited * D.FOLLOW_BEAT_S > 1
+    assert now == ["1 o'clock."] and waited * D.FOLLOW_BEAT_S > 1
+    f.shape.drive.quiet_from = None
+    assert not voiced(beat(f)) and ["Coast."] in [voiced(beat(f)) for _ in range(20)]
     assert f.press("Space").stop_voice
 
 
@@ -555,6 +559,7 @@ def test_two_seconds_without_steering_says_the_way_once(f, monkeypatch):
     monkeypatch.setattr(D.Drive, "hour_crossed", lambda *_a: None)
     f.press("Space")
     f.shape.drive.voice_free = 0.0
+    f.shape.drive.quiet_from = f.clock()   # as after steering: the way it set off has just been said
     beat(f)
 
     def until_said(limit=100):
@@ -565,6 +570,7 @@ def test_two_seconds_without_steering_says_the_way_once(f, monkeypatch):
 
     drive = f.shape.drive
     seconds, said = until_said()
+    seconds += 2 * D.FOLLOW_BEAT_S   # the beats before the count
     lat, lon = drive.projection.inverse(drive.car.x, drive.car.y)
     f.clock.now += 0.1
     f.run("drive.step")
@@ -586,11 +592,68 @@ def test_two_seconds_without_steering_says_the_way_once(f, monkeypatch):
     assert until_said()[0] == pytest.approx(2.0, abs=0.15)   # the time paused does not count
 
 
-def test_what_is_said_comes_from_a_fifth_of_the_way_to_the_left(s):
+def test_what_is_said_comes_from_half_way_to_the_left(s):
     s.press("Space")
     s.shape.drive.to_say, s.shape.drive.voice_free = ["Coast."], 0.0
     placed = beat(s).voice["placed"]
-    assert placed["pan"] == pytest.approx(-0.2, abs=0.005) and not placed["behind"]
+    assert placed["pan"] == pytest.approx(-0.5, abs=0.005) and not placed["behind"]
+
+
+def test_it_sets_off_with_the_way_it_goes_said_only_once(f, monkeypatch):
+    monkeypatch.setattr(D, "edge_at", lambda *_a: None)
+    monkeypatch.setattr(D.Drive, "hour_crossed", lambda *_a: None)
+    r = f.press("Space")
+    [said] = voiced(r)
+    assert r.voice["queue_s"] == D.SENTENCE_PAUSE_S and not spoken(r)
+    assert abs(int(said.split()[1]) - f.shape.drive.car_bearing()) <= 1
+    assert not any(voiced(beat(f)) for _ in range(80))   # not again after 2 seconds, as nothing has been steered
+
+
+@pytest.mark.parametrize("style, item, said", [
+    ("exact", "degrees", "170 degrees"), ("clock", "clock face", "6 o'clock"), ("points4", "4 compass points", "south"),
+    ("points8", "8 compass points", "south"), ("points16", "16 compass points", "south")])
+def test_the_units_of_directions_are_chosen_in_the_listen_group(f, style, item, said):
+    d = choose(f, "bearing").dialog
+    [field] = d["fields"]
+    assert [c[0] for c in field["choices"]] == ["exact", "clock", "points4", "points8", "points16"]
+    assert spoken(f.run(d["submit"], values={"shape_bearing": style})) == [f"Directions in: {item}."]
+    assert f"Directions in: {item}" in listen(f)
+    assert f._shape_travelling(170.0) == f"Travelling {said}."
+
+
+def test_the_beacons_gap_is_set_in_tenths_from_nothing_to_ten_seconds(f):
+    d = choose(f, "gap").dialog
+    [field] = d["fields"]
+    assert (field["value"], field["min"], field["max"], field["step"]) == (3.5, 0, 10, 0.1)
+    assert spoken(f.run(d["submit"], values={"shape_follow_gap_s": 2.4})) == ["Beacon ahead by: 2.4 seconds."]
+    assert f.run(d["submit"], values={"shape_follow_gap_s": 10.1}).error
+    f.press("Space")
+    drive = f.shape.drive
+    assert drive.at_m == pytest.approx(drive.length_m / 150 * 2.4)
+
+
+@pytest.mark.parametrize("gap", [0, 0.3, 1, 10])
+def test_no_gap_ever_loses_the_beacon(f, gap):
+    """Under about a second a turn is wider than the gap, so bends are missed, but the beacon is always met again."""
+    f.settings.set("shape_follow_gap_s", gap)
+    f.press("Space")
+    held, offs, away = None, [], []
+    for _ in range(1000):
+        beat(f)
+        drive = f.shape.drive
+        off = drive.off_the_nose()
+        offs.append(abs(off))
+        away.append(drive.car.distance_to(drive.xy_at(drive.at_m)) / drive.speed_m_s)
+        want = None if abs(off) < 10 else "Right" if off > 0 else "Left"
+        if want != held:
+            f.press(want) if want else f.release()
+            held = want
+    assert max(away) < 11 and (gap < 1 or np.median(offs) < 25)
+
+
+def test_a_voice_still_loading_does_not_lose_the_way_it_sets_off(f):
+    [said] = voiced(f.press("Space"))
+    assert spoken(f.voice_problem("loading"))[0].endswith(said)
 
 
 def test_without_the_spatial_voice_or_with_sound_muted_the_screen_reader_says_it(f):

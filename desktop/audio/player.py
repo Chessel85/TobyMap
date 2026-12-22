@@ -302,12 +302,13 @@ class Mixer:
             del self.beats[:-BLOCK_TIMES]
             start += interval
 
-    def add(self, samples: np.ndarray, tag: str | None = None, start_frame: int | None = None) -> int:
+    def add(self, samples: np.ndarray, tag: str | None = None, start_frame: int | None = None,
+            keep: bool = False) -> int:
         """Play samples from the next block, or from start_frame if that is later. A sound with a
         tag replaces one with the same tag (a newer label stops the older, ANN-3). Gives the frame
-        it ends at."""
+        it ends at. With keep, one with the same tag plays on, as a label that waits its turn (P6-T44)."""
         with self._lock:
-            if tag is not None:
+            if tag is not None and not keep:
                 self._playing = [p for p in self._playing if p[2] != tag]
             wait = max(0, (start_frame or 0) - self.frames)
             self._playing.append([samples, -wait, tag, None])

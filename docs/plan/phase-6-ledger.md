@@ -21,8 +21,7 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 * test_roaming_in_the_browser failed on GitHub in Chromium from P6-T47 on. The likely cause: the test went to the map before the closing dialog had given the focus back, so its next keys went to the panel. It now waits for that.
 * Requirements: TCH-5, SON-6.
 
-### What P6-T51
- built
+### What P6-T51 built
 
 * mapcore/shape/trace.py, TraceCommands, a mixin of ShapeCommands. It is a third kind of drive: _shape_drives() is true for it, so Space, the pause, Ctrl+Home, Ctrl+End, one part and the shells' driving clock are the drive's own. No shell code changed.
 * It moves by the time gone since the last move (Drive.then), not by a fixed step, so late beats in a browser do not make the lap longer.

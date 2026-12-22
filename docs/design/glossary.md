@@ -267,7 +267,6 @@ Older documents written before this glossary, such as architecture section 6 and
 * Tapering: how the width of a shape changes along its long side. The long side is cut into 10 slices across, and the land in each is measured: "Widest in the north, about 200 kilometres, narrowing to 40 kilometres in the south."
 * Slice line: in shape mode, one of the lines drawn across the long side that cut a shape into the 10 slices tapering measures, both ends with them (P6-T28). Not the slice of time stretching.
 * Widest point: the point inside a shape furthest from its edge, and the circle that fits there: "At its widest, a circle 120 kilometres across fits inside." Found by the method called polylabel.
-* Raster scan: the name in shape mode's Listen group for the scan, row by row, as against driving (P6-T37).
 * Drive round the edge: in shape mode, a drive along the outer edge of one part of an area, clockwise from 12 o'clock, heard as shape beacons (P6-T37, P6-T38). Not driving on the map, which moves you.
 * Following a beacon: in shape mode, the other drive round the edge. A beacon goes round the edge and you steer a car after it with Left and Right, to keep it ahead of you (P6-T40).
 * Full lock: when following a beacon, the tightest turn, reached by holding Left or Right for 0.4 seconds (P6-T40).

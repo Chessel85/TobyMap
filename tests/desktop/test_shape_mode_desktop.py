@@ -136,7 +136,7 @@ def test_a_drive_plays_its_beacons_on_the_driving_clock(qtbot, test_pack, tmp_pa
     assert w.spatial.hum_now is None   # the beacons are heard alone (P6-T40)
     qtbot.keyClick(w.map, Qt.Key.Key_Space)
     QApplication.processEvents()
-    assert w.announcer.texts[-1] == "Paused." and w.spatial.hum_now is None
+    assert w.announcer.texts[-1] == "Stopped." and w.spatial.hum_now is None
     assert w.session.drive_due() is None and w.spatial.tones_set[-1]["placed"] == []
 
 
@@ -251,4 +251,4 @@ def test_the_roaming_pulse_goes_on_as_the_mixers_beat(qtbot, test_pack, tmp_path
     qtbot.keyClick(w.map, Qt.Key.Key_Up)   # the top: the blocked sound in place of one pulse (P6-T49)
     assert [p["sound"] for p in w.spatial.beats_once] == ["blocked"] and w.spatial.beat_now is not None
     qtbot.keyClick(w.map, Qt.Key.Key_Space)
-    assert w.spatial.beat_now is None and w.announcer.texts[-1] == "Paused."
+    assert w.spatial.beat_now is None and w.announcer.texts[-1] == "Stopped."

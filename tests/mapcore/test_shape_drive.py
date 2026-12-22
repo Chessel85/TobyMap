@@ -157,7 +157,7 @@ def test_the_first_group_chooses_the_raster_scan_or_driving(make):
     assert s.panel()[0]["id"] == "shape_listen" and s.panel()[0]["label"] == "Listen"
     assert listen(s) == ["Selected, Raster scan", "Roaming", "Tracing the edge", "Driving", "Following a beacon"]
     r = choose(s, "drive")
-    assert spoken(r) == ["Driving. Space starts and pauses."] and r.settings_changed and r.panel_stale
+    assert spoken(r) == ["Driving. Space starts and stops, and Ctrl+Space pauses."] and r.settings_changed and r.panel_stale
     assert listen(s) == ["Raster scan", "Roaming", "Tracing the edge", "Selected, Driving", "Following a beacon", "Beacon north: on", "Beacon east: off",
                          "Beacon south: off", "Beacon west: off", "Time to go round: 60 seconds",
                          "Directions in: degrees"]
@@ -167,7 +167,7 @@ def test_the_first_group_chooses_the_raster_scan_or_driving(make):
     assert s.press("Down").sweep
 
 
-def test_space_starts_pauses_and_goes_on(s):
+def test_space_starts_and_goes_on_after_ctrl_space_pauses(s):
     assert s.drive_due() is None
     r = s.press("Space")
     [said] = voiced(r)
@@ -177,7 +177,7 @@ def test_space_starts_pauses_and_goes_on(s):
         beat(s)
     at = s.shape.drive.at_m
     assert at > 0
-    r = s.press("Space")
+    r = s.press("Ctrl+Space")
     assert spoken(r) == ["Paused."] and s.drive_due() is None and r.hum["placed"] is None
     assert not s.run("drive.step").tones and s.shape.drive.at_m == at   # a late beat does nothing
     r = s.press("Space")
@@ -186,6 +186,22 @@ def test_space_starts_pauses_and_goes_on(s):
     assert s.shape.drive.at_m > at
     s.press("Ctrl+Space")
     assert s.drive_due() is None
+
+
+@pytest.mark.parametrize("kind", ["drive", "follow"])
+@pytest.mark.parametrize("key", ["Ctrl+Home", "Ctrl+End"])
+def test_space_while_driving_stops_it_back_at_its_start(s, kind, key):   # P6-T53
+    choose(s, kind)
+    s.press(key)
+    start = s.shape.drive.at_m
+    s.press("Space")
+    for _ in range(10):
+        beat(s)
+    r = s.press("Space")
+    drive = s.shape.drive
+    assert spoken(r) == ["Stopped."] and r.tones["placed"] == [] and s.drive_due() is None
+    assert drive.at_m == start and drive.car is None
+    assert voiced(s.press("Space"))[0].startswith("Travelling ")   # afresh, not going on
 
 
 def test_space_works_in_the_listen_group_too(s):
@@ -384,7 +400,7 @@ def off_the_nose(s):
 
 def test_following_is_a_choice_of_its_own_with_only_its_speed(s):
     r = choose(s, "follow")
-    assert spoken(r) == ["Following a beacon. Space starts and pauses. Hold Left or Right to steer, and keep the "
+    assert spoken(r) == ["Following a beacon. Space starts and stops, and Ctrl+Space pauses. Hold Left or Right to steer, and keep the "
                          "beacon ahead of you."]
     assert listen(s) == ["Raster scan", "Roaming", "Tracing the edge", "Driving", "Selected, Following a beacon",
                          "Time to go round: 150 seconds", "Beacon ahead by: 3.5 seconds", "Directions in: degrees"]
@@ -479,7 +495,7 @@ def test_pausing_straightens_the_wheel_and_the_time_paused_is_not_driven(f):
     beat(f)
     f.press("Right")
     beat(f)
-    f.press("Space")
+    f.press("Ctrl+Space")
     drive = f.shape.drive
     at = (drive.at_m, drive.car.x, drive.car.y)
     assert drive.steer == 0 and drive.car.lock == 0 and not f.release().announcements
@@ -586,7 +602,7 @@ def test_two_seconds_without_steering_says_the_way_once(f, monkeypatch):
     assert until_said()[0] == pytest.approx(2.0, abs=0.15)
     f.press("Left")
     f.release()
-    f.press("Space")
+    f.press("Ctrl+Space")
     f.clock.now += 30
     f.press("Space")
     assert until_said()[0] == pytest.approx(2.0, abs=0.15)   # the time paused does not count

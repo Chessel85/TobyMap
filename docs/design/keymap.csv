@@ -79,7 +79,7 @@ Scan the row above,anywhere,Up,Up,Up,Up,None known,No problem known.
 Scan the row below,anywhere,Down,Down,Down,Down,None known,No problem known.
 "To the top of the scan, 12 o'clock when driving round or tracing the edge, or the top left when roaming",anywhere,Ctrl+Home,Cmd+Home,Ctrl+Home,Cmd+Home,None known,No problem known.
 "To the bottom of the scan, 6 o'clock when driving round or tracing the edge, or the bottom right when roaming",anywhere,Ctrl+End,Cmd+End,Ctrl+End,Cmd+End,None known,No problem known.
-"Scan the row again, go on with a paused scan, start and pause a drive or tracing the edge, or hear the roaming cursor's place",anywhere,Space,Space,Space,Space,None known,No problem known.
+"Scan the row again, stop a scan, start and stop a drive or tracing the edge, go on after a pause, or hear the roaming cursor's place",anywhere,Space,Space,Space,Space,None known,No problem known.
 "Pause the scan, the drive, tracing the edge or the roaming sound",anywhere,Ctrl+Space,Alt+Space,Ctrl+Space,Alt+Space,None known,No problem known.
 "Scan every row, top to bottom",anywhere,Enter,Enter,Enter,Enter,None known,No problem known.
 Say the scan row in words,anywhere,W,W,W,W,None known,No problem known.

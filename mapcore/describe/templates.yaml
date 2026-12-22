@@ -1984,6 +1984,7 @@ shape_mode:
   # The scan (P6-T27).
   # Ctrl+Space pauses a scan, Space goes on with it (P6-T35).
   paused: "Paused."
+  stopped: "Stopped."   # Space while anything in shape mode plays (P6-T53)
   nothing_playing: "No scan playing."
   row_top: "Top row."
   row_bottom: "Bottom row."
@@ -2005,8 +2006,8 @@ shape_mode:
     chose_scan: "Raster scan. {key} on the map plays every row."
     chose_roam: "Roaming. The arrow keys, or the number pad with Num Lock on, move over the map."
     chose_trace: "Tracing the edge. {key} starts and stops, and {pause} pauses."
-    chose_drive: "Driving. {key} starts and pauses."
-    chose_follow: "Following a beacon. {key} starts and pauses. Hold {left} or {right} to steer, and keep the beacon ahead of you."
+    chose_drive: "Driving. {key} starts and stops, and {pause} pauses."
+    chose_follow: "Following a beacon. {key} starts and stops, and {pause} pauses. Hold {left} or {right} to steer, and keep the beacon ahead of you."
     beacons:
       north: "Beacon north: {state}"
       east: "Beacon east: {state}"
@@ -2026,7 +2027,6 @@ shape_mode:
     sound_item: "Sound: {units}"
     sound_title: "The sound when roaming"
     # Tracing the edge (P6-T51).
-    trace_stopped: "Stopped."
     trace_not_going: "Not tracing."
     trace_border: "{name}."
     trace_muted: "Sound is muted, so tracing has nothing to play."

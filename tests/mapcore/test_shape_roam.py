@@ -225,7 +225,7 @@ def test_the_pulse_goes_on_by_itself_from_the_first_move_until_space(s):
     assert roam.PULSE_NEAR_S <= r.beacon["interval_s"] <= roam.PULSE_FAR_S
     assert s.press("P").beacon["placed"] is not None   # other keys leave it going
     r = s.press("Space")
-    assert spoken(r) == ["Paused."] and r.beacon["placed"] is None
+    assert spoken(r) == ["Stopped."] and r.beacon["placed"] is None   # P6-T53
     r = s.press("Space")
     assert not spoken(r) and r.beacon["placed"] is not None
     assert spoken(s.press("Ctrl+Space")) == ["Paused."]

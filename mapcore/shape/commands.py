@@ -752,7 +752,8 @@ class ShapeCommands(RoamCommands, TraceCommands):
 
     def _shape_row_again(self, **_a):
         """Space: the current row's scan again; at the top or the bottom, the top row or the bottom row (P6-T34).
-        After Ctrl+Space, the paused scan goes on (P6-T35). With driving chosen, it starts or pauses the drive."""
+        After Ctrl+Space, the paused scan goes on (P6-T35). While a scan plays, it stops it; the drives, tracing and
+        the roaming pulse do the same: Space starts, stops and goes on, and only Ctrl+Space pauses (P6-T53)."""
         s = self.shape
         if self._shape_drives():
             return self._shape_drive_key()
@@ -760,6 +761,9 @@ class ShapeCommands(RoamCommands, TraceCommands):
             return self._shape_roam_again()
         if s.paused is not None and not s.working:
             return self._shape_resume()
+        if self._shape_scan_at() is not None:
+            s.playing = None
+            return self.Response(sweep=[]).speak(say("shape_mode.stopped"), ASSERTIVE)
         not_ready = self._shape_scan_ready()
         if not_ready is not None:
             return not_ready
@@ -786,6 +790,14 @@ class ShapeCommands(RoamCommands, TraceCommands):
                      "offset": 0.0}
         return self.Response(sweep=notes)
 
+    def _shape_scan_at(self) -> float | None:
+        """How far into the scan playing it is, in seconds; None when none plays."""
+        playing = self.shape.playing
+        if playing is None:
+            return None
+        at = playing["offset"] + self.clock() - playing["started"]
+        return at if at < playing["length"] else None
+
     def _shape_pause(self, **_a):
         """Ctrl+Space: the scan playing stops where it is, kept for Space to go on with, and for Page Down to go into
         the ninth of the view it had reached."""
@@ -797,13 +809,10 @@ class ShapeCommands(RoamCommands, TraceCommands):
                                              else "shape_mode.drive.not_driving"), ASSERTIVE)
         if self._shape_roam_pulses():
             return self._shape_roam_pause()
-        playing = s.playing
-        if playing is not None:
-            at = playing["offset"] + self.clock() - playing["started"]
-            if at < playing["length"]:
-                s.playing = None
-                s.paused = dict(playing, at=at)
-                return self.Response(sweep=[]).speak(say("shape_mode.paused"), ASSERTIVE)
+        at = self._shape_scan_at()
+        if at is not None:
+            s.paused, s.playing = dict(s.playing, at=at), None
+            return self.Response(sweep=[]).speak(say("shape_mode.paused"), ASSERTIVE)
         return self.Response().speak(say("shape_mode.nothing_playing"), ASSERTIVE)
 
     def _shape_resume(self):
@@ -899,14 +908,12 @@ class ShapeCommands(RoamCommands, TraceCommands):
         return D.make(s.shape, part, max(pixels * pixel, READ_SHARE * long_estimate_m(s.bbox)))
 
     def _shape_drive_key(self):
-        """Space with driving chosen: start the drive, pause it, or go on with it."""
+        """Space with driving chosen: start the drive, stop it, or go on with it after Ctrl+Space (P6-T53)."""
         s = self.shape
         if s.working or s.shape is None:
             return self._shape_not_ready()
         if self._shape_drive_running():
-            if self._shape_traces():
-                return self._shape_trace_stop()
-            return self._shape_drive_pause()
+            return self._shape_drive_stop()
         if self.settings["mute"]:
             return self.Response().speak(say("shape_mode.drive.trace_muted" if self._shape_traces()
                                              else "shape_mode.drive.muted"), ASSERTIVE)
@@ -920,7 +927,6 @@ class ShapeCommands(RoamCommands, TraceCommands):
         drive = s.drive
         if self._shape_traces():   # heard at once, with nothing said over it (P6-T51)
             drive.running, drive.due, drive.then, drive.voice_free = True, self.clock(), None, 0.0
-            drive.began_m = drive.at_m
             return self.Response()
         drive.running, drive.due = True, self.clock() + D.BEAT_S
         follows = self._shape_follows()
@@ -938,6 +944,14 @@ class ShapeCommands(RoamCommands, TraceCommands):
         r = self.Response()
         self._shape_drive_say(r, self.clock())
         return r
+
+    def _shape_drive_stop(self):
+        """Space while it goes: stopped, and back where it started, so Space then starts it afresh (P6-T52)."""
+        drive = self.shape.drive
+        drive.pause()
+        drive.jump(drive.began_m)
+        drive.beat = 0
+        return self.Response().speak(say("shape_mode.stopped"), ASSERTIVE)
 
     def _shape_drive_pause(self):
         self.shape.drive.pause()

@@ -71,7 +71,7 @@ Built in TobyMap as P6-T27, and changed as P6-T31 and P6-T33 to P6-T36 after the
 * Space plays the row again.
 * Ctrl+Home and Ctrl+End go to the top and bottom rows.
 * Enter plays every row, top to bottom, in about 13 seconds for 21 rows.
-* Ctrl+Space pauses, and Space goes on. While paused, Page Down goes closer in to the part of the view the scan had reached.
+* Space while a scan plays stops it (P6-T53). Ctrl+Space pauses, and Space goes on. While paused, Page Down goes closer in to the part of the view the scan had reached.
 * W says the row in words: "Row 8 of 21: land from 25 to 50 percent across, and from 75 to 88 percent across."
 
 ## Agreed: the view and its colours (21 December 2026)
@@ -169,7 +169,7 @@ Built in TobyMap as P6-T37, from Ideas 5 and 6 and the PO's notes, and changed a
 * The drive starts from 12 o'clock and goes clockwise. Ctrl+Home goes to 12 o'clock and Ctrl+End to 6 o'clock.
 * Beacons can be on at any of north, east, south and west. Each has a sound of its own, which never stops during the drive.
 * The speed was first set in kilometres an hour, and since P6-T43 as the time to go once round. The beacons and the speed are set in the Listen group.
-* Space starts and pauses the drive.
+* Space starts the drive. While it goes, Space stops it, back at its start, and Ctrl+Space pauses it, for Space to go on with (P6-T53; Space paused at first).
 * Back at the starting point, the drive stops with a small fanfare.
 
 ### As built
@@ -204,7 +204,7 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 to P6-
 
 ### As built
 
-* "Following a beacon" is the third choice in the Listen group, after the raster scan and Driving. Space starts and pauses. From the Listen group, Space also moves you to the map, where Left and Right steer.
+* "Following a beacon" is the last choice in the Listen group. Space starts and stops, and Ctrl+Space pauses. From the Listen group, Space also moves you to the map, where Left and Right steer.
 * Only one beacon sounds, a soft rushing chord of its own. It is continuous, and falls in pitch and brightness as it goes behind you, as the others do. There is no driving hum.
 * The beacon keeps 3.5 seconds ahead of you: the distance you travel in that time. It is set in the Listen group, from 0 to 10 seconds in tenths (P6-T44). Shorter, a corner is heard later and more sharply; longer, sooner and more smoothly. At 0 you are on top of the beacon, and hear which way the edge goes from there. Under about 2 seconds the car's tightest turn is wider than the gap, so the simulated driver missed bends and had to come round again.
 * Full lock turns 37.5 degrees a second, so a right angle takes about two and a half seconds. It was 75, and a tight turn was over too quickly to be felt (P6-T41). Full lock is reached in 0.4 seconds. Letting go is straight ahead again in 0.15 seconds. The other key takes over at once.
@@ -289,7 +289,7 @@ Two items under the Listen group's choices, while Roaming is chosen. Each opens 
 * Off the land, beeps and pulses all play the low sound, whichever is chosen. Trying to move past a side plays the Blocked sound, in place of the beep or of one pulse, once for each press, however long the key is held (P6-T49, P6-T50).
 * "Sound" has two choices:
   * A beep for each move. This is the choice at first. Space plays it again.
-  * Pulses, faster near an edge. They start at the first move and go on by themselves. Space pauses and goes on, and Ctrl+Space pauses.
+  * Pulses, faster near an edge. They start at the first move and go on by themselves. Space stops and starts them, and Ctrl+Space pauses.
 * The pulses are 0.45 seconds apart away from any edge. Within 15 percent of the longer side of the land's box they quicken, to 0.12 seconds apart on the edge itself. Only edges in view count, and distance is on the screen, so going closer in spreads the change out.
 
 ### To judge by ear

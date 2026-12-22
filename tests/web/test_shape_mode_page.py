@@ -78,7 +78,7 @@ def test_the_colours_dialog_in_the_browser(page, site_url):
 
 
 def test_a_drive_in_the_browser(page, site_url):
-    # P6-T37: driving chosen in the Listen group; Space starts the drive, its beacons play, and Space pauses it.
+    # P6-T37: driving chosen in the Listen group; Space starts the drive, its beacons play, and Space stops it (P6-T53).
     app = open_app(page, site_url, state=KENT)
     app.focus("#map")
     app.keyboard.press("Control+i")
@@ -90,14 +90,14 @@ def test_a_drive_in_the_browser(page, site_url):
         app.keyboard.press("ArrowDown")
     app.wait_for_function("document.activeElement.textContent.startsWith('Driving')")
     app.keyboard.press("Enter")
-    wait_for(app, "Driving. Space starts and pauses.")
+    wait_for(app, "Driving. Space starts and stops, and Ctrl+Space pauses.")
     app.focus("#map")
     app.keyboard.press("Space")
     app.wait_for_function("window.tobymap.tones.starts === 1 && window.tobymap.tones.playing[0] === 'beacon_north'")
     pitch = app.evaluate("window.tobymap.tones.pitch.beacon_north")
     app.wait_for_function(f"window.tobymap.tones.pitch.beacon_north !== {pitch}")   # it glides as the edge bends
     app.keyboard.press("Space")
-    wait_for(app, "Paused.")
+    wait_for(app, "Stopped.")
     app.wait_for_function("window.tobymap.tones.playing.length === 0")
     assert app.evaluate("window.tobymap.tones.starts") == 1   # one loop, never started again
 
@@ -150,7 +150,7 @@ def test_steering_after_a_beacon_in_the_browser(page, site_url):
         app.keyboard.press("ArrowDown")
     app.wait_for_function("document.activeElement.textContent.startsWith('Following a beacon')")
     app.keyboard.press("Enter")
-    wait_for(app, "Following a beacon. Space starts and pauses.")
+    wait_for(app, "Following a beacon. Space starts and stops, and Ctrl+Space pauses.")
     app.keyboard.press("Space")   # from the Listen group, it goes to the map
     app.wait_for_function("document.activeElement.id === 'map'")
     app.wait_for_function("window.tobymap.tones.playing[0] === 'beacon_follow'")
@@ -160,7 +160,7 @@ def test_steering_after_a_beacon_in_the_browser(page, site_url):
     app.keyboard.up("ArrowRight")
     app.wait_for_function("window.sentToWorker.includes('release')")
     app.keyboard.press("Space")
-    wait_for(app, "Paused.")
+    wait_for(app, "Stopped.")
 
 
 def test_roaming_in_the_browser(page, site_url):
@@ -222,7 +222,7 @@ def test_roaming_in_the_browser(page, site_url):
     app.wait_for_function(f"{count} >= {was} + 3", timeout=5000)
     assert app.evaluate(blocked) == 1
     app.keyboard.press("Space")
-    wait_for(app, "Paused.")
+    wait_for(app, "Stopped.")
     was = app.evaluate(count)
     app.wait_for_timeout(1200)
     assert app.evaluate(count) == was

@@ -97,7 +97,7 @@ class Drive:
     to_say: list = field(default_factory=list)   # what waits for the spatial voice
     voice_free: float = 0.0   # when the label being said will have been heard
     then: float | None = None   # tracing (P6-T51): when it was last moved, by the session's clock; None to start from now
-    began_m: float = 0.0        # tracing: where it started, 12 or 6 o'clock, for Space to go back to
+    began_m: float = 0.0        # where it started, 12 or 6 o'clock, for Space to go back to (P6-T52, P6-T53)
     screen: tuple | None = None   # tracing: where each point is on the screen, and the view that was reckoned on
     car: Car | None = None    # following a beacon: the car, once under way; at_m is then the beacon
     quiet_from: float | None = None   # when it was last steered or set off; None once its way has been said
@@ -110,7 +110,7 @@ class Drive:
 
     def jump(self, metres: float) -> None:
         """To another place on the edge: what the edge is there is said afresh."""
-        self.at_m = metres
+        self.at_m = self.began_m = metres
         self.edge = self.edge_next = self.clock_at = None
         self.from_hour = 6 if metres else 12
         self.to_say = []

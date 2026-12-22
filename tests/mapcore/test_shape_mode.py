@@ -733,3 +733,22 @@ def test_no_ground_falls_between_two_grid_positions(wide):
                     px, py, _d = globe.project_points(view, [at[0]], [at[1]])
                     r = globe._radius(view, W, H)
                     assert abs(r * px[0]) <= W / 2 * 1.021 and abs(r * py[0]) <= H / 2 * 1.021
+
+
+@pytest.mark.parametrize("play", ["Enter", "Down"])
+def test_space_stops_a_scan_that_plays_and_ctrl_space_pauses_it(make, play):   # P6-T53
+    s = make()
+    now = [100.0]
+    s.press("Ctrl+I")
+    s.clock = lambda: now[0]
+    assert s.press(play).sweep
+    now[0] += 0.5
+    r = s.press("Space")
+    assert spoken(r) == ["Stopped."] and r.sweep == [] and s.shape.paused is None
+    assert s.press("Space").sweep   # nothing plays now: the row again
+    now[0] += 0.5
+    assert spoken(s.press("Ctrl+Space")) == ["Paused."]
+    r = s.press("Space")   # goes on
+    assert r.sweep and not spoken(r)
+    now[0] += 60   # ended by itself: Space plays the row again
+    assert s.press("Space").sweep

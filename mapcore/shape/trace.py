@@ -16,7 +16,6 @@ from mapcore.describe import say
 from mapcore.describe import words
 from mapcore.shape import scan as S
 
-ASSERTIVE = "assertive"
 TONE = "trace_edge"       # the earcon of the tone that goes on
 TONE_S = 0.1              # from one move of the tone to the next; it glides between them
 # Height is all in the pitch here, with no row to count, so it has three times the scan's half octave. The top is as
@@ -57,14 +56,6 @@ class TraceCommands:
             return (v - low) / wide if wide > 0 else np.full(len(v), 0.5)
 
         return share(np.asarray(px, dtype=float)), share(np.asarray(py, dtype=float))
-
-    def _shape_trace_stop(self):
-        """Space while it goes: stopped, and back where it started, so Space then starts it afresh (P6-T52)."""
-        drive = self.shape.drive
-        drive.pause()
-        drive.jump(drive.began_m)
-        drive.beat = 0
-        return self.Response().speak(say("shape_mode.drive.trace_stopped"), ASSERTIVE)
 
     def _shape_trace_step(self, r):
         """One move: on by the time gone since the last, so a late move does not make the lap longer; the sound

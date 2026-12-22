@@ -216,17 +216,17 @@ class RoamCommands:
             say("shape_mode.roam.top_left" if top else "shape_mode.roam.bottom_right"), ASSERTIVE)
 
     def _shape_roam_again(self):
-        """Space: the beep where the cursor is, again; with the pulsing sound, it starts or pauses."""
+        """Space: the beep where the cursor is, again; with the pulsing sound, it starts or stops (P6-T53)."""
         not_ready = self._shape_roam_not_ready()
         if not_ready is not None:
             return not_ready
         if self.shape.pulsing:
-            return self._shape_roam_pause()
+            return self._shape_roam_pause("shape_mode.stopped")
         return self._shape_roam_play(self.Response())
 
-    def _shape_roam_pause(self):
+    def _shape_roam_pause(self, words: str = "shape_mode.paused"):
         self.shape.pulsing = False
-        return self.Response().speak(say("shape_mode.paused"), ASSERTIVE)
+        return self.Response().speak(say(words), ASSERTIVE)
 
     def _shape_roam_play(self, r):
         """What the cursor's cell sounds as: a beep, in place of one still playing, or the pulse going on from here."""

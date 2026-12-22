@@ -184,7 +184,7 @@ commands:
   - {name: shape.row_down, label: "Scan the row below", region: shape}
   - {name: shape.row_first, label: "To the top of the scan, 12 o'clock when driving round or tracing the edge, or the top left when roaming", region: shape}
   - {name: shape.row_last, label: "To the bottom of the scan, 6 o'clock when driving round or tracing the edge, or the bottom right when roaming", region: shape}
-  - {name: shape.row_again, label: "Scan the row again, go on with a paused scan, start and pause a drive or tracing the edge, or hear the roaming cursor's place", region: shape}
+  - {name: shape.row_again, label: "Scan the row again, stop a scan, start and stop a drive or tracing the edge, go on after a pause, or hear the roaming cursor's place", region: shape}
   # Pause a scan (P6-T35): Page Down then goes into the ninth of the view the scan had reached.
   - {name: shape.pause, label: "Pause the scan, the drive, tracing the edge or the roaming sound", region: shape}
   - {name: shape.scan_all, label: "Scan every row, top to bottom", region: shape}

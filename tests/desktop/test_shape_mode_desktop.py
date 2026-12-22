@@ -133,7 +133,7 @@ def test_a_drive_plays_its_beacons_on_the_driving_clock(qtbot, test_pack, tmp_pa
     before = len(w.spatial.played)
     qtbot.keyClick(w.map, Qt.Key.Key_Space)
     _settle(qtbot, w, lambda: len(w.spatial.played) >= before + 3)
-    assert all(p["sound"] == "beacon" for p in w.spatial.played[before:]) and w.spatial.hum_now is not None
+    assert all(p["sound"] == "beacon_north" for p in w.spatial.played[before:]) and w.spatial.hum_now is not None
     qtbot.keyClick(w.map, Qt.Key.Key_Space)
     QApplication.processEvents()
     assert w.announcer.texts[-1] == "Paused." and w.spatial.hum_now is None

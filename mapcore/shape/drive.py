@@ -1,7 +1,7 @@
-"""The drive of shape mode (P6-T37; TCH-5, SON-10, AD-10): round the edge of one part of an area, clockwise from its
-most northerly point, heard as beacons.
+"""The drive of shape mode (P6-T37, P6-T38; TCH-5, SON-10, AD-10): round the edge of one part of an area, clockwise
+from 12 o'clock, the edge due north of the part's middle, heard as beacons.
 
-Each beacon is a compass direction, north, east, south or west, and has a pitch of its own. The beacons switched on
+Each beacon is a compass direction, north, east, south or west, and has a sound of its own. The beacons switched on
 play in turn, one a beat, each from its direction relative to the way the drive is heading, and lower when behind, so
 a bend in the edge is heard as the beacons swinging round.
 
@@ -22,19 +22,18 @@ from mapcore.shape import measures as M
 BEAT_S = 0.4              # from one beacon to the next
 LAP_S = 60.0              # the automatic speed goes round in about this long
 DETAIL_PIXELS = 8.0       # the edge is driven at about this many pixels of the scale, so only the main bends at first
-# Each beacon's bearing and pitch, in the order they take turns, clockwise. The pitches are highest in the north and
-# lowest in the south, and further apart than the drop in pitch behind you (0.84), so a beacon behind you is never at
-# the pitch of another.
-BEACONS = {"north": (0.0, 1.6), "east": (90.0, 1.2), "south": (180.0, 0.675), "west": (270.0, 0.9)}
+# Each beacon's bearing, in the order they take turns, clockwise. Its sound is the earcon beacon_north and so on.
+BEACONS = {"north": 0.0, "east": 90.0, "south": 180.0, "west": 270.0}
 
 
 @dataclass
 class Drive:
-    """A drive round one part. The points run clockwise from the most northerly, and end where they began."""
+    """A drive round one part. The points run clockwise from 12 o'clock, and end where they began."""
     xy: np.ndarray            # in the shape's own projection
     along: np.ndarray         # how far round each point is, in metres on the ground
     projection: object
     reach_m: float            # an edge within this of a neighbour is a border
+    six_m: float              # how far round 6 o'clock is
     at_m: float = 0.0         # how far round the drive is
     running: bool = False
     due: float = 0.0          # when the next beat is, by the session's clock
@@ -45,6 +44,11 @@ class Drive:
     @property
     def length_m(self) -> float:
         return float(self.along[-1])
+
+    def jump(self, metres: float) -> None:
+        """To another place on the edge: what the edge is there is said afresh."""
+        self.at_m = metres
+        self.edge = self.edge_next = None
 
     @property
     def finished(self) -> bool:
@@ -79,21 +83,43 @@ def ring_of(geom, tolerance: float) -> np.ndarray:
     return xy[::-1] if twice_area > 0 else xy
 
 
+def clock_points(shape, part, xy: np.ndarray):
+    """12 and 6 o'clock on a closed ring: where the meridian through the part's middle, its geometric centre, meets
+    the ring furthest north and furthest south, each as (the ring's segment, the point). When the meridian meets it
+    only once, as round a pole, 6 o'clock is None; when never, 12 o'clock is the most northerly point."""
+    middle = part.geom.centroid
+    _lat0, lon0 = shape.projection.inverse(middle.x, middle.y)
+    lat, lon = shape.projection.inverse_many(xy)
+    off = (lon - lon0 + 180.0) % 360.0 - 180.0
+    a, b = off[:-1], off[1:]
+    k = np.flatnonzero(((a <= 0) != (b <= 0)) & (np.abs(a - b) < 180.0))   # not where it passes the far side
+    if not len(k):
+        top = int(np.argmax(lat[:-1]))
+        return (top, xy[top]), None
+    t = a[k] / (a[k] - b[k])
+    lats = lat[k] + t * (lat[k + 1] - lat[k])
+    points = xy[k] + t[:, None] * (xy[k + 1] - xy[k])
+    top, bottom = int(np.argmax(lats)), int(np.argmin(lats))
+    return (int(k[top]), points[top]), (int(k[bottom]), points[bottom]) if len(k) > 1 else None
+
+
 def make(shape, part, tolerance: float) -> Drive:
     """The drive round a part's edge, at a tolerance in metres. Holes in it, such as lakes, are not driven round."""
-    xy = ring_of(part.geom, tolerance)[:-1]
-    lat, _lon = shape.projection.inverse_many(xy)
-    xy = np.roll(xy, -int(np.argmax(lat)), axis=0)
-    xy = np.vstack([xy, xy[:1]])
     # Points between the corners, so a long side is measured on the ground, and followed, as it bows.
-    line = shapely.segmentize(shapely.LineString(xy), max(shapely.length(shapely.LineString(xy)) / 2000.0, 1.0))
-    xy = shapely.get_coordinates(line)
+    line = shapely.LineString(ring_of(part.geom, tolerance))
+    xy = shapely.get_coordinates(shapely.segmentize(line, max(line.length / 2000.0, 1.0)))
+    (k, twelve), six = clock_points(shape, part, xy)
+    xy = np.vstack([twelve, xy[k + 1:-1], xy[:k + 1], twelve])
     lat, lon = shape.projection.inverse_many(xy)
     p, q = np.radians(lat), np.radians(lon)
     h = np.sin(np.diff(p) / 2) ** 2 + np.cos(p[:-1]) * np.cos(p[1:]) * np.sin(np.diff(q) / 2) ** 2
     steps = 2.0 * M.EARTH_R * np.arcsin(np.minimum(1.0, np.sqrt(h)))
-    return Drive(xy=xy, along=np.concatenate([[0.0], np.cumsum(steps)]), projection=shape.projection,
-                 reach_m=M.BORDER_REACH * tolerance)
+    along = np.concatenate([[0.0], np.cumsum(steps)])
+    six_m = float(along[-1]) / 2.0
+    if six is not None:
+        flat = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(xy, axis=0).T))])
+        six_m = float(np.interp(shapely.LineString(xy).project(shapely.Point(six[1])), flat, along))
+    return Drive(xy=xy, along=along, projection=shape.projection, reach_m=M.BORDER_REACH * tolerance, six_m=six_m)
 
 
 def edge_at(shape, drive: Drive) -> str | None:

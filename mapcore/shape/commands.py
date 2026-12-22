@@ -703,8 +703,10 @@ class ShapeCommands:
 
     def _shape_row_edge(self, top: bool):
         """Ctrl+Home and Ctrl+End: to the top or the bottom, without a scan; the next Up or Down plays the top row
-        or the bottom row (P6-T34)."""
+        or the bottom row (P6-T34). With driving chosen, to 12 or 6 o'clock on the edge (P6-T38)."""
         s = self.shape
+        if self._shape_drives():
+            return self._shape_drive_jump(top)
         s.row = None if top else self._shape_rows() + 1
         return self.Response().speak(say("shape_mode.row_top" if top else "shape_mode.row_bottom"), ASSERTIVE)
 
@@ -856,19 +858,44 @@ class ShapeCommands:
             return self.Response().speak(say("shape_mode.paused"), ASSERTIVE)
         if self.settings["mute"]:
             return self.Response().speak(say("shape_mode.drive.muted"), ASSERTIVE)
-        if s.drive is not None:   # paused: on from where it stopped, with nothing said over the beacons
+        if s.drive is not None and s.drive.beat:   # paused: on from where it stopped, with nothing said over the beacons
             s.drive.running, s.drive.due = True, self.clock()
             return self.Response()
-        part = self._shape_drive_part()
-        if part is None:
+        if not self._shape_drive_ready():
             return self.Response().speak(say("shape_mode.drive.one_part"), ASSERTIVE)
-        s.drive = drive = self._shape_drive_make(part)
+        drive = s.drive
         drive.running, drive.due = True, self.clock() + D.BEAT_S
-        text = say("shape_mode.drive.started", length=words.distance_text(drive.length_m, self._units()),
+        text = say("shape_mode.drive.started", place=say("shape_mode.drive.six" if drive.at_m else "shape_mode.drive.twelve"),
+                   length=words.distance_text(drive.length_m - drive.at_m, self._units()),
                    speed=self._shape_speed_words(self._shape_drive_kmh(drive.length_m)))
         if not self._shape_beacons_on():
             text += " " + say("shape_mode.drive.no_beacons")
         return self.Response().speak(text, ASSERTIVE)
+
+    def _shape_drive_ready(self) -> bool:
+        """The drive made, at 12 o'clock, if there is none yet: False when more than one part is shown."""
+        s = self.shape
+        if s.drive is None:
+            part = self._shape_drive_part()
+            if part is None:
+                return False
+            s.drive = self._shape_drive_make(part)
+        return True
+
+    def _shape_drive_jump(self, twelve: bool):
+        """Ctrl+Home and Ctrl+End with driving chosen (P6-T38): to 12 or 6 o'clock, the edge due north or due south
+        of the part's middle. A drive going on goes on from there; else Space starts it from there."""
+        s = self.shape
+        if s.working or s.shape is None:
+            return self._shape_not_ready()
+        if not self._shape_drive_ready():
+            return self.Response().speak(say("shape_mode.drive.one_part"), ASSERTIVE)
+        drive = s.drive
+        drive.jump(0.0 if twelve else drive.six_m)
+        if not drive.running:
+            drive.beat = 0   # a new start: Space says where from, how far and how fast
+        return self.Response().speak(say("shape_mode.drive.at_twelve") if twelve else say(
+            "shape_mode.drive.at_six", percent=round(100.0 * drive.six_m / drive.length_m)), ASSERTIVE)
 
     def _shape_beacons_on(self) -> list[str]:
         return [b for b in D.BEACONS if self.settings[f"shape_beacon_{b}"]]
@@ -903,14 +930,14 @@ class ShapeCommands:
         return r
 
     def _shape_beacon(self, name: str, heading: float) -> dict:
-        """A beacon as a placed sound: the orientation beacon's sound and volume, at the beacon's own pitch."""
+        """A beacon as a placed sound: each has a sound of its own, the earcon beacon_north and so on, with its
+        volume and file in the Earcons tab (P6-T38)."""
         from mapcore.sound.scene import place
 
-        bearing, pitch = D.BEACONS[name]
-        placed = place("beacon", bearing, 0.0, heading, 1.0, self.curve(), self.settings["sound_mode"]).to_dict()
-        placed["file"] = self.earcon_file("beacon")
-        placed["gain"] = placed["file"]["gain"] = self.settings["beacon_volume"] / 100.0
-        placed["pitch"] = float(placed["pitch"] * pitch)
+        sound = f"beacon_{name}"
+        placed = place(sound, D.BEACONS[name], 0.0, heading, 1.0, self.curve(), self.settings["sound_mode"]).to_dict()
+        placed["file"] = self.earcon_file(sound)
+        placed["gain"] *= placed["file"]["gain"]
         return placed
 
     def _shape_speed_words(self, kmh: float) -> str:

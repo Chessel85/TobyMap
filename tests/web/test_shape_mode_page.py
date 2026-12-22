@@ -94,7 +94,7 @@ def test_a_drive_in_the_browser(page, site_url):
     before = app.evaluate("window.tobymap.placed.length")
     app.focus("#map")
     app.keyboard.press("Space")
-    wait_for(app, "Driving clockwise from the north. ")
+    wait_for(app, "Driving clockwise from 12 o'clock. ")
     app.wait_for_function(f"window.tobymap.placed.length >= {before + 3}")
     app.keyboard.press("Space")
     wait_for(app, "Paused.")

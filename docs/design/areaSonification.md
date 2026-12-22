@@ -109,13 +109,13 @@ Built in TobyMap as P6-T32, with the grid dividing into thirds, as the PO chose.
 
 ## Agreed: the drive around the perimeter (22 December 2026)
 
-Built in TobyMap as P6-T37, from Ideas 5 and 6 and the PO's notes.
+Built in TobyMap as P6-T37, from Ideas 5 and 6 and the PO's notes, and changed as P6-T38 after the PO tried it.
 
 ### What the PO asked for
 
 * The first group of the Information panel, Listen, chooses the raster scan or driving.
-* The drive starts from the north and goes clockwise.
-* Beacons can be on at any of north, east, south and west. Each has its own pitch, and they play in turn.
+* The drive starts from 12 o'clock and goes clockwise. Ctrl+Home goes to 12 o'clock and Ctrl+End to 6 o'clock.
+* Beacons can be on at any of north, east, south and west. Each has a sound of its own, and they play in turn.
 * The speed is set in kilometres an hour. The beacons and the speed are set in the Listen group.
 * Space starts and pauses the drive.
 * Back at the starting point, the drive stops with a small fanfare.
@@ -123,7 +123,8 @@ Built in TobyMap as P6-T37, from Ideas 5 and 6 and the PO's notes.
 ### As built
 
 * With Driving chosen, the Listen group also lists the four beacons, each on or off, and the speed. Enter switches a beacon, or opens the speed. North is on at first. All are kept for next time, and a change while driving is heard at the next beacon sound.
-* The pitches: north highest, then east, west, and south lowest. A beacon behind you is a little lower and muffled, as elsewhere in TobyMap, but never as low as the next beacon's pitch.
+* 12 o'clock is where a line due north from the middle of the part, its geometric centre, last meets the edge, and 6 o'clock the same due south. So 12 o'clock is not always the most northerly point, and 6 o'clock is not always half the distance round: TobyMap says how far round it is.
+* The sounds: north a bell, east two knocks on wood, south a deep drum, west a short buzz. The first try, one sound at four pitches, was not useful. A beacon behind you is a little lower and muffled, as elsewhere in TobyMap. Each has its own volume and file in the Earcons tab.
 * A beacon sounds every 0.4 seconds, whatever the speed. With four on, each is heard every 1.6 seconds.
 * The speed is automatic at first (0 in its box): once round in about a minute, whatever the size of the shape. Chad is 330,000 kilometres an hour, Fiji's largest island 34,000. TobyMap says the length and the speed as the drive starts.
 * The driving hum plays, higher at a faster speed than the automatic one.
@@ -131,10 +132,11 @@ Built in TobyMap as P6-T37, from Ideas 5 and 6 and the PO's notes.
 * Where the edge changes, it says "Border with France." or "Coast."
 * The edge followed suits the scale when the drive starts, so a closer scale hears more of the inlets, down to the outline the measures use. The map stays still.
 
-### Not built, to decide after trying it
+* Sharp corners are not said or clicked, and the map stays still. The PO agreed to leave both so.
 
-* Sharp corners said, "Sharp left", or played as a click.
-* The map following the drive, or a mark on the map where the drive is.
+### Still to find out
+
+* Whether more than one beacon is useful, now that each has its own sound.
 
 ## Proposed: a "Currently visible" group (22 December 2026)
 

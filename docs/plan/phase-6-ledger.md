@@ -4,13 +4,20 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-22 December 2026: P6-T37 done (the drive round the edge). Before it, P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
+22 December 2026: P6-T38 done (12 and 6 o'clock, a sound for each beacon). Before it, P6-T37 done (the drive round the edge). Before it, P6-T36 done (row pitch, the working click). Before it, P6-T35 done, from the PO's notes on P6-T34 and answers to DP336 and DP337. Before it, P6-T34 done, from the PO's notes on P6-T33; DP336 and DP337 asked. Before it, P6-T33 done, from the PO's notes on P6-T32. Before it, P6-T32 done, the shape grid in thirds, as the PO chose. P6-T30 and P6-T31 done before it, asked for by the PO from docs/design/areaSonification.md. The parts chosen in shape mode are drawn, scanned and measured alone. The PO abandoned the batch 3 checklist as too confusing, so its results will not come; the work goes on one feature at a time from areaSonification.md.
 
 ### To pick up next
 
-1. The PO tries the drive (P6-T37). Not built, to decide after that: sharp corners said or clicked, and the map following the drive.
+1. The PO tries the four beacon sounds (P6-T38), as more than one beacon did not seem useful with one sound at four pitches. Sharp corners and the map following the drive are left out, as the PO agreed.
 2. The next features in docs/design/areaSonification.md: "Proposed: a Currently visible group", then "Option to look into: internal features", one at a time. For "Currently visible": _shape_view_box() gives the grid position's box, and _shape_show_tree the items.
 3. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+
+### What P6-T38 built
+
+* drive.clock_points: where the meridian through the part's geometric centre meets the ring furthest north and south; Drive.six_m; Drive.jump. A meridian met once, as round a pole, makes 6 o'clock half way.
+* _shape_drive_jump for shape.row_first and shape.row_last with driving chosen. A drive not going is a new start (beat 0), so Space says where from, how far and how fast.
+* Earcons beacon_north and the other three, made by tools/make_shape_beacons.py through make_placeholder_sounds.py. BEACONS holds bearings only.
+* Requirements: TCH-5, SON-6.
 
 ### What P6-T37 built
 

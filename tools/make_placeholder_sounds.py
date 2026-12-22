@@ -51,6 +51,7 @@ TONES = {
     "layer_park": [(440, 0.1), (554, 0.1), (659, 0.14)],
     "layer_poi": [(1040, 0.05), (1040, 0.05)],
     "beacon": [],   # made by make_beacon_samples.soft_whump instead (P2-T16h)
+    "beacon_north": [], "beacon_east": [], "beacon_south": [], "beacon_west": [],   # make_shape_beacons.py (P6-T38)
     "drive_hum": [],   # made by make_hum_samples.soft_whine instead, a loop (P5-T6f)
     # P6-T27: shape mode's scan. Each sample of a row is 50 ms, so the tones last as long and run into each other.
     "scan_land": [(880, 0.05)],
@@ -98,6 +99,15 @@ def write_hum(path: Path) -> None:
     make_hum_samples.write(path, make_hum_samples.soft_whine())
 
 
+def write_shape_beacon(path: Path, event: str) -> None:
+    """A beacon of shape mode's drive, each a sound of its own (tools/make_shape_beacons.py, P6-T38)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import make_beacon_samples
+    import make_shape_beacons
+
+    make_beacon_samples.write(path, make_shape_beacons.make(event))
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=str(ROOT / "sounds"))
@@ -110,6 +120,8 @@ def main(argv=None) -> int:
             continue
         if e["event"] == "beacon":
             write_beacon(target)
+        elif e["event"].startswith("beacon_"):
+            write_shape_beacon(target, e["event"])
         elif e["event"] == "drive_hum":
             write_hum(target)
         else:

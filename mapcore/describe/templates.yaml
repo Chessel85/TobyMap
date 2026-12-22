@@ -2006,7 +2006,12 @@ shape_mode:
     speed_item: "Speed: {speed}"
     automatic: "automatic, once round in about a minute"
     speed_title: "Driving speed in shape mode"
-    started: "Driving clockwise from the north. {length} at {speed}."
+    started: "Driving clockwise from {place}. {length} at {speed}."
+    # Ctrl+Home and Ctrl+End on a drive (P6-T38): above and below the middle of the part, on its edge.
+    twelve: "12 o'clock"
+    six: "6 o'clock"
+    at_twelve: "12 o'clock."
+    at_six: "6 o'clock, {percent} percent of the way round."
     no_beacons: "No beacon is on."
     one_part: "Choose one part in the Show group first."
     muted: "Sound is muted, so the drive has nothing to play."

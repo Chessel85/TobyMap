@@ -238,13 +238,13 @@ Built in TobyMap as P6-T45, from Idea 7 and the PO's notes. To be tried by the P
 * The number pad's digits move too: 7 north-west, 8 north, 9 north-east, 4 west, 6 east, 1 south-west, 2 south and 3 south-east.
 * It is a raster scan by hand, where you control the position both across and down, so you can follow an edge.
 
-### As built (P6-T45, changed as P6-T46 to P6-T49 after the PO tried it)
+### As built (P6-T45, changed as P6-T46 to P6-T50 after the PO tried it)
 
 * "Roaming" is the fourth choice in the Listen group. The cursor starts at the top left, and is drawn as a ring.
 * It moves over the raster scan's own cells: 33 across and 21 down at first. Both are multiples of 3, so one cell becomes exactly 3 by 3 cells one step closer in. The Sound tab of Settings changes the number down, for the scan and Roaming together, from 6 to 60 in threes. The number across is fixed.
 * The cells cover the land's box, not the whole window. So the land reaches the top, bottom, left and right cells, however tall or wide the area is.
 * A key held keeps moving, with no click between the sounds. It waits 0.2 seconds after the press, so a tap moves one cell, then makes 12 moves a second (P6-T47, P6-T48). "Roaming in shape mode, holding a key: positions a second" in the Sound tab of Settings changes the rate, from 1 to 30.
-* At a side there is no sound and nothing is said. A diagonal move slides along the side.
+* At a side nothing is said. A diagonal move slides along the side.
 * Ctrl+Home goes to the top left and Ctrl+End to the bottom right, and says so.
 * The sound comes from where the cell is across, and is a little higher towards the top, as in the scan.
 * Page Down and End draw the grid position the cursor is in, filling the view, and the cursor stays at its exact place on the ground.
@@ -261,7 +261,7 @@ Two items under the Listen group's choices, while Roaming is chosen. Each opens 
   * Higher for more land in the cell, low for none. This is the choice at first, and is what the raster scan plays.
   * Any land in the cell.
   * Land at the middle of the cell.
-* Off the land, beeps and pulses all play the low sound, whichever is chosen. With beeps, no sound on a move means you are at a side (P6-T47, P6-T48). With pulses, trying to move past a side plays the Blocked sound in place of one pulse, once for each press, however long the key is held (P6-T49).
+* Off the land, beeps and pulses all play the low sound, whichever is chosen. Trying to move past a side plays the Blocked sound, in place of the beep or of one pulse, once for each press, however long the key is held (P6-T49, P6-T50).
 * "Sound" has two choices:
   * A beep for each move. This is the choice at first. Space plays it again.
   * Pulses, faster near an edge. They start at the first move and go on by themselves. Space pauses and goes on, and Ctrl+Space pauses.

@@ -555,6 +555,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T47: from your notes on P6-T46: when roaming, the pulses play the low sound off the land whatever is chosen; a held key repeats with no longer wait first, 8 moves a second, which is a setting. Opus.
 * [x] P6-T48: from your notes on P6-T47: when roaming, beeps too play the low sound off the land; a held key waits 0.2 seconds, then makes 12 moves a second. Opus.
 * [x] P6-T49: from your notes on P6-T48: when roaming with pulses, a move past a side plays the blocked sound in place of one pulse; England's Show group no longer has Great Britain in it, but "the mainland". Opus.
+* [x] P6-T50: at your request, when roaming with beeps too, a move past a side plays the blocked sound. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

@@ -150,14 +150,18 @@ def test_a_held_key_waits_a_little_then_repeats_at_its_own_rate(s):
     assert spoken(s.press("Right")) and s.hold_due() is None   # said once
 
 
-def test_at_a_side_nothing_is_heard_or_said_and_a_diagonal_move_slides_along_it(s):
+def test_at_a_side_the_blocked_sound_plays_once_for_each_press_and_a_diagonal_move_slides_along_it(s):
     s._shape_roam_put(0, 10)
     r = s.press("Left")
-    assert not spoken(r) and not r.sweep and cell(s) == (0, 10)
-    assert s.press("Num 7").sweep and cell(s) == (0, 9)
+    assert not spoken(r) and cell(s) == (0, 10)
+    [note] = r.sweep   # P6-T50
+    assert note["sound"] == "blocked" and note["pan"] < 0 and note["at_s"] == 0.0
+    r = s.run("shape.roam_left", held=True, repeat=True)   # still held: once is enough, and it is not cut off
+    assert r.sweep is None
+    assert [n["sound"] for n in s.press("Num 7").sweep] != ["blocked"] and cell(s) == (0, 9)
     s._shape_roam_put(3, s._shape_rows() - 1)
     r = s.press("Down")
-    assert not spoken(r) and not r.sweep
+    assert not spoken(r) and [n["sound"] for n in r.sweep] == ["blocked"]
 
 
 def test_ctrl_home_and_ctrl_end_go_to_the_corners_and_say_so(s):
@@ -247,7 +251,7 @@ def test_at_a_side_the_blocked_sound_takes_the_place_of_one_pulse_for_each_press
     assert r.beacon["placed"] is not None and "once" in r.beacon
     set_to(s, "shape_roam_sound", "beep")
     r = s.press("Left")
-    assert not r.sweep and "once" not in r.beacon
+    assert [n["sound"] for n in r.sweep] == ["blocked"] and "once" not in r.beacon
 
 
 @pytest.mark.parametrize("stop", ["leave", "scan", "mute"])

@@ -817,11 +817,13 @@ class MapSession(ShapeCommands):
                     said["text"] = f"{left} {said['text']}"
                 else:
                     r.speak(left, ASSERTIVE)
-            if shape_place is not None and r.sweep is None and self._sweeping:
+            # A roaming key still held at a side adds nothing, so the blocked sound is left to finish (P6-T50).
+            left_on = r.sweep is None and bool(args.get("repeat")) and name.startswith("shape.roam_")
+            if shape_place is not None and r.sweep is None and self._sweeping and not left_on:
                 r.sweep = []   # any other key in shape mode, or leaving it, stops a sweep (P6-T27)
                 if self.shape is not None:
                     self.shape.playing = None
-            if shape_place is not None:
+            if shape_place is not None and not left_on:
                 self._sweeping = bool(r.sweep)
             r = self._record(name, r, started)
         finally:

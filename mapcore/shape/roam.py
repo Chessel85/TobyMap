@@ -1,4 +1,4 @@
-"""Roaming in shape mode (P6-T45, P6-T46 to P6-T49; TCH-5, TCH-1, AD-10): the raster scan by hand.
+"""Roaming in shape mode (P6-T45, P6-T46 to P6-T50; TCH-5, TCH-1, AD-10): the raster scan by hand.
 
 The map stays still and you move a cursor about it, the roaming cursor, one scan cell at a time: the arrow keys and
 the number pad's digits, 7 up and to the left, 9 up and to the right, and so on. The cells are the raster scan's own
@@ -6,8 +6,8 @@ the number pad's digits, 7 up and to the left, 9 up and to the right, and so on.
 
 What is heard is a setting: the land tone for the point at the cell's middle, or for any land in the cell, or the
 scan's own tone, higher the more of the cell is land and low with none. How is another: a beep for each move, or a
-sound that goes on, pulsing faster near an edge. Off the land both play the low tone, so a move with no beep is a side
-stopping you (P6-T47, P6-T48). The pulse goes on there, so the blocked sound takes the place of one pulse (P6-T49). The pulse is the session's one beat, which the orientation beacon has at other
+sound that goes on, pulsing faster near an edge. Off the land both play the low tone, and at a side the
+blocked sound plays, in place of the beep or of one pulse (P6-T47 to P6-T50). The pulse is the session's one beat, which the orientation beacon has at other
 times, so the shells play it as they do the beacon.
 
 A key held moves on the session's own hold clock: after HOLD_WAIT_S, then at the setting's rate (P6-T47, P6-T48).
@@ -172,8 +172,8 @@ class RoamCommands:
                 "left": 1, "unlimited": True, "tick": False}
 
     def _shape_roam_move(self, across: int, down: int, repeat: bool = False):
-        """One cell that way. At a side it says nothing: a beep is not played, and the blocked sound takes the place of one
-        pulse, once for each press (P6-T49). A diagonal move slides along the side."""
+        """One cell that way. At a side it says nothing: the blocked sound takes the place of the beep, or of one pulse, once
+        for each press (P6-T49, P6-T50). A diagonal move slides along the side."""
         if not self._shape_roams():
             return self.Response()
         not_ready = self._shape_roam_not_ready()
@@ -188,12 +188,18 @@ class RoamCommands:
         return self._shape_roam_play(self.Response(redraw=True))
 
     def _shape_roam_side(self, repeat: bool):
-        if self.settings["shape_roam_sound"] != "pulse":
-            return self.Response()
         told, self.shape.at_side = repeat and self.shape.at_side, True
+        bump = None
         if not told and self.earcon_on("blocked"):
-            self.shape.bump = self._shape_roam_placed("blocked", self._shape_roam_cell()[0])
-        return self._shape_roam_play(self.Response())
+            bump = self._shape_roam_placed("blocked", self._shape_roam_cell()[0])
+        r = self.Response()
+        if self.settings["shape_roam_sound"] == "pulse":
+            self.shape.bump = bump
+            return self._shape_roam_play(r)
+        if bump is not None:
+            self.shape.playing = None
+            r.sweep = [dict(bump, at_s=0.0)]
+        return r
 
     def _shape_roam_corner(self, top: bool):
         """Ctrl+Home and Ctrl+End: the top left cell in view, or the bottom right one, said."""

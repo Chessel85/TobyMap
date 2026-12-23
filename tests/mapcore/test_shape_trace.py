@@ -314,17 +314,17 @@ def test_closer_in_from_a_paused_trace_goes_to_where_it_had_reached(s):
     for _ in range(23):
         beat(s)
     s.press("Ctrl+Space")
-    ground = s._shape_trace_paused()
+    ground = s._shape_trace_reached()
     for _ in range(3):
         r = s.press("Page Down")
         assert "Position" in spoken(r)[0] and s.drive_due() is None
         # In view, near where it was, and still paused, so the next step closer goes on in.
-        at = s._shape_roam_screen(s._shape_roam_view(), s._shape_trace_paused())
+        at = s._shape_roam_screen(s._shape_roam_view(), s._shape_trace_reached())
         x0, y0, x1, y1 = s.shape.frame(W, H)
         assert x0 - 1 <= at[0] <= x1 + 1 and y0 - 1 <= at[1] <= y1 + 1
         was = s._shape_roam_screen(s._shape_roam_view(), ground)
         assert np.hypot(at[0] - was[0], at[1] - was[1]) < 60
-        ground = s._shape_trace_paused()
+        ground = s._shape_trace_reached()
     at_m = s.shape.drive.at_m
     s.press("Space")
     beat(s)
@@ -337,18 +337,46 @@ def test_end_from_a_paused_trace_goes_in_to_the_edge_there(s):
         beat(s)
     s.press("Ctrl+Space")
     s.press("End")
-    assert not s.shape.grid_in() and s._shape_trace_paused() is not None and s.shape.drive.view[0] == s.shape.level
+    assert not s.shape.grid_in() and s._shape_trace_reached() is not None and s.shape.drive.view[0] == s.shape.level
 
 
-def test_closer_in_from_a_trace_going_or_not_begun_goes_to_the_middle(s):
+def test_closer_in_from_a_trace_going_goes_to_where_it_is_and_waits_there(s):
+    s.press("Space")
+    for _ in range(23):
+        beat(s)
+    ground = s._shape_trace_reached()
+    r = s.press("Page Down")
+    assert r.tones["placed"] == [] and s.drive_due() is None and "Position" in spoken(r)[0]
+    was = s._shape_roam_screen(s._shape_roam_view(), ground)
+    x0, y0, x1, y1 = s.shape.frame(W, H)
+    assert x0 - 1 <= was[0] <= x1 + 1 and y0 - 1 <= was[1] <= y1 + 1
+    s.press("Space")
+    assert beat(s).tones["placed"]
+
+
+def test_closer_in_from_a_trace_not_begun_goes_to_the_middle(s):
     s.press("Ctrl+Home")
     s.press("Page Down")
     assert (s.shape.grid_col, s.shape.grid_row) == (1, 1) and s.shape.drive is None
-    s.press("Home")
+
+
+def test_the_first_sound_is_due_at_once(s):
     s.press("Space")
-    beat(s)
-    s.press("Page Down")
-    assert (s.shape.grid_col, s.shape.grid_row) == (1, 1) and s.shape.drive is None
+    assert s.drive_due() == 0 and s.run("drive.step").tones["placed"][0]["gain"] > 0
+
+
+def test_a_cell_reads_no_more_of_the_outline_than_is_traced(s, monkeypatch):
+    """The whole outline as fine as it is drawn took seconds to join before the first sound (P6-T56)."""
+    read, outline = [], s.store.outline
+    monkeypatch.setattr(s.store, "outline", lambda a, tolerance=None, within=None: (
+        read.append((tolerance, within)), outline(a, tolerance, within=within))[1])
+    for _ in range(4):
+        if not s.shape.grid_in():
+            break
+    s.shape.place(W, H)
+    s._shape_trace_make(s._shape_chosen()[0])
+    pixel = s.shape.across_m(W) / W
+    assert all(w is not None and t == pytest.approx(T.READ_PIXELS * pixel) for t, w in read) and len(read) <= 1
 
 
 def test_between_stretches_the_tone_is_silent_and_does_not_glide(s):
@@ -372,15 +400,23 @@ def test_between_stretches_the_tone_is_silent_and_does_not_glide(s):
 
 
 def test_going_to_another_cell_stops_it_and_space_traces_what_is_there(s):
+    edges = [(c, r) for c, r, drive in cells(s, 1) if drive is not None]
+    to_cell(s, 0, 0, 0)
     s.press("Space")
     beat(s)
     r = s.press("Page Down")
-    assert r.tones["placed"] == [] and s.drive_due() is None and s.shape.drive is None
-    col, row = next((c, r) for c, r, drive in cells(s, 1) if drive is not None)
-    to_cell(s, 1, col, row)
+    assert r.tones["placed"] == [] and s.drive_due() is None
+    # On to a cell beside it that has an edge, by its keys, with the trace of this one going.
+    here = s.shape.grid_col, s.shape.grid_row
+    keys = {(-1, 0): "Shift+Left", (1, 0): "Shift+Right", (0, -1): "Shift+Up", (0, 1): "Shift+Down"}
+    way, key = next((w, k) for w, k in keys.items() if (here[0] + w[0], here[1] + w[1]) in edges)
     s.press("Space")
     beat(s)
-    assert s.shape.drive.view[:3] == (1, col, row)
+    r = s.press(key)
+    assert r.tones["placed"] == [] and s.drive_due() is None and s.shape.drive is None
+    s.press("Space")
+    beat(s)
+    assert s.shape.drive.view[:3] == (1, here[0] + way[0], here[1] + way[1])
     s.press("Home")
     assert s.drive_due() is None
     s.press("Space")

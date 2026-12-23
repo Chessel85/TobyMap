@@ -7,8 +7,8 @@ no way travelled said. A turned view is traced as it is drawn.
 With all of the part in view, its whole edge is traced. Closer in, only the edge in the grid cell in view is (P6-T54), at
 a detail to suit the scale, and the cell's sides are the full left and right, and its top and bottom the highest and
 lowest pitch, as in the scan. The edge may come and go: each stretch of it is traced in its turn, clockwise round the
-part, with a short silence before the next. Going to another grid cell stops the tracing; but closer in while it is
-paused goes to where it had reached, and it stays paused there (P6-T55).
+part, with a short silence before the next. Going to another grid cell stops the tracing; but closer in goes to where
+it had reached, going or paused, and it is paused there (P6-T55, P6-T56).
 
 The tone goes at one speed as heard, whatever the scale: how far it has gone is reckoned across and up what the sound
 covers, each 1 from end to end, and the setting is the time a circle filling that would take (P6-T55).
@@ -35,6 +35,8 @@ TONE_S = 0.1              # from one move of the tone to the next; it glides bet
 SPAN_OCTAVES = 1.5
 TOP_PITCH = 2.0 ** (S.ROW_SPAN_OCTAVES / 2.0)
 CIRCLE = float(np.pi)      # once round a circle filling the view, in views: how far a trace goes in the time set
+READ_PIXELS = 4.0         # closer in, the outline is read at about this many pixels: half the detail that is traced
+WHOLE_SHARE = 1 / 300     # the whole edge that stretches are put in order by, as a share of its long side
 LEAST_PIXELS = 3.0        # a stretch of edge shorter than this on the screen is not traced
 
 
@@ -94,31 +96,46 @@ class TraceCommands:
         if s is not None and s.drive is not None and self._shape_traces() and s.drive.view != self._shape_trace_view():
             s.drive = None
 
-    def _shape_trace_rings(self, part, pixel: float, coarse: float, tolerance: float) -> list[tuple]:
-        """The part's outer edge as closed rings, clockwise, at a tolerance, each with whether it is surely the part's
-        and not an island too small to be a part. Where a pixel is finer than the outline the measures read, it is the
-        outline in view, read as finely, which can be in several polygons there."""
-        if pixel >= coarse:
-            return [(D.ring_of(part.geom, tolerance), True)]
+    def _shape_trace_rings(self, part, pixel: float, coarse: float, tolerance: float) -> list:
+        """The part's outer edge as closed rings, clockwise, at a tolerance. Where the outline the measures read is not
+        fine enough, it is the outline in view, which can be in several polygons there. Only the pieces that are this
+        part's are joined: joining all of Norway's islands took 20 seconds before a sound was heard (P6-T56)."""
+        if READ_PIXELS * pixel >= coarse:
+            return [D.ring_of(part.geom, tolerance)]
         s = self.shape
-        geoms, _tolerance = self.store.outline(s.area, pixel, within=self._shape_view_box())
-        flat = [M._project(g, s.shape.projection) for g in geoms if g is not None and not g.is_empty]
-        # Only what meets the view is joined: the pack tiles read reach beyond it, and can hold hundreds of islands.
-        pieces = shapely.get_parts(np.array(flat, dtype=object))
-        pieces = pieces[shapely.intersects(pieces, self._shape_trace_window())]
-        polygons = [p for p in M._join(pieces) if p.geom_type == "Polygon" and p.area > 0]
-        if not polygons:
+        geoms, _tolerance = self.store.outline(s.area, READ_PIXELS * pixel, within=self._shape_view_box())
+        pieces = shapely.get_parts(shapely.get_parts(np.array([g for g in geoms if g is not None], dtype=object)))
+        pieces = pieces[(shapely.get_type_id(pieces) == 3) & ~shapely.is_empty(pieces)]
+        if not len(pieces):
             return []
-        # Whose each is goes by a point well inside it: the part it is in, else the nearest one.
-        geoms = np.array([q.geom for q in s.shape.parts], dtype=object)
-        inside = shapely.point_on_surface(np.array(polygons, dtype=object))
-        nearest, distance = shapely.STRtree(geoms).query_nearest(inside, all_matches=False, return_distance=True)
-        return [(D.ring_of(polygons[i], tolerance), away == 0.0)
-                for i, k, away in zip(nearest[0].tolist(), nearest[1].tolist(), distance.tolist())
-                if s.shape.parts[k] is part]
+        pieces = shapely.transform(shapely.segmentize(pieces, M.DENSIFY_DEG), s.shape.projection.forward)
+        x0, y0, x1, y1 = self._shape_trace_window()
+        bounds = shapely.bounds(pieces)
+        meets = (bounds[:, 0] <= x1) & (bounds[:, 2] >= x0) & (bounds[:, 1] <= y1) & (bounds[:, 3] >= y0)
+        pieces, bounds = pieces[meets], bounds[meets]
+        if not len(pieces):
+            return []
+        at = shapely.point_on_surface(pieces)
+        pieces = shapely.clip_by_rect(pieces, x0, y0, x1, y1)   # the cut is beyond the view, and there is less to join
+        shapely.prepare(part.geom)
+        mine = shapely.contains(part.geom, at)
+        # The rest are islands, or this part's rim, drawn finer than the measures' outline: rim goes on beyond the view,
+        # or meets a piece that is this part's along a pack tile's cut, and is in no other part.
+        rest = np.flatnonzero(~mine)
+        if len(rest):
+            beyond = (bounds[rest, 0] < x0) | (bounds[rest, 2] > x1) | (bounds[rest, 1] < y0) | (bounds[rest, 3] > y1)
+            if mine.any():
+                touching = shapely.STRtree(pieces[mine]).query(pieces[rest], predicate="dwithin", distance=4.0 * M.GRID_M)
+                beyond[touching[0]] = True
+            rest = rest[beyond]
+        if len(rest):
+            others = np.array([q.geom for q in s.shape.parts if q is not part], dtype=object)
+            taken = shapely.STRtree(others).query(at[rest], predicate="within")[0]
+            mine[np.delete(rest, np.unique(taken))] = True
+        return [D.ring_of(p, tolerance) for p in M._join(pieces[mine]) if p.geom_type == "Polygon" and p.area > 0]
 
     def _shape_trace_window(self):
-        """A box round the view, in the shape's projection."""
+        """A box round the view, in the shape's projection: (left, bottom, right, top)."""
         from mapcore.render import globe
 
         w, h = max(self.map_size[0], 1), max(self.map_size[1], 1)
@@ -127,7 +144,7 @@ class TraceCommands:
         xy = self.shape.shape.projection.forward(np.array([(at[1], at[0]) for at in on if at is not None]))
         (x0, y0), (x1, y1) = xy.min(axis=0), xy.max(axis=0)
         spare = 0.05 * max(x1 - x0, y1 - y0)
-        return shapely.box(x0 - spare, y0 - spare, x1 + spare, y1 + spare)
+        return x0 - spare, y0 - spare, x1 + spare, y1 + spare
 
     def _shape_trace_make(self, part) -> D.Drive | None:
         """The trace of the part's edge in the grid cell in view; None when none of it is there."""
@@ -139,48 +156,55 @@ class TraceCommands:
         tolerance = D.DETAIL_PIXELS * pixel
         view, frame = self._shape_roam_view(), s.frame(w, h)
         r = globe._radius(view, w, h)
-        whole = shapely.LineString(D.make(s.shape, part, max(tolerance, coarse)).xy)   # clockwise from 12 o'clock
         found = []
-        for ring, sure in self._shape_trace_rings(part, pixel, coarse, tolerance):
+        for ring in self._shape_trace_rings(part, pixel, coarse, tolerance):
             line = shapely.LineString(ring)
             xy = shapely.get_coordinates(shapely.segmentize(line, max(20.0 * pixel, line.length / 20_000.0)))
             lat, lon = s.shape.projection.inverse_many(xy)
             px, py, depth = globe.project_points(view, lat, lon)
             px, py = w / 2 + r * px, h / 2 - r * py
-            if not sure and ((px >= 0) & (px <= w) & (py >= 0) & (py <= h)).all():
-                continue   # an island, all in view; what goes on beyond the view can be this part's rim, drawn finer
             for points, x, y in stretches(xy, px, py, depth >= 0, frame):
                 if np.hypot(np.diff(x), np.diff(y)).sum() >= LEAST_PIXELS:
-                    found.append((whole.project(shapely.Point(points[0])), points, x, y))
+                    found.append((points, x, y))
         if not found:
             return None
-        found.sort(key=lambda f: f[0])
+        if len(found) > 1:   # clockwise from 12 o'clock, by where each starts on the whole edge
+            whole = self._shape_trace_whole(part)
+            found.sort(key=lambda f: whole.project(shapely.Point(f[0][0])))
         along, starts, gone = [], [], 0.0
         x0, y0, x1, y1 = frame
-        for _at, _points, x, y in found:
+        for _points, x, y in found:
             far = gone + np.append(0.0, np.cumsum(np.hypot(np.diff(x) / (x1 - x0), np.diff(y) / (y1 - y0))))
             along.append(far)
             starts.append(gone)
             gone = float(far[-1])
         middle = part.geom.centroid
-        drive = D.Drive(xy=np.vstack([f[1] for f in found]), along=np.concatenate(along),
+        drive = D.Drive(xy=np.vstack([f[0] for f in found]), along=np.concatenate(along),
                         projection=s.shape.projection, reach_m=M.BORDER_REACH * max(tolerance, coarse),
                         six_m=gone / 2.0, middle=s.shape.projection.inverse(middle.x, middle.y))
         drive.view, drive.starts = self._shape_trace_view(), np.array(starts)
-        drive.screen = (drive.view, (np.concatenate([f[2] for f in found]) - x0) / (x1 - x0),
-                        (y1 - np.concatenate([f[3] for f in found])) / (y1 - y0))
+        drive.screen = (drive.view, (np.concatenate([f[1] for f in found]) - x0) / (x1 - x0),
+                        (y1 - np.concatenate([f[2] for f in found])) / (y1 - y0))
         return drive
 
-    def _shape_trace_paused(self) -> tuple[float, float] | None:
-        """Where a paused trace had reached, as (lat, lon); None when none is paused."""
+    def _shape_trace_whole(self, part):
+        """The part's whole edge as a line, clockwise from 12 o'clock, kept while the part is shown."""
+        s = self.shape
+        if s.trace_whole is None or s.trace_whole[0] is not part:
+            tolerance = max(READ_SHARE * long_estimate_m(s.area.record["bbox"]), WHOLE_SHARE * long_estimate_m(s.bbox))
+            s.trace_whole = (part, shapely.LineString(D.make(s.shape, part, tolerance).xy))
+        return s.trace_whole[1]
+
+    def _shape_trace_reached(self) -> tuple[float, float] | None:
+        """Where a trace going or paused has reached, as (lat, lon); None when there is none."""
         drive = self.shape.drive
-        if drive is None or not self._shape_traces() or drive.running or not drive.beat:
+        if drive is None or not self._shape_traces() or not drive.beat:
             return None
         return drive.projection.inverse(*drive.xy_at(drive.at_m))
 
     def _shape_trace_into(self, ground):
-        """After a step closer in from a paused trace (P6-T55): to the grid cell of the place it had reached, where the
-        trace is paused still, at the nearest place on the edge there, for Space to go on from. Answers that place."""
+        """After a step closer in from a trace going or paused (P6-T55, P6-T56): to the grid cell of the place it had
+        reached, where the trace is paused, at the nearest place on the edge there, for Space to go on from. Answers that place."""
         s = self.shape
         self._shape_roam_grid(ground)
         s.place(*self.map_size)

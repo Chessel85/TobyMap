@@ -230,7 +230,7 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 to P6-
 
 ## Tracing the edge (22 December 2026)
 
-Built in TobyMap as P6-T51, and changed as P6-T52, P6-T54 and P6-T55 after the PO tried it. The PO says the pitch works really nicely.
+Built in TobyMap as P6-T51, and changed as P6-T52 and P6-T54 to P6-T56 after the PO tried it. The PO says the pitch works really nicely.
 
 ### What the PO asked for
 
@@ -251,12 +251,12 @@ Built in TobyMap as P6-T51, and changed as P6-T52, P6-T54 and P6-T55 after the P
 * With the view turned by V, the edge is traced as drawn.
 * Closer in, only the edge in the grid cell in view is traced (P6-T54):
   * The cell's left and right sides are the full left and right of the sound, and its top and bottom the highest and lowest pitch, as in the scan. So the same stretch of edge sounds larger the closer in you are.
-  * It has the finer detail of the scale, read from the same outline the scan hears.
+  * It has the finer detail of the scale, read at about 4 pixels, where the scan reads at 1, so that it starts quickly (P6-T56).
   * The edge can leave the cell and come back. Each stretch is traced in turn, clockwise round the part, with a silence of about a fifth of a second before the next.
   * With no edge in the cell, Space, Ctrl+Home and Ctrl+End say "No perimeter visible."
   * Ctrl+Home goes to the start of the edge in view and Ctrl+End half way along it, as 12 and 6 o'clock may not be there.
   * Going to another grid cell or scale stops the trace. Space starts one of what is now in view.
-  * But with the trace paused, Page Down goes to the grid cell of the place it had reached, and End goes all the way in there. It is still paused there, so Space goes on from that place, and Page Down goes closer in again (P6-T55).
+  * But with the trace going or paused, Page Down goes to the grid cell of the place it had reached, and End goes all the way in there. It is paused there, so Space goes on from that place, and Page Down goes closer in again (P6-T55, P6-T56).
   * Holes in the part, such as San Marino in Italy, are not traced, as at the scale on arrival.
 * A neighbour is said by its name alone, "Sudan.", and the sea is "Coast.", in the spatial voice. If a border is passed before there is time to say it, it is left out. A slower speed says more of them.
 * The hours of the clock are not said, as twelve of them would fill the 10 seconds.

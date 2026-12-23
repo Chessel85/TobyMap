@@ -243,7 +243,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
         s = self.shape
         ninth = self._shape_paused_ninth() if closer else None
         cursor = self._shape_roam_ground() if closer and self._shape_roams() else None
-        traced = self._shape_trace_paused() if closer else None
+        traced = self._shape_trace_reached() if closer else None
         if not (s.grid_in() if closer else s.grid_out()):
             return self.Response().speak(say("shape_mode.closest" if closer else "shape_mode.widest"), ASSERTIVE)
         if ninth is not None:   # paused: into the ninth the scan had reached, not the middle (P6-T35)
@@ -263,7 +263,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
         """End: the closest scale, keeping the middle of the view (P6-T33)."""
         s = self.shape
         cursor = self._shape_roam_ground() if self._shape_roams() else None
-        traced = self._shape_trace_paused()
+        traced = self._shape_trace_reached()
         if not s.grid_in():
             return self.Response().speak(say("shape_mode.closest"), ASSERTIVE)
         if traced is not None:   # a step at a time, as the edge is a little elsewhere in each finer outline (P6-T55)

@@ -181,6 +181,7 @@ class ShapeMode:
     playing: dict | None = None   # the scan last played, its notes and when it started, for Ctrl+Space (P6-T35)
     paused: dict | None = None    # the scan paused, and how far it had gone, for Space and Page Down
     drive: object = None          # the drive round the edge (P6-T37), a mapcore.shape.drive.Drive, going or paused
+    trace_whole: tuple | None = None   # tracing: a part, and its whole edge as a line (P6-T56)
     extent: tuple | None = None   # the land's box on the screen on arrival, in pixels: what the grid and the cells cut up
     roam: tuple | None = None     # the roaming cursor (P6-T46): its cell, what the cells were cut on, its (lat, lon)
     pulsing: bool = False         # the roaming cursor's pulsing sound is going (P6-T46)

@@ -7,7 +7,11 @@ no way travelled said. A turned view is traced as it is drawn.
 With all of the part in view, its whole edge is traced. Closer in, only the edge in the grid cell in view is (P6-T54), at
 a detail to suit the scale, and the cell's sides are the full left and right, and its top and bottom the highest and
 lowest pitch, as in the scan. The edge may come and go: each stretch of it is traced in its turn, clockwise round the
-part, with a short silence before the next. Going to another grid cell stops the tracing.
+part, with a short silence before the next. Going to another grid cell stops the tracing; but closer in while it is
+paused goes to where it had reached, and it stays paused there (P6-T55).
+
+The tone goes at one speed as heard, whatever the scale: how far it has gone is reckoned across and up what the sound
+covers, each 1 from end to end, and the setting is the time a circle filling that would take (P6-T55).
 
 The sound is one tone that goes on and glides. Ctrl+Space pauses it and Space goes on; Space while it goes stops it, back
 at its start (P6-T52). ShapeCommands takes these in as a mixin.
@@ -30,6 +34,7 @@ TONE_S = 0.1              # from one move of the tone to the next; it glides bet
 # the scan's top row.
 SPAN_OCTAVES = 1.5
 TOP_PITCH = 2.0 ** (S.ROW_SPAN_OCTAVES / 2.0)
+CIRCLE = float(np.pi)      # once round a circle filling the view, in views: how far a trace goes in the time set
 LEAST_PIXELS = 3.0        # a stretch of edge shorter than this on the screen is not traced
 
 
@@ -151,12 +156,12 @@ class TraceCommands:
             return None
         found.sort(key=lambda f: f[0])
         along, starts, gone = [], [], 0.0
-        for _at, points, _x, _y in found:
-            far = gone + np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(points, axis=0).T))])
+        x0, y0, x1, y1 = frame
+        for _at, _points, x, y in found:
+            far = gone + np.append(0.0, np.cumsum(np.hypot(np.diff(x) / (x1 - x0), np.diff(y) / (y1 - y0))))
             along.append(far)
             starts.append(gone)
             gone = float(far[-1])
-        x0, y0, x1, y1 = frame
         middle = part.geom.centroid
         drive = D.Drive(xy=np.vstack([f[1] for f in found]), along=np.concatenate(along),
                         projection=s.shape.projection, reach_m=M.BORDER_REACH * max(tolerance, coarse),
@@ -166,6 +171,30 @@ class TraceCommands:
                         (y1 - np.concatenate([f[3] for f in found])) / (y1 - y0))
         return drive
 
+    def _shape_trace_paused(self) -> tuple[float, float] | None:
+        """Where a paused trace had reached, as (lat, lon); None when none is paused."""
+        drive = self.shape.drive
+        if drive is None or not self._shape_traces() or drive.running or not drive.beat:
+            return None
+        return drive.projection.inverse(*drive.xy_at(drive.at_m))
+
+    def _shape_trace_into(self, ground):
+        """After a step closer in from a paused trace (P6-T55): to the grid cell of the place it had reached, where the
+        trace is paused still, at the nearest place on the edge there, for Space to go on from. Answers that place."""
+        s = self.shape
+        self._shape_roam_grid(ground)
+        s.place(*self.map_size)
+        [part] = self._shape_chosen()
+        drive = s.drive = self._shape_trace_make(part)
+        if drive is None:
+            return ground
+        at = drive.projection.forward(np.array([[ground[1], ground[0]]]))[0]
+        k = int(np.argmin(np.hypot(*(drive.xy - at).T)))
+        if k + 1 < len(drive.along) and drive.along[k + 1] == drive.along[k]:
+            k -= 1   # the last point of a stretch is as far on as the first of the next
+        drive.at_m, drive.beat = float(drive.along[k]), 1
+        return drive.projection.inverse(*drive.xy[k])
+
     # The trace -------------------------------------------------------------------------------------------------------
 
     def _shape_traces(self) -> bool:
@@ -174,12 +203,23 @@ class TraceCommands:
     def _shape_trace_at(self, drive) -> tuple[float, float]:
         """Where the drive is on the screen, as shares of the part's own box there, or of the grid cell when only the
         edge in one is traced: (across from its left, up from its bottom), each 0 to 1."""
-        s = self.shape
-        key = drive.view or (s.arrival, s.heading, tuple(self.map_size))
-        if drive.screen is None or drive.screen[0] != key:
-            drive.screen = (key, *self._shape_trace_screen(drive))
+        self._shape_trace_reckon(drive)
         _key, across, up = drive.screen
         return float(np.interp(drive.at_m, drive.along, across)), float(np.interp(drive.at_m, drive.along, up))
+
+    def _shape_trace_reckon(self, drive) -> None:
+        """Where the edge's points are on the screen, and how far round each is there, worked out afresh when the view of
+        the whole edge has changed, as when it is turned; the trace stays at its place on the edge."""
+        s = self.shape
+        key = drive.view or (s.arrival, s.heading, tuple(self.map_size))
+        if drive.screen is not None and drive.screen[0] == key:
+            return
+        across, up = self._shape_trace_screen(drive)
+        drive.screen = (key, across, up)
+        along = np.append(0.0, np.cumsum(np.hypot(np.diff(across), np.diff(up))))
+        drive.at_m, drive.six_m, drive.began_m = np.interp([drive.at_m, drive.six_m, drive.began_m],
+                                                           drive.along, along).tolist()
+        drive.along = along
 
     def _shape_trace_screen(self, drive) -> tuple[np.ndarray, np.ndarray]:
         from mapcore.render import globe
@@ -199,6 +239,8 @@ class TraceCommands:
         drive, now = self.shape.drive, self.clock()
         drive.due = max(drive.due + TONE_S, now + TONE_S / 2)
         placed = None
+        if drive.view is not None and drive.stretch is None:
+            drive.stretch = int(np.searchsorted(drive.starts, drive.at_m, side="right")) - 1
         if drive.hush:   # at the start of the next stretch of edge, still silent, so the tone is not heard to go there
             drive.hush -= 1
             placed = self._shape_trace_tone(drive, silent=True)
@@ -219,12 +261,12 @@ class TraceCommands:
 
     @staticmethod
     def _shape_trace_next(drive) -> bool:
-        """Whether the last move went on to another stretch of the edge in view: the trace is then put at its start."""
-        now = int(np.searchsorted(drive.starts, drive.at_m, side="right")) - 1
-        was, drive.stretch = drive.stretch, now
-        if was is None or now == was:
+        """Whether the last move went on past a stretch of the edge in view: the trace is then put at the start of the
+        next, however short that is."""
+        after = drive.stretch + 1
+        if after >= len(drive.starts) or drive.at_m < drive.starts[after]:
             return False
-        drive.at_m, drive.hush = float(drive.starts[now]), 1
+        drive.stretch, drive.at_m, drive.hush = after, float(drive.starts[after]), 1
         return True
 
     def _shape_trace_tone(self, drive, silent: bool = False) -> list[dict]:

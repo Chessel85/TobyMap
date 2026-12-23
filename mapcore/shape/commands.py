@@ -21,7 +21,7 @@ from mapcore.shape import measures as M
 from mapcore.shape import scan as S
 from mapcore.shape.mode import HEAVY, READ_SHARE, WAIT_S, ShapeMode, long_estimate_m, work
 from mapcore.shape.roam import RoamCommands
-from mapcore.shape.trace import TraceCommands
+from mapcore.shape.trace import CIRCLE, TraceCommands
 
 ASSERTIVE, POLITE = "assertive", "polite"
 LISTEN = ("scan", "roam", "trace", "drive", "follow")   # the choices of the Listen group, in order
@@ -243,6 +243,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
         s = self.shape
         ninth = self._shape_paused_ninth() if closer else None
         cursor = self._shape_roam_ground() if closer and self._shape_roams() else None
+        traced = self._shape_trace_paused() if closer else None
         if not (s.grid_in() if closer else s.grid_out()):
             return self.Response().speak(say("shape_mode.closest" if closer else "shape_mode.widest"), ASSERTIVE)
         if ninth is not None:   # paused: into the ninth the scan had reached, not the middle (P6-T35)
@@ -251,7 +252,10 @@ class ShapeCommands(RoamCommands, TraceCommands):
         elif cursor is not None:
             self._shape_roam_grid(cursor)
         s.paused = s.playing = None
-        s.place(*self.map_size)
+        if traced is not None:
+            self._shape_trace_into(traced)
+        else:
+            s.place(*self.map_size)
         s.row = None   # the scan starts again at the top row at each new grid position (P6-T33)
         return self.Response(redraw=True).speak(self._shape_position(), ASSERTIVE)
 
@@ -259,8 +263,13 @@ class ShapeCommands(RoamCommands, TraceCommands):
         """End: the closest scale, keeping the middle of the view (P6-T33)."""
         s = self.shape
         cursor = self._shape_roam_ground() if self._shape_roams() else None
+        traced = self._shape_trace_paused()
         if not s.grid_in():
             return self.Response().speak(say("shape_mode.closest"), ASSERTIVE)
+        if traced is not None:   # a step at a time, as the edge is a little elsewhere in each finer outline (P6-T55)
+            traced = self._shape_trace_into(traced)
+            while s.grid_in():
+                traced = self._shape_trace_into(traced)
         while s.grid_in():
             pass
         if cursor is not None:
@@ -274,6 +283,8 @@ class ShapeCommands(RoamCommands, TraceCommands):
         the screen (P6-T32)."""
         s = self.shape
         if not s.grid_move(across, down):
+            if self.earcon_on("blocked"):   # as wherever else there is no way on (NAV-1, P6-T55); in words if it is off
+                return self.Response().earcon("blocked")
             return self.Response().speak(say("shape_mode.edge", side=say(
                 f"shape_mode.sides.{s.grid_side(across, down)}")), ASSERTIVE)
         s.place(*self.map_size)
@@ -893,6 +904,8 @@ class ShapeCommands(RoamCommands, TraceCommands):
 
     def _shape_drive_speed(self, length_m: float) -> float:
         """Metres a second, to go round in the time set."""
+        if self._shape_traces():   # a tone goes at one speed over the sound's width and height (P6-T55)
+            return CIRCLE / float(self.settings["shape_trace_lap_s"])
         return length_m / float(self.settings[self._shape_lap_setting()])
 
     def _shape_drive_part(self):
@@ -970,6 +983,8 @@ class ShapeCommands(RoamCommands, TraceCommands):
                 s.drive = self._shape_trace_make(part)
             else:
                 s.drive = self._shape_drive_make(part)
+        if s.drive is not None and self._shape_traces():
+            self._shape_trace_reckon(s.drive)
         return say("shape_mode.drive.trace_none") if s.drive is None else None
 
     def _shape_drive_jump(self, twelve: bool):
@@ -1174,7 +1189,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
             setting = self._shape_drive_setting(value)
             field = settings_mod.fields()[setting]
             return self.Response(dialog={
-                "kind": "fields", "title": say(f"shape_mode.drive.{value}_title"), "submit": "shape.drive_set_apply",
+                "kind": "fields", "title": say(f"shape_mode.drive.{self._shape_drive_words_of(value)}_title"), "submit": "shape.drive_set_apply",
                 "ok": say("ui.ok"), "cancel": say("ui.cancel"),
                 "fields": [dict(field, value=self.settings[setting])]})
         return self.Response()
@@ -1182,6 +1197,10 @@ class ShapeCommands(RoamCommands, TraceCommands):
     def _shape_drive_setting(self, item: str) -> str:
         """The setting an item of the Listen group opens."""
         return {"time": self._shape_lap_setting(), "gap": "shape_follow_gap_s", **LISTEN_CHOICES}[item]
+
+    def _shape_drive_words_of(self, item: str) -> str:
+        """The templates' name for an item: the time is a speed when tracing (P6-T55)."""
+        return "trace_time" if item == "time" and self._shape_traces() else item
 
     def _shape_drive_set_apply(self, values: dict | None = None, **_a):
         """OK in the box of something set in the Listen group. A drive or a pulse going on takes it at its next beat."""
@@ -1215,7 +1234,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
 
             return say(f"shape_mode.drive.{item}_item",
                        units=dict(map(tuple, settings_mod.fields()[LISTEN_CHOICES[item]]["choices"]))[value])
-        return say(f"shape_mode.drive.{item}_item", seconds=value)
+        return say(f"shape_mode.drive.{self._shape_drive_words_of(item)}_item", seconds=value)
 
     def _shape_listen_items(self) -> list[dict]:
         """The Listen group: the ways to hear the shape, in the order of LISTEN, the one chosen said first as Selected and

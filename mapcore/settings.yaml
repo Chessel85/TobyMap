@@ -594,9 +594,9 @@ elsewhere:
     min: 30
     max: 3600
     step: 10
-  # Tracing the edge (P6-T51): once round is short, as there is nothing to steer and no way travelled to follow.
+  # Tracing the edge (P6-T51): how fast, as the time a circle filling the view would take, at any scale (P6-T55).
   - id: shape_trace_lap_s
-    label: "Time to go once round, in seconds"
+    label: "Seconds for a circle filling the view"
     kind: number
     default: 10
     min: 3

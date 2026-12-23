@@ -81,7 +81,7 @@ class Car:
 class Drive:
     """A drive round one part. The points run clockwise from 12 o'clock, and end where they began."""
     xy: np.ndarray            # in the shape's own projection
-    along: np.ndarray         # how far round each point is, in metres on the ground
+    along: np.ndarray         # how far round each point is, in metres on the ground; tracing, in views (P6-T55)
     projection: object
     reach_m: float            # an edge within this of a neighbour is a border
     six_m: float              # how far round 6 o'clock is

@@ -2031,6 +2031,9 @@ shape_mode:
     trace_border: "{name}."
     # Closer in, only the edge in the grid cell in view is traced (P6-T54).
     trace_none: "No perimeter visible."
+    # How fast the tone goes (P6-T55): the seconds a circle as wide and high as the view would take.
+    trace_time_item: "Speed: {seconds} seconds for a circle filling the view"
+    trace_time_title: "Speed, as the seconds for a circle filling the view"
     trace_start: "Start of the edge in view."
     trace_half: "Half way along the edge in view."
     trace_muted: "Sound is muted, so tracing has nothing to play."

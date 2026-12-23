@@ -129,7 +129,7 @@ Built in TobyMap as P6-T32, with the grid dividing into thirds, as the PO chose.
 2. **No further out than the scale on arrival.** The largest scale is the one shape mode starts at, with the shape filling the window. Page Up there says that all of the shape is in view.
 3. **The shape grid.** Each scale cuts the arrival view into a grid. At the arrival scale the grid is 1 by 1, the whole view. Each step down in scale makes a finer grid, and the view is always one grid position.
 4. **Where you are is said as a grid position.** After each change of scale and each move: "Scale 600 kilometres. Position 2, 3 of 4 by 4." The first number counts across from the left, the second down from the top, so 1, 1 is the top left.
-5. **Shift and an arrow move one whole grid position.** At the edge of the grid it says so, "The top of the grid.", and does not move.
+5. **Shift and an arrow move one whole grid position.** At the edge of the grid it does not move, and plays the Blocked sound (P6-T55; it said "The top of the grid." at first).
 6. **Home** goes back to the arrival scale, grid 1 by 1. **C**, or choosing a part, starts a new grid fitted to what is now chosen.
 7. **The scan follows the scale.** At each grid position the scan reads the outline at a detail to suit the scale, so what is heard is as fine as what is drawn.
 8. **A turned view** (V): the grid is on the screen as drawn, so "the top" is the top of the screen, not north.
@@ -230,7 +230,7 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 to P6-
 
 ## Tracing the edge (22 December 2026)
 
-Built in TobyMap as P6-T51, and changed as P6-T52 and P6-T54 after the PO tried it. The PO says the pitch works really nicely.
+Built in TobyMap as P6-T51, and changed as P6-T52, P6-T54 and P6-T55 after the PO tried it. The PO says the pitch works really nicely.
 
 ### What the PO asked for
 
@@ -245,20 +245,20 @@ Built in TobyMap as P6-T51, and changed as P6-T52 and P6-T54 after the PO tried 
 
 * "Tracing the edge" is the third choice in the Listen group, after the raster scan and Roaming, and before Driving and Following a beacon.
 * Space starts. While it goes, Space stops it and goes back to where it started, and Ctrl+Space pauses it, for Space to go on with. Ctrl+Home and Ctrl+End go to 12 and 6 o'clock. One part must be chosen, as for Driving.
-* Once round takes 10 seconds at first, and can be set from 3 to 600, a second at a time.
+* The speed is set as the seconds a circle filling the view would take, 10 at first, from 3 to 600 (P6-T55). The tone goes at that one speed at every scale, so a wiggly edge takes longer than a straight one. The circle is reckoned in the sound: from full left to full right, and from the lowest pitch to the highest. In a view that is not square it is therefore an oval that touches all four sides.
 * The sound is one steady tone, at the scan's land pitch.
 * The part's left and right edges are the full left and right of the sound. From its top to its bottom the pitch falls an octave and a half. The scan's rows fall half an octave, but there you count the rows as well; here the pitch is the only thing that says how far up you are.
 * With the view turned by V, the edge is traced as drawn.
 * Closer in, only the edge in the grid cell in view is traced (P6-T54):
   * The cell's left and right sides are the full left and right of the sound, and its top and bottom the highest and lowest pitch, as in the scan. So the same stretch of edge sounds larger the closer in you are.
   * It has the finer detail of the scale, read from the same outline the scan hears.
-  * What is in view takes the whole time set, 10 seconds at first, however much or little of the edge it is.
-  * The edge can leave the cell and come back. Each stretch is traced in turn, clockwise round the part, with a silence of about a fifth of a second before the next, which is added to the time.
+  * The edge can leave the cell and come back. Each stretch is traced in turn, clockwise round the part, with a silence of about a fifth of a second before the next.
   * With no edge in the cell, Space, Ctrl+Home and Ctrl+End say "No perimeter visible."
   * Ctrl+Home goes to the start of the edge in view and Ctrl+End half way along it, as 12 and 6 o'clock may not be there.
   * Going to another grid cell or scale stops the trace. Space starts one of what is now in view.
+  * But with the trace paused, Page Down goes to the grid cell of the place it had reached, and End goes all the way in there. It is still paused there, so Space goes on from that place, and Page Down goes closer in again (P6-T55).
   * Holes in the part, such as San Marino in Italy, are not traced, as at the scale on arrival.
-* A neighbour is said by its name alone, "Sudan.", and the sea is "Coast.", in the spatial voice. If a border is passed before there is time to say it, it is left out. At 10 seconds, Chad's drive leaves out Nigeria; at 20 seconds all six are said.
+* A neighbour is said by its name alone, "Sudan.", and the sea is "Coast.", in the spatial voice. If a border is passed before there is time to say it, it is left out. A slower speed says more of them.
 * The hours of the clock are not said, as twelve of them would fill the 10 seconds.
 * It ends with the small fanfare and no words. The fanfare is at three quarters of its first volume, here and on the drives.
 

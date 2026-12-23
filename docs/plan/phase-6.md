@@ -560,6 +560,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T52: from your notes on P6-T51: when tracing the edge, Ctrl+Space pauses and Space stops, back at the start; no beeps; and the fanfare at 75 percent of its volume. Opus.
 * [x] P6-T53: at your request, all through shape mode Space starts and stops, and Ctrl+Space pauses, after which Space goes on. Opus.
 * [x] P6-T54: at your request, tracing the edge closer in follows only the edge in the grid cell in view, and says "No perimeter visible." when there is none. Opus.
+* [x] P6-T55: from your notes on P6-T54: closer in from a paused trace goes to where it had reached; the trace goes at one speed at every scale; and moving past a side of the shape grid plays the Blocked sound in every shape mode choice. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

@@ -228,20 +228,24 @@ def test_shift_and_an_arrow_move_one_grid_position_and_stop_at_the_edge(make):
     whole = s.shape.zoom_m
     x0, y0, x1, y1 = s.shape.extent   # the grid cuts up the land's box, not the window (P6-T46)
     r = s.press("Shift+Up")
-    assert spoken(r) == ["The top of the grid."] and not r.redraw
+    assert r.earcons == ["blocked"] and not spoken(r) and not r.redraw   # no words, as at any other limit (P6-T55)
     s.press("Page Down")
     r = s.press("Shift+Up")
     assert r.redraw and spoken(r) == ["2 across, 1 down."]   # moving says only where (P6-T33)
-    assert spoken(s.press("Shift+Up")) == ["The top of the grid."]
+    assert s.press("Shift+Up").earcons == ["blocked"]
     assert spoken(s.press("Shift+Left")) == ["1 across, 1 down."]
     assert _arrival_xy(s) == pytest.approx((x0 + (x1 - x0) / 6, y0 + (y1 - y0) / 6), abs=2.0)
-    assert spoken(s.press("Shift+Left")) == ["The left of the grid."]
+    assert s.press("Shift+Left").earcons == ["blocked"]
     s.press("Shift+Right")
     assert spoken(s.press("Shift+Right")) == ["3 across, 1 down."]
-    assert spoken(s.press("Shift+Right")) == ["The right of the grid."]
+    assert s.press("Shift+Right").earcons == ["blocked"]
     for _ in range(2):
         s.press("Shift+Down")
-    assert spoken(s.press("Shift+Down")) == ["The bottom of the grid."]
+    assert s.press("Shift+Down").earcons == ["blocked"]
+    s.settings.set("mute", True)   # with no sound to hear, in words
+    r = s.press("Shift+Down")
+    assert spoken(r) == ["The bottom of the grid."] and not r.earcons
+    s.settings.set("mute", False)
     assert _arrival_xy(s) == pytest.approx((x1 - (x1 - x0) / 6, y1 - (y1 - y0) / 6), abs=2.0)
     # Page Down from 3, 3 goes to the middle of it, 8, 8 of 9 by 9; Page Up back to the one it is in.
     assert spoken(s.press("Page Down"))[0].endswith("Position 8 across and 8 down in grid 9 by 9.")
@@ -545,7 +549,7 @@ def test_the_view_moves_only_within_the_chosen_part(make):
     for _ in range(3):
         r = s.press("Shift+Up")
     # The shape grid is the view fitted to the part (P6-T32): its top row's middle is a sixth of the way down.
-    assert spoken(r) == ["The top of the grid."]
+    assert r.earcons == ["blocked"] and not spoken(r)
     assert south < s.shape.lat < north
 
 

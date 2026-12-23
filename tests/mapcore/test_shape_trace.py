@@ -77,7 +77,7 @@ def labels(s):
 
 def test_it_is_in_the_listen_group_after_roaming_with_its_time(s):
     assert labels(s) == ["Raster scan", "Roaming", "Selected, Tracing the edge", "Driving", "Following a beacon",
-                         "Time to go round: 10 seconds"]
+                         "Speed: 10 seconds for a circle filling the view"]
 
 
 def test_the_tone_follows_the_edge_by_pan_and_pitch(s):
@@ -100,24 +100,48 @@ def test_the_tone_follows_the_edge_by_pan_and_pitch(s):
     assert np.log2(pitches.max() / pitches.min()) == pytest.approx(T.SPAN_OCTAVES, abs=0.1)
 
 
-def test_once_round_takes_the_time_set_however_late_the_beats_are(s):
+def screen_length(s, drive):
+    """How far the tone goes across and up what the sound covers, each 1 from end to end, stretch by stretch."""
+    _key, across, up = drive.screen
+    steps = np.hypot(np.diff(across), np.diff(up))
+    if drive.starts is not None:
+        steps[np.flatnonzero(np.diff(drive.along) == 0)] = 0.0
+    return steps.sum()
+
+
+def test_the_speed_is_a_circle_filling_the_view_in_the_time_set_however_late_the_beats_are(s):
     for seconds in (10, 25):
         set_to(s, "shape_trace_lap_s", seconds)
-        start = s.clock.now
-        lap(s)
-        assert s.clock.now - start == pytest.approx(seconds, abs=0.3)
+        s.press("Space")
+        wanted, start = seconds * screen_length(s, s.shape.drive) / np.pi, s.clock.now
+        while s.drive_due() is not None:
+            beat(s)
+        assert s.clock.now - start == pytest.approx(wanted, abs=0.3)
     s.press("Space")
     start = s.clock.now
     while s.drive_due() is not None:
         s.clock.now += 0.07   # as in a busy browser
         beat(s)
-    assert s.clock.now - start == pytest.approx(25, abs=0.4)
+    assert s.clock.now - start == pytest.approx(wanted, abs=0.4)
+
+
+def test_turned_while_it_goes_it_keeps_its_place_and_its_speed(s):
+    s.press("Space")
+    for _ in range(30):
+        beat(s)
+    drive = s.shape.drive
+    before, six = drive.xy_at(drive.at_m), drive.xy_at(drive.six_m)
+    s.shape.heading = 90.0
+    s._shape_trace_reckon(drive)
+    assert drive.xy_at(drive.at_m) == pytest.approx(before, abs=1.0)
+    assert drive.xy_at(drive.six_m) == pytest.approx(six, abs=1.0)
+    assert drive.length_m == pytest.approx(screen_length(s, drive))
 
 
 def test_the_time_is_set_in_its_dialog(s):
     [field] = choose(s, "time").dialog["fields"]
     assert (field["id"], field["value"], field["min"], field["step"]) == ("shape_trace_lap_s", 10, 3, 1)
-    assert spoken(set_to(s, "shape_trace_lap_s", 15)) == ["Time to go round: 15 seconds."]
+    assert spoken(set_to(s, "shape_trace_lap_s", 15)) == ["Speed: 15 seconds for a circle filling the view."]
     assert set_to(s, "shape_trace_lap_s", 2).error == "The time must be from 3 to 600 seconds."
 
 
@@ -271,14 +295,60 @@ def test_no_perimeter_visible_is_said(s):
         assert s.drive_due() is None and s.shape.drive is None
 
 
-def test_the_edge_in_a_cell_is_traced_in_the_time_set_and_ends_with_the_fanfare(s):
+def test_the_tone_goes_as_fast_in_a_cell_as_over_the_whole_edge(s):
+    """Heard speed is the same at every scale (P6-T55), and the edge in view ends with the fanfare."""
     col, row = next((c, r) for c, r, drive in cells(s, 1) if drive is not None)
     to_cell(s, 1, col, row)
     start = s.clock.now
-    rs = lap(s)
-    silent = 2 * T.TONE_S * len(s._shape_trace_make(s._shape_chosen()[0]).starts)
-    assert 10 - 0.3 <= s.clock.now - start <= 10 + silent + 0.3
-    assert "shape_finished" in rs[-1].earcons and not any(spoken(r) for r in rs)
+    s.press("Space")
+    drive = s.shape.drive
+    wanted = 10 * screen_length(s, drive) / np.pi
+    while s.drive_due() is not None:
+        r = beat(s)
+    assert wanted - 0.3 <= s.clock.now - start <= wanted + 2 * T.TONE_S * len(drive.starts) + 0.3
+    assert "shape_finished" in r.earcons and not spoken(r)
+
+
+def test_closer_in_from_a_paused_trace_goes_to_where_it_had_reached(s):
+    s.press("Space")
+    for _ in range(23):
+        beat(s)
+    s.press("Ctrl+Space")
+    ground = s._shape_trace_paused()
+    for _ in range(3):
+        r = s.press("Page Down")
+        assert "Position" in spoken(r)[0] and s.drive_due() is None
+        # In view, near where it was, and still paused, so the next step closer goes on in.
+        at = s._shape_roam_screen(s._shape_roam_view(), s._shape_trace_paused())
+        x0, y0, x1, y1 = s.shape.frame(W, H)
+        assert x0 - 1 <= at[0] <= x1 + 1 and y0 - 1 <= at[1] <= y1 + 1
+        was = s._shape_roam_screen(s._shape_roam_view(), ground)
+        assert np.hypot(at[0] - was[0], at[1] - was[1]) < 60
+        ground = s._shape_trace_paused()
+    at_m = s.shape.drive.at_m
+    s.press("Space")
+    beat(s)
+    assert s.shape.drive.at_m == pytest.approx(at_m) and s.drive_due() is not None
+
+
+def test_end_from_a_paused_trace_goes_in_to_the_edge_there(s):
+    s.press("Space")
+    for _ in range(23):
+        beat(s)
+    s.press("Ctrl+Space")
+    s.press("End")
+    assert not s.shape.grid_in() and s._shape_trace_paused() is not None and s.shape.drive.view[0] == s.shape.level
+
+
+def test_closer_in_from_a_trace_going_or_not_begun_goes_to_the_middle(s):
+    s.press("Ctrl+Home")
+    s.press("Page Down")
+    assert (s.shape.grid_col, s.shape.grid_row) == (1, 1) and s.shape.drive is None
+    s.press("Home")
+    s.press("Space")
+    beat(s)
+    s.press("Page Down")
+    assert (s.shape.grid_col, s.shape.grid_row) == (1, 1) and s.shape.drive is None
 
 
 def test_between_stretches_the_tone_is_silent_and_does_not_glide(s):
@@ -287,7 +357,7 @@ def test_between_stretches_the_tone_is_silent_and_does_not_glide(s):
     s.press("Space")
     drive = s.shape.drive
     # Two stretches: along the bottom left, then along the top right.
-    drive.along, drive.starts = np.array([0.0, 100.0, 100.0, 200.0]), np.array([0.0, 100.0])
+    drive.along, drive.starts = np.array([0.0, 1.0, 1.0, 2.0]), np.array([0.0, 1.0])
     drive.xy = np.zeros((4, 2))
     drive.screen = (drive.view, np.array([0.0, 0.2, 0.8, 1.0]), np.array([0.0, 0.0, 1.0, 1.0]))
     heard = []

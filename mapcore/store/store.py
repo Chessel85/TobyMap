@@ -1649,7 +1649,7 @@ class Store:
 
         Narrowing (SRB-2): `layers`, a collection of layer ids; `near`, (lat, lon, metres), the feature's point
         within that distance; `inside`, an identifier: the feature itself, or one the stored relationships put
-        inside it, fully or partly, or crossing it. A pack written before the search index finds nothing.
+        inside it, fully or partly, or crossing it. A pack with no search index finds nothing.
         One feature found by two of its names is listed once, by the better. A feature several packs hold is
         listed once too (P4-T3c, _one_result)."""
         query = search.Query(text)
@@ -1660,10 +1660,9 @@ class Store:
         with self._lock:
             for p, index in enumerate(self._indexes):
                 pack = index.pack
-                n = pack.search_buckets
-                if not n:
+                if not pack.has_search:
                     continue
-                for row in self._search_candidates(pack, query, n):
+                for row in self._search_candidates(pack, query):
                     key = row[search.KEY]
                     if wanted is not None and row[search.LAYER] not in wanted:
                         continue
@@ -1693,17 +1692,19 @@ class Store:
             return list(itertools.islice(ranked, limit))
         return self._inside(ranked, inside, limit)
 
-    # Set False to search every pack by its prefix records, as packs without a word list are (tests compare them).
+    # Set False to search a format 5 pack by its prefix records, as those without a word list are (tests compare them).
     use_word_lists = True
 
-    def _search_candidates(self, pack, query, n: int):
-        """The rows of a pack a search looks at. With a word list (P5-T13aw), only the names of the rarest words
+    def _search_candidates(self, pack, query):
+        """The rows of a pack a search looks at. By its word list (P5-T13aw), only the names of the rarest words
         typed (mapcore.search.words_to_read), so "spring road" reads the names with "spring" or a word close to
-        it, not the million with "road". Otherwise the rows filed under each prefix typed. A row may come twice;
+        it, not the million with "road". A format 5 pack may have no word list: then the rows filed under each prefix
+        typed. A row may come twice;
         search keeps the better match of each feature."""
         words = pack.search_words if self.use_word_lists else None
         if words is None:
-            yield from self._prefix_rows(pack, query, n)
+            if pack.search_buckets:
+                yield from self._prefix_rows(pack, query, pack.search_buckets)
             return
         found: dict[str, list] = {}
 

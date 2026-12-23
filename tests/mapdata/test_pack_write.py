@@ -32,7 +32,7 @@ def test_pack_answers_what_is_here(tmp_path):
         assert look.at(-0.8, 50.8) == []        # in the hole, outside the small box
         assert look.at(30, 50) == []            # elsewhere
         assert p.manifest["coordinates"]["encoding"] == "compact"
-        assert p.manifest["built"] == "2026-10-26"
+        assert p.data_date == "2026-10-26"
         assert p.layers == [{"id": "countries", "name": "Countries"}, {"id": "regions", "name": "Regions"}]
         assert "© OpenStreetMap contributors" in p.attribution
         assert p.check() == []

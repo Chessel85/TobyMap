@@ -87,16 +87,19 @@ def test_the_feature_table_holds_each_features_shown_from_scale(pack_path):
     assert got == {"v:big": 25.0, "v:small": 2.5, "v:old": math.inf, "s:main": 25.0, "s:lane": 0.092}
 
 
-def test_shown_from_comes_back_exactly_and_a_pack_without_it_has_none():
+def test_shown_from_comes_back_exactly_and_is_there_when_no_feature_has_one():
     builder = table.TableBuilder()
     builder.add(0, {"id": "a", "layer": "x", "bbox": [0.0, 50.0, 0.0, 50.0], "shown_from_km": 0.092})
     builder.add(0, {"id": "b", "layer": "x", "bbox": [0.0, 50.0, 0.0, 50.0]})
     records = dict(builder.records())
     assert table.FeatureTable(records).shown_from.tolist() == [0.092, math.inf]
-    plain = table.TableBuilder()   # no record has one: no table/shown_from, as before P4-T17bh
+    plain = table.TableBuilder()   # no record has one: written all the same, as every part of format 6 is
     plain.add(0, {"id": "a", "layer": "x", "bbox": [0.0, 50.0, 0.0, 50.0]})
     records = dict(plain.records())
-    assert "table/shown_from" not in records and table.FeatureTable(records).shown_from is None
+    assert table.FeatureTable(records).shown_from.tolist() == [math.inf]
+    del records["table/shown_from"]   # as in a format 5 pack
+    records["table"] = records["table"].replace(b',"shown_from":"i4e3"', b"")
+    assert table.FeatureTable(records).shown_from is None
 
 
 # The visible rule -------------------------------------------------------------------------------------------------

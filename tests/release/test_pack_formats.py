@@ -17,7 +17,7 @@ from mapcore.packs.source import MemorySource
 from tests.release import answers
 
 FOLDER = Path(__file__).resolve().parents[1] / "samples" / "packs"
-FORMATS = range(max(5, pack.OLDEST_FORMAT), pack.FORMAT + 1)
+FORMATS = range(pack.OLDEST_FORMAT, pack.FORMAT + 1)
 SAMPLES = [f"format-{n}-{kind}.pack" for n in FORMATS for kind in answers.KINDS]
 
 

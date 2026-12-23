@@ -42,14 +42,12 @@ import numpy as np
 
 from mapcore import memory
 from mapcore.describe import say
-from mapcore.packs import coords, network, table, tiles
+from mapcore.packs import coords, formats, network, table, tiles
 from mapcore.packs.source import FileSource
 
 MAGIC = b"TOBYPACK"
-FORMAT = 5          # written: format 5 adds the compact feature table (P4-T3f); format 4 added facts and relationships
-                    # (P3-T2b, P3-T3e); format 3 added line and point tile entries (P2-T10a)
-OLDEST_FORMAT = 2   # read: formats 2 to 4 are format 5 without what it added, so they are read as they are
-WRITABLE = (4, 5)   # the formats PackWriter writes: 4 only for tests of how an older pack is read
+FORMAT = 6          # written: every part always there, with the build record (Phase 6, Part 2; pack-format.md)
+OLDEST_FORMAT = 5   # read: format 5 may lack the network, the crossings, the word list and the scales shown from
 _HEADER = struct.Struct("<8sHHIQQII")
 HEADER_SIZE = _HEADER.size  # 40
 GROUP_SIZE = 256  # feature records per group, on average
@@ -64,10 +62,6 @@ FEATURES_KEPT = 50_000   # feature records kept one by one, the least recently u
 # What a feature record must hold in Phase 1 (architecture 6.4).
 FEATURE_FIELDS = ("id", "source", "layer", "type", "names", "rank", "area_km2", "bbox", "width_km",
                   "colour", "point", "parents")
-# What the builder gives the writer for the manifest. The writer adds the rest.
-MANIFEST_GIVEN = ("name", "version", "coverage", "app_versions", "sources", "drawing_levels")
-MANIFEST_ADDED = ("format", "built", "layers", "tile_levels", "coordinates", "features", "limits")
-
 # The notice the ODbL asks a database to carry (ODbL section 4.3).
 ODBL_NOTICE = (
     "This TobyMap pack is made available under the Open Database License: "
@@ -262,22 +256,23 @@ def stored_tile(entries, level: int, count: int) -> tuple[bytes, int]:
 
 
 class PackWriter:
-    """Writes a pack in format 5 (or, given format=4, in format 4 with no feature table, for tests).
+    """Writes a pack in format 6, the only format written.
 
     The order of calls is: add_features once, then any number of add_tile and
     add_drawing_tile, then finish. Given the same calls in the same order,
     the bytes written are always the same (DMT-1): nothing comes from the
-    clock, and the build date is the latest of the sources' dates.
+    clock. The builder gives the build record, which says when the pack was
+    written, and the data date is the latest of the sources' dates.
+
+    Every part of the format is written, empty if it was not given (Phase 6,
+    Part 2, section 2), so a part that is missing always means a fault.
 
     The target is a path, or a binary file that can seek. For a path, the
     checksum file is written beside it when the pack is finished.
     """
 
-    def __init__(self, target, format: int = FORMAT):
-        if format not in WRITABLE:
-            raise PackWriteError(f"format {format} is not written")
-        self.format = format
-        self.table = table.TableBuilder() if format >= 5 else None
+    def __init__(self, target):
+        self.table = table.TableBuilder()
         if isinstance(target, (str, Path)):
             self.path = Path(target)
             self.out = open(self.path, "wb")
@@ -308,6 +303,8 @@ class PackWriter:
             raise PackWriteError("the pack is already finished")
         if key in self.directory:
             raise PackWriteError(f"record {key} is written twice")
+        if formats.kind_of(key) not in formats.KINDS:
+            raise PackWriteError(f"record {key} is of a kind format {FORMAT} does not have")
         self.directory[key] = [self.out.tell() - self.start, len(stored), check]
         self.out.write(stored)
 
@@ -355,13 +352,13 @@ class PackWriter:
                 if missing:
                     raise PackWriteError(f"feature {r.get('id', '?')} has no {', '.join(missing)}")
                 self.layers_used.add(r["layer"])
-                if self.table is not None:   # the compact feature table, row by row in feature number order (P4-T3f)
-                    if numbers[r["id"]] != self.table.count:
-                        raise PackWriteError(f"feature {r['id']} is not written in its feature number's place")
-                    try:
-                        self.table.add(g, r)
-                    except table.TableError as exc:
-                        raise PackWriteError(str(exc)) from None
+                # The compact feature table, row by row in feature number order (P4-T3f)
+                if numbers[r["id"]] != self.table.count:
+                    raise PackWriteError(f"feature {r['id']} is not written in its feature number's place")
+                try:
+                    self.table.add(g, r)
+                except table.TableError as exc:
+                    raise PackWriteError(str(exc)) from None
             written += len(records)
             if records:
                 self._put(f"features/{g}", _json(records))
@@ -382,7 +379,7 @@ class PackWriter:
         """Where each line is crossed by another (P4-T17au, DP240), in the feature records' groups: per_group gives
         (group, {identifier: crossings}) for each group whose lines have any, in order. Each crossing is [the other
         line's identifier, longitude, latitude, kind or None, by], by being 1 when this line is the one on the
-        bridge or in the tunnel or culvert, 2 when the other is, else 0. A pack with none has no such records."""
+        bridge or in the tunnel or culvert, 2 when the other is, else 0."""
         if self.numbers is None:
             raise PackWriteError("add_features comes before the crossings")
         for g, by_id in per_group:
@@ -392,8 +389,8 @@ class PackWriter:
     def add_network(self, records, head) -> None:
         """The network part of the pack (P5-T1i, network.py): records gives (network type, x, y, the record's bytes)
         for each network record, as network.split makes them; then head(), called once they are all written, gives
-        the network record (network.network_record). Optional: a pack without it opens with no network. The
-        manifest gets network: {"version"}."""
+        the network record (network.network_record). A pack not given one gets a network record with no network
+        types. The manifest gets network: {"types"}, the network types' names."""
         if self.network is not None:
             raise PackWriteError("add_network is called once")
         for network_type, x, y, data in records:
@@ -409,7 +406,7 @@ class PackWriter:
             if network_type not in made["types"]:
                 raise PackWriteError(f"network type {network_type} has records but is not in the network record")
         self._put(network.KEY, _json(made))
-        self.network = {"version": made["version"]}
+        self.network = {"types": list(made["types"])}
 
     def add_relationships(self, by_id: dict[str, dict]) -> None:
         """Write each feature's relationships (P3-T3e, architecture 6.5), in the feature records' groups: record
@@ -456,38 +453,28 @@ class PackWriter:
         for g in sorted(per):
             self._put(f"holds/{g}", _json(per[g]))
 
-    def add_search(self, buckets: int, records: dict[int, list[list]], rows: int, words=None) -> None:
-        """Write the search index (P3-T8a, architecture 7.9): record search/B holds the rows filed under the
-        prefixes that mapcore.search.bucket puts in B, as a JSON list. The manifest gets search: {"buckets",
-        "rows"}, so the reader knows how many records there are.
-
-        words, if given, is the word list (P5-T13aw, mapdata.stages.search_index.filed): (word list records,
-        {record: entries}, word groups, {group: rows}). Record searchl/L holds a word list record's entries, and
-        searchw/G a word group's rows, as JSON lists; the manifest's search gets "words": {"lists", "groups"}.
-        The rows are the same as in search/B, so they are not checked again."""
+    def add_search(self, rows: int, words) -> None:
+        """Write the search index (P3-T8a, P5-T13aw, architecture 7.9), as mapdata.stages.search_index.filed gives it:
+        how many rows it has, and words, (word list records, {record: entries}, word groups, {group: rows}). Record
+        searchl/L holds a word list record's entries, and searchw/G a word group's rows, as JSON lists. The manifest
+        gets search: {"rows", "lists", "groups"}, so the reader knows how many records there are."""
         if self.numbers is None:
             raise PackWriteError("add_features comes before the search index")
         if self.search is not None:
             raise PackWriteError("add_search is called once")
-        for b in sorted(records):
-            if not 0 <= b < buckets:
-                raise PackWriteError(f"search record {b} is not one of the {buckets}")
-            unknown = [r[2] for r in records[b] if r[2] not in self.numbers]
+        lists_n, lists, groups_n, groups = words
+        for k in sorted(lists):
+            if not 0 <= k < lists_n:
+                raise PackWriteError(f"word list record {k} is not one of the {lists_n}")
+            self._put(f"searchl/{k}", _json(lists[k]))
+        for g in sorted(groups):
+            if not 0 <= g < groups_n:
+                raise PackWriteError(f"word group {g} is not one of the {groups_n}")
+            unknown = [r[2] for r in groups[g] if r[2] not in self.numbers]
             if unknown:
                 raise PackWriteError(f"the search index names features not in the pack: {', '.join(unknown[:5])}")
-            self._put(f"search/{b}", _json(records[b]))
-        self.search = {"buckets": int(buckets), "rows": int(rows)}
-        if words is not None:
-            lists_n, lists, groups_n, groups = words
-            for k in sorted(lists):
-                if not 0 <= k < lists_n:
-                    raise PackWriteError(f"word list record {k} is not one of the {lists_n}")
-                self._put(f"searchl/{k}", _json(lists[k]))
-            for g in sorted(groups):
-                if not 0 <= g < groups_n:
-                    raise PackWriteError(f"word group {g} is not one of the {groups_n}")
-                self._put(f"searchw/{g}", _json(groups[g]))
-            self.search["words"] = {"lists": int(lists_n), "groups": int(groups_n)}
+            self._put(f"searchw/{g}", _json(groups[g]))
+        self.search = {"rows": int(rows), "lists": int(lists_n), "groups": int(groups_n)}
 
     def _entries(self, entries, exact: bool, level: int) -> bytes:
         if self.numbers is None:
@@ -518,13 +505,17 @@ class PackWriter:
         self.drawing_used.setdefault(drawing_level, set()).add((x, y))
 
     def _manifest(self, given: dict, layers: list[dict]) -> dict:
-        missing = [k for k in MANIFEST_GIVEN if k not in given]
+        given = {"app_versions": formats.app_versions(FORMAT), "tiers": [], "islands_in_water": False, **given}
+        missing = [k for k in formats.GIVEN if k not in given]
         if missing:
             raise PackWriteError(f"the manifest has no {', '.join(missing)}")
-        extra = [k for k in given if k in MANIFEST_ADDED]
+        extra = [k for k in given if k in formats.ADDED and k != "app_versions"]
         if extra:
             raise PackWriteError(f"the writer sets {', '.join(extra)} itself")
-        apps = given["app_versions"]
+        no = [k for k in formats.BUILD if k not in given["build"]]
+        if no:
+            raise PackWriteError(f"the build record has no {', '.join(no)}")
+        apps = given["app_versions"]   # the format's own, unless a test gives others
         if version_tuple(apps.get("from")) is None or ("before" in apps and version_tuple(apps["before"]) is None):
             raise PackWriteError("app_versions needs 'from', and optionally 'before', as numbers like 0.1.0")
         sources = given["sources"]
@@ -547,26 +538,20 @@ class PackWriter:
             for x, y in used:
                 if not tiles.in_grid(declared[d], x, y):
                     raise PackWriteError(f"drawing tile {d}/{x}/{y} is not in tile level {declared[d]}")
-        if "search" in given:
-            raise PackWriteError("the writer sets search itself, from add_search")
-        if "network" in given:
-            raise PackWriteError("the writer sets network itself, from add_network")
-        out = {
+        return {
             **given,
-            "format": self.format,
-            "built": max(s["date"] for s in sources),
+            "format": FORMAT,
+            "data_date": max(s["date"] for s in sources),
             "layers": [layer["id"] for layer in layers],
             "tile_levels": sorted(self.tile_levels),
             "coordinates": {"encoding": "compact", "scale": coords.SCALE},
             "features": {"count": self.count, "groups": len(self.group_starts),
                          "group_starts": self.group_starts},
             "limits": {"entry_points": tiles.ENTRY_POINTS, "tile_points": tiles.TILE_POINTS},
+            "search": self.search,
+            "network": self.network,
+            "records": formats.counts(self.directory),
         }
-        if self.search is not None:
-            out["search"] = self.search
-        if self.network is not None:
-            out["network"] = self.network
-        return out
 
     def finish(self, manifest: dict, attribution: str, layers: list[dict], licence: str = ODBL_NOTICE) -> str | None:
         """Write the manifest, attribution, licence, layers and directory.
@@ -581,10 +566,16 @@ class PackWriter:
         unknown = sorted(self.layers_used - set(ids))
         if unknown:
             raise PackWriteError(f"features use layers not defined: {', '.join(unknown)}")
+        # What was not given is written empty: every part is always there.
+        if "tree" not in self.directory:
+            self.add_contents({}, {}, {})
+        if self.network is None:
+            self.add_network((), lambda: network.network_record(network.TILE_LEVEL, {}))
+        if self.search is None:
+            self.add_search(0, (0, {}, 0, {}))
+        for key, data in self.table.records():
+            self._put(key, data)
         manifest = self._manifest(manifest, layers)
-        if self.table is not None:
-            for key, data in self.table.records():
-                self._put(key, data)
         self._put("manifest", _json(manifest))
         self._put("attribution", attribution.encode("utf-8"))
         self._put("licence", licence.encode("utf-8"))
@@ -593,7 +584,7 @@ class PackWriter:
         offset = self.out.tell() - self.start
         self.out.write(directory)
         end = self.out.tell()
-        head = _HEADER.pack(MAGIC, self.format, 0, 0, offset, len(directory), check_number(directory), 0)
+        head = _HEADER.pack(MAGIC, FORMAT, 0, 0, offset, len(directory), check_number(directory), 0)
         head = head[:-4] + struct.pack("<I", check_number(head[:-4]))
         self.out.seek(self.start)
         self.out.write(head)
@@ -618,7 +609,7 @@ def read_format(source) -> int | None:
 
 
 class Pack:
-    """Reads records on demand from a pack in format 4, 3 or 2.
+    """Reads records on demand from a pack in format 6 or 5.
 
     `source` is a path or a byte source (source.py). The pack is refused,
     with a PackError whose message comes from the templates, when it is not a
@@ -699,6 +690,10 @@ class Pack:
         except (KeyError, TypeError, ValueError):
             # Its check number was right, so it was written wrongly, not damaged later.
             raise DamagedPack(self.name, record="manifest") from None
+        if self.format >= 6:   # every part is always there, so one missing is a fault, never "there is none"
+            gone = formats.missing_single(self.manifest, self.directory)
+            if gone:
+                raise DamagedPack(self.name, record=gone[0])
         if check_app:
             self._check_app(app_version)
 
@@ -779,12 +774,32 @@ class Pack:
     # Feature records -----------------------------------------------------------
 
     @property
+    def data_date(self) -> str:
+        """The date of the newest of the sources the pack was made from; format 5 called it "built"."""
+        return str(self.manifest.get("data_date") or self.manifest.get("built") or "")
+
+    @property
+    def build_record(self) -> dict | None:
+        """How the pack was made (Phase 6, Part 2, section 3); None for a format 5 pack, which does not say."""
+        return self.manifest.get("build")
+
+    @property
+    def trial(self) -> bool:
+        """Whether the pack was made by code with changes not committed, or not known, so it is never published."""
+        build = self.build_record
+        return build is not None and bool(build["uncommitted"] or not build["commit"])
+
+    def missing_parts(self) -> list[str]:
+        """What a format 6 pack ought to hold and does not (formats.missing), for the check after writing."""
+        return formats.missing(self.manifest, self.directory) if self.format >= 6 else []
+
+    @property
     def has_table(self) -> bool:
-        """Whether the pack stores the compact feature table (format 5, P4-T3f)."""
-        return self.format >= 5 and all(k in self.directory for k in table.KEYS)
+        """Whether the compact feature table's records are there (P4-T3f), as they are in every pack undamaged."""
+        return all(k in self.directory for k in table.KEYS)
 
     def table(self) -> table.FeatureTable | None:
-        """The compact feature table, read once and kept; None for a pack with none, or whose table is damaged (then
+        """The compact feature table, read once and kept; None for a pack whose table is damaged (then
         table_problem says which record), so the caller makes it from the feature records instead (NFR-4)."""
         if self._table_tried:
             return self._table
@@ -795,7 +810,7 @@ class Pack:
                         got = {}
                         for key in table.KEYS:
                             got[key] = self.get(key)
-                        for key in table.OPTIONAL_KEYS:   # read when the pack has them (P4-T17ad)
+                        for key in table.OPTIONAL_KEYS:   # a format 5 pack may lack them (P4-T17ad)
                             if key in self.directory:
                                 got[key] = self.get(key)
                         try:
@@ -988,7 +1003,10 @@ class Pack:
 
     @property
     def has_contents(self) -> bool:
-        """Whether the pack stores the world tree and what is inside each area (P3-T20c, DP194)."""
+        """Whether the pack stores the world tree and what is inside each area (P3-T20c, DP194). A small pack made by
+        a test may store them empty: then the store works them out from the feature records."""
+        if self.format >= 6:
+            return bool((self.manifest["records"] or {}).get("holds"))
         return "tree" in self.directory
 
     def tree(self) -> dict | None:
@@ -1023,8 +1041,8 @@ class Pack:
                 np.unique(np.concatenate(partly)) if partly else np.zeros(0, np.intp))
 
     def relationships(self, identifier: str) -> dict:
-        """A feature's relationships, from format 4 (P3-T3e): what it is inside, beside, overlapping and crossing,
-        by the identifiers of the other features. Empty for a feature with none, or a pack written before."""
+        """A feature's relationships, (P3-T3e): what it is inside, beside, overlapping and crossing,
+        by the identifiers of the other features. Empty for a feature with none."""
         g = feature_group(identifier, len(self.group_starts))
         if g not in self._relations:
             self._relations[g] = self.get_json(f"relations/{g}") or {}
@@ -1032,7 +1050,7 @@ class Pack:
 
     def crossings(self, identifier: str) -> list[list]:
         """The lines crossing a line, as add_crossing_groups wrote them (P4-T17au); empty for a feature with none,
-        or a pack written before."""
+        and for a format 5 pack written before them."""
         g = feature_group(identifier, len(self.group_starts))
         return (self.get_json(f"crossings/{g}") or {}).get(identifier, [])
 
@@ -1053,20 +1071,26 @@ class Pack:
         return out
 
     @property
+    def has_search(self) -> bool:
+        """Whether the pack has names to search."""
+        return bool(self.search_words or self.search_buckets)
+
+    @property
     def search_buckets(self) -> int:
-        """How many search records the pack has (P3-T8a); 0 for a pack written before the search index."""
+        """How many prefix records a format 5 pack has (P3-T8a); 0 in format 6, which is searched by its word list."""
         return int((self.manifest.get("search") or {}).get("buckets") or 0)
 
     def search_rows(self, b: int) -> list[list]:
-        """The rows of search record b (mapcore.search.ROW). The last SEARCH_KEPT records read are kept, so
-        typing on reads each record once, and the memory they take stays small."""
+        """The rows of prefix record b of a format 5 pack (mapcore.search.ROW). The last SEARCH_KEPT records read are
+        kept, so typing on reads each record once, and the memory they take stays small."""
         return self._search_record(f"search/{b}", rows=True)
 
     @property
     def search_words(self) -> dict | None:
-        """The word list's size, {"lists", "groups"} (P5-T13aw); None for a pack written without it, which is
-        searched by its prefix records."""
-        words = (self.manifest.get("search") or {}).get("words")
+        """The word list's size, {"lists", "groups"} (P5-T13aw); None for a pack with no names, and for a format 5
+        pack written without it, which is searched by its prefix records."""
+        about = self.manifest.get("search") or {}
+        words = about if self.format >= 6 else about.get("words")
         return words if isinstance(words, dict) and words.get("lists") and words.get("groups") else None
 
     def search_word_list(self, k: int) -> list[list]:
@@ -1087,7 +1111,7 @@ class Pack:
 
         got = self.get_json(key) or []
         if rows:
-            for row in got:   # what the pack leaves out to save space, put back (pack-format.md, search/B)
+            for row in got:   # what the pack leaves out to save space, put back (pack-format.md, searchw/G)
                 name = row[search.NAME]
                 if not row[search.KEY]:
                     row[search.KEY] = search.normalise(name)
@@ -1105,16 +1129,15 @@ class Pack:
 
     @property
     def has_network(self) -> bool:
-        """Whether the pack holds a network this application can read: its manifest's network, of a version not
-        later than network.VERSION, and the network record. A pack without one opens all the same."""
+        """Whether the pack holds a network: its manifest names some network types. A format 5 pack may have no
+        network record at all, and its manifest gives the network's own version, always 1, in their place."""
         about = self.manifest.get("network")
         if not isinstance(about, dict) or network.KEY not in self.directory:
             return False
-        version = about.get("version")
-        return isinstance(version, int) and 1 <= version <= network.VERSION
+        return bool(about.get("types")) if self.format >= 6 else about.get("version") == 1
 
     def network(self) -> dict | None:
-        """The network record: its version, tile level and each network type's counts and word lists; None for a
+        """The network record: its tile level and each network type's counts and word lists; None for a
         pack with no network. Read once and kept."""
         if not self.has_network:
             return None

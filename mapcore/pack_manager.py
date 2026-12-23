@@ -122,7 +122,7 @@ class PackManager:
             if name in seen:
                 continue
             items.append({"label": say("pack_manager.item_local", name=name,
-                                       date=str(pack.manifest.get("built", "")), state=say("packs.state_installed")),
+                                       date=pack.data_date, state=say("packs.state_installed")),
                           "name": name, "state": cat.INSTALLED, "entry": None, "file": pack.name,
                           "install": False, "update": False, "remove": True, "cancel": False, "held": 0})
         return items

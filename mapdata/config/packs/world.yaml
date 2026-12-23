@@ -4,9 +4,9 @@
 # The reference for each setting is docs/data-manager/configuration.md.
 
 name: world
-title: "Base pack lite: countries, first-level divisions, and oceans and seas, for the whole world."
-version: 0.1.0
-app_versions: {from: 0.0.1}
+title: "World"
+description: "The whole world: countries, divisions, seas, rivers, lakes, main roads and railways, cities and towns."
+whats_new: "Land belongs inside its country: Hawaii and Alaska are inside the United States, and going to a country goes to its main land. Greenland, Norfolk Island, Hong Kong and others stay places of their own, and Details says whose they are. A name is found by any word in it."
 coverage: {kind: world}
 layer_groups: [base, graticule]
 space_needed_mb: 40000

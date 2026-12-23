@@ -14,6 +14,10 @@ import sys
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Every pack built in the tests is written at one time, with no published packs looked up, so the same build gives the
+# same bytes and opens no connection (mapdata/pipeline/record.py).
+os.environ["SOURCE_DATE_EPOCH"] = "1798027200"   # 23 December 2026, 12:00 UTC
+os.environ["TOBYMAP_CATALOGUE"] = "none"
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:

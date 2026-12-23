@@ -7,8 +7,6 @@
 
 name: trial-western-europe
 title: "Trial: the complete base pack's size, in Western Europe and the Alps."
-version: 0.0.1
-app_versions: {from: 0.0.1}
 coverage: {kind: region}
 layer_groups: [base, graticule]
 space_needed_mb: 8000

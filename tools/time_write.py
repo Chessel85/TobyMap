@@ -4,8 +4,8 @@ The stage before "write" must have been built and kept. The writing stage runs
 again into its own folder inside the data folder's tobymap folder,
 working/<pack>-time-write/<label>, never into the build's folders, so a build
 is never changed. Each progress line is printed with the time since the start.
-At the end: the time taken, the pack's checksum, and whether it is the same,
-byte for byte, as the pack in the output folder, the last build's, or the pack
+At the end: the time taken, the pack's checksum, and whether every record is
+the same, but for the build record and the pack version, as in the pack in the output folder, the last build's, or the pack
 named by --compare.
 
 With --previous, the writing stage reads that folder instead, such as an older
@@ -100,9 +100,11 @@ def main(argv=None) -> int:
     print(f"Wrote the pack in {took:.1f} seconds with {args.workers} workers. Checksum {digest}.")
     built = Path(args.compare) if args.compare else folders.output / args.pack / pack_file_name(args.pack)
     if built.is_file():
-        same = mine.read_bytes() == built.read_bytes()
-        print(f"The same, byte for byte, as {built}." if same else
-              f"Not the same as {built}, checksum {sha256(built)}.")
+        from mapdata.pipeline.record import differences
+
+        other = differences(mine, built)
+        print(f"The same as {built}, but for the pack version and the build record." if not other else
+              f"Not the same as {built}: {len(other):,} records differ, such as {', '.join(other[:5])}.")
     else:
         print(f"{built} is not there to compare with.")
     return 0

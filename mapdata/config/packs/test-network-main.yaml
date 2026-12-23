@@ -7,8 +7,6 @@
 
 name: test-network-main
 title: The main roads network test pack, the main roads of a made-up town in the New Forest.
-version: 0.1.0
-app_versions: {from: 0.1.1}
 coverage: {kind: world}
 layer_groups: [base]
 space_needed_mb: 20

@@ -6,8 +6,6 @@
 
 name: test-borders
 title: The borders test pack, the east border of Hampshire.
-version: 0.1.0
-app_versions: {from: 0.1.1}
 coverage: {kind: region, draw_below_km: 250}
 layer_groups: [base, regional]
 space_needed_mb: 20

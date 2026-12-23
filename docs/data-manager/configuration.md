@@ -81,9 +81,11 @@ Where TobyMap differs from Shortbread: it keeps countries at every zoom, because
 One file per pack, such as `packs\test.yaml`. The file name is the pack's name.
 
 * name: the pack's name, the same as the file name.
-* title: one sentence on what the pack is.
-* version: the pack's version, such as 0.1.0.
-* app_versions: the application versions it works with: from, and optionally before.
+* title: the pack's name for people, such as "England".
+* description: optional. One sentence on what the pack covers. The title is used if it is not given.
+* whats_new: optional. What is new in this pack version, for people. Write it anew for each version you publish.
+
+  Changing the title, description or whats_new builds again only the write stage and those after it. The pack version and the TobyMap versions a pack works with are not settings: the build works them out, and stops if a file still gives them (Phase 6, Part 2).
 * coverage: what it covers: kind, world or region. A regional pack (one with a coverage stage) may also give draw_below_km, the widest view in kilometres it draws, 250 if not given, and region, its name in the manifest, the pack's name if not given. The writing stage writes the rest of a regional pack's coverage from its coverage stage: see "The regional packs" below.
 * layer_groups: the layer files it uses, by name.
 * space_needed_mb: the least disk space a build that runs every stage is taken to need. The build also estimates each stage's space from the pack's area (the largest `box` in its stages, or the whole Earth for a world pack with no box), and uses whichever is larger. It stops before starting if there is less free.

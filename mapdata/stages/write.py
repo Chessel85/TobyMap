@@ -1,17 +1,20 @@
-"""Stage "write": write the pack in format 3, with its manifest, attribution and checksum (architecture 8.2 stage 16).
+"""Stage "write": write the pack in format 6, with its manifest, attribution and checksum (architecture 8.2 stage 16).
 
 Each area is measured on the ellipsoid and given its layer's rank; the pack
 writer (pack_write, moved from spike S2) cuts the shapes into pack tiles.
 The manifest lists every source with its licence, attribution and date,
-and the attribution record credits each of them (DAT-9, DMT-6).
+and the attribution record credits each of them (DAT-9, DMT-6). The pack version and the build record are worked
+out here (mapdata.pipeline.record; Phase 6, Part 2).
 """
 from __future__ import annotations
 
 import math
 from pathlib import Path
 
-from mapdata.pipeline import features
+from mapcore.packs.pack import FORMAT, Pack
+from mapdata.pipeline import features, record
 from mapdata.pipeline.build import pack_file_name
+from mapdata.pipeline.errors import BuildStopped
 from mapdata.stages import antimeridian, pack_write
 import numpy as np
 import shapely
@@ -676,13 +679,17 @@ def write_with(ctx, records, geoms, sources, executor, tiers: list[str] | None =
                               f"at the zooms it serves.")
     drawing_geoms = (drawing_shapes(records, geoms, levels, ctx.progress.line, apart, held, executor, ctx.workers)
                      if levels else None)
-    manifest = {"name": data["name"], "title": data["title"], "version": str(data["version"]),
-                "coverage": coverage, "app_versions": data["app_versions"],
-                "drawing_levels": levels, "sources": sources}
-    if tiers:   # the order of the tiers, highest first, for the order of the areas at a point (P3-T17)
-        manifest["tiers"] = list(tiers)
-    if relationships:   # each water's "held" and "counts" take in the islands in it by their shore (P3-T32g)
-        manifest["islands_in_water"] = True
+    built = record.build_record(ctx.pack.text, ctx.source_paths.get("world-pack"))
+    version = record.next_version(data["name"], int(built["written"][:4]), FORMAT, record.published_catalogue(
+        ctx.folders.own if ctx.folders is not None else None, ctx.claim, ctx.progress.line))
+    ctx.progress.line(f"This is pack version {version}.")
+    manifest = {"name": data["name"], "title": data["title"], "description": str(data.get("description") or data["title"]),
+                "whats_new": str(data.get("whats_new") or ""), "version": version, "build": built,
+                "coverage": coverage, "drawing_levels": levels, "sources": sources}
+    # The order of the tiers, highest first, for the order of the areas at a point (P3-T17).
+    manifest["tiers"] = list(tiers or [])
+    # Whether each water's "held" and "counts" take in the islands in it by their shore (P3-T32g).
+    manifest["islands_in_water"] = bool(relationships)
     layers = [layer.definition() for k, layer in ctx.pack.layers.items()
               if any(r["layer"] == k for r in records)]
     crossings = None
@@ -702,6 +709,17 @@ def write_with(ctx, records, geoms, sources, executor, tiers: list[str] | None =
                      attribution=attribution_text(sources), drawing_geoms=drawing_geoms, executor=executor,
                      before_records=set_areas, relationships=relationships, search=search, in_place=True,
                      ids=ids, index_of=index_of, records_first=not early, crossings=crossings, network=network)
+    check_parts(path)
+    ctx.progress.line(f"Checked that every part of format {FORMAT} is in the pack.")
+
+
+def check_parts(path: Path) -> None:
+    """Stops the build if the pack written lacks any part of the format (Phase 6, Part 2, section 4)."""
+    with Pack(path, check_app=False) as p:
+        gone = p.missing_parts()
+    if gone:
+        raise BuildStopped(f"The pack {path.name} was written without all that format {FORMAT} holds: "
+                           + "; ".join(gone[:10]) + ". This is a fault in the pack builder, not in the settings.")
 
 
 def network_records(ctx, index_of: dict[str, int]):

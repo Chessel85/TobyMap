@@ -5,8 +5,6 @@
 
 name: test
 title: The test pack, a small world from the samples in the repository.
-version: 0.1.0
-app_versions: {from: 0.0.1}
 coverage: {kind: world}
 layer_groups: [base, samples]
 space_needed_mb: 50

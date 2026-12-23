@@ -8172,7 +8172,7 @@ class MapSession(ShapeCommands):
         parts = []
         for pack in self.store.packs:
             parts.append(say("dialogs.data_pack", name=pack.manifest.get("title") or pack.manifest["name"],
-                             version=pack.manifest.get("version", ""), built=pack.manifest.get("built", "")))
+                             version=pack.manifest.get("version", ""), date=pack.data_date))
             parts.append(pack.attribution)
             parts.append(pack.licence)
         return Response(dialog={"kind": "text", "title": say("dialogs.data_title"),

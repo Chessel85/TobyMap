@@ -17,11 +17,13 @@ import numpy as np
 
 from mapcore.geo import geodesy
 from mapcore.packs import coords, pack, tiles
+from mapcore.packs.selfcheck import BUILD
 from mapcore.packs.source import MemorySource
 from mapcore.store import Store
 
 LAYERS = [{"id": "countries", "name": "Countries"}, {"id": "regions", "name": "Regions"}]
-MANIFEST = {"name": "store-selfcheck", "version": "1", "coverage": {"kind": "world"},
+MANIFEST = {"name": "store-selfcheck", "title": "The store's self-check", "description": "", "whats_new": "",
+            "build": BUILD, "version": "1", "coverage": {"kind": "world"},
             "app_versions": {"from": "0.0.1"},
             "sources": [{"name": "Test", "licence": "ODbL 1.0", "date": "2026-11-04"}],
             "drawing_levels": []}

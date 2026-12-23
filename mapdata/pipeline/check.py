@@ -74,5 +74,13 @@ def check(folders: DataFolders, pack: str | None = None, say=print, config_dir: 
             warnings += 1
         else:
             say(f"The pack {pack} needs about {needed:,.0f} MB if every stage is run, which fits.")
+        from mapdata.pipeline.record import older_world
+
+        world = settings.sources.get("world-pack")
+        at = world.path(folders) if world is not None else None
+        older = older_world({"world-pack": at}) if at is not None else None
+        if older:
+            say(older)
+            warnings += 1
     say("Ready to build." if not warnings else f"{warnings} warning{'s' if warnings != 1 else ''}, listed above.")
     return 1 if warnings else 0

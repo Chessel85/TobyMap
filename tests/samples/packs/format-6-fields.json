@@ -1,0 +1,478 @@
+{
+ "format": 6,
+ "record kinds": [
+  "attribution",
+  "crossings",
+  "draw",
+  "features",
+  "holds",
+  "layers",
+  "licence",
+  "manifest",
+  "network",
+  "networks",
+  "relations",
+  "searchl",
+  "searchw",
+  "table",
+  "table/boxes",
+  "table/id_lengths",
+  "table/ids",
+  "table/layers",
+  "table/points",
+  "table/shown_from",
+  "table/widths",
+  "tile",
+  "tree"
+ ],
+ "manifest": {
+  "app_versions": [
+   "object"
+  ],
+  "build": [
+   "object"
+  ],
+  "coordinates": [
+   "object"
+  ],
+  "coverage": [
+   "object"
+  ],
+  "data_date": [
+   "text"
+  ],
+  "description": [
+   "text"
+  ],
+  "drawing_levels": [
+   "list"
+  ],
+  "features": [
+   "object"
+  ],
+  "format": [
+   "number"
+  ],
+  "islands_in_water": [
+   "true or false"
+  ],
+  "layers": [
+   "list"
+  ],
+  "limits": [
+   "object"
+  ],
+  "name": [
+   "text"
+  ],
+  "network": [
+   "object"
+  ],
+  "records": [
+   "object"
+  ],
+  "search": [
+   "object"
+  ],
+  "sources": [
+   "list"
+  ],
+  "tiers": [
+   "list"
+  ],
+  "tile_levels": [
+   "list"
+  ],
+  "title": [
+   "text"
+  ],
+  "version": [
+   "text"
+  ],
+  "whats_new": [
+   "text"
+  ]
+ },
+ "build": {
+  "commit": [
+   "text"
+  ],
+  "matched_with": [
+   "none",
+   "object"
+  ],
+  "settings": [
+   "text"
+  ],
+  "tobymap_version": [
+   "text"
+  ],
+  "uncommitted": [
+   "true or false"
+  ],
+  "written": [
+   "text"
+  ]
+ },
+ "coverage": {
+  "draw_below_km": [
+   "number"
+  ],
+  "kind": [
+   "text"
+  ],
+  "layers": [
+   "list"
+  ],
+  "region": [
+   "text"
+  ],
+  "tile_level": [
+   "number"
+  ],
+  "tiles": [
+   "list"
+  ]
+ },
+ "source": {
+  "attribution": [
+   "text"
+  ],
+  "date": [
+   "text"
+  ],
+  "licence": [
+   "text"
+  ],
+  "name": [
+   "text"
+  ]
+ },
+ "drawing level": {
+  "id": [
+   "number"
+  ],
+  "layers": [
+   "list"
+  ],
+  "min_km2": [
+   "number"
+  ],
+  "tile_level": [
+   "number"
+  ],
+  "tolerance_m": [
+   "number"
+  ],
+  "view_km": [
+   "number"
+  ],
+  "zooms": [
+   "list"
+  ]
+ },
+ "layer": {
+  "crossing_earcon": [
+   "text"
+  ],
+  "fill": [
+   "text"
+  ],
+  "geometry": [
+   "text"
+  ],
+  "group": [
+   "text"
+  ],
+  "id": [
+   "text"
+  ],
+  "max_zoom_m": [
+   "number"
+  ],
+  "min_size": [
+   "number"
+  ],
+  "name": [
+   "text"
+  ],
+  "rank": [
+   "number"
+  ],
+  "say_type": [
+   "true or false"
+  ],
+  "sound": [
+   "text"
+  ],
+  "style": [
+   "text"
+  ],
+  "switched_on": [
+   "true or false"
+  ],
+  "zooms": [
+   "list"
+  ]
+ },
+ "table": {
+  "aliases": [
+   "object"
+  ],
+  "boxes": [
+   "text"
+  ],
+  "count": [
+   "number"
+  ],
+  "layers": [
+   "list"
+  ],
+  "points": [
+   "text"
+  ],
+  "shown_from": [
+   "text"
+  ],
+  "widths": [
+   "text"
+  ]
+ },
+ "feature": {
+  "aliases": [
+   "list"
+  ],
+  "area_km2": [
+   "number"
+  ],
+  "bbox": [
+   "list"
+  ],
+  "centre_from": [
+   "text"
+  ],
+  "centroid": [
+   "list"
+  ],
+  "claimants": [
+   "list"
+  ],
+  "colour": [
+   "none",
+   "number"
+  ],
+  "country": [
+   "text"
+  ],
+  "dispute": [
+   "object"
+  ],
+  "disputed": [
+   "true or false"
+  ],
+  "enclave_in": [
+   "list"
+  ],
+  "enclaves": [
+   "list"
+  ],
+  "exclave": [
+   "object"
+  ],
+  "exclaves": [
+   "list"
+  ],
+  "facts": [
+   "object"
+  ],
+  "id": [
+   "text"
+  ],
+  "layer": [
+   "text"
+  ],
+  "local_lang": [
+   "text"
+  ],
+  "local_name": [
+   "text"
+  ],
+  "main_box": [
+   "list"
+  ],
+  "meets": [
+   "list"
+  ],
+  "name": [
+   "text"
+  ],
+  "named_from": [
+   "text"
+  ],
+  "names": [
+   "object"
+  ],
+  "parent": [
+   "text"
+  ],
+  "parents": [
+   "list"
+  ],
+  "part_of": [
+   "text"
+  ],
+  "partial": [
+   "true or false"
+  ],
+  "point": [
+   "list"
+  ],
+  "rank": [
+   "number"
+  ],
+  "ref": [
+   "text"
+  ],
+  "say_sovereign": [
+   "true or false"
+  ],
+  "shown_from_km": [
+   "number"
+  ],
+  "source": [
+   "text"
+  ],
+  "sovereign": [
+   "text"
+  ],
+  "sovereign_id": [
+   "text"
+  ],
+  "status": [
+   "text"
+  ],
+  "street_names": [
+   "list"
+  ],
+  "tier": [
+   "text"
+  ],
+  "tier_name": [
+   "text"
+  ],
+  "type": [
+   "text"
+  ],
+  "width_km": [
+   "number"
+  ],
+  "wikidata": [
+   "text"
+  ],
+  "wikipedia": [
+   "text"
+  ],
+  "within": [
+   "list"
+  ]
+ },
+ "relationships": {
+  "along": [
+   "list"
+  ],
+  "along_at": [
+   "list"
+  ],
+  "coast": [
+   "list"
+  ],
+  "coast_stretches": [
+   "object"
+  ],
+  "counts": [
+   "object"
+  ],
+  "crossed_at": [
+   "list"
+  ],
+  "crossed_by": [
+   "list"
+  ],
+  "crosses": [
+   "list"
+  ],
+  "held": [
+   "object"
+  ],
+  "in": [
+   "list"
+  ],
+  "near": [
+   "list"
+  ],
+  "next": [
+   "list"
+  ],
+  "outline_km": [
+   "number"
+  ],
+  "overlaps": [
+   "list"
+  ],
+  "partly": [
+   "list"
+  ],
+  "partly_by": [
+   "list"
+  ],
+  "same": [
+   "list"
+  ],
+  "shores": [
+   "list"
+  ],
+  "water_in": [
+   "text"
+  ]
+ },
+ "network": {
+  "about": [
+   "text"
+  ],
+  "tile_level": [
+   "number"
+  ],
+  "types": [
+   "object"
+  ]
+ },
+ "network type": {
+  "classes": [
+   "list"
+  ],
+  "flags": [
+   "object"
+  ],
+  "junction_kinds": [
+   "list"
+  ],
+  "junctions": [
+   "number"
+  ],
+  "kinds": [
+   "list"
+  ],
+  "links": [
+   "number"
+  ],
+  "records": [
+   "number"
+  ],
+  "stop_categories": [
+   "list"
+  ],
+  "stop_points": [
+   "number"
+  ]
+ }
+}

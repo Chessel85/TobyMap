@@ -1,13 +1,15 @@
-"""Pack format 5 (and 2 to 4): writer, reader, check numbers, checksum and version checks (P1-T2).
+"""Pack format 6: writer, reader, check numbers, checksum and version checks (P1-T2).
 
 Requirements: PCK-5, DAT-9, NFR-4 (detection), DMT-1, and the format for PCK-1.
 """
 import io
+import zlib
 
 import numpy as np
 import pytest
 
-from mapcore.packs import coords, pack, selfcheck, table, tiles
+import mapcore
+from mapcore.packs import coords, formats, pack, selfcheck, table, tiles
 from mapcore.packs.source import MemorySource
 
 
@@ -38,7 +40,7 @@ def test_selfcheck_finds_no_problems():
 
 def test_every_kind_of_record_comes_back(data):
     p = open_bytes(data)
-    assert p.manifest["format"] == 5
+    assert p.manifest["format"] == 6
     assert p.manifest["name"] == "selfcheck"
     assert p.manifest["sources"] == selfcheck.MANIFEST["sources"]
     assert p.manifest["coordinates"] == {"encoding": "compact", "scale": 10_000_000}
@@ -52,12 +54,12 @@ def test_every_kind_of_record_comes_back(data):
         assert p.feature_by_id(f["id"]) == f
     assert p.feature_by_id("test:nowhere") is None
     assert sorted(k for k in p.keys() if not k.startswith(("features/", "tile/", "draw/", "table", "network"))) \
-        == ["attribution", "layers", "licence", "manifest"]
+        == ["attribution", "layers", "licence", "manifest", "tree"]
     # P5-T1i: the network record, and a network record for each pack tile with anything of the sample network
-    assert p.manifest["network"] == {"version": 1}
+    assert p.manifest["network"] == {"types": ["roads"]}
     assert len([k for k in p.keys() if k.startswith("network/roads/")]) == 5 and "network" in p.keys()
-    # P4-T3f, P4-T17ad; table/shown_from only when a feature has a shown from scale, and none here has (P4-T17bh)
-    assert sorted(k for k in p.keys() if k.startswith("table")) == sorted(table.KEYS + ("table/points",))
+    assert sorted(k for k in p.keys() if k.startswith("table")) == sorted(table.KEYS + table.OPTIONAL_KEYS)
+    assert p.missing_parts() == []
 
 
 def test_feature_records_are_grouped_and_numbered(data):
@@ -74,7 +76,7 @@ def test_feature_records_are_grouped_and_numbered(data):
 
 def test_build_date_comes_from_the_sources_not_the_clock(data):
     # DMT-1: the latest of the sources' dates.
-    assert open_bytes(data).manifest["built"] == "2026-11-01"
+    assert open_bytes(data).data_date == "2026-11-01"
 
 
 def test_same_input_gives_identical_bytes(data):
@@ -157,34 +159,48 @@ def test_a_newer_format_is_refused(data):
                                     "Update TobyMap to use it.")
 
 
-def test_a_format_2_pack_is_still_read(data):
-    """Format 3 only adds line and point tile entries, so a pack built before P2-T10a,
-    such as the Phase 1 world pack, is read as it is."""
+@pytest.mark.parametrize("number", [1, 2, 3, 4])
+def test_formats_1_to_4_are_not_read(data, number):
+    """Formats 2 to 4 were dropped in Phase 6 (Part 2), and format 1, spike S2's, before: not TobyMap packs."""
     older = bytearray(data)
-    older[8:10] = (2).to_bytes(2, "little")
+    older[8:10] = number.to_bytes(2, "little")
     older[36:40] = pack.check_number(bytes(older[:36])).to_bytes(4, "little")
-    p = open_bytes(bytes(older), "phase1.pack")
-    assert p.format == 2 and p.manifest["name"] == "selfcheck"
-    assert open_bytes(data).format == 5
+    with pytest.raises(pack.NotAPack) as caught:
+        open_bytes(bytes(older), "old.pack")
+    assert caught.value.message == "old.pack is not a TobyMap pack, so it was not opened."
 
 
-def test_a_format_3_pack_is_still_read(data):
-    """Format 4 only adds facts to feature records (P3-T2b), so the world pack of P3-T1 is read as it is."""
-    older = bytearray(data)
-    older[8:10] = (3).to_bytes(2, "little")
-    older[36:40] = pack.check_number(bytes(older[:36])).to_bytes(4, "little")
-    p = open_bytes(bytes(older), "p3t1.pack")
-    assert p.format == 3 and p.manifest["name"] == "selfcheck"
+def test_a_pack_works_with_the_first_tobymap_that_read_its_format():
+    given = {k: v for k, v in selfcheck.MANIFEST.items() if k != "app_versions"}
+    p = open_bytes(selfcheck.build(given), app_version="2026.2.0")
+    assert p.manifest["app_versions"] == {"from": formats.FIRST_READ[pack.FORMAT]} == {"from": "2026.2.0"}
+    with pytest.raises(pack.AppTooOld):
+        open_bytes(selfcheck.build(given), app_version="2026.1.1")
+    assert set(range(pack.OLDEST_FORMAT, pack.FORMAT + 1)) == set(formats.FIRST_READ)
+    assert mapcore.version() == "unknown" or pack.version_tuple(mapcore.version()) >= pack.version_tuple("2026.2.0")
 
 
-def test_a_format_4_pack_is_still_read(data):
-    """Format 5 only adds the compact feature table (P4-T3f), so the packs built before it are read as they are."""
-    older = bytearray(data)
-    older[8:10] = (4).to_bytes(2, "little")
-    older[36:40] = pack.check_number(bytes(older[:36])).to_bytes(4, "little")
-    p = open_bytes(bytes(older), "p4t2.pack")
-    assert p.format == 4 and not p.has_table and p.table() is None
-    assert p.feature_by_id("test:regions:7")["id"] == "test:regions:7"
+@pytest.mark.parametrize("gone", ["tree", "network", "table/shown_from", "attribution"])
+def test_a_pack_lacking_a_part_is_refused_as_damaged(data, gone):
+    """Phase 6, Part 2, section 2: every part is always there, so one missing is never "this area has none"."""
+    p = open_bytes(data)
+    assert pack.formats.missing_single(p.manifest, {k: v for k, v in p.directory.items() if k != gone}) == [gone]
+    with pytest.raises(pack.DamagedPack, match=gone):
+        open_bytes(without(data, gone))
+
+
+def test_a_missing_numbered_record_is_found_by_the_check_after_writing(data):
+    p = open_bytes(without(data, "features/1"))
+    assert p.missing_parts() == ["features records: 3 said and 2 found"]
+
+
+def without(data: bytes, key: str) -> bytes:
+    """The pack with one record left out of its directory."""
+    p = open_bytes(data)
+    listing = zlib.compress(pack._json({"records": {k: list(v) for k, v in p.directory.items() if k != key}}), 9)
+    offset = pack._HEADER.unpack(data[:pack.HEADER_SIZE])[4]
+    head = pack._HEADER.pack(pack.MAGIC, p.format, 0, 0, offset, len(listing), pack.check_number(listing), 0)
+    return (head[:-4] + pack.check_number(head[:-4]).to_bytes(4, "little") + data[pack.HEADER_SIZE:offset] + listing)
 
 
 def test_something_else_is_not_a_pack():
@@ -195,26 +211,17 @@ def test_something_else_is_not_a_pack():
         open_bytes(b"", "empty.pack")
 
 
-def test_the_spike_format_is_not_read(data):
-    # Format 1 was spike S2's pack. It is dropped, so such a file is not a TobyMap pack.
-    spike = bytearray(data)
-    spike[8:10] = (1).to_bytes(2, "little")
-    with pytest.raises(pack.NotAPack) as caught:
-        open_bytes(bytes(spike), "s2.pack")
-    assert caught.value.message == "s2.pack is not a TobyMap pack, so it was not opened."
-
-
 def test_reading_uses_only_the_byte_source(data):
     source = CountingSource(data)
     p = pack.Pack(source, app_version="0.1.0")
     opened = source.calls
     assert opened == 4  # header, directory, manifest, layers
     p.tile(3, 3, 5)
-    p.table()   # the compact feature table, seven records (P4-T3f, P4-T17ad)
+    p.table()   # the compact feature table, eight records (P4-T3f, P4-T17ad)
     p.feature(0)
     p.feature(1)  # each record read alone, from its group's record (P4-T3g)
     p.feature(0)  # kept: no second read
-    assert source.calls == opened + 1 + len(table.KEYS + ("table/points",)) + 2 == p.reads + 2
+    assert source.calls == opened + 1 + len(table.KEYS + table.OPTIONAL_KEYS) + 2 == p.reads + 2
 
 
 def test_written_to_a_file_with_its_checksum_beside_it(tmp_path, data):
@@ -297,7 +304,7 @@ def test_features_must_hold_the_phase_1_fields_once_each():
     ({"sources": [{"name": "OSM", "licence": "ODbL 1.0"}]}, "has no date"),
     ({"sources": [{"name": "OSM", "licence": "ODbL 1.0", "date": "26 October"}]}, "YYYY-MM-DD"),
     ({"app_versions": {"from": "soon"}}, "app_versions"),
-    ({"built": "2026-11-03"}, "sets built itself"),
+    ({"data_date": "2026-11-03"}, "sets data_date itself"),
     ({"drawing_levels": []}, "drawing level 0"),
     ({"drawing_levels": [{"id": 0, "tile_level": 0}]}, "not in tile level 0"),
 ])
@@ -363,7 +370,7 @@ def test_a_manifest_missing_a_field_is_refused_not_crashed_on(data):
     directory = {k: list(v) for k, v in p.directory.items()}
     directory["manifest"] = [len(data), len(stored), pack.check_number(stored)]
     packed_dir = zlib.compress(json.dumps({"records": directory}).encode(), 9)
-    head = pack._HEADER.pack(pack.MAGIC, 2, 0, 0, len(data) + len(stored), len(packed_dir),
+    head = pack._HEADER.pack(pack.MAGIC, pack.FORMAT, 0, 0, len(data) + len(stored), len(packed_dir),
                              pack.check_number(packed_dir), 0)
     head = head[:-4] + pack.check_number(head[:-4]).to_bytes(4, "little")
     broken = head + data[pack.HEADER_SIZE:] + stored + packed_dir

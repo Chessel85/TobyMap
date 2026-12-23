@@ -6,8 +6,6 @@
 
 name: trial-detail
 title: "Trial: the base pack lite's detail, in western Europe."
-version: 0.0.1
-app_versions: {from: 0.0.1}
 coverage: {kind: region}
 layer_groups: [base]
 space_needed_mb: 5000

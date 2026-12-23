@@ -60,7 +60,7 @@ def test_the_pack_carries_every_source_licence_and_attribution(test_pack):
         assert "Flanders Marine Institute" in p.attribution
         assert "Natural Earth" in p.attribution
         assert "Open Database License" in p.licence
-        assert p.manifest["built"] == "2026-11-13"  # the sources' dates, the latest being the Wikidata samples', not the clock
+        assert p.data_date == "2026-11-13"  # the sources' dates, the latest being the Wikidata samples', not the clock
 
 
 # Stage caching (architecture 8.3) ---------------------------------------------
@@ -258,6 +258,8 @@ def test_no_drive_letter_in_code_settings_or_samples():
     for path in paths:
         if path.name == "paths.yaml":  # the local file, not in git
             continue
+        if path.suffix == ".pack":   # the sample packs, compressed
+            continue
         text = path.read_text(encoding="utf-8")
         text = re.sub(r"https?://\S+", "", text)
         if drive.search(text):
@@ -330,7 +332,7 @@ def test_each_country_from_osm_is_one_area_with_natural_earth_beyond_its_box(tes
 def test_inspect_gives_the_manifest_and_a_feature(test_pack, capsys):
     assert main(["inspect", str(test_pack), "manifest"]) == 0
     out = capsys.readouterr().out
-    assert "Pack test, version 0.1.0, format 5" in out
+    assert "Pack test, pack version 2026.6.1, format 6" in out
     assert ("Layers: Countries, Oceans and seas, Seas, bays and straits, Territorial waters, "
             "Regions and constituent countries, "
             "Counties, Rivers, Cities and towns, Enclaves and exclaves, Lakes, "

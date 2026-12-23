@@ -230,6 +230,8 @@ def _without_region_lines(name: str) -> dict:
     data = yaml.safe_load((CONFIG_DIR / "packs" / f"{name}.yaml").read_text(encoding="utf-8"))
     for key in ("name", "title", "space_needed_mb"):
         data.pop(key)
+    for key in ("description", "whats_new"):
+        data.pop(key, None)
     data.pop("scale_ranges", None)   # each pack's own scale ranges, accepted from mapdata tune-scales (P5-T10b)
     for st in data["stages"]:
         st.pop("box", None)

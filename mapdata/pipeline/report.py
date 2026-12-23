@@ -240,7 +240,7 @@ def read_pack(target: Path) -> dict:
             if f.get("centre_from"):   # its centroid is outside it (P6-T13d, DP313)
                 outside.append({"identifier": f["id"], "name": name, "layer": layers[f["layer"]]["name"],
                                 "rule": f["centre_from"], "metres": _metres_apart(f.get("centroid"), f.get("point"))})
-        built = p.manifest["built"]
+        built = p.data_date
     return {"layers": layers, "nameless": nameless, "built": built, "outside": outside}
 
 

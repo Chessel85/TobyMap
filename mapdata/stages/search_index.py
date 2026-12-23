@@ -326,9 +326,9 @@ def rows(made, relationships: dict[str, dict] | None, sites: dict[str, int],
 
 
 def stored(row: list) -> list:
-    """A row as the pack keeps it (docs/developer/pack-format.md, search/B), a quarter smaller: the plain name
+    """A row as the pack keeps it (docs/developer/pack-format.md, searchw/G), a quarter smaller: the plain name
     left out ("") when it is the English name made plain, and the description without the name it starts with.
-    mapcore.packs.pack.Pack.search_rows puts them back."""
+    mapcore.packs.pack.Pack.search_group puts them back."""
     out = list(row)
     if out[search.KEY] == search.normalise(out[search.NAME]):
         out[search.KEY] = ""
@@ -337,41 +337,24 @@ def stored(row: list) -> list:
     return out
 
 
-def buckets(rows_: list[list], bucket_rows: int = SETTINGS["bucket_rows"]) -> tuple[int, dict[int, list[list]]]:
-    """(how many search records, {record number: its rows as stored}), each row filed under each of its
-    prefixes once."""
-    n, out, _words = filed(rows_, bucket_rows, words=False)
-    return n, out
-
-
 WORDS_PER_LIST = 20_000   # words in a word list record, on average (P5-T13aw)
 
 
-def filed(rows_: list[list], bucket_rows: int = SETTINGS["bucket_rows"], words: bool = True):
-    """The search records by prefix, as buckets gives them, and the word list (P5-T13aw), from one stored copy of
-    each row, so England's millions of rows are held once.
+def filed(rows_: list[list], bucket_rows: int = SETTINGS["bucket_rows"]):
+    """The word list (P5-T13aw), from one stored copy of each row, so England's millions of rows are held once: each
+    word a name is filed under (mapcore.search.words_filed), sorted; each word's rows kept together in a word group
+    record, words after one another, a group being started when the next word's rows would take it past bucket_rows, so
+    a common word such as "road" has a group of its own and a rare word shares one. Each word's entry is [word, how
+    many rows, its group, where its rows start in the group]; the entries are filed in word list records by their first
+    letter (mapcore.search.word_list_record), sorted by word.
 
-    The word list: each word a name is filed under (mapcore.search.words_filed), sorted; each word's rows kept
-    together in a word group record, words after one another, a group being started when the next word's rows
-    would take it past bucket_rows, so a common word such as "road" has a group of its own and a rare word shares
-    one. Each word's entry is [word, how many rows, its group, where its rows start in the group]; the entries are
-    filed in word list records by their first letter (mapcore.search.word_list_record), sorted by word.
-
-    Returns (n, {record: rows}, None or (word list records, {record: entries}, word groups, {group: rows}))."""
-    total = sum(len(search.filed_under(row[search.KEY])) for row in rows_)
-    n = max(1, math.ceil(total / max(1, bucket_rows)))
-    out: dict[int, list[list]] = defaultdict(list)
+    Returns (word list records, {record: entries}, word groups, {group: rows}). Until format 6 the rows were also
+    filed by prefix, for TobyMap 2026.1.0, which cannot read format 6."""
     by_word: dict[str, list[list]] = defaultdict(list)
     for row in rows_:
-        prefixes = search.filed_under(row[search.KEY])
-        kept = stored(row)   # one list, filed in each of its records: the same bytes, a fraction of the memory
-        for b in sorted({search.bucket(p, n) for p in prefixes}):
-            out[b].append(kept)
-        if words:
-            for w in search.words_filed(row[search.KEY]):
-                by_word[sys.intern(w)].append(kept)
-    if not words:
-        return n, dict(out), None
+        kept = stored(row)   # one list, filed under each of its words: the same bytes, a fraction of the memory
+        for w in search.words_filed(row[search.KEY]):
+            by_word[sys.intern(w)].append(kept)
     groups: dict[int, list[list]] = {}
     entries: list[list] = []
     group: list[list] = []
@@ -389,4 +372,4 @@ def filed(rows_: list[list], bucket_rows: int = SETTINGS["bucket_rows"], words: 
     lists: dict[int, list[list]] = defaultdict(list)
     for e in entries:   # sorted by word already, so each record's entries are too
         lists[search.word_list_record(e[0], lists_n)].append(e)
-    return n, dict(out), (lists_n, dict(lists), g, groups)
+    return lists_n, dict(lists), g, groups

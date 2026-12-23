@@ -81,7 +81,7 @@ def _read_back(p: Pack, network_type: str) -> tuple[dict, dict, dict, dict]:
 def _check_round_trip(pack_path) -> dict[str, int]:
     """Each network type the stage saved, read back from the pack exactly. Returns the links of each."""
     p = Pack(pack_path, check_app=False)
-    assert p.has_network and p.manifest["network"] == {"version": packnet.VERSION}
+    assert p.has_network and "roads" in p.manifest["network"]["types"]
     folder = _stage_folder(pack_path, "network")
     in_pack = {p.feature(n)["id"] for n in range(p.feature_count)}
     saved_types = sorted(f.name[len("network-"):-len(".json")] for f in folder.glob("network-*.json")
@@ -162,7 +162,7 @@ def test_the_pack_says_where_each_network_record_is_from_the_directory_alone(tes
     assert len(keys) == sum(len(p.network_tiles(t)) for t in p.network_types())
     assert all(packnet.tile_key(t, x, y) in keys for t in p.network_types() for x, y in p.network_tiles(t))
     head = p.network()
-    assert head["tile_level"] == packnet.TILE_LEVEL and head["version"] == packnet.VERSION
+    assert head["tile_level"] == packnet.TILE_LEVEL
 
 
 def test_writing_the_network_test_pack_twice_gives_the_same_bytes(test_network_pack, tmp_path_factory):
@@ -174,7 +174,8 @@ def test_writing_the_network_test_pack_twice_gives_the_same_bytes(test_network_p
 
 def test_a_pack_built_without_the_network_stage_has_none(test_pack):
     p = Pack(test_pack, check_app=False)
-    assert not p.has_network and p.network() is None and not any(k.startswith("network") for k in p.keys())
+    assert not p.has_network and p.network() is None and p.manifest["network"] == {"types": []}
+    assert [k for k in p.keys() if k.startswith("network")] == ["network"]   # there, and empty
 
 
 @pytest.mark.parametrize("level", [10, 13, 14])

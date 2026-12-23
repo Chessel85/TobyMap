@@ -9,10 +9,6 @@
 
 name: trial-southampton   # region: the pack's name
 title: "Trial: Southampton and the M27 from Chilworth to Stoneham, with its network."   # region:
-version: 0.1.0
-# app_versions: the first version of the application that combines packs (P4-T3a, design 2.4). An older one would
-# read a regional pack as a world pack, so it refuses it.
-app_versions: {from: 0.1.1}
 coverage: {kind: region, draw_below_km: 250}
 layer_groups: [base, regional]
 space_needed_mb: 3000   # region: until the rehearsal gives a better figure (design 7.2)

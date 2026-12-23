@@ -69,7 +69,7 @@ def test_search_straight_after_start_finds_the_same_while_the_jobs_still_run(tes
 def test_a_pack_with_no_feature_table_has_no_job(test_pack):
     session = MapSession(packs=[test_pack], saved_state=dict(HAMPSHIRE))
     [pack] = session.store.packs
-    pack.format = 4   # as a pack from before format 5
+    del pack.directory["table"]   # as a damaged pack may be
     assert session.warm_up_jobs() == []
 
 

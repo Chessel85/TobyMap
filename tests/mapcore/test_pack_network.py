@@ -65,7 +65,7 @@ def test_the_sample_network_reads_back_in_every_way_the_selfcheck_asks():
     p = _open(selfcheck.build())
     assert selfcheck.check_network(p) == []
     head = p.network()
-    assert head["version"] == 1 and head["tile_level"] == 13
+    assert "version" not in head and head["tile_level"] == 13
     assert head["types"]["roads"]["junctions"] == 3 and head["types"]["roads"]["records"] == 5
     assert head["types"]["roads"]["kinds"] == ["residential", "primary"]
 
@@ -77,16 +77,9 @@ def test_cutting_a_network_twice_gives_the_same_records():
 
 def test_a_pack_without_a_network_opens_and_has_none():
     p = _open(_plain_pack())
-    assert not p.has_network and "network" not in p.manifest
+    assert not p.has_network and p.manifest["network"] == {"types": []}   # there, and empty
     assert p.network() is None and p.network_types() == [] and p.network_tiles("roads") == []
     assert p.network_tile("roads", 4095, 6394) is None
-
-
-def test_a_network_of_a_later_version_is_read_as_none():
-    p = _open(_plain_pack(selfcheck.add_sample_network))
-    assert p.has_network
-    p.manifest["network"]["version"] = network.VERSION + 1   # as a later application would write it
-    assert not p.has_network and p.network_tile("roads", 4095, 6394) is None
 
 
 def test_a_missing_pack_tile_has_no_record():

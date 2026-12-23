@@ -1,0 +1,556 @@
+{
+ "world: contents": {
+  "features": 291,
+  "layers": [
+   "continents",
+   "countries",
+   "oceans",
+   "seas",
+   "regions",
+   "counties",
+   "rivers",
+   "towns",
+   "exclaves",
+   "lakes",
+   "stations",
+   "national_parks"
+  ],
+  "with relationships": 291,
+  "with crossings": 0,
+  "the table's first features": [
+   "continent:africa",
+   "continent:oceania",
+   "continent:south-america",
+   "disputed:crimea",
+   "disputed:r1403916-r365331"
+  ],
+  "features, relationships and crossings, all together": "25a7ce9551845ef680317cc2b7a0032042782a16e7582b6158d3b190eaff6c5c",
+  "sources": [
+   "Natural Earth, admin 0 countries, 1:110 million, test sample",
+   "VLIZ Global Oceans and Seas, version 1, the Atlantic, test sample",
+   "OpenStreetMap, small test samples",
+   "Wikidata, facts for the test pack's samples"
+  ]
+ },
+ "world: where am I, in Hampshire": [
+  "Near the River Itchen. Hampshire, England, United Kingdom, Europe"
+ ],
+ "world: where am I, in the Isle of Wight": [
+  "Near Newport. Isle of Wight, England, United Kingdom, Europe"
+ ],
+ "world: where am I, in Cayenne": [
+  "French Guiana, France, South America"
+ ],
+ "world: where am I, in Honolulu": [
+  "Hawaii, United States, Oceania"
+ ],
+ "world: where am I, in Paris": [
+  "Near Paris. France, Europe"
+ ],
+ "world: where am I, in the English Channel": [
+  "North Atlantic Ocean"
+ ],
+ "world: search for Paris": [
+  "Paris, France",
+  "Paris, United States"
+ ],
+ "world: search for isle": [
+  "Isle of Wight, England, United Kingdom"
+ ],
+ "world: search for Sao Paulo": [
+  "São Paulo, Brazil",
+  "São Paulo, Brazil"
+ ],
+ "world: search for hamp": [
+  "Hampshire, England, United Kingdom"
+ ],
+ "world: details": [
+  "Hampshire",
+  "Type: county of England",
+  "Part of: England",
+  "Area: 3,700 square kilometres",
+  "About 86 kilometres east to west and 75 kilometres north to south.",
+  "Whole border: 580 kilometres, of which land is 380 kilometres and coastline is 25 kilometres",
+  "Population: 1,416,808, Wikidata, 2022",
+  "Shape and name: OpenStreetMap, ODbL licence"
+ ],
+ "world: information panel": {
+  "within": [
+   "Hampshire, centre 1.7 kilometres north-east",
+   "England, centre 13 kilometres north-east",
+   "United Kingdom, centre 310 kilometres north",
+   "Europe, centre 2,000 kilometres east"
+  ],
+  "nearby": [
+   "River Itchen, 4.5 kilometres south",
+   "Southampton, 13 kilometres south",
+   "Southampton Central, 18 kilometres south-west",
+   "North Atlantic Ocean, 20 kilometres south",
+   "New Forest National Park, 20 kilometres south-west",
+   "Wiltshire, 21 kilometres west",
+   "Portsmouth, 26 kilometres south-east",
+   "West Sussex, 29 kilometres south-east"
+  ],
+  "bordering": [
+   "Borough of Wokingham, 40 kilometres north-east, shared border 12 kilometres, 2 percent",
+   "Bracknell Forest, 46 kilometres north-east, shared border 5.7 kilometres, less than 1 percent",
+   "Surrey, 35 kilometres east, shared border 49 kilometres, 8 percent",
+   "West Sussex, 29 kilometres south-east, shared border 48 kilometres, 8 percent",
+   "Portsmouth, 26 kilometres south-east, shared border 17 kilometres, 3 percent",
+   "Isle of Wight, 33 kilometres south, nearly touches, 1.3 kilometres across",
+   "Southampton, 13 kilometres south, shared border 34 kilometres, 6 percent",
+   "Bournemouth, Christchurch and Poole, 43 kilometres south-west, shared border 19 kilometres, 3 percent",
+   "Dorset, 38 kilometres south-west, shared border 42 kilometres, 7 percent",
+   "Wiltshire, 21 kilometres west, shared border 100 kilometres, 18 percent",
+   "West Berkshire, 32 kilometres north, shared border 48 kilometres, 8 percent",
+   "Coast, 25 kilometres, 4 percent"
+  ],
+  "overlapping": [
+   "National parks and National Landscapes 1",
+   "Lines crossing its border 1"
+  ]
+ },
+ "world: world tree": [
+  "('continent:africa', 'Africa')",
+  "('continent:antarctica', 'Antarctica')",
+  "('continent:asia', 'Asia')",
+  "('continent:europe', 'Europe')",
+  "('continent:north-america', 'North America')",
+  "('continent:oceania', 'Oceania')",
+  "('continent:south-america', 'South America')"
+ ],
+ "world: drawing at 25 km": {
+  "areas": 38,
+  "lines": 15,
+  "places": 1,
+  "corners": 9276,
+  "middle of the corners": [
+   402,
+   572
+  ]
+ },
+ "world: drawing at 2500 km": {
+  "areas": 205,
+  "lines": 0,
+  "places": 2,
+  "corners": 6176,
+  "middle of the corners": [
+   391,
+   271
+  ]
+ },
+ "region: contents": {
+  "features": 2427,
+  "layers": [
+   "countries",
+   "oceans",
+   "regions",
+   "counties",
+   "rivers",
+   "lakes",
+   "districts",
+   "parishes",
+   "national_parks",
+   "streams",
+   "main-roads",
+   "streets",
+   "paths",
+   "land-use",
+   "parks",
+   "school-grounds",
+   "stops",
+   "shops-food",
+   "services",
+   "street-furniture",
+   "buildings",
+   "villages"
+  ],
+  "with relationships": 2424,
+  "with crossings": 0,
+  "the table's first features": [
+   "osm:n1023441734",
+   "osm:n1100751772",
+   "osm:n11395810184",
+   "osm:n11395810236",
+   "osm:n11396663650"
+  ],
+  "features, relationships and crossings, all together": "f018677c5e374350e23afea31b6bcbe681844a6e8ccca65ba9b9e2d3716df9de",
+  "sources": [
+   "VLIZ Global Oceans and Seas, version 1, the Atlantic, test sample",
+   "OpenStreetMap, small test samples",
+   "OpenStreetMap objects with their tags, three small areas of Hampshire, test samples (P4-T0e)"
+  ]
+ },
+ "region: coverage": {
+  "draw_below_km": 250,
+  "kind": "region",
+  "layers": [
+   "countries",
+   "oceans",
+   "regions",
+   "counties",
+   "rivers",
+   "lakes",
+   "districts",
+   "parishes",
+   "national_parks",
+   "streams",
+   "main-roads",
+   "streets",
+   "paths",
+   "land-use",
+   "parks",
+   "school-grounds",
+   "stops",
+   "shops-food",
+   "services",
+   "street-furniture",
+   "buildings",
+   "villages"
+  ],
+  "region": "test-region",
+  "tile_level": 14,
+  "tiles": [
+   "14/8118/12817",
+   "14/8118/12818",
+   "14/8119/12817",
+   "14/8119/12818",
+   "14/8120/12817",
+   "14/8120/12818",
+   "14/8121/12810",
+   "14/8121/12811",
+   "14/8122/12810",
+   "14/8122/12811",
+   "14/8132/12839"
+  ]
+ },
+ "region: where am I": [
+  "On Cathedral Close. Winchester, Hampshire, England, United Kingdom"
+ ],
+ "region: information panel": {
+  "within": [
+   "Winchester, centre 460 metres east",
+   "Hampshire, centre 33 kilometres south-west",
+   "England, centre 33 kilometres south-west",
+   "United Kingdom, centre 33 kilometres south-west"
+  ],
+  "nearby": [
+   "Cathedral Close, 5 metres west",
+   "Service road, 7 metres south",
+   "Dean Garnier Garden, 23 metres south",
+   "Footpath, 26 metres south",
+   "Steps, 31 metres south",
+   "Graveyard, 31 metres east",
+   "Winchester Cathedral, church, 31 metres north-east",
+   "Park, 45 metres north"
+  ],
+  "contains": [
+   "Rivers 7",
+   "Lakes 3",
+   "National parks and National Landscapes 1",
+   "Streams and ditches 19",
+   "Main roads 5",
+   "Streets and minor roads, 25 of 200 shown",
+   "Paths and tracks, 25 of 132 shown",
+   "Land use, 25 of 79 shown",
+   "Parks and public spaces, 25 of 48 shown",
+   "Schools and colleges 5",
+   "Stops and crossings, 25 of 100 shown",
+   "Shops, cafes and pubs, 25 of 191 shown",
+   "Services and amenities, 25 of 82 shown",
+   "Villages, suburbs and hamlets 6"
+  ]
+ },
+ "region: search for high street": [
+  "B3330, England, United Kingdom",
+  "High Street, Hampshire, England, United Kingdom",
+  "B3040, Jewry Street, England, United Kingdom",
+  "High Street, Hampshire, England, United Kingdom",
+  "Hightrees, England, United Kingdom"
+ ],
+ "region: search for church": [
+  "Church Lane, Hampshire, England, United Kingdom",
+  "Church Lane, Hampshire, England, United Kingdom",
+  "Church Mead, England, United Kingdom",
+  "Pennington Church of England Primary School, England, United Kingdom",
+  "St. Nicholas' Churchyard, England, United Kingdom",
+  "All Saints Church, England, United Kingdom",
+  "All Saints Church of England Primary School, England, United Kingdom",
+  "Brockenhurst Church of England Primary School & Pre-School, England, United Kingdom",
+  "Brockenhurst Methodist Church, England, United Kingdom",
+  "Saint Michael's Church, England, United Kingdom",
+  "St Nicholas' Church, England, United Kingdom",
+  "St Saviour's Church, England, United Kingdom"
+ ],
+ "region: search for park": [
+  "Park, Hampshire, England, United Kingdom",
+  "Park, Hampshire, England, United Kingdom",
+  "Park, Hampshire, England, United Kingdom",
+  "Park, Hampshire, England, United Kingdom",
+  "Park Close, England, United Kingdom",
+  "New Forest National Park, England, United Kingdom",
+  "South Downs National Park, England, United Kingdom",
+  "Brockenhurst Park, England, United Kingdom",
+  "Clarendon Park, England, United Kingdom",
+  "Forest Park Road, England, United Kingdom",
+  "Woodside Park and Gardens, England, United Kingdom",
+  "Rowans Park, England, United Kingdom"
+ ],
+ "region: drawing at 500 m": {
+  "areas": 81,
+  "lines": 529,
+  "places": 339,
+  "corners": 890,
+  "middle of the corners": [
+   532,
+   406
+  ]
+ },
+ "region: drawing at 10000 m": {
+  "areas": 25,
+  "lines": 41,
+  "places": 6,
+  "corners": 195,
+  "middle of the corners": [
+   412,
+   311
+  ]
+ },
+ "network: contents": {
+  "features": 35,
+  "layers": [
+   "countries",
+   "regions",
+   "counties",
+   "rivers",
+   "main-roads",
+   "streets",
+   "paths",
+   "stops",
+   "street-furniture"
+  ],
+  "with relationships": 0,
+  "with crossings": 0,
+  "the table's first features": [
+   "osm:n9200000001",
+   "osm:n9200000002",
+   "osm:n9200000004",
+   "osm:n9200000006",
+   "osm:n9200000007"
+  ],
+  "features, relationships and crossings, all together": "a4e1ef1b299d3806e384fe91bd868a11f4ff0f2383c101437b9b962ec0e5592a",
+  "sources": [
+   "OpenStreetMap, small test samples",
+   "A made-up network town in two sample boxes, test samples drawn by TobyMap (P5-T1b)"
+  ]
+ },
+ "network: network types": [
+  "borders-counties",
+  "borders-countries",
+  "borders-districts",
+  "borders-parishes",
+  "borders-regions",
+  "coast",
+  "railways",
+  "roads",
+  "waterways"
+ ],
+ "network: roads": [
+  [
+   "Long Road",
+   1552
+  ],
+  [
+   "Long Road",
+   1903
+  ],
+  [
+   null,
+   300
+  ],
+  [
+   "Ash Road",
+   250
+  ],
+  [
+   "Beech Road",
+   283
+  ],
+  [
+   "Cedar Road",
+   283
+  ],
+  [
+   "Bend Lane",
+   482
+  ],
+  [
+   "Top Road",
+   200
+  ],
+  [
+   "Top Road",
+   200
+  ],
+  [
+   "Turn Street",
+   300
+  ],
+  [
+   "Turn Street",
+   250
+  ],
+  [
+   "Straight Road",
+   250
+  ],
+  [
+   "Market Street",
+   258
+  ],
+  [
+   "Market Street",
+   243
+  ],
+  [
+   "North Lane",
+   258
+  ],
+  [
+   "South Lane",
+   258
+  ],
+  [
+   "Bypass",
+   150
+  ],
+  [
+   "Bypass",
+   259
+  ],
+  [
+   "Bypass",
+   359
+  ],
+  [
+   "Bypass",
+   359
+  ],
+  [
+   "Bypass",
+   259
+  ],
+  [
+   "Bypass",
+   150
+  ],
+  [
+   "Cross Road",
+   200
+  ],
+  [
+   "Cross Road",
+   200
+  ],
+  [
+   "North Avenue",
+   250
+  ],
+  [
+   "East Avenue",
+   250
+  ],
+  [
+   "South Avenue",
+   250
+  ],
+  [
+   "West Avenue",
+   250
+  ],
+  [
+   "Church Road",
+   100
+  ],
+  [
+   "Church Road",
+   100
+  ],
+  [
+   "Church Road",
+   200
+  ],
+  [
+   "Church Road",
+   200
+  ],
+  [
+   "Narrow Street",
+   400
+  ],
+  [
+   "Quiet Close",
+   150
+  ],
+  [
+   "Stem Road",
+   200
+  ],
+  [
+   "Loop Road",
+   625
+  ]
+ ],
+ "network: network mode on Beech Road": [
+  "Network mode. Beech Road, 80 metres ahead to Cedar Road and Ash Road."
+ ],
+ "network: network move 1, ahead": [
+  "80 metres to junction of Beech Road, Cedar Road and Ash Road. Cedar Road on the left. Ash Road slightly to the right."
+ ],
+ "network: network move 2, ahead": [],
+ "network: network move 3, ahead": [],
+ "records: contents": {
+  "features": 600,
+  "layers": [
+   "countries",
+   "regions"
+  ],
+  "with relationships": 0,
+  "with crossings": 2,
+  "the table's first features": [
+   "test:countries:0",
+   "test:countries:100",
+   "test:countries:102",
+   "test:countries:103",
+   "test:countries:110"
+  ],
+  "features, relationships and crossings, all together": "e6e2f96e14c5c0d9a0f1a38924099712b9455c6a850ee28845c3946544674f3a",
+  "sources": [
+   "Test source",
+   "Second source"
+  ]
+ },
+ "records: crossings of test:regions:1": [
+  [
+   "test:regions:2",
+   0.1,
+   50.5,
+   "bridge",
+   1
+  ]
+ ],
+ "records: crossings of test:regions:2": [
+  [
+   "test:regions:1",
+   0.1,
+   50.5,
+   "bridge",
+   2
+  ]
+ ],
+ "records: shown from": [
+  250.0,
+  25.0,
+  null
+ ]
+}

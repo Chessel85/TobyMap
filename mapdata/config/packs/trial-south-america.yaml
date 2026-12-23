@@ -7,8 +7,6 @@
 
 name: trial-south-america
 title: "Trial: checking the size estimate, in southern South America."
-version: 0.0.1
-app_versions: {from: 0.0.1}
 coverage: {kind: region}
 layer_groups: [base, graticule]
 space_needed_mb: 8000

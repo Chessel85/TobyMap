@@ -570,7 +570,16 @@ Done when: the Python tests and continuous integration pass.
 
 Agreed with you on 18 December 2026, revised the same day after your answers. It covers knowing how each pack was built, whether a TobyMap can read it and use it correctly, and whether a newer one is out. Your answers to DP307 to DP310 are in "Your decisions" at the end of this part.
 
-The tasks for this part are numbered when its work begins, from P6-T14 on.
+The tasks for this part, begun on 23 December 2026 at your request, so that the World build comes out in format 6:
+
+* [x] P6-T14: the format 5 sample packs, their expected answers, and the release tests, made before anything changed. Requirements: PCK-5, NFR-4. Opus.
+* [x] P6-T15: formats 2 to 4 are no longer read, and only format 6 is written. Requirements: PCK-5. Opus.
+* [x] P6-T16: the pack version worked out by the build, and the title and versions out of the fingerprints of the stages before the writing. Requirements: PCK-4, DMT-1. Opus.
+* [x] P6-T17: the build record, in `mapdata inspect` and the build log. Requirements: PCK-5, DMT-1. Opus.
+* [x] P6-T18: format 6 and its samples, and the builder's check that every part is there. Requirements: PCK-4, PCK-5, NFR-4. Opus.
+* [ ] P6-T19: "About this pack" in the pack manager, from section 3.
+
+One change from the plan: format 6 leaves out the search records kept by prefix, which only TobyMap 2026.1.0 used, and it cannot read format 6. That takes about 36 MB off the World pack and 166 MB off England.
 
 ## Decisions
 
@@ -870,7 +879,7 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 * [ ] P6-T58b: build the World pack from stage 5, about 8 hours, with `.\buildWorld.bat`. You start it.
 * [ ] P6-T58c: read the World pack's quality report, check the places in the review, and put the pack in your desktop packs folder. Not published: a TobyMap released before P6-T58a does not know the two new statuses, so TobyMap is released first. Opus.
 
-The build is in pack format 5. Format 6 (Part 2) will need only the writing stage again for the World, about 2 hours. England, San Diego and Louisville wait for format 6.
+The build is in pack format 6 (Part 2, P6-T14 to P6-T18, done first at your request), as pack version 2026.6.1, or 2027.6.1 if it is written after New Year. England, San Diego and Louisville are built again in format 6 after the World, from their writing stages or a little before.
 
 # Part 4: after batch 1
 

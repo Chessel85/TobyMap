@@ -237,13 +237,20 @@ def cmd_inspect(args: argparse.Namespace) -> int:
 
 def inspect_manifest(pack) -> int:
     m = pack.manifest
-    print(f"Pack {m['name']}, version {m['version']}, format {m['format']}, built from sources dated up to "
-          f"{m['built']}.")
+    print(f"Pack {m['name']}, pack version {m['version']}, format {m['format']}, made from sources dated up to "
+          f"{pack.data_date}.")
     if m.get("title"):
         print(m["title"])
+    for word, key in (("Description", "description"), ("What's new", "whats_new")):
+        if m.get(key):
+            print(f"{word}: {m[key]}")
+    from mapdata.pipeline.record import record_lines
+
+    for line in record_lines(pack):
+        print(line)
     apps = m["app_versions"]
     upto = f" up to but not including {apps['before']}." if apps.get("before") else " on."
-    print(f"Works with application versions from {apps['from']}{upto}")
+    print(f"Works with TobyMap versions from {apps['from']}{upto}")
     print(f"Coverage: {m['coverage'].get('kind', 'not given')}.")
     print(f"Layers: {', '.join(layer['name'] for layer in pack.layers)}.")
     print(f"{m['features']['count']} feature records. Tile levels: {', '.join(map(str, m['tile_levels']))}.")

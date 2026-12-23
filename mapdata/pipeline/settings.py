@@ -267,7 +267,11 @@ class PackSettings:
         return self.path.read_text(encoding="utf-8")
 
 
-PACK_NEEDS = ("name", "title", "version", "app_versions", "coverage", "layer_groups", "stages")
+PACK_NEEDS = ("name", "title", "coverage", "layer_groups", "stages")
+# What only the writing stage uses, so changing one builds nothing else again (Phase 6, Part 2, section 1).
+PACK_TOLD = ("title", "description", "whats_new")
+# No longer settings: mapdata works them out when the pack is written (mapdata/pipeline/record.py).
+PACK_WORKED_OUT = ("version", "app_versions")
 # scale_ranges: a pack's own scale range for a layer, in place of its layer file's, as mapdata tune-scales --accept
 # writes it (P5-T10b): {layer id: {min_zoom_m, max_zoom_m}}. Like the layer file's, it is used only by the
 # shown-from and write stages, through the layer definitions in their fingerprints.
@@ -307,6 +311,10 @@ def load_pack(name: str, config_dir: Path = CONFIG_DIR) -> PackSettings:
     missing = [k for k in PACK_NEEDS if k not in data]
     if missing:
         raise BuildStopped(f"The pack settings {path.name} have no {', '.join(missing)}. Add them, then build again.")
+    typed = [k for k in PACK_WORKED_OUT if k in data]
+    if typed:
+        raise BuildStopped(f"The pack settings {path.name} give {' and '.join(typed)}. mapdata works out the pack "
+                           "version and the TobyMap versions itself now. Remove the line, then build again.")
     if data["name"] != name:
         raise BuildStopped(f"The pack settings {path.name} give the name {data['name']}; it must match the file "
                            f"name, {name}.")

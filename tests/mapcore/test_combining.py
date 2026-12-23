@@ -8,9 +8,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-import yaml
 
 from mapcore.packs import tiles
+from mapcore.packs import formats
 from mapcore.packs.pack import Pack, version_tuple
 from mapcore.store import Store
 from mapcore.store.packs_combined import Coverage, coverage_of, detail_order
@@ -245,11 +245,9 @@ def test_the_visible_rule_hides_world_features_inside_the_coverage(both):
 
 # The pack files ---------------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("name", ["test-region", "hampshire-isle-of-wight", "england", "great-britain"])
-def test_a_regional_pack_is_refused_by_older_applications(name):
-    """An application older than P4-T3a would read a regional pack as a world pack (design 2.4)."""
-    settings = yaml.safe_load((REPO / "mapdata" / "config" / "packs" / f"{name}.yaml").read_text(encoding="utf-8"))
+def test_a_regional_pack_is_refused_by_older_applications():
+    """An application older than P4-T3a would read a regional pack as a world pack (design 2.4). The TobyMap versions a
+    pack works with come from its format (Phase 6, Part 2), and every format read is newer than that."""
     version = (REPO / "version.txt").read_text(encoding="utf-8").strip()
-    assert settings["app_versions"]["from"] == "0.1.1"
-    # This application is that version or later, so it opens the pack (2026.1.0, the first release).
-    assert version_tuple(version) >= version_tuple("0.1.1")
+    for first in formats.FIRST_READ.values():
+        assert version_tuple(version) >= version_tuple(first) > version_tuple("0.1.1")

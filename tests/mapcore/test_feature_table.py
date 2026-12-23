@@ -21,36 +21,20 @@ POINTS = [WINCHESTER, (51.2, -1.4), (51.2, 1.2), (49.75, 6.1), (48.85, 2.35), (5
           (50.72, -1.88), (0.0, 0.0), (51.5, -0.12)]
 
 
-def as_format_4(path, out):
-    """A copy of a format 5 pack as format 4 would have written it: the same records without the feature table,
-    and the format number 4 in the header and the manifest."""
+def with_no_table(path, out):
+    """A copy of a pack whose feature table is damaged, so the application makes it from the feature records."""
+    data = bytearray(path.read_bytes())
     with pack.Pack(path, check_app=False) as p:
-        records = {k: p.get(k) for k in p.keys() if k not in table.KEYS}
-    manifest = json.loads(records["manifest"])
-    manifest["format"] = 4
-    records["manifest"] = pack._json(manifest)
-    buf = io.BytesIO()
-    buf.write(bytes(pack.HEADER_SIZE))
-    directory = {}
-    for key in sorted(records):
-        stored = zlib.compress(records[key], 9)
-        directory[key] = [buf.tell(), len(stored), pack.check_number(stored)]
-        buf.write(stored)
-    listing = zlib.compress(pack._json({"records": directory}), 9)
-    offset = buf.tell()
-    buf.write(listing)
-    head = pack._HEADER.pack(pack.MAGIC, 4, 0, 0, offset, len(listing), pack.check_number(listing), 0)
-    head = head[:-4] + struct.pack("<I", pack.check_number(head[:-4]))
-    data = bytearray(buf.getvalue())
-    data[:pack.HEADER_SIZE] = head
+        offset = p.directory["table"][0]
+    data[offset + 2] ^= 0xFF
     out.write_bytes(bytes(data))
     return out
 
 
 @pytest.fixture(scope="module")
 def old_packs(test_pack, test_region_pack, tmp_path_factory):
-    folder = tmp_path_factory.mktemp("format4")
-    return (as_format_4(test_pack, folder / "test.pack"), as_format_4(test_region_pack, folder / "test-region.pack"))
+    folder = tmp_path_factory.mktemp("no table")
+    return (with_no_table(test_pack, folder / "test.pack"), with_no_table(test_region_pack, folder / "test-region.pack"))
 
 
 def store_of(*paths):
@@ -61,7 +45,7 @@ def store_of(*paths):
 
 def test_the_selfcheck_pack_has_the_table_and_it_matches_the_records():
     p = pack.Pack(MemorySource(selfcheck.build(), "t.pack"), check_app=False)
-    assert p.format == 5 and p.has_table
+    assert p.format == pack.FORMAT and p.has_table
     t = p.table()
     assert t.count == p.feature_count == 600
     assert set(t.layer_names) == {"countries", "regions"}
@@ -149,18 +133,6 @@ def test_the_same_pack_written_twice_is_the_same_bytes():
     assert selfcheck.build() == selfcheck.build()
 
 
-def test_a_format_4_pack_can_still_be_written_for_tests_and_has_no_table():
-    out = io.BytesIO()
-    w = pack.PackWriter(out, format=4)
-    w.add_features(selfcheck.sample_features())
-    w.finish(selfcheck.MANIFEST, selfcheck.ATTRIBUTION, selfcheck.LAYERS)
-    p = pack.Pack(MemorySource(out.getvalue(), "old.pack"), check_app=False)
-    assert p.format == 4 and p.manifest["format"] == 4 and not p.has_table and p.table() is None
-    assert p.feature_number("test:regions:7") is not None
-    with pytest.raises(pack.PackWriteError):
-        pack.PackWriter(io.BytesIO(), format=3)
-
-
 def test_an_identifier_is_found_from_the_table_with_no_feature_record_read():
     p = pack.Pack(MemorySource(selfcheck.build(), "t.pack"), check_app=False)
     p.table()
@@ -230,16 +202,16 @@ def test_a_record_not_found_alone_is_read_with_its_group():
     assert record == json.loads(p.get("features/0"))[0] and p.groups_kept == 1
 
 
-def test_the_group_limit_holds_for_an_old_pack_looked_up_by_identifier(monkeypatch):
+def test_the_group_limit_holds_for_a_pack_whose_table_is_damaged(monkeypatch, tmp_path):
     monkeypatch.setattr(pack, "GROUPS_KEPT", 1)
-    out = io.BytesIO()
-    w = pack.PackWriter(out, format=4)
-    w.add_features(selfcheck.sample_features())
-    w.finish(selfcheck.MANIFEST, selfcheck.ATTRIBUTION, selfcheck.LAYERS)
-    p = pack.Pack(MemorySource(out.getvalue(), "old.pack"), check_app=False)
+    whole = tmp_path / "whole.pack"
+    whole.write_bytes(selfcheck.build())
+    p = pack.Pack(with_no_table(whole, tmp_path / "damaged.pack"), check_app=False)
+    assert p.table() is None
     for f in selfcheck.sample_features():
         assert p.feature_by_id(f["id"]) == f
         assert p.groups_kept <= 1 and len(p._group_ids) <= 1
+    p.close()
 
 
 def test_a_damaged_table_is_noted_and_the_records_are_read_instead():
@@ -279,7 +251,7 @@ def _answers(store):
 def test_the_store_answers_the_same_from_a_new_pack_and_an_old_one(test_pack, old_packs):
     new, old = store_of(test_pack), store_of(old_packs[0])
     try:
-        assert new._indexes[0].pack.has_table and not old._indexes[0].pack.has_table
+        assert new._indexes[0].pack.table() is not None and old._indexes[0].pack.table() is None
         assert _answers(new) == _answers(old)
         assert new.layer_of("osm:r172799") == old.layer_of("osm:r172799") is not None
         assert new.layer_of("nowhere:1") is None and old.layer_of("nowhere:1") is None

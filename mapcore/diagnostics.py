@@ -53,7 +53,7 @@ def report(session, now: float | None = None) -> str:
     out = [f"TobyMap {mapcore.version()} on {session.platform}"]
     for pack in session.store.packs:
         m = pack.manifest
-        out.append(f"Pack {m['name']} version {m.get('version', '')} built {m.get('built', '')}")
+        out.append(f"Pack {m['name']}, pack version {m.get('version', '')}, format {pack.format}, data date {pack.data_date}")
     s = session.world
     out.append(f"Location {s.lat:.5f}, {s.lon:.5f}; zoom {s.zoom_m:g} m; step {s.step_m:g} m; linked {s.link}")
     out.append("Settings " + ", ".join(f"{k}={v}" for k, v in sorted(session.settings.values.items())))

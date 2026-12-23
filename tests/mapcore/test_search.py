@@ -10,6 +10,7 @@ import pytest
 
 from mapcore import search
 from mapcore.packs.pack import Pack, PackWriteError, PackWriter
+from mapcore.packs import selfcheck
 from mapcore.session import MapSession
 from mapdata.stages import search_index, wikidata
 
@@ -70,9 +71,9 @@ def pack(test_pack):
 
 def test_the_pack_has_search_records_and_a_search_never_reads_the_whole_index(pack, test_pack):
     info = pack.manifest["search"]
-    assert info["buckets"] >= 1 and info["rows"] > 100
-    keys = [k for k in pack.keys() if k.startswith("search/")]
-    assert keys and len(keys) <= info["buckets"]
+    assert info["groups"] >= 1 and info["lists"] >= 1 and info["rows"] > 100
+    assert len([k for k in pack.keys() if k.startswith("searchw/")]) == info["groups"]
+    assert not any(k.startswith("search/") for k in pack.keys())   # the prefix records went with format 5
     from mapcore.store.store import Store
 
     store = Store([test_pack])
@@ -84,7 +85,7 @@ def test_the_pack_has_search_records_and_a_search_never_reads_the_whole_index(pa
 
 
 def test_rows_are_the_index_format(pack):
-    rows = [r for b in range(pack.search_buckets) for r in pack.search_rows(b)]
+    rows = [r for g in range(pack.search_words["groups"]) for r in pack.search_group(g)]
     assert all(len(r) == len(search.ROW) for r in rows)
     paris = next(r for r in rows if r[search.ID] == PARIS)
     assert paris[search.KEY] == "paris" and paris[search.NAME] == "Paris" and paris[search.LAYER] == "towns"
@@ -93,7 +94,7 @@ def test_rows_are_the_index_format(pack):
 
 
 def test_unnamed_features_are_not_in_the_index(pack):
-    rows = [r for b in range(pack.search_buckets) for r in pack.search_rows(b)]
+    rows = [r for g in range(pack.search_words["groups"]) for r in pack.search_group(g)]
     assert not any(r[search.NAME].startswith("Unnamed ") for r in rows)
 
 
@@ -209,7 +210,7 @@ def test_the_writer_refuses_a_search_row_for_a_feature_not_in_the_pack():
     w = PackWriter(io.BytesIO())
     w.add_features([selfcheck_record("x:1")])
     with pytest.raises(PackWriteError):
-        w.add_search(1, {0: [["a", "A", "x:2", "countries", 1, 0, 0, "A", ""]]}, 1)
+        w.add_search(1, (1, {}, 1, {0: [["a", "A", "x:2", "countries", 1, 0, 0, "A", ""]]}))
 
 
 def selfcheck_record(identifier: str) -> dict:
@@ -224,13 +225,13 @@ def test_a_pack_without_a_search_index_finds_nothing():
     buf = io.BytesIO()
     w = PackWriter(buf)
     w.add_features([selfcheck_record("x:1")])
-    w.finish({"name": "t", "version": "1", "coverage": {"kind": "world"}, "app_versions": {"from": "0.0.1"},
+    w.finish({**selfcheck.MANIFEST, "name": "t",
               "sources": [{"name": "s", "licence": "ODbL 1.0", "date": "2026-11-13"}], "drawing_levels": []},
              "credit", [{"id": "countries", "name": "Countries"}])
     from mapcore.packs.source import MemorySource
 
     p = Pack(MemorySource(buf.getvalue()), check_app=False)
-    assert p.search_buckets == 0 and Store([p]).search("A") == []
+    assert not p.has_search and Store([p]).search("A") == []
 
 
 # Site counts from Wikidata (P3-T8a) ---------------------------------------------------------------------------
@@ -377,9 +378,8 @@ def _store_of(rows):
     buf = io.BytesIO()
     w = PackWriter(buf)
     w.add_features([selfcheck_record(r[search.ID]) for r in rows])
-    n, records = search_index.buckets(rows)
-    w.add_search(n, records, len(rows))
-    w.finish({"name": "t", "version": "1", "coverage": {"kind": "world"}, "app_versions": {"from": "0.0.1"},
+    w.add_search(len(rows), search_index.filed(rows))
+    w.finish({**selfcheck.MANIFEST, "name": "t",
               "sources": [{"name": "s", "licence": "ODbL 1.0", "date": "2026-11-13"}], "drawing_levels": []},
              "credit", [{"id": "countries", "name": "Countries"}])
     return Store([Pack(MemorySource(buf.getvalue()), check_app=False)])

@@ -8,8 +8,6 @@
 
 name: test-network
 title: The network test pack, the west half of a made-up town in the New Forest.
-version: 0.1.0
-app_versions: {from: 0.1.1}
 coverage: {kind: region, draw_below_km: 250}
 layer_groups: [base, regional]
 space_needed_mb: 20

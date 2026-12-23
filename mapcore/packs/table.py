@@ -43,8 +43,8 @@ from array import array
 import numpy as np
 
 KEYS = ("table", "table/boxes", "table/widths", "table/layers", "table/ids", "table/id_lengths")
-OPTIONAL_KEYS = ("table/points", "table/shown_from")   # added after format 5 was first written: read when the pack
-# has them (P4-T17ad, P4-T17bh)
+OPTIONAL_KEYS = ("table/points", "table/shown_from")   # always written; a format 5 pack may lack them, as they were
+# added after it was first written (P4-T17ad, P4-T17bh)
 MAX_ID_BYTES = 2 ** 31 - 1   # all the identifiers' bytes, so an offset fits Pyodide's 32-bit np.intp
 MAX_ID_LENGTH = 65_535       # one identifier's bytes
 DEGREE = 10_000_000          # "i4e7": ten-millionths of a degree, as compact coordinates (coords.SCALE)
@@ -198,13 +198,9 @@ class TableBuilder:
         boxes_how, boxes = _boxes_record(np.frombuffer(self._boxes, dtype=np.float64).reshape(-1, 4))
         widths_how, widths = _widths_record(np.frombuffer(self._widths, dtype=np.float64))
         points_how, points = _points_record(np.frombuffer(self._points, dtype=np.float64).reshape(-1, 2))
+        shown_how, shown_from = _widths_record(np.frombuffer(self._shown_from, dtype=np.float64))
         fields = {"count": self.count, "layers": layers, "aliases": self._aliases, "boxes": boxes_how,
-                  "widths": widths_how, "points": points_how}
-        shown_from = np.frombuffer(self._shown_from, dtype=np.float64)
-        extra = []
-        if np.isfinite(shown_from).any():   # only a pack built with the shown-from stage has them (P4-T17bh)
-            fields["shown_from"], data = _widths_record(shown_from)
-            extra.append(("table/shown_from", data))
+                  "widths": widths_how, "points": points_how, "shown_from": shown_how}
         head = json.dumps(fields, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
                           allow_nan=False).encode("utf-8")
         code_type = "<u1" if len(layers) <= 256 else "<u2"
@@ -216,7 +212,7 @@ class TableBuilder:
             ("table/ids", bytes(self._ids)),
             ("table/id_lengths", _shuffle(np.frombuffer(self._lengths, dtype=np.uint16).astype("<u2"))),
             ("table/points", points),
-            *extra,
+            ("table/shown_from", shown_from),
         ]
 
 

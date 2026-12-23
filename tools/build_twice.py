@@ -56,8 +56,11 @@ def main() -> int:
         print("The second build failed.")
         return code
     after = sha(first / name)
-    if before == after:
-        print(f"IDENTICAL: the second pack has the same checksum, {after}. DMT-1 holds for {args.pack}.")
+    from mapdata.pipeline.record import differences
+
+    if before == after or not differences(kept / name, first / name):
+        print("IDENTICAL: the two packs are the same, but for the pack version and the build record. "
+              f"DMT-1 holds for {args.pack}.")
         shutil.rmtree(kept)
         return 0
     print(f"DIFFERENT: the first pack's checksum is {before} and the second's is {after}. Both are kept: "

@@ -538,7 +538,10 @@ def _nearest_inside(part, centre) -> tuple[float, float]:
 
 def full_manifest(manifest: dict) -> dict:
     """The stage's manifest with the defaults for a spike S2 build."""
-    out = {"version": "spike-s2", "coverage": {"kind": "region"}, "app_versions": {"from": "0.0.1"},
+    out = {"version": "spike-s2", "title": manifest.get("name", ""), "description": "", "whats_new": "",
+           "coverage": {"kind": "region"},
+           "build": {"written": "", "commit": "", "uncommitted": True, "tobymap_version": "", "settings": "",
+                     "matched_with": None},
            "drawing_levels": [], **manifest}
     if not out.get("sources"):
         raise ValueError("a pack's manifest lists its sources, each with a name, licence and date")
@@ -901,14 +904,12 @@ def _finish(path, manifest, made: _Made, numbering: Numbering, tiles_made: dict,
         index_rows = search_index.rows(
             (made.record(i) for i in range(len(ids))), relationships, search.get("sites") or {},
             search.get("settings"), lookup=lambda fid: made.record(index_of[fid]) if fid in index_of else None)
-        # The prefix records, for TobyMap 2026.1.0, and the word list, which later versions read (P5-T13aw).
-        n_buckets, filed, words = search_index.filed(
-            index_rows, search_index.settings_of(search.get("settings"))["bucket_rows"])
-        index = (n_buckets, filed, len(index_rows), words)
+        words = search_index.filed(index_rows, search_index.settings_of(search.get("settings"))["bucket_rows"])
+        index = (len(index_rows), words)
         n_rows, n_named = len(index_rows), len({r[2] for r in index_rows})
         del index_rows   # filed holds them; only the counts are said (P4-T1l)
         n_words = sum(len(e) for e in words[1].values())
-        step(f"Made the search index: {n_rows:,} names of {n_named:,} features, in {n_buckets:,} search records; "
+        step(f"Made the search index: {n_rows:,} names of {n_named:,} features; "
              f"a word list of {n_words:,} words, in {words[0]:,} word list records and {words[2]:,} word groups")
     writer = PackWriter(path)
     writer.add_feature_groups(

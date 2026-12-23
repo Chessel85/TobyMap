@@ -22,6 +22,7 @@ The detail lives in `docs/design/`:
 * `glossary.md`: the meaning of each word used in reports, findings, documents and answers to the PO. Follow it for everything written for the PO, including text that code prints into build reports. Never use "piece", "box" or "tile" on their own. If a new idea needs a word, add it to the glossary first.
 * `explanation.md`: plain-language explanations of how parts of TobyMap work, one section per topic. When the PO asks how something works, the answer usually belongs here as a new section.
 * `docs/developer/releasing.md`: TobyMap versions (year.release.fix) and the steps for a release. Pack versions (year.format.update), pack formats and when the format number goes up: `docs/plan/phase-6.md` Part 2 and `docs/developer/pack-format.md`.
+* **Any change to what a pack holds or means raises the pack format number**, by "When the format number goes up" in `docs/developer/pack-format.md`. The release tests (`tests/release`) hold it. Never make a format's sample packs again once a pack is published in that format.
 * `high level requirements.md` and `target users.md` belong to the PO. Never rewrite them.
 
 Current progress is in `docs/plan/phase-N.md`. Spike findings are in `docs/spikes/`.
@@ -77,6 +78,8 @@ Windows, Python 3.14 (the version the current Pyodide runs), in `.venv`:
 .venv\Scripts\python.exe tools\make_hum_samples.py                    # three driving hums to choose from, loops, into sounds/samples (P5-T6f)
 .venv\Scripts\python.exe tools\record_drive.py <pack>                     # a drive's sound through a virtual sound cable, nothing to the speakers: dropouts and samples at full loudness (P5-T13v; --cable, --latency, --out)
 .venv\Scripts\python.exe tools\time_drive.py <pack>...                # a drive through the desktop window with the beacon and the hum on: does it fall behind (P5-T6f; --at lat,lon, --speed, --stepping, --quiet, --no-beacon)
+.venv\Scripts\python.exe tools\check_release.py                       # which pack formats this TobyMap reads and uses rightly, in plain lines; build.ps1 refuses to build unless it passes (P6-T14)
+.venv\Scripts\python.exe tools\make_pack_samples.py                   # the sample packs of a new pack format, and their answers (P6-T14; --answers 5 6: the answers again)
 .venv\Scripts\python.exe -m desktop                                    # run the desktop application
 .venv\Scripts\python.exe tools\serve_web.py                            # stage the core and serve the web version locally (--pack <file>, twice for two packs together)
 .\packaging\build.ps1                                                  # Windows installer and portable zip, into dist_installer

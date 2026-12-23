@@ -6,8 +6,6 @@
 
 name: trial-sample-australia
 title: "Trial: a sample region for the size estimate, australia."
-version: 0.0.1
-app_versions: {from: 0.0.1}
 coverage: {kind: region}
 layer_groups: [base, graticule]
 space_needed_mb: 8000

@@ -23,9 +23,10 @@ from pathlib import Path
 
 from mapdata.paths import CONFIG_DIR, DataFolders
 from mapdata.pipeline import ledger as ledgermod
+from mapdata.pipeline import record
 from mapdata.pipeline.errors import BuildStopped
 from mapdata.pipeline.progress import Progress, duration_words
-from mapdata.pipeline.settings import REPO, PackSettings, Source, load_pack, stage_sources
+from mapdata.pipeline.settings import PACK_TOLD, REPO, PackSettings, Source, load_pack, stage_sources
 from mapdata.pipeline.space import free_mb, stop_if_too_little  # noqa: F401  (free_mb is used by check)
 from mapdata.pipeline.switch import PAUSED_EXIT, Paused, Switch
 
@@ -104,7 +105,8 @@ STAGES = {
                         "mapdata.stages.geodesy", "mapcore.geo.geodesy", "mapcore.packs.pack",
                         "mapcore.packs.coords", "mapcore.packs.tiles", "mapdata.stages.search_index",
                         "mapcore.search", "mapcore.store.contents", "mapdata.stages.coast_stretches",
-                        "mapdata.stages.coverage", "mapcore.packs.network", "mapcore.packs.table")),
+                        "mapdata.stages.coverage", "mapcore.packs.network", "mapcore.packs.table",
+                        "mapcore.packs.formats", "mapdata.pipeline.record")),
     # The regional pack's stages (P4-T1, design docs/plan/p4-t1-design.md section 3.2). Each names its module even
     # before the module exists: a stage's module is imported only when a pack uses the stage. Every reading stage
     # reads OpenStreetMap through osm_source and cuts its shapes to the coverage.
@@ -191,12 +193,28 @@ def resolve_sources(pack: PackSettings, folders: DataFolders | None) -> dict[str
     return out
 
 
+# The pack version, the title and the TobyMap versions were in every stage's fingerprint until Phase 6, Part 2. These are
+# what they were for the packs built then, still given to the fingerprints so that the hours of stages finished before are
+# not run again. They change nothing in a pack. An entry can go when its pack is next built from a newer planet file.
+FINGERPRINTED_BEFORE = {
+    "world": {"title": "Base pack lite: countries, first-level divisions, and oceans and seas, for the whole world.",
+              "version": "0.1.0", "app_versions": {"from": "0.0.1"}},
+    "england": {"title": "England: streets, paths, land use, parks, school grounds, points of interest and every administrative level.",
+                "version": "0.1.0", "app_versions": {"from": "0.1.1"}},
+    "san-diego": {"title": "San Diego, California: streets, paths, land use, parks, points of interest and its cities and neighbourhoods.",
+                  "version": "0.1.0", "app_versions": {"from": "0.1.1"}},
+    "louisville": {"title": "Louisville, Kentucky: streets, paths, land use, parks, points of interest and its cities and neighbourhoods.",
+                   "version": "0.1.0", "app_versions": {"from": "0.1.1"}},
+}
+
+
 def fingerprint(pack: PackSettings, stage: dict, previous: str, source_prints: dict[str, str]) -> str:
     kind = STAGES[stage["stage"]]
     layers = pack.layers
     # The pack's own scale ranges reach only the shown-from and write stages, through the layer definitions below,
     # so accepting a range from tune-scales does not build the areas again (P5-T10b).
-    settings = {k: v for k, v in pack.data.items() if k not in ("stages", "scale_ranges")}
+    settings = {k: v for k, v in pack.data.items() if k not in ("stages", "scale_ranges", *PACK_TOLD)}
+    settings.update(FINGERPRINTED_BEFORE.get(pack.name, {}))
     if kind.areas_only:
         # Adding a layer of lines or points, such as the graticule (P2-T10), must not
         # make the countries and divisions again: hours of reading the planet file.
@@ -222,6 +240,7 @@ def fingerprint(pack: PackSettings, stage: dict, previous: str, source_prints: d
         parts["per_view"] = {k: v.per_view for k, v in pack.layers.items()}
     if stage["stage"] == "write":   # only the pack's writing uses how layers are shown and sounded (SCP-7)
         parts["layer_definitions"] = [v.definition() for v in pack.layers.values()]
+        parts["told"] = {k: pack.data.get(k) for k in PACK_TOLD}   # only here, so a new title builds nothing else
     return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()
 
 
@@ -295,6 +314,14 @@ def _build(name: str, folders: DataFolders, workers: int, progress: Progress, co
     for key, source in pack.sources.items():
         progress.log(f"Source {key}: {source.name}, {source.licence}, dated "
                      f"{source.data_date(source_paths[key])}, from {source_paths[key]}.")
+
+    commit, uncommitted = record.code_state()   # asked now: the code this build runs
+    progress.log(f"Code: commit {commit or 'not known'}{', with changes not committed' if uncommitted else ''}.")
+    if uncommitted:
+        progress.line("This will be a trial pack, as mapcore or mapdata has changes not committed.")
+    older = record.older_world(source_paths)
+    if older:
+        progress.line(older)
 
     total = len(pack.stages)
     previous_folder = None
@@ -390,10 +417,14 @@ def summary(pack: PackSettings, target: Path, ran: list, skipped: list, progress
         counts = layer_counts(p)
         layer_names = {layer["id"]: layer["name"] for layer in p.layers}
         geometry = {layer["id"]: layer.get("geometry", "area") for layer in p.layers}
-        built = p.manifest["built"]
+        built, version, number = p.data_date, p.manifest["version"], p.format
+        for line in record.record_lines(p):
+            progress.log(line)
+        trial = p.trial
     progress.always(f"Summary of the build of {pack.name}:")
     progress.always(f"The pack is {target}, {target.stat().st_size / 1e6:.2f} MB, built from sources dated up to "
-                    f"{built}.")
+                    f"{built}. It is pack version {version}, in format {number}"
+                    + (", and is a trial pack, not to be published." if trial else "."))
     for layer, count in counts.items():
         # "point" is a corner on an outline in the glossary, so a point layer's features are "places".
         word = {"line": "line", "point": "place"}.get(geometry.get(layer, "area"), "area")

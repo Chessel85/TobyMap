@@ -6,11 +6,8 @@
 # This file must stay the same as england.yaml apart from the lines marked "region:" at their end.
 
 name: louisville   # region: the pack's name
-title: "Louisville, Kentucky: streets, paths, land use, parks, points of interest and its cities and neighbourhoods."   # region:
-version: 0.1.0
-# app_versions: the first version of the application that combines packs (P4-T3a, design 2.4). An older one would
-# read a regional pack as a world pack, so it refuses it.
-app_versions: {from: 0.1.1}
+title: "Louisville, Kentucky"   # region:
+description: "Louisville, Kentucky: streets, paths, land use, parks, points of interest and its cities and neighbourhoods."   # region:
 coverage: {kind: region, draw_below_km: 250}
 layer_groups: [base, regional]
 space_needed_mb: 6000   # region: a guess for an area of about 2,000 square kilometres; the build gives a better figure

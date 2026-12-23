@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import io
+from pathlib import Path
 import time
 
 import pytest
 
 from mapcore import search
 from mapcore.packs.pack import Pack, PackWriter
+from mapcore.packs import selfcheck
 from mapcore.packs.source import MemorySource
 from mapcore.store.store import Store
 from mapdata.stages import search_index
@@ -50,6 +52,7 @@ def test_the_rarest_word_is_read_and_the_rarest_of_each_name_before_a_place():
 
 # The same results on the test pack ----------------------------------------------------------------------------
 
+FORMAT_5 = Path(__file__).resolve().parents[1] / "samples" / "packs" / "format-5-world.pack"
 QUERIES = ["Paris", "Pariss", "paris france", "London", "londn", "isle of wight", "river thames", "thames",
            "new york", "new yrok", "winchester", "winch", "southampton", "itchen", "hampshire", "m3", "a33",
            "edinburgh scotland", "muenchen", "sao paulo", "st", "lake michigan", "the hague", "high street",
@@ -64,11 +67,12 @@ def test_the_test_pack_has_a_word_list(test_pack):
 
 
 @pytest.mark.parametrize("text", QUERIES)
-def test_the_word_list_gives_the_same_results_as_the_prefix_records(test_pack, text):
+def test_the_word_list_gives_the_same_results_as_the_prefix_records(text):
     """Every name that matches as well as by its words is found, in the same order. A name only close to all that
     was typed, through a word that is not the rarest, may be left out: for "paris france", France the country,
-    close to it in groups of three letters, which the prefix records find under "fra"."""
-    store = Store([test_pack])
+    close to it in groups of three letters, which the prefix records find under "fra". On the format 5 sample, as
+    format 6 has no prefix records."""
+    store = Store([FORMAT_5])
     try:
         here = (51.06, -1.31)
         by_words = [(f.id, f.level) for f in store.search(text, limit=1000, here=here)]
@@ -102,12 +106,12 @@ def made_up_pack(common: int):
                         "parents": []})
         rows.append([search.normalise(name), name, fid, "streets", 1, 0.0, 0.0, name, ""])
     rows.sort(key=lambda r: (r[search.KEY], r[search.ID]))
-    n, by_prefix, words = search_index.filed(rows, bucket_rows=500)
+    words = search_index.filed(rows, bucket_rows=500)
     buf = io.BytesIO()
     w = PackWriter(buf)
     w.add_features(records)
-    w.add_search(n, by_prefix, len(rows), words)
-    w.finish({"name": "t", "version": "1", "coverage": {"kind": "world"}, "app_versions": {"from": "0.0.1"},
+    w.add_search(len(rows), words)
+    w.finish({**selfcheck.MANIFEST, "name": "t",
               "sources": [{"name": "s", "licence": "ODbL 1.0", "date": "2026-12-17"}], "drawing_levels": []},
              "credit", [{"id": "streets", "name": "Streets"}])
     return Pack(MemorySource(buf.getvalue()), check_app=False)
@@ -127,5 +131,3 @@ def test_spring_road_does_not_read_the_names_of_road():
     assert took < 0.5
     found = store.search("sping road")   # a misspelt word is matched with the words close to it
     assert found[0].name == "Spring Road"
-    store.use_word_lists = False   # the prefix records still find it, for TobyMap 2026.1.0
-    assert store.search("spring road")[0].name == "Spring Road"

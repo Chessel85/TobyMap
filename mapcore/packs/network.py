@@ -50,7 +50,6 @@ import numpy as np
 from mapcore.packs import coords
 from mapcore.packs.table import _shuffle, _unshuffle
 
-VERSION = 1          # of the network records; a pack whose network is of a later version is read as having none
 TILE_LEVEL = 13      # the network records' tile level unless the pack's settings say otherwise (design 6.1)
 KEY = "network"
 SCALE = coords.SCALE
@@ -306,7 +305,7 @@ def about(network_type: str, head: dict, records: int) -> dict:
 def network_record(level: int, types: dict[str, dict]) -> dict:
     return {"about": "The network part of the pack (P5-T1i, docs/developer/pack-format.md): for each network type, "
                      "its counts and the word lists its records' numbers stand for.",
-            "version": VERSION, "tile_level": int(level), "types": types}
+            "tile_level": int(level), "types": types}
 
 
 # Reading ----------------------------------------------------------------------------------------------------------

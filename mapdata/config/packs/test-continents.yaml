@@ -5,8 +5,6 @@
 
 name: test-continents
 title: The test pack with continents, for the world tree (P3-T9a). The test pack has none, so its other tests stay as they were.
-version: 0.1.0
-app_versions: {from: 0.0.1}
 coverage: {kind: world}
 layer_groups: [base, samples]
 space_needed_mb: 50

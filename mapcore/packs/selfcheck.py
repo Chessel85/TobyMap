@@ -40,8 +40,15 @@ def sample_shape() -> list[list[np.ndarray]]:
     return [[outer, hole], [island]]
 
 
+# A made-up build record (Phase 6, Part 2, section 3), for the packs the self-checks and tests write.
+BUILD = {"written": "2026-12-23T12:00:00Z", "commit": "0" * 40, "uncommitted": False, "tobymap_version": "2026.2.0",
+         "settings": "0" * 64, "matched_with": None}
 MANIFEST = {
     "name": "selfcheck",
+    "title": "The self-check's pack",
+    "description": "A small pack made to check the pack format.",
+    "whats_new": "Nothing.",
+    "build": BUILD,
     "version": "1",
     "coverage": {"kind": "world"},
     "app_versions": {"from": "0.0.1"},
@@ -119,7 +126,7 @@ def run(app_version: str = "0.1.0") -> list[str]:
     expect(build() == data, "the same pack written twice is not the same bytes")
     source = MemorySource(data, "selfcheck.pack")
     p = pack.Pack(source, app_version=app_version)
-    expect(p.manifest["built"] == "2026-11-01", "the build date is not the latest source date")
+    expect(p.data_date == "2026-11-01", "the data date is not the latest source date")
     expect(p.attribution == ATTRIBUTION, "the attribution did not come back")
     expect("Open Database License" in p.licence, "the licence notice is missing")
     expect(p.layers == LAYERS, "the layer definitions did not come back")
@@ -145,6 +152,7 @@ def run(app_version: str = "0.1.0") -> list[str]:
     expect(p.check() == [], "an undamaged pack reported damage")
     expect(p.reads > 0, "the reads were not counted")
 
+    expect(p.missing_parts() == [], "the pack lacks " + "; ".join(p.missing_parts()))
     problems += check_network(p)
 
     # One damaged byte in one pack tile: that record is reported, the rest still read.
@@ -180,7 +188,7 @@ def check_network(p: pack.Pack) -> list[str]:
         if not ok:
             problems.append(text)
 
-    expect(p.has_network and p.manifest.get("network") == {"version": network.VERSION},
+    expect(p.has_network and p.manifest.get("network") == {"types": ["roads"]},
            "the manifest does not say the pack has a network")
     expect(p.network_types() == ["roads"], "the network record does not list the roads")
     columns, names, _features = sample_network()

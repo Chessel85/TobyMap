@@ -80,7 +80,7 @@ def test_a_rule_renames_a_feature_in_the_pack_and_its_search(pack):
     rec = pack.feature_by_id(PORTSMOUTH)
     assert rec["name"] == "Pompey"
     assert rec["names"]["en"] == "Pompey"
-    rows = [row for b in range(pack.search_buckets) for row in pack.search_rows(b) if row[search.ID] == PORTSMOUTH]
+    rows = [row for g in range(pack.search_words["groups"]) for row in pack.search_group(g) if row[search.ID] == PORTSMOUTH]
     names = {row[search.NAME] for row in rows}
     assert "Pompey" in names
     # Its official name from Wikidata is still found, as a rule renames only the feature's own name.

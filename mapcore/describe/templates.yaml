@@ -455,7 +455,7 @@ dialogs:
     The spatial voice is Alba, a Scottish English voice from Piper voices, made from recordings by the University of Edinburgh, licensed CC-BY 4.0.
     Every library and its licence is in THIRD_PARTY_NOTICES.txt, in the folder TobyMap is installed in.
   data_title: About the data
-  data_pack: "{name}, version {version}, built {built}."
+  data_pack: "{name}, pack version {version}, from map data dated up to {date}."
   data_none: "No map pack is installed."
   earcons_title: The sounds
   earcons_line: "{name}, {file}: {meaning}"

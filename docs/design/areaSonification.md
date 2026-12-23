@@ -230,7 +230,7 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 to P6-
 
 ## Tracing the edge (22 December 2026)
 
-Built in TobyMap as P6-T51, and changed as P6-T52 and P6-T54 to P6-T57 after the PO tried it. The PO says the pitch works really nicely.
+Built in TobyMap as P6-T51, and changed as P6-T52 and P6-T54 to P6-T57 after the PO tried it. The PO says the pitch works really nicely, and on 23 December 2026 that this feature is done.
 
 ### What the PO asked for
 
@@ -333,6 +333,18 @@ The idea: give some idea of how the current shape is divided up inside, or where
 * **Names in the scan.** The spatial voice says each subdivision's name as the scan first enters it, from where it is across the row.
 * **Features as tones.** Towns, lakes, mountains and rivers inside the shape, each played as its layer's own sound from where it lies in the view, one after another, largest or most important first.
 * **A chosen layer.** You choose which layer to hear inside the shape (subdivisions, towns, water), so it is never too busy.
+
+## Order suggested for what is left (23 December 2026)
+
+Suggested by Claude Code when the PO asked what other sonification there is to add. Nothing here is agreed or built.
+
+1. Subdivisions in the raster scan, as proposed above.
+2. A different sound where a scan cell holds many small islands. See "Coping With Clusters Of Small Islands".
+3. Features as tones: towns, lakes, mountains and rivers inside the shape, from "internal features" above.
+4. The current map view scanned, such as the whole Mediterranean. See "Current Map View".
+5. The mousepad, starting with a small trial, as laptops and browsers handle mousepads differently. See "Mousepad".
+
+The "Currently visible" group is not a sound, but would help with all of these.
 
 ## To do
 

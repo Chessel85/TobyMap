@@ -7,8 +7,8 @@ no way travelled said. A turned view is traced as it is drawn.
 With all of the part in view, its whole edge is traced. Closer in, only the edge in the grid cell in view is (P6-T54), at
 a detail to suit the scale, and the cell's sides are the full left and right, and its top and bottom the highest and
 lowest pitch, as in the scan. The edge may come and go: each stretch of it is traced in its turn, clockwise round the
-part, with a short silence before the next. Going to another grid cell stops the tracing; but closer in goes to where
-it had reached, going or paused, and it is paused there (P6-T55, P6-T56).
+part, with a short silence before the next. Moving to another grid cell stops the tracing; but a change of scale goes to
+where it had reached, and it goes on from there, or is paused there still (P6-T55 to P6-T57).
 
 The tone goes at one speed as heard, whatever the scale: how far it has gone is reckoned across and up what the sound
 covers, each 1 from end to end, and the setting is the time a circle filling that would take (P6-T55).
@@ -203,21 +203,33 @@ class TraceCommands:
         return drive.projection.inverse(*drive.xy_at(drive.at_m))
 
     def _shape_trace_into(self, ground):
-        """After a step closer in from a trace going or paused (P6-T55, P6-T56): to the grid cell of the place it had
-        reached, where the trace is paused, at the nearest place on the edge there, for Space to go on from. Answers that place."""
+        """After a change of scale with a trace going or paused (P6-T55 to P6-T57): to the grid cell of the place it had
+        reached, where it goes on, or is paused still, from the nearest place on the edge there. Answers that place."""
         s = self.shape
+        was = s.drive
         self._shape_roam_grid(ground)
         s.place(*self.map_size)
         [part] = self._shape_chosen()
-        drive = s.drive = self._shape_trace_make(part)
+        drive = s.drive = self._shape_trace_make(part) if s.level else self._shape_drive_make(part)
         if drive is None:
             return ground
+        self._shape_trace_reckon(drive)
         at = drive.projection.forward(np.array([[ground[1], ground[0]]]))[0]
         k = int(np.argmin(np.hypot(*(drive.xy - at).T)))
         if k + 1 < len(drive.along) and drive.along[k + 1] == drive.along[k]:
             k -= 1   # the last point of a stretch is as far on as the first of the next
         drive.at_m, drive.beat = float(drive.along[k]), 1
+        if was is not None:   # the neighbour it was beside is not said again
+            drive.running, drive.edge, drive.edge_next = was.running, was.edge, was.edge_next
+        drive.due = self.clock()
         return drive.projection.inverse(*drive.xy[k])
+
+    def _shape_trace_position(self) -> str:
+        """The position said after a change of scale; no neighbour's name is said over it by a trace going on."""
+        text = self._shape_position()
+        if self.shape.drive is not None and self._shape_traces():
+            self._shape_drive_wait(text)
+        return text
 
     # The trace -------------------------------------------------------------------------------------------------------
 

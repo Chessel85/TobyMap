@@ -243,7 +243,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
         s = self.shape
         ninth = self._shape_paused_ninth() if closer else None
         cursor = self._shape_roam_ground() if closer and self._shape_roams() else None
-        traced = self._shape_trace_reached() if closer else None
+        traced = self._shape_trace_reached()
         if not (s.grid_in() if closer else s.grid_out()):
             return self.Response().speak(say("shape_mode.closest" if closer else "shape_mode.widest"), ASSERTIVE)
         if ninth is not None:   # paused: into the ninth the scan had reached, not the middle (P6-T35)
@@ -257,7 +257,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
         else:
             s.place(*self.map_size)
         s.row = None   # the scan starts again at the top row at each new grid position (P6-T33)
-        return self.Response(redraw=True).speak(self._shape_position(), ASSERTIVE)
+        return self.Response(redraw=True).speak(self._shape_trace_position(), ASSERTIVE)
 
     def _shape_closest(self, **_a):
         """End: the closest scale, keeping the middle of the view (P6-T33)."""
@@ -276,7 +276,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
             self._shape_roam_grid(cursor)
         s.place(*self.map_size)
         s.row = None
-        return self.Response(redraw=True).speak(self._shape_position(), ASSERTIVE)
+        return self.Response(redraw=True).speak(self._shape_trace_position(), ASSERTIVE)
 
     def _shape_pan(self, across: int, down: int):
         """Shift and an arrow: one grid position across or down the screen, so in a turned view up is the top of
@@ -359,7 +359,10 @@ class ShapeCommands(RoamCommands, TraceCommands):
 
     def _shape_fit(self, **_a):
         s = self.shape
+        traced = self._shape_trace_reached() if s.level else None
         self._shape_fit_view()
+        if traced is not None:   # it goes on round the whole edge from where it had reached (P6-T57)
+            self._shape_trace_into(traced)
         scale = self._shape_scale()
         if s.choice == "whole":
             text = say("shape_mode.fit", scale=scale)
@@ -367,6 +370,8 @@ class ShapeCommands(RoamCommands, TraceCommands):
             part = self._shape_part(s.part) if s.choice == "part" else None
             what = self._shape_part_words(part) if part is not None else self._shape_choice_words()
             text = say("shape_mode.fit_part", what=what, scale=scale)
+        if traced is not None:
+            self._shape_drive_wait(text)
         return self.Response(redraw=True).speak(text, ASSERTIVE)
 
     def _shape_panel_toggle(self, **_a):

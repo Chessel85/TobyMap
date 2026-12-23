@@ -230,7 +230,7 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 to P6-
 
 ## Tracing the edge (22 December 2026)
 
-Built in TobyMap as P6-T51, and changed as P6-T52 and P6-T54 to P6-T56 after the PO tried it. The PO says the pitch works really nicely.
+Built in TobyMap as P6-T51, and changed as P6-T52 and P6-T54 to P6-T57 after the PO tried it. The PO says the pitch works really nicely.
 
 ### What the PO asked for
 
@@ -255,8 +255,8 @@ Built in TobyMap as P6-T51, and changed as P6-T52 and P6-T54 to P6-T56 after the
   * The edge can leave the cell and come back. Each stretch is traced in turn, clockwise round the part, with a silence of about a fifth of a second before the next.
   * With no edge in the cell, Space, Ctrl+Home and Ctrl+End say "No perimeter visible."
   * Ctrl+Home goes to the start of the edge in view and Ctrl+End half way along it, as 12 and 6 o'clock may not be there.
-  * Going to another grid cell or scale stops the trace. Space starts one of what is now in view.
-  * But with the trace going or paused, Page Down goes to the grid cell of the place it had reached, and End goes all the way in there. It is paused there, so Space goes on from that place, and Page Down goes closer in again (P6-T55, P6-T56).
+  * Moving to another grid cell with Shift and an arrow stops the trace. Space starts one of what is now in view.
+  * A change of scale follows the trace. Page Down goes to the grid cell of the place it had reached, End all the way in there, and Page Up and Home back out. The trace keeps sounding, on from that place; paused, it stays paused there (P6-T55 to P6-T57).
   * Holes in the part, such as San Marino in Italy, are not traced, as at the scale on arrival.
 * A neighbour is said by its name alone, "Sudan.", and the sea is "Coast.", in the spatial voice. If a border is passed before there is time to say it, it is left out. A slower speed says more of them.
 * The hours of the clock are not said, as twelve of them would fill the 10 seconds.

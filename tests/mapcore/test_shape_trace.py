@@ -340,18 +340,49 @@ def test_end_from_a_paused_trace_goes_in_to_the_edge_there(s):
     assert not s.shape.grid_in() and s._shape_trace_reached() is not None and s.shape.drive.view[0] == s.shape.level
 
 
-def test_closer_in_from_a_trace_going_goes_to_where_it_is_and_waits_there(s):
+@pytest.mark.parametrize("keys", [["Page Down"] * 3 + ["Page Up"] * 3, ["End", "Home"], ["End", "Page Up"]])
+def test_a_trace_going_keeps_sounding_through_every_change_of_scale(s, keys):
     s.press("Space")
     for _ in range(23):
         beat(s)
-    ground = s._shape_trace_reached()
-    r = s.press("Page Down")
-    assert r.tones["placed"] == [] and s.drive_due() is None and "Position" in spoken(r)[0]
-    was = s._shape_roam_screen(s._shape_roam_view(), ground)
-    x0, y0, x1, y1 = s.shape.frame(W, H)
-    assert x0 - 1 <= was[0] <= x1 + 1 and y0 - 1 <= was[1] <= y1 + 1
+    for key in keys:
+        ground = s._shape_trace_reached()
+        r = s.press(key)
+        assert r.tones is None and s.drive_due() == 0 and spoken(r)   # nothing stops the tone, and the next beat is due
+        assert s.shape.drive.view == s._shape_trace_view()
+        was = s._shape_roam_screen(s._shape_roam_view(), ground)
+        now = s._shape_roam_screen(s._shape_roam_view(), s._shape_trace_reached())
+        x0, y0, x1, y1 = s.shape.frame(W, H)
+        assert x0 - 1 <= now[0] <= x1 + 1 and y0 - 1 <= now[1] <= y1 + 1
+        if key != "End":   # that is many steps at once, each nearer the edge
+            assert np.hypot(now[0] - was[0], now[1] - was[1]) < 60
+        [tone] = s.run("drive.step").tones["placed"]
+        assert tone["gain"] > 0
+
+
+def test_a_paused_trace_stays_paused_further_out(s):
     s.press("Space")
-    assert beat(s).tones["placed"]
+    for _ in range(23):
+        beat(s)
+    s.press("Ctrl+Space")
+    for key in ("Page Down", "Page Up", "Page Down", "Home"):
+        s.press(key)
+        assert s.drive_due() is None and s._shape_trace_reached() is not None
+    s.press("Space")
+    assert s.drive_due() is not None and s.shape.drive.at_m > 0
+
+
+def test_no_neighbour_is_said_over_the_position_nor_said_again(s, monkeypatch):
+    monkeypatch.setattr(D, "edge_at", lambda _shape, _drive, *_a: "France")
+    set_to(s, "shape_trace_lap_s", 600)   # so the edge in the cell lasts longer than the position takes to say
+    s.press("Space")
+    assert [t for _ in range(23) for t in voiced(beat(s))] == ["France."]
+    s.press("Page Down")
+    monkeypatch.setattr(D, "edge_at", lambda _shape, _drive, *_a: "Spain")
+    start = s.clock.now
+    while not voiced(beat(s)):
+        assert s.clock.now - start < 10
+    assert s.clock.now - start > 2   # once the position has been said
 
 
 def test_closer_in_from_a_trace_not_begun_goes_to_the_middle(s):
@@ -404,13 +435,11 @@ def test_going_to_another_cell_stops_it_and_space_traces_what_is_there(s):
     to_cell(s, 0, 0, 0)
     s.press("Space")
     beat(s)
-    r = s.press("Page Down")
-    assert r.tones["placed"] == [] and s.drive_due() is None
+    s.press("Page Down")
     # On to a cell beside it that has an edge, by its keys, with the trace of this one going.
     here = s.shape.grid_col, s.shape.grid_row
     keys = {(-1, 0): "Shift+Left", (1, 0): "Shift+Right", (0, -1): "Shift+Up", (0, 1): "Shift+Down"}
     way, key = next((w, k) for w, k in keys.items() if (here[0] + w[0], here[1] + w[1]) in edges)
-    s.press("Space")
     beat(s)
     r = s.press(key)
     assert r.tones["placed"] == [] and s.drive_due() is None and s.shape.drive is None
@@ -418,8 +447,6 @@ def test_going_to_another_cell_stops_it_and_space_traces_what_is_there(s):
     beat(s)
     assert s.shape.drive.view[:3] == (1, here[0] + way[0], here[1] + way[1])
     s.press("Home")
-    assert s.drive_due() is None
-    s.press("Space")
     assert s.shape.drive.view is None and s.drive_due() is not None
 
 

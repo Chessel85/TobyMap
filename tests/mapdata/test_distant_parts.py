@@ -211,3 +211,70 @@ def test_an_islet_just_off_its_own_coast_stays_with_its_country():
     far = shapely.box(-75.422, 10.770, -75.419, 10.773)
     _, new, _, _, _, _ = run([country("osm:r120027", "Colombia", coast, far, wikidata="Q739")])
     assert len(new) == 1
+
+
+# DP335: the law decides which distant land is an area of its own ------------------------------------------------
+
+def ruled(items, *entries):
+    from mapdata.stages import territories
+
+    records, geoms = [r for r, _ in items], [g for _, g in items]
+    lines = []
+    new, changed, reparent = dp.split_countries(
+        records, lambda idx: {i: geoms[i] for i in idx}, SETTINGS, 0.5, lines.append, lambda s: None,
+        own=lambda rec: territories.own_area(list(entries), rec))
+    return new, changed, reparent, lines
+
+
+def spain_and_canaries():
+    return [country("osm:r1", "Spain", MAINLAND, CANARIES, wikidata="Q29"),
+            ({"id": "osm:r2", "layer": "regions", "name": "Canary Islands", "parent": "osm:r1", "wikidata": "Q5813"},
+             CANARIES)]
+
+
+def test_an_integral_part_stays_inside_its_country():
+    entry = {"place": "Canary Islands", "wikidata": "Q5813", "status": "integral part"}
+    new, changed, reparent, lines = ruled(spain_and_canaries(), entry)
+    assert (new, changed, reparent) == ([], {}, {})
+    assert lines == ["Inside its country: Canary Islands, 4,479.7 km2, in Africa, stays in Spain (DP335)."]
+
+
+def test_land_the_list_does_not_name_stays_inside_its_country():
+    assert ruled(spain_and_canaries())[:3] == ([], {}, {})
+
+
+def test_a_named_exception_and_a_dependent_territory_are_areas_of_their_own():
+    for entry in ({"wikidata": "Q5813", "status": "integral part", "own_area": True},
+                  {"wikidata": "Q5813", "status": "overseas territory"}, {"id": "part:osm:r2", "status": "disputed"}):
+        new, changed, reparent, _ = ruled(spain_and_canaries(), entry)
+        assert [r["name"] for r, _g in new] == ["Canary Islands"]
+        assert changed[0].equals(MAINLAND) and reparent == {1: "part:osm:r2"}
+
+
+def test_a_country_keeps_its_integral_part_and_loses_its_territory():
+    hawaii, guam = shapely.box(-156, 19, -155, 20), shapely.box(144.6, 13.2, 144.9, 13.6)
+    mainland = shapely.box(-100, 35, -90, 45)
+    usa = country("osm:r1", "United States", mainland, hawaii, guam)
+    regions = [({"id": f"osm:r{n}", "layer": "regions", "name": name, "parent": "osm:r1", "wikidata": q}, g)
+               for n, name, q, g in ((2, "Hawaii", "Q782", hawaii), (3, "Guam", "Q16635", guam))]
+    new, changed, reparent, _ = ruled([usa, *regions], {"wikidata": "Q782", "status": "integral part"},
+                                      {"wikidata": "Q16635", "status": "overseas territory"})
+    assert [r["name"] for r, _g in new] == ["Guam"]
+    assert changed[0].equals(shapely.union(mainland, hawaii)) and reparent == {2: "part:osm:r3"}
+
+
+def test_greeces_islands_near_turkey_are_in_europe_with_it():
+    lesbos = shapely.box(26.0, 39.0, 26.5, 39.3)
+    greece = country("osm:r1", "Greece", shapely.box(21, 38, 23, 41), lesbos, wikidata="Q41")
+    assert run([greece])[1] == []
+    made = continents.continent_shapes([greece[0]], [greece[1]], SETTINGS, lambda s: None, lambda s: None)
+    assert [c["name"] for c, _g in made] == ["Europe"]
+
+
+def test_the_main_land_leaves_out_far_and_small_groups_only():
+    main = shapely.box(-120, 30, -80, 48)
+    alaska, near = shapely.box(-160, 60, -150, 68), shapely.box(-79.5, 33, -79, 34)
+    got = dp.main_land(shapely.MultiPolygon([main, near, alaska]), 300)
+    assert got.equals(shapely.MultiPolygon([main, near]))
+    halves = shapely.MultiPolygon([shapely.box(100, 2, 104, 6), shapely.box(110, 1, 115, 5)])   # as Malaysia
+    assert dp.main_land(halves, 300) is None

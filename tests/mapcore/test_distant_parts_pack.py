@@ -1,9 +1,9 @@
-"""DP191 in the test pack: French Guiana and Hawaii are areas of their own in the Countries layer.
+"""DP191 and DP335 in the test pack: French Guiana is an area of its own in the Countries layer, and Hawaii is not.
 
 Natural Earth's France, which the test pack's France takes over, holds French Guiana, and its United States
 holds Hawaii. The PO decided that France and French Guiana count as separate countries (DP190, DP191): "where
 am I" in Cayenne says French Guiana, not France, and France's neighbours are European. Details still says
-whose it is.
+whose it is. Hawaii, an integral part with no exception, is inside the United States (DP335).
 """
 from types import SimpleNamespace
 
@@ -48,11 +48,12 @@ def test_french_guiana_is_an_area_of_its_own_not_in_france(at):
     assert guiana.id == "part:osm:r2502058" and not guiana.record.get("parents")
 
 
-def test_where_am_i_in_cayenne_says_french_guiana_once_and_not_france(at):
+def test_where_am_i_in_cayenne_says_french_guiana_once_then_whose_it_is(at):
+    """The territories list says France after it, as in the World pack (DP199)."""
     s = at(CAYENNE)
     text = said(s.run("where.am_i"))
     assert text.split(", ").count("French Guiana") == 1
-    assert "France" not in text
+    assert text.split(", ").count("France") == 1
 
 
 def test_frances_neighbours_are_european(at):
@@ -69,10 +70,36 @@ def test_frances_neighbours_are_european(at):
 def test_details_say_whose_a_distant_part_is(at):
     s = at(CAYENNE)
     assert s._type_text(country_here(s)) == "region of France"
+
+
+def test_hawaii_is_a_region_inside_the_united_states(at):
     s = at(HONOLULU)
-    hawaii = country_here(s)
-    assert hawaii.name == "Hawaii"
-    assert s._type_text(hawaii) == "region of the United States"
+    here = s.store.at(s.world.lat, s.world.lon)
+    assert [a.name for a in here if a.layer == "countries"] == ["United States"]
+    assert "Hawaii" in [a.name for a in here if a.layer == "regions"]
+    assert "Oceania" not in s._type_text(country_here(s))
+
+
+def test_going_to_the_united_states_leaves_out_alaska_and_hawaii(at):
+    """The PO, DP335: the view fits the main land, though the country's box holds all of it."""
+    s = at(HONOLULU)
+    usa = country_here(s)
+    west, south, east, north = usa.record["main_box"]
+    assert -126 < west < -124 and 24 < south < 26 and -68 < east < -66 and 49 <= north < 50
+    lat, lon = 38.915, -98.975   # its centre in the World pack
+    whole = SimpleNamespace(**{**vars(fake({k: v for k, v in usa.record.items() if k != "main_box"}))})
+    assert (s._fit_zoom(usa, lat, lon), s._fit_zoom(whole, lat, lon)) == (2_500_000, 10_000_000)
+
+
+def test_an_external_territory_and_a_special_region_say_what_they_are(at):
+    s = at(FRANCE)
+    assert s._type_text(fake({"status": "external territory", "sovereign": "Australia"}, "Norfolk Island")) == \
+        "external territory of Australia"
+    from mapcore.describe.describer import say
+    assert say("details.status.external territory", sovereign="Australia") == \
+        "Status: external territory of Australia."
+    assert say("details.status.special administrative region", sovereign="China") == \
+        "Status: special administrative region of China."
 
 
 def test_details_of_the_region_in_a_distant_part_say_its_country(at):

@@ -301,6 +301,9 @@ class Response:
         return out
 
 
+MAIN_LAND_FIT = 0.9   # how much of the way to its main land's far edge the view must reach (DP335)
+
+
 def centre_of(record: dict) -> tuple[float, float]:
     """A feature's centre, as (lat, lon): the point the build stored for it, else the centre of its bounding box.
     For an area the build stores the centroid of its largest part, kept inside it (P4-T17ad); a pack built before
@@ -7820,9 +7823,14 @@ class MapSession(ShapeCommands):
         south, east and west of it (DP77). None for a place, which keeps the zoom."""
         if self._geometry(area) == "point" or not area.record.get("bbox"):
             return None
-        west, south, east, north = area.record["bbox"]
+        # A country's main land only: the United States without Alaska and Hawaii (DP335). It may run over the
+        # view by a tenth, or the United States, 2,740 km to its far edge, would be shown at 10,000 km, not 2,500.
+        main = area.record.get("main_box")
+        west, south, east, north = main or area.record["bbox"]
         far = max(geodesy.inverse(lat, lon, edge_lat, edge_lon)[0]
                   for edge_lat, edge_lon in ((north, lon), (south, lon), (lat, west), (lat, east)))
+        if main:
+            far *= MAIN_LAND_FIT
         zooms = self.world.zoom_list
         return next((z for z in zooms if z >= far), zooms[-1])
 

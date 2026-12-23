@@ -9,6 +9,9 @@ their own:
   naming the entry, rather than being heard on the map later.
 * separate(): a territory OpenStreetMap maps inside its country, as a region of it, such as Puerto Rico, becomes
   an area of the Countries layer of its own, cut from its country, as a distant part is.
+* own_area(): the rule for a country's land on another continent (DP335). An integral part, or land the list does
+  not name, is inside its country's area; a territory of any other status is an area of its own; and an integral
+  part with own_area: yes is a named exception, an area of its own too, such as French Guiana.
 * apply(): each area of the Countries layer the list names gets its status, its sovereign state, and whether the
   sovereign state is said after it: say_sovereign. The core says it (P3-T24d).
 """
@@ -21,9 +24,10 @@ from mapdata.paths import CONFIG_DIR
 
 FILE = "territories.yaml"
 STATUSES = ("integral part", "autonomous part", "Crown Dependency", "overseas territory", "freely associated state",
-            "disputed")
+            "disputed", "external territory", "special administrative region")
+INTEGRAL = "integral part"
 REQUIRED = ("place", "sovereign", "status", "say_sovereign")
-KNOWN = set(REQUIRED) | {"wikidata", "id", "sovereign_wikidata", "separate", "claimed_by", "grey", "note", "source"}
+KNOWN = set(REQUIRED) | {"wikidata", "id", "sovereign_wikidata", "separate", "own_area", "claimed_by", "grey", "note", "source"}
 LAYER = "countries"
 ID_PREFIX = "part:"
 TYPE = "territory"
@@ -63,19 +67,43 @@ def check(entries: list[dict], records: list[dict] | None = None, whole_world: b
             raise TerritoryError(f"{where}: needs wikidata or id, to be found in the data.")
         if e["status"] not in STATUSES:
             raise TerritoryError(f"{where}: the status {e['status']!r} is not one of: {', '.join(STATUSES)}.")
-        for f in ("say_sovereign", "separate", "grey"):
+        for f in ("say_sovereign", "separate", "own_area", "grey"):
             if f in e and not isinstance(e[f], bool):
                 raise TerritoryError(f"{where}: {f} must be yes or no.")
+        if e.get("own_area") and e["status"] != INTEGRAL:
+            raise TerritoryError(f"{where}: own_area is only for an integral part; any other status is an area of "
+                                 f"its own by the rule.")
     if records is None:
         return []
     missing = [e for e in entries if _find(e, records, separate=bool(e.get("separate"))) is None
-               and _find(e, records) is None]
+               and _find(e, records) is None and not (_inside(e) and _named_anywhere(e, records))]
     if missing and whole_world:
         e = missing[0]
         raise TerritoryError(f"territories.yaml, {e['place']}: {e.get('wikidata') or e.get('id')} is not found in "
                              f"the data" + (", as a region to make an area of its own" if e.get("separate") else "")
                              + ".")
     return [e["place"] for e in missing]
+
+
+def _inside(e: dict) -> bool:
+    """Whether the rule puts the place inside its country's area: an integral part that is no exception."""
+    return e["status"] == INTEGRAL and not e.get("own_area")
+
+
+def _named_anywhere(e: dict, records: list[dict]) -> bool:
+    """Whether any area is the entry's place: one inside its country is a region, a county or an island."""
+    return any((e.get("wikidata") and r.get("wikidata") == e["wikidata"]) or (e.get("id") and r.get("id") == e["id"])
+               for r in records)
+
+
+def own_area(entries: list[dict], record: dict) -> bool:
+    """Whether a country's distant land is an area of its own (DP335): the list names it, and the rule or a named
+    exception says so. Land the list does not name is its country's own."""
+    for e in entries:
+        if (e.get("wikidata") and record.get("wikidata") == e["wikidata"]) or \
+                (e.get("id") and record.get("id") == e["id"]):
+            return not _inside(e)
+    return False
 
 
 def _find(e: dict, records: list[dict], separate: bool = False) -> int | None:
@@ -102,21 +130,25 @@ def separate(entries: list[dict], records: list[dict], shape_of, line=print) -> 
             continue   # already an area of its own
         i = _find(e, records, separate=True)
         if i is not None and records[i].get("parent"):
-            wanted.append((e, i))
+            # OpenStreetMap may hold it in more than one region of one name, as Hong Kong's port at Shenzhen Bay.
+            same = [k for k, r in enumerate(records) if r.get("layer") == "regions" and k != i
+                    and r.get("wikidata") and r.get("wikidata") == records[i].get("wikidata")
+                    and r.get("parent") == records[i]["parent"]]
+            wanted.append((e, i, same))
     if not wanted:
         return [], {}, {}
     index_of = {r["id"]: k for k, r in enumerate(records)}
-    country_ix = sorted({index_of[records[i]["parent"]] for _e, i in wanted if records[i]["parent"] in index_of})
+    country_ix = sorted({index_of[records[i]["parent"]] for _e, i, _s in wanted if records[i]["parent"] in index_of})
     all_countries = [k for k, r in enumerate(records) if r.get("layer") == LAYER]
-    shapes = shape_of(sorted(set(all_countries) | {i for _e, i in wanted}))
+    shapes = shape_of(sorted(set(all_countries) | {k for _e, i, same in wanted for k in (i, *same)}))
     colours = [(records[k].get("colour"), shapes.get(k)) for k in all_countries]
     new, changed, reparent = [], {}, {}
-    for e, i in wanted:
+    for e, i, same in wanted:
         c = index_of.get(records[i]["parent"])
         if c not in country_ix:
             continue
         country = changed.get(c, shapes[c])
-        land = shapely.intersection(shapes[i], country)
+        land = shapely.intersection(shapely.union_all([shapes[k] for k in (i, *same)]), country)
         if land.is_empty:
             continue
         changed[c] = shapely.difference(country, land)
@@ -129,7 +161,7 @@ def separate(entries: list[dict], records: list[dict], shape_of, line=print) -> 
         out["colour"] = colour_apart(land, colours)
         colours.append((out["colour"], land))
         new.append((out, land))
-        reparent[i] = fid
+        reparent.update({k: fid for k in (i, *same)})
         line(f"Territory: {region['name']} is now an area of its own in the Countries layer, cut from "
              f"{records[c]['name']}, from the territories list (DP199).")
     return new, changed, reparent

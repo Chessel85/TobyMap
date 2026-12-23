@@ -42,16 +42,20 @@ Suggested answer for items 1 to 6: follow the rule.
 I found these by checking well-known places, not every region in the world. Before the build I would check the rest against a published list of dependent territories, and bring you any that are not clear.
 
 9. Australia: Norfolk Island, Heard Island and McDonald Islands, and the Coral Sea Islands. They are external territories, like Christmas Island, which is already an area of its own. Suggested: follow the rule and make them areas of their own.
+> general comment. whenever we have exceptions, the exception info should go into the details panel. e.g. Under Norfolk Island it should say that it is it is an external territory of Australia.
 10. China: Hong Kong and Macau. They are special administrative regions: part of China, with their own laws, money and border controls. Suggested: follow the rule and keep them inside China, as now. Many people think of them as separate places, so this is the closest call in the list.
-
+> keep these as separate places but in details put that they are special administrative regions of China 
 Svalbard and Jan Mayen in Norway, and Åland in Finland, are integral parts, so they stay inside their countries.
 
 ## What follows for a country with distant land
 
 11. Suggested:
     * Zoom: going to the United States fits the view to its main land, not all the way out to Hawaii. Shape mode still starts on the whole area, as you chose in DP331.
+> so exclude both hawaii and alaska when searching and going to United States 
     * Continent: each place keeps the continent it is in. Honolulu is still in Oceania, and the Canary Islands are still in Africa.
     * World tree: Spain would be listed under Europe only, although some of its land is in Africa.
+> and United States would be North America
+
 
 ## No decision needed: these stay areas of their own, by the rule
 

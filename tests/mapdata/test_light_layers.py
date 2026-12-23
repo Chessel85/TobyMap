@@ -117,8 +117,8 @@ def test_with_no_light_layers_a_street_is_related_as_before():
 
 # relationships.json of the test pack, made with the code before P4-T1k, on Windows with these versions. Floating
 # point sums may differ in the last place on another system or with another geometry library, so it is compared
-# only where the versions are the same.
-BEFORE_SHA256 = "7954c3f76adfe084883d803b9216adc6e69cc629196aec518cad48c30de6ebcc"
+# only where the versions are the same. Made again for DP335, when Hawaii went inside the United States.
+BEFORE_SHA256 = "89e1b36c81bfbae021d1e6e734b9a9f793a86fb6fe3d0a61ea07136da5381bc4"
 BEFORE_ON = ("Windows", "3.14.1", "2.5.4", "2.2.0")
 
 

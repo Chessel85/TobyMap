@@ -864,6 +864,14 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 * The pack manager should make sure everyone has the World pack (your note of 17 December 2026): installing a pack with street detail, such as England, while the World pack is missing should install the World pack first, or offer to, and removing the World pack while another pack needs it should be refused or warned. The catalogue already says which packs each one needs ("depends"), but nothing acts on it yet.
 * P5-T12b and P5-T12c, the web and sighted checklists, were not done.
 
+# DP335: which land belongs inside its country
+
+* [x] P6-T58a: the build's rule, its named exceptions, main land, and going to a country by its main land, from your answers in docs/plan/dp335-country-land-review.md. Requirements: LOC-6, DAT-10, NAV-4, INF-1. Opus.
+* [ ] P6-T58b: build the World pack from stage 5, about 8 hours, with `.\buildWorld.bat`. You start it.
+* [ ] P6-T58c: read the World pack's quality report, check the places in the review, and put the pack in your desktop packs folder. Not published: a TobyMap released before P6-T58a does not know the two new statuses, so TobyMap is released first. Opus.
+
+The build is in pack format 5. Format 6 (Part 2) will need only the writing stage again for the World, about 2 hours. England, San Diego and Louisville wait for format 6.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

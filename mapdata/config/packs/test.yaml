@@ -35,7 +35,7 @@ stages:
       - {source: sample-osm, file: shared-names.geojson}
       # France's territorial waters off the west of Brittany, as the territorial-waters stage makes them (P4-T12a).
       - {source: sample-osm, file: territorial-waters.geojson}
-  # A country's parts on another continent become areas of their own: French Guiana and Hawaii (DP191).
+  # Distant land: French Guiana becomes an area of its own, and Hawaii stays in the United States (DP191, DP335).
   - stage: distant-parts
   - stage: water
     land_layer: countries

@@ -33,7 +33,7 @@ stages:
       - {source: sample-osm, file: distant-parts.geojson}
       # Places that share a name, for search (P3-T8): two Parises, two Portlands, two Newports, Sao Paulo.
       - {source: sample-osm, file: shared-names.geojson}
-  # A country's parts on another continent become areas of their own: French Guiana and Hawaii (DP191).
+  # Distant land: French Guiana becomes an area of its own, and Hawaii stays in the United States (DP191, DP335).
   - stage: distant-parts
   # The continents, from the countries (P3-T1e, DP174).
   - stage: continents

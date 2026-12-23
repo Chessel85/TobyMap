@@ -28,6 +28,12 @@ point is still in exactly one area of the Countries layer (LOC-6).
   "region of the United States". It is not inside its country: its country is not its parent, and France's
   neighbours are no longer Brazil and Suriname. A region that became an area of its own has it as its parent.
 
+Since DP335 (23 December 2026) the law decides, not the continent. Of the land found as above, a dependent
+territory, such as Guam, becomes an area of its own; an integral part, such as Hawaii or the Canary Islands, goes
+back to its country, as does land the territories list does not name. An integral part with own_area: yes in the
+list is a named exception, an area of its own, such as French Guiana or Bonaire. Each country with land far from
+its main land also gets main_box, the box going to it fits in the view.
+
 The territories list (P3-T24c, DP199, mapdata/stages/territories.py) is checked when the stage starts. A
 territory OpenStreetMap maps inside its country, such as Puerto Rico, is then made an area of its own here, and
 every area the list names is given its legal status, its sovereign state, and whether that is said after it.
@@ -188,23 +194,82 @@ def read_shapes(folder: Path, offsets: list, indexes) -> dict[int, object]:
     return out
 
 
+def given_back(far: list[tuple[int, list]], own: list) -> list:
+    """The parts of the distant land that are no area of their own, for their country to keep. A part none of
+    these areas touches is kept as it is; crumbs under a square metre left by the cutting are dropped."""
+    tree = shapely.STRtree(own)
+    out = []
+    for _z, parts in far:
+        for p in parts:
+            hit = [own[k] for k in tree.query(p, predicate="intersects").tolist()]
+            left = polygonal(shapely.difference(p, shapely.union_all(hit))) if hit else p
+            out += [q for q in shapely.get_parts(left) if not q.is_empty and (q is p or not hit
+                                                                              or continents.km2(q) > 1e-6)]
+    return out
+
+
+MAIN_SHARE = 0.25   # a group of a country's parts at least this share of its largest is in its main land too
+
+
+def main_land(geom, distant_km: float, share: float = MAIN_SHARE):
+    """A country's main land (DP335), which going to it fits in the view: its largest group of parts, where parts
+    within distant_km of each other through the parts between are one group, and any other group of at least share
+    of its size. So the United States is without Alaska and Hawaii, and Malaysia has both its halves. None where
+    that is all of it."""
+    parts = shapely.get_parts(geom)
+    if len(parts) < 2:
+        return None
+    size: dict = defaultdict(float)
+    gid = continents.groups(parts, distant_km)
+    for g, p in zip(gid, parts):
+        size[g] += continents.km2(p)
+    least = share * max(size.values())
+    kept = [p for g, p in zip(gid, parts) if size[g] >= least]
+    return shapely.MultiPolygon(kept) if len(kept) < len(parts) else None
+
+
+def mark_main_boxes(records: list[dict], shape_of, distant_km: float, line=print) -> int:
+    """main_box, the box of its main land, on each country whose main land is not all of it (DP335)."""
+    from mapdata.stages import antimeridian
+
+    which = [i for i, r in enumerate(records) if r.get("layer") == LAYER and r.get("type") not in OWN_TYPES]
+    shapes = shape_of(which)
+    done = []
+    for i in which:
+        g = shapes.get(i)
+        land = main_land(g, distant_km) if g is not None and not g.is_empty else None
+        if land is None:
+            continue
+        b = antimeridian.wrap_box(land)
+        whole = antimeridian.wrap_box(g)
+        box, full = ([round(v, 7) for v in (x.west, x.south, x.east, x.north)] for x in (b, whole))
+        if box != full:
+            records[i]["main_box"] = box
+            done.append(records[i]["name"])
+    line(f"Main land: going to these {len(done)} countries leaves out their distant land: {', '.join(sorted(done))}.")
+    return len(done)
+
+
 # The stage ----------------------------------------------------------------------------------------
 
 def split_countries(records: list[dict], shape_of, settings: dict, min_share: float, line=print, log=print,
-                    whole: dict[str, str] | None = None):
+                    whole: dict[str, str] | None = None, own=None):
     """The work of the stage on records and their shapes, for the stage and its tests. shape_of(indexes) gives
     {index: shape}. whole gives countries whose land is all shared out, each with the country to name as the
     sovereign state of its new areas (DP192). Returns (new records with their shapes, {index: new shape, or
-    None for a country with no land left} for countries that lost land, {index: new parent} for regions)."""
+    None for a country with no land left} for countries that lost land, {index: new parent} for regions).
+    own, given a new area's record, says whether it is an area of its own; land it says no to goes back to its
+    country (DP335). Without it, every distant part is an area of its own."""
     whole = whole or {}
     zs = continents.zones(settings)
     zone_geoms = [g for _c, g in zs]
     tree = shapely.STRtree(zone_geoms)
     split_ids = {s["wikidata"] for s in settings.get("split") or []}
+    whole_ids = {s["wikidata"] for s in settings.get("one_continent") or []}
     distant_km = float(settings.get("distant_km", 300))
     near_km = float(settings.get("near_km", continents.NEAR_KM))
     countries = [i for i, r in enumerate(records)
-                 if r.get("layer") == LAYER and r.get("type") not in OWN_TYPES and r.get("wikidata") not in split_ids]
+                 if r.get("layer") == LAYER and r.get("type") not in OWN_TYPES and r.get("wikidata") not in split_ids | whole_ids]
     all_countries = [i for i, r in enumerate(records) if r.get("layer") == LAYER]
     shapes = shape_of(all_countries)
     found: dict[int, tuple[list, list]] = {}
@@ -248,6 +313,19 @@ def split_countries(records: list[dict], shape_of, settings: dict, min_share: fl
         made = share_out(far, [(records[k], named_shapes[k]) for _l, n, k in sorted(order) if n != country["name"]],
                          [(records[k], named_shapes[k]) for n, k in isles if n != country["name"]],
                          min_share, distant_km)
+        if own is not None and country["id"] not in whole:
+            made, back = [], made
+            for rec, z, shape in back:
+                if rec is not None and own(dict(rec, id=ID_PREFIX + rec["id"])):
+                    made.append((rec, z, shape))
+                else:
+                    line(f"Inside its country: {rec['name'] if rec is not None else 'land with no name'}, "
+                         f"{continents.km2(shape):,.1f} km2, in {zs[z][0]['name']}, stays in {country['name']} "
+                         f"(DP335).")
+            if not made:
+                continue
+            if len(made) < len(back):
+                kept = list(kept) + given_back(far, [s for _r, _z, s in made])
         changed[i] = shapely.MultiPolygon(list(kept)) if len(kept) > 1 else (kept[0] if kept else None)
         colours = [(c, changed[i] if g is shapes.get(i) else g) for c, g in colours]
         sovereign = country
@@ -301,7 +379,8 @@ def run(ctx) -> None:
     entries = territories.load()
     territories.check(entries)   # each field and status, at once, before any work (P3-T24c)
     new, changed, reparent = split_countries(records, lambda idx: read_shapes(ctx.previous, offsets, idx),
-                                             settings, min_share, ctx.progress.line, ctx.progress.log, whole)
+                                             settings, min_share, ctx.progress.line, ctx.progress.log, whole,
+                                             lambda rec: territories.own_area(entries, rec))
 
     def shapes_now(idx):   # the shapes as they are after the distant parts left their countries
         got = read_shapes(ctx.previous, offsets, [i for i in idx if changed.get(i) is None])
@@ -343,6 +422,8 @@ def run(ctx) -> None:
     for place in missing:
         ctx.progress.log(f"Territories list: {place} is not in this build's data.")
     territories.apply(entries, records, ctx.progress.line)
+    mark_main_boxes(records, lambda idx: read_shapes(ctx.folder, offsets, idx),
+                    float(settings.get("distant_km", 300)), ctx.progress.line)
     text = json.dumps({"records": records, "shapes": offsets}, ensure_ascii=False, sort_keys=True, indent=0)
     ctx.claim(ctx.folder / "features.json").write_text(text, encoding="utf-8", newline="\n")
     ctx.progress.line(f"Distant parts made areas of their own: {len(new)}, from {len(changed)} countries, in "

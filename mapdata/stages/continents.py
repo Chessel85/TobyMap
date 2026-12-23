@@ -186,7 +186,13 @@ def groups(parts: np.ndarray, distant_km: float, zone_of_part: list[int] | None 
         for c in cells:
             parent[find(c)] = find(first)
     dr = int(math.ceil(distant_km / (CELL * KM_PER_DEGREE)))
+    # Cells on different continents never join, so there can be no fewer groups than continents: once there are as
+    # few as that, nothing is left to join. Antarctica took a minute without this, as its cells reach right round.
+    left = len({find(c) for c in occupied})
+    least = len({z for z, _r, _c in occupied})
     for (z, r, c) in occupied:
+        if left == least:
+            break
         lat = (r + 0.5) * CELL - 90
         cos = max(math.cos(math.radians(lat)), 1e-3)
         dc = min(ncol // 2, int(math.ceil(distant_km / (CELL * KM_PER_DEGREE * cos))))
@@ -194,7 +200,10 @@ def groups(parts: np.ndarray, distant_km: float, zone_of_part: list[int] | None 
             for cc in range(c - dc, c + dc + 1):
                 other = (z, rr, cc % ncol)
                 if other in occupied and other != (z, r, c):
-                    parent[find(other)] = find((z, r, c))
+                    a, b = find(other), find((z, r, c))
+                    if a != b:
+                        parent[a] = b
+                        left -= 1
     return [find(next(iter(cells))) for cells in cells_of]
 
 
@@ -273,6 +282,7 @@ def continent_shapes(records: list[dict], geoms: list, data: dict, say=print, lo
     zone_geoms = [g for _c, g in zs]
     tree = shapely.STRtree(zone_geoms)
     split_ids = {s["wikidata"] for s in data.get("split") or []}
+    one_ids = {s["wikidata"] for s in data.get("one_continent") or []}
     distant = float(data.get("distant_km", 300))
     split_min = float(data.get("split_min_km2", 100))
     near = float(data.get("near_km", NEAR_KM))
@@ -281,6 +291,12 @@ def continent_shapes(records: list[dict], geoms: list, data: dict, say=print, lo
         if r.get("layer") != "countries" or g is None or g.is_empty:
             continue
         got = assign_country(r, g, zone_geoms, tree, r.get("wikidata") in split_ids, distant, split_min, near)
+        if r.get("wikidata") in one_ids:   # all of it with most of its land, as Greece and its islands (DP335)
+            size: dict[int, float] = defaultdict(float)
+            for z, piece in got:
+                size[z] += km2(piece)
+            most = max(size, key=lambda z: (size[z], -z))
+            got = [(most, piece) for _z, piece in got]
         held: dict[int, float] = defaultdict(float)
         for z, piece in got:
             if piece is not None and not piece.is_empty:

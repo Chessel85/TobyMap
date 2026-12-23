@@ -17,10 +17,13 @@
 # * sovereign: the sovereign state, as it is said. sovereign_wikidata: its Wikidata item, to find its area in the
 #   Countries layer; left out where the sovereign is not a country area, as for the British Crown.
 # * status: one of integral part, autonomous part, Crown Dependency, overseas territory, freely associated state,
-#   disputed.
+#   external territory, special administrative region, disputed.
 # * say_sovereign: yes or no, whether the sovereign state is said after it.
 # * separate: yes, for a territory OpenStreetMap maps inside its country, as a region of it: the build makes it
 #   an area of the Countries layer of its own, as Puerto Rico. Left out for no.
+# * own_area: yes, for a named exception to the rule (DP335): an integral part that is still an area of its own, such
+#   as French Guiana. By the rule an integral part is inside its country's area, wherever it is, and a place of any
+#   other status is an area of its own. Left out for no.
 # * claimed_by: another country that claims it, said in Details.
 # * grey: yes for a grey case, with note. source: what Natural Earth and Wikidata say.
 #
@@ -70,6 +73,7 @@ territories:
     sovereign_wikidata: Q142
     status: integral part
     say_sovereign: yes
+    own_area: yes   # the PO, DP335: most people think of it as a place of its own, not as France
     source: "Wikidata: overseas department and region of France."
   - place: Guadeloupe
     wikidata: Q17012
@@ -77,6 +81,7 @@ territories:
     sovereign_wikidata: Q142
     status: integral part
     say_sovereign: yes
+    own_area: yes   # the PO, DP335: most people think of it as a place of its own, not as France
     source: "Wikidata: overseas department and region of France."
   - place: Martinique
     wikidata: Q17054
@@ -84,6 +89,7 @@ territories:
     sovereign_wikidata: Q142
     status: integral part
     say_sovereign: yes
+    own_area: yes   # the PO, DP335: most people think of it as a place of its own, not as France
     source: "Wikidata: overseas department and region of France."
   - place: Mayotte
     wikidata: Q17063
@@ -91,6 +97,7 @@ territories:
     sovereign_wikidata: Q142
     status: integral part
     say_sovereign: yes
+    own_area: yes   # the PO, DP335: most people think of it as a place of its own, not as France
     claimed_by: Comoros
     source: "Wikidata: overseas department and region of France."
   - place: Réunion
@@ -99,6 +106,7 @@ territories:
     sovereign_wikidata: Q142
     status: integral part
     say_sovereign: yes
+    own_area: yes   # the PO, DP335: most people think of it as a place of its own, not as France
     source: "Wikidata: overseas department and region of France."
   - place: Saint Barthélemy
     wikidata: Q25362
@@ -192,6 +200,7 @@ territories:
     sovereign_wikidata: Q55
     status: integral part
     say_sovereign: yes
+    own_area: yes   # the PO, DP335: as French Guiana; Aruba, Curaçao and Sint Maarten beside it are areas of their own
     grey: yes
     note: "The definition's own grey case: a special municipality of the Netherlands itself, while Curaçao nearby is a country of the Kingdom. Decided as an integral part: the Netherlands is said."
     source: "Wikidata: Caribbean Public Entity; integral overseas territory; country the Netherlands."
@@ -201,6 +210,7 @@ territories:
     sovereign_wikidata: Q55
     status: integral part
     say_sovereign: yes
+    own_area: yes   # the PO, DP335: as French Guiana; Aruba, Curaçao and Sint Maarten beside it are areas of their own
     source: "Wikidata: Caribbean Public Entity; integral overseas territory. As Bonaire."
   - place: Sint Eustatius
     wikidata: Q26180
@@ -208,6 +218,7 @@ territories:
     sovereign_wikidata: Q55
     status: integral part
     say_sovereign: yes
+    own_area: yes   # the PO, DP335: as French Guiana; Aruba, Curaçao and Sint Maarten beside it are areas of their own
     source: "Wikidata: Caribbean Public Entity; integral overseas territory. As Bonaire."
 
   # The United States -------------------------------------------------------------------------------------------
@@ -284,6 +295,14 @@ territories:
     status: overseas territory
     say_sovereign: no
     source: "Natural Earth: part of the United States Minor Outlying Islands, a Dependency. Wikidata: unincorporated territory of the United States."
+  - place: Palmyra Atoll
+    id: part:osm:n356696500   # OpenStreetMap has no area for the atoll: its largest named islet names it, renamed in corrections.yaml
+    sovereign: United States
+    sovereign_wikidata: Q30
+    status: integral part
+    say_sovereign: yes
+    own_area: yes   # the PO, DP335: as the other small American islands in the Pacific
+    source: "Wikidata: unorganized incorporated territory of the United States."
 
   # The United Kingdom and the British Crown --------------------------------------------------------------------
   - place: Jersey
@@ -312,6 +331,20 @@ territories:
     say_sovereign: no
     claimed_by: Spain
     source: "Natural Earth: Disputed, sovereign the United Kingdom. Wikidata: British Overseas Territories; disputed territory."
+  - place: Akrotiri and Dhekelia
+    wikidata: Q37362
+    sovereign: United Kingdom
+    sovereign_wikidata: Q145
+    status: overseas territory
+    say_sovereign: no
+    source: "Wikidata: British Overseas Territories."
+  - place: Saint Helena, Ascension and Tristan da Cunha
+    wikidata: Q192184
+    sovereign: United Kingdom
+    sovereign_wikidata: Q145
+    status: overseas territory
+    say_sovereign: no
+    source: "Wikidata: British Overseas Territories."
   - place: Falkland Islands
     wikidata: Q9648
     sovereign: United Kingdom
@@ -336,7 +369,7 @@ territories:
     say_sovereign: no
     claimed_by: Mauritius
     grey: yes
-    note: "The United Kingdom and Mauritius signed a treaty in May 2025 for the United Kingdom to hand the Chagos Islands to Mauritius, keeping Diego Garcia on a lease. Whether it is in force should be checked before the world build; until then it is listed as British, claimed by Mauritius."
+    note: "The United Kingdom and Mauritius signed a treaty in May 2025 for the United Kingdom to hand the Chagos Islands to Mauritius, keeping Diego Garcia on a lease. Reports up to November 2026 say it is not ratified, so it is listed as British, claimed by Mauritius. Check again before the next world build."
     source: "Natural Earth: Disputed, sovereign the United Kingdom. Wikidata: British Overseas Territories."
   - place: Anguilla
     wikidata: Q25228
@@ -410,6 +443,13 @@ territories:
     status: freely associated state
     say_sovereign: no
     source: "Natural Earth: Dependency of New Zealand. Wikidata: associated state."
+  - place: Tokelau
+    wikidata: Q36823
+    sovereign: New Zealand
+    sovereign_wikidata: Q664
+    status: overseas territory
+    say_sovereign: no
+    source: "Wikidata: dependent territory of New Zealand."
   - place: Niue
     wikidata: Q34020
     sovereign: New Zealand
@@ -423,7 +463,7 @@ territories:
     wikidata: Q31063
     sovereign: Australia
     sovereign_wikidata: Q408
-    status: overseas territory
+    status: external territory
     say_sovereign: no
     grey: yes
     note: "An external territory of Australia: Australian land, run by the Commonwealth, with Western Australia's laws, but in none of its states. Decided as a territory, as Natural Earth has it: Australia is not said. Saying it would also be reasonable."
@@ -432,11 +472,61 @@ territories:
     wikidata: Q36004
     sovereign: Australia
     sovereign_wikidata: Q408
-    status: overseas territory
+    status: external territory
     say_sovereign: no
     grey: yes
     note: "As Christmas Island, an external territory of Australia. Decided the same way."
     source: "Natural Earth: part of Indian Ocean Territories, a Dependency of Australia. Wikidata: external territory of Australia."
+  - place: Norfolk Island
+    wikidata: Q31057
+    sovereign: Australia
+    sovereign_wikidata: Q408
+    status: external territory
+    say_sovereign: no
+    separate: yes
+    source: "The PO, DP335. Wikidata: external territory of Australia."
+  - place: Heard Island and McDonald Islands
+    wikidata: Q131198
+    sovereign: Australia
+    sovereign_wikidata: Q408
+    status: external territory
+    say_sovereign: no
+    separate: yes
+    source: "The PO, DP335. Wikidata: external territory of Australia."
+  - place: Coral Sea Islands
+    wikidata: Q172216
+    sovereign: Australia
+    sovereign_wikidata: Q408
+    status: external territory
+    say_sovereign: no
+    separate: yes
+    source: "The PO, DP335. Wikidata: external territory of Australia."
+  - place: Ashmore and Cartier Islands
+    wikidata: Q133888
+    sovereign: Australia
+    sovereign_wikidata: Q408
+    status: external territory
+    say_sovereign: no
+    separate: yes
+    source: "The PO, DP335. Wikidata: external territory of Australia."
+
+  # China: special administrative regions, areas of their own by the PO's choice (DP335) -------------------------
+  - place: Hong Kong
+    wikidata: Q8646
+    sovereign: China
+    sovereign_wikidata: Q148
+    status: special administrative region
+    say_sovereign: no
+    separate: yes
+    source: "The PO, DP335. Wikidata: special administrative region of China."
+  - place: Macau
+    wikidata: Q14773
+    sovereign: China
+    sovereign_wikidata: Q148
+    status: special administrative region
+    say_sovereign: no
+    separate: yes
+    source: "The PO, DP335. Wikidata: special administrative region of China."
 
   # Norway ------------------------------------------------------------------------------------------------------
   - place: Bouvet Island

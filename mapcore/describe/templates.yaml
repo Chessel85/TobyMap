@@ -244,6 +244,8 @@ details:
     Crown Dependency: "Status: Crown Dependency of {sovereign}, not part of the United Kingdom."
     overseas territory: "Status: territory of {sovereign}, not part of it."
     freely associated state: "Status: freely associated state of {sovereign}, which governs itself."
+    external territory: "Status: external territory of {sovereign}."
+    special administrative region: "Status: special administrative region of {sovereign}."
     disputed: "Status: disputed, held by {sovereign}."
   claimed_by: "Claimed by {claimant}."
   # Enclaves and exclaves (P3-T24g, DP207).

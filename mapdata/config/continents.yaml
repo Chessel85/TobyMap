@@ -34,6 +34,11 @@ split:
   - {wikidata: Q227, name: Azerbaijan}   # the main ridge of the Greater Caucasus
   - {wikidata: Q252, name: Indonesia}    # its part of New Guinea is in Oceania
 
+# Countries wholly in the continent that holds most of their land, whatever the edges say (DP335): Greece's islands
+# near Turkey, such as Lesbos and Rhodes, are in Europe with the rest of it.
+one_continent:
+  - {wikidata: Q41, name: Greece}
+
 lines:
   # The Ural River from its source to the Caspian Sea, from Natural Earth's rivers at 1:10 million.
   ural-river: [

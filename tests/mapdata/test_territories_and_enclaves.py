@@ -77,6 +77,29 @@ def test_a_territory_mapped_inside_its_country_becomes_an_area_of_its_own():
     assert reparent == {1: "part:osm:r2"}
 
 
+def test_a_territory_in_two_regions_of_one_link_is_one_area():
+    """Hong Kong: OpenStreetMap holds its port at Shenzhen Bay as a second region with the same Wikidata link."""
+    records = [{"id": "osm:r1", "layer": "countries", "name": "China", "colour": 1},
+               {"id": "osm:r2", "layer": "regions", "name": "Hong Kong", "wikidata": "Q8646", "parent": "osm:r1"},
+               {"id": "osm:r3", "layer": "regions", "name": "Hong Kong", "wikidata": "Q8646", "parent": "osm:r1"}]
+    shapes = {0: shapely.box(0, 0, 10, 10), 1: shapely.box(8, 0, 10, 2), 2: shapely.box(5, 0, 6, 1)}
+    entry = _entry(place="Hong Kong", wikidata="Q8646", status="special administrative region", separate=True)
+    new, changed, reparent = territories.separate([entry], records, lambda idx: {i: shapes[i] for i in idx},
+                                                  line=lambda _t: None)
+    assert len(new) == 1 and new[0][1].area == pytest.approx(5.0) and changed[0].area == pytest.approx(95.0)
+    assert reparent == {1: "part:osm:r2", 2: "part:osm:r2"}
+
+
+def test_an_integral_part_inside_its_country_is_found_as_a_region_and_own_area_is_only_for_one():
+    records = [{"id": "osm:r2", "layer": "regions", "name": "Hawaii", "wikidata": "Q782"}]
+    hawaii = _entry(place="Hawaii", wikidata="Q782", status="integral part", say_sovereign=True)
+    assert territories.check([hawaii], records, whole_world=True) == []
+    with pytest.raises(territories.TerritoryError, match="not found"):
+        territories.check([dict(hawaii, own_area=True)], records, whole_world=True)
+    with pytest.raises(territories.TerritoryError, match="own_area is only for an integral part"):
+        territories.check([_entry(own_area=True)])
+
+
 # Enclaves and exclaves -------------------------------------------------------------------------------------------
 
 def _countries():

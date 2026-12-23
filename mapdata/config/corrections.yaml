@@ -37,6 +37,12 @@
 # simply not found in that pack.
 
 rules:
+  - id: part:osm:n356696500
+    rename: Palmyra Atoll
+    local_name: Palmyra Atoll
+    reason: >-
+      OpenStreetMap has no area for the atoll, so the build names it after its largest named islet, Aviation Island
+      (DP335, agreed by the product owner).
   - id: ne:marine:1159115921
     rename: Inner Seas off the West Coast of Scotland
     reason: >-

@@ -40,8 +40,8 @@ stages:
     # The tropics and polar circles are worked out for this year (the tilt of the Earth's axis changes slowly).
     year: 2026
     source: naturalearth-geographic-lines
-  # A country's parts on another continent become areas of their own in the Countries layer, such as Hawaii and
-  # the Canary Islands, named after their regions, by the continents' rule and settings (DP191).
+  # A country's land on another continent: a dependent territory, such as Guam, or a named exception, such as Bonaire,
+  # becomes an area of its own; an integral part, such as Hawaii, stays in its country (DP191, DP335).
   - stage: distant-parts
     # What is left of OpenStreetMap's whole French state after the country units (DP86), New Caledonia, French
     # Polynesia, and Wallis and Futuna, is shared out by its regions too, with France as sovereign (DP192).
@@ -199,6 +199,7 @@ stages:
     # Links given by hand: Cyprus has none in OpenStreetMap, and the build names these areas itself.
     links:
       osm:r307787: Q229
+      part:osm:n356696500: Q123076   # Palmyra Atoll (DP335)
       territory:antarctica: Q51
       disputed:west-bank: Q36678
       disputed:ilemi-triangle: Q973527

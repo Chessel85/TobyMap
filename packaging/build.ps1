@@ -21,6 +21,10 @@ if (-not $makensis) {
 }
 if (-not $makensis) { throw "NSIS is not installed. Install it from https://nsis.sourceforge.io, then run this again." }
 
+Write-Output "Checking which pack formats this TobyMap reads, by the release tests"
+& $py tools\check_release.py
+if ($LASTEXITCODE -ne 0) { throw "The release tests did not pass, so nothing was built" }
+
 Write-Output "Making the placeholder earcons that are not there yet"
 & $py tools\make_placeholder_sounds.py
 if ($LASTEXITCODE -ne 0) { throw "make_placeholder_sounds failed" }

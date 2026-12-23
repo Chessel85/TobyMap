@@ -20,6 +20,8 @@ mapdata/config/paths.yaml
 # Large binaries: never commit these (implementation plan 1.3)
 *.tpk
 *.pack
+# The sample packs of each format, small and never made again (Phase 6, Part 2)
+!/tests/samples/packs/*.pack
 *.pbf
 *.gol
 *.shp

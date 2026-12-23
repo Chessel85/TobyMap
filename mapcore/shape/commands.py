@@ -922,8 +922,9 @@ class ShapeCommands(RoamCommands, TraceCommands):
             if s.drive.car is not None:
                 s.drive.car.then = s.drive.quiet_from = self.clock()   # the time paused is not driven
             return self.Response()
-        if not self._shape_drive_ready():
-            return self.Response().speak(say("shape_mode.drive.one_part"), ASSERTIVE)
+        lacking = self._shape_drive_lacking()
+        if lacking is not None:
+            return self.Response().speak(lacking, ASSERTIVE)
         drive = s.drive
         if self._shape_traces():   # heard at once, with nothing said over it (P6-T51)
             drive.running, drive.due, drive.then, drive.voice_free = True, self.clock(), None, 0.0
@@ -957,15 +958,19 @@ class ShapeCommands(RoamCommands, TraceCommands):
         self.shape.drive.pause()
         return self.Response().speak(say("shape_mode.paused"), ASSERTIVE)
 
-    def _shape_drive_ready(self) -> bool:
-        """The drive made, at 12 o'clock, if there is none yet: False when more than one part is shown."""
+    def _shape_drive_lacking(self) -> str | None:
+        """The drive made, at its start, if there is none yet, and None; else what to say, when more than one part is
+        shown, or there is no edge to trace in the grid cell in view (P6-T54)."""
         s = self.shape
         if s.drive is None:
             part = self._shape_drive_part()
             if part is None:
-                return False
-            s.drive = self._shape_drive_make(part)
-        return True
+                return say("shape_mode.drive.one_part")
+            if self._shape_traces() and s.level:
+                s.drive = self._shape_trace_make(part)
+            else:
+                s.drive = self._shape_drive_make(part)
+        return say("shape_mode.drive.trace_none") if s.drive is None else None
 
     def _shape_drive_jump(self, twelve: bool):
         """Ctrl+Home and Ctrl+End with driving chosen (P6-T38): to 12 or 6 o'clock, the edge due north or due south
@@ -973,14 +978,18 @@ class ShapeCommands(RoamCommands, TraceCommands):
         s = self.shape
         if s.working or s.shape is None:
             return self._shape_not_ready()
-        if not self._shape_drive_ready():
-            return self.Response().speak(say("shape_mode.drive.one_part"), ASSERTIVE)
+        lacking = self._shape_drive_lacking()
+        if lacking is not None:
+            return self.Response().speak(lacking, ASSERTIVE)
         drive = s.drive
         drive.jump(0.0 if twelve else drive.six_m)
         if not drive.running:
             drive.beat = 0   # a new start: Space says where from, how far and how fast
-        text = say("shape_mode.drive.at_twelve") if twelve else say(
-            "shape_mode.drive.at_six", percent=round(100.0 * drive.six_m / drive.length_m))
+        if drive.view is not None:   # part of the edge has no hours: its start, or half way along it (P6-T54)
+            text = say("shape_mode.drive.trace_start" if twelve else "shape_mode.drive.trace_half")
+        else:
+            text = say("shape_mode.drive.at_twelve") if twelve else say(
+                "shape_mode.drive.at_six", percent=round(100.0 * drive.six_m / drive.length_m))
         self._shape_drive_wait(text)
         return self.Response().speak(text, ASSERTIVE)
 
@@ -1133,6 +1142,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
 
     def _shape_tones(self, r) -> None:
         """After every command: the beacons stop when the drive has stopped or all sound is muted (P6-T39)."""
+        self._shape_trace_check()
         if r.tones is None and self._toning and (self.settings["mute"] or not self._shape_drive_running()):
             r.tones = {"glide_s": D.STOP_S, "placed": []}
         if r.tones is not None:

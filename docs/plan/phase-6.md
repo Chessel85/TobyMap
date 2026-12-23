@@ -559,6 +559,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T51: at your request, tracing the edge in shape mode: the perimeter heard by the raster scan's pan and pitch, in 10 seconds or a time you set, as a continuous sound or beeps, with the neighbours said. Roaming moved to just below the raster scan. Opus.
 * [x] P6-T52: from your notes on P6-T51: when tracing the edge, Ctrl+Space pauses and Space stops, back at the start; no beeps; and the fanfare at 75 percent of its volume. Opus.
 * [x] P6-T53: at your request, all through shape mode Space starts and stops, and Ctrl+Space pauses, after which Space goes on. Opus.
+* [x] P6-T54: at your request, tracing the edge closer in follows only the edge in the grid cell in view, and says "No perimeter visible." when there is none. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

@@ -99,6 +99,12 @@ class Drive:
     then: float | None = None   # tracing (P6-T51): when it was last moved, by the session's clock; None to start from now
     began_m: float = 0.0        # where it started, 12 or 6 o'clock, for Space to go back to (P6-T52, P6-T53)
     screen: tuple | None = None   # tracing: where each point is on the screen, and the view that was reckoned on
+    # Tracing the edge in one grid cell (P6-T54): the cell, None for the whole edge; how far round each stretch of edge
+    # in view starts; the stretch it is on, None to look afresh; and the silent beats left before the next one sounds.
+    view: tuple | None = None
+    starts: np.ndarray | None = None
+    stretch: int | None = None
+    hush: int = 0
     car: Car | None = None    # following a beacon: the car, once under way; at_m is then the beacon
     quiet_from: float | None = None   # when it was last steered or set off; None once its way has been said
     speed_m_s: float = 1.0    # how fast it last went
@@ -115,6 +121,7 @@ class Drive:
         self.from_hour = 6 if metres else 12
         self.to_say = []
         self.car = None
+        self.stretch, self.hush = None, 0
 
     def hour_crossed(self, xy) -> int | None:
         """The hour whose line, out from the part's middle, was crossed since the last look, going to xy: 1 to 12,

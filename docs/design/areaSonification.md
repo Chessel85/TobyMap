@@ -230,7 +230,7 @@ Built in TobyMap as P6-T40, beside the drive above, and changed as P6-T41 to P6-
 
 ## Tracing the edge (22 December 2026)
 
-Built in TobyMap as P6-T51, and changed as P6-T52 after the PO tried it. The PO says the pitch works really nicely.
+Built in TobyMap as P6-T51, and changed as P6-T52 and P6-T54 after the PO tried it. The PO says the pitch works really nicely.
 
 ### What the PO asked for
 
@@ -239,6 +239,7 @@ Built in TobyMap as P6-T51, and changed as P6-T52 after the PO tried it. The PO 
 * A continuous sound. Beeps were tried too, and dropped, as they were not much good.
 * The neighbours are said, as in Driving. The way travelled is not.
 * Roaming moves to just below the raster scan in the Listen group.
+* Closer in, only the edge in the visible grid cell is traced. With none there, it says "No perimeter visible." (23 December 2026, P6-T54.)
 
 ### As built
 
@@ -247,7 +248,16 @@ Built in TobyMap as P6-T51, and changed as P6-T52 after the PO tried it. The PO 
 * Once round takes 10 seconds at first, and can be set from 3 to 600, a second at a time.
 * The sound is one steady tone, at the scan's land pitch.
 * The part's left and right edges are the full left and right of the sound. From its top to its bottom the pitch falls an octave and a half. The scan's rows fall half an octave, but there you count the rows as well; here the pitch is the only thing that says how far up you are.
-* The whole edge is traced whatever grid position is in view. A closer scale traces more of the small inlets. With the view turned by V, it is traced as drawn.
+* With the view turned by V, the edge is traced as drawn.
+* Closer in, only the edge in the grid cell in view is traced (P6-T54):
+  * The cell's left and right sides are the full left and right of the sound, and its top and bottom the highest and lowest pitch, as in the scan. So the same stretch of edge sounds larger the closer in you are.
+  * It has the finer detail of the scale, read from the same outline the scan hears.
+  * What is in view takes the whole time set, 10 seconds at first, however much or little of the edge it is.
+  * The edge can leave the cell and come back. Each stretch is traced in turn, clockwise round the part, with a silence of about a fifth of a second before the next, which is added to the time.
+  * With no edge in the cell, Space, Ctrl+Home and Ctrl+End say "No perimeter visible."
+  * Ctrl+Home goes to the start of the edge in view and Ctrl+End half way along it, as 12 and 6 o'clock may not be there.
+  * Going to another grid cell or scale stops the trace. Space starts one of what is now in view.
+  * Holes in the part, such as San Marino in Italy, are not traced, as at the scale on arrival.
 * A neighbour is said by its name alone, "Sudan.", and the sea is "Coast.", in the spatial voice. If a border is passed before there is time to say it, it is left out. At 10 seconds, Chad's drive leaves out Nigeria; at 20 seconds all six are said.
 * The hours of the clock are not said, as twelve of them would fill the 10 seconds.
 * It ends with the small fanfare and no words. The fanfare is at three quarters of its first volume, here and on the drives.

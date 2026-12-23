@@ -268,7 +268,8 @@ Older documents written before this glossary, such as architecture section 6 and
 * Slice line: in shape mode, one of the lines drawn across the long side that cut a shape into the 10 slices tapering measures, both ends with them (P6-T28). Not the slice of time stretching.
 * Widest point: the point inside a shape furthest from its edge, and the circle that fits there: "At its widest, a circle 120 kilometres across fits inside." Found by the method called polylabel.
 * Drive round the edge: in shape mode, a drive along the outer edge of one part of an area, clockwise from 12 o'clock, heard as shape beacons (P6-T37, P6-T38). Not driving on the map, which moves you.
-* Tracing the edge: in shape mode, hearing the edge of one part once round, clockwise from 12 o'clock, as the raster scan is heard: from the left or right for where the edge is across, and higher for further up. Nothing is steered and there are no beacons (P6-T51).
+* Tracing the edge: in shape mode, hearing the edge of one part once round, clockwise from 12 o'clock, as the raster scan is heard: from the left or right for where the edge is across, and higher for further up. Nothing is steered and there are no beacons (P6-T51). Closer in, only the edge in the grid cell in view is traced (P6-T54).
+* Stretch of edge: when tracing the edge closer in, a part of the edge between where it comes into the grid cell in view and where it leaves it. One grid cell can have several (P6-T54).
 * Following a beacon: in shape mode, the other drive round the edge. A beacon goes round the edge and you steer a car after it with Left and Right, to keep it ahead of you (P6-T40).
 * Full lock: when following a beacon, the tightest turn, reached by holding Left or Right for 0.4 seconds (P6-T40).
 * Beacon ahead by: when following a beacon, how far ahead of you it keeps, as the time you take to travel that far, 3.5 seconds at first (P6-T44).

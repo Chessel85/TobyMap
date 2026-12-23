@@ -2029,6 +2029,10 @@ shape_mode:
     # Tracing the edge (P6-T51).
     trace_not_going: "Not tracing."
     trace_border: "{name}."
+    # Closer in, only the edge in the grid cell in view is traced (P6-T54).
+    trace_none: "No perimeter visible."
+    trace_start: "Start of the edge in view."
+    trace_half: "Half way along the edge in view."
     trace_muted: "Sound is muted, so tracing has nothing to play."
     time_range: "The time must be from {least} to {most} seconds."
     # Following a beacon (P6-T40).

@@ -1,6 +1,6 @@
 """Tracing the edge in shape mode (P6-T51; TCH-5, TCH-1, AD-3, AD-10): once round one part from 12 o'clock, clockwise,
-heard as the raster scan is, from the left or right for where the edge is across, and higher for further up; one sound
-that goes on; Space and Ctrl+Space; the time it takes; the neighbours named, and nothing else said."""
+heard as the raster scan is, from the left or right for where the edge is across, and higher for further up; closer in,
+only the edge in the grid cell in view (P6-T54); one sound that goes on; Space and Ctrl+Space; the time it takes; the neighbours named, and nothing else said."""
 import sys
 from pathlib import Path
 
@@ -178,18 +178,161 @@ def test_ctrl_end_starts_from_6_o_clock(s):
     assert s.shape.drive.at_m >= six
 
 
-def test_a_closer_view_and_a_turned_one(s):
-    """The whole edge is traced from any grid position; with the view turned, up and across are the screen's."""
-    s.press("Page Down")
+def test_a_turned_view_is_traced_as_drawn(s):
     s.press("Space")
-    pans = [beat(s).tones["placed"][0]["pan"] for _ in range(90)]
-    assert min(pans) < -0.9 and max(pans) > 0.9
+    for _ in range(30):
+        beat(s)
     drive = s.shape.drive
     before = s._shape_trace_at(drive)
     s.shape.heading = (s.shape.heading + 90.0) % 360.0
     across, up = s._shape_trace_at(drive)
     # Turned a quarter clockwise, east is at the top, and what was up is on the left.
     assert (across, up) == pytest.approx((1.0 - before[1], before[0]), abs=0.05)
+
+
+# Only the edge in view (P6-T54) ----------------------------------------------------------------------------------------
+
+def to_cell(s, level, col, row):
+    s.shape.level, s.shape.grid_col, s.shape.grid_row = level, col, row
+    s.shape.place(W, H)
+
+
+def cells(s, level):
+    """Every grid cell of a level, with the trace of the edge in it, or None."""
+    [part] = s._shape_chosen()
+    n = 3 ** level
+    for row in range(n):
+        for col in range(n):
+            to_cell(s, level, col, row)
+            yield col, row, s._shape_trace_make(part)
+
+
+SQUARE = np.array([[0, 0], [0, 10], [10, 10], [10, 0], [0, 0]], float)   # clockwise, y up
+
+
+def cut(xy, frame, seen=None):
+    seen = np.ones(len(xy), bool) if seen is None else seen
+    return [p.tolist() for p, _x, _y in T.stretches(xy, xy[:, 0], xy[:, 1], seen, frame)]
+
+
+def test_a_ring_is_cut_to_its_stretches_in_the_frame():
+    assert cut(SQUARE, (-1, 5, 4, 12)) == [[[0, 5], [0, 10], [4, 10]]]   # over the corner, as one, in the ring's order
+    assert cut(SQUARE, (2, -1, 4, 12)) == [[[2, 10], [4, 10]], [[4, 0], [2, 0]]]   # right across, twice
+    assert cut(SQUARE, (2, 2, 4, 4)) == [] and cut(SQUARE, (20, 20, 30, 30)) == []   # all inside it, and all outside
+    [whole] = cut(SQUARE, (-1, -1, 11, 11))
+    assert len(whole) == 5 and whole[0] == whole[-1]
+    assert cut(SQUARE, (-1, 5, 4, 12), np.zeros(5, bool)) == []   # the far side of the globe
+    # Wherever the ring's points begin, the join is not a cut.
+    for k in range(4):
+        turned = np.roll(SQUARE[:-1], k, axis=0)
+        assert cut(np.vstack([turned, turned[:1]]), (-1, 5, 4, 12)) == [[[0, 5], [0, 10], [4, 10]]]
+
+
+def test_the_cells_of_a_scale_share_out_the_whole_edge(s):
+    from mapcore.render import globe
+
+    seen = 0
+    for col, row, drive in cells(s, 1):
+        if drive is None:
+            continue
+        seen += 1
+        _view, across, up = drive.screen
+        assert min(across.min(), up.min()) > -1e-6 and max(across.max(), up.max()) < 1 + 1e-6
+        # Where it sounds from is where it is drawn: in the view on arrival, this cell's own share of the land's box.
+        lat, lon = drive.projection.inverse_many(drive.xy)
+        px, py, _d = globe.project_points(s._shape_arrival_view(), lat, lon)
+        r = globe._radius(s._shape_arrival_view(), W, H)
+        x0, y0, x1, y1 = s.shape.extent
+        assert np.allclose(3 * (W / 2 + r * px - x0) / (x1 - x0) - col, across, atol=0.03)
+        assert np.allclose(3 * (H / 2 - r * py - y0) / (y1 - y0) - row, 1 - up, atol=0.03)
+    assert seen >= 4
+
+
+def test_the_scan_and_the_trace_agree_on_which_cells_have_an_edge(s):
+    """Where the scan hears both land and none, there is an edge to trace; where there is none, it is all one."""
+    from mapcore.shape import scan as S
+
+    none = 0
+    for _col, _row, drive in cells(s, 2):
+        shares = np.concatenate([s._shape_scan_row(n).share for n in range(1, 22)])
+        if drive is None:
+            none += 1
+            assert np.mean((shares > 0.02) & (shares < 0.98)) < 0.02
+        elif len(s.shape.shape.parts) == 1:
+            assert ((shares > S.SPECK) & (shares < 1 - 1e-6)).any()
+    assert none
+
+
+def test_no_perimeter_visible_is_said(s):
+    empty = [(c, r) for c, r, drive in cells(s, 2) if drive is None]
+    to_cell(s, 2, *empty[0])
+    for key in ("Space", "Ctrl+Home", "Ctrl+End"):
+        assert spoken(s.press(key)) == ["No perimeter visible."]
+        assert s.drive_due() is None and s.shape.drive is None
+
+
+def test_the_edge_in_a_cell_is_traced_in_the_time_set_and_ends_with_the_fanfare(s):
+    col, row = next((c, r) for c, r, drive in cells(s, 1) if drive is not None)
+    to_cell(s, 1, col, row)
+    start = s.clock.now
+    rs = lap(s)
+    silent = 2 * T.TONE_S * len(s._shape_trace_make(s._shape_chosen()[0]).starts)
+    assert 10 - 0.3 <= s.clock.now - start <= 10 + silent + 0.3
+    assert "shape_finished" in rs[-1].earcons and not any(spoken(r) for r in rs)
+
+
+def test_between_stretches_the_tone_is_silent_and_does_not_glide(s):
+    col, row = next((c, r) for c, r, drive in cells(s, 1) if drive is not None)
+    to_cell(s, 1, col, row)
+    s.press("Space")
+    drive = s.shape.drive
+    # Two stretches: along the bottom left, then along the top right.
+    drive.along, drive.starts = np.array([0.0, 100.0, 100.0, 200.0]), np.array([0.0, 100.0])
+    drive.xy = np.zeros((4, 2))
+    drive.screen = (drive.view, np.array([0.0, 0.2, 0.8, 1.0]), np.array([0.0, 0.0, 1.0, 1.0]))
+    heard = []
+    while (r := beat(s)).tones["placed"]:
+        [p] = r.tones["placed"]
+        heard.append((p["pan"], p["pitch"], p["gain"] > 0))
+    silent = [i for i, h in enumerate(heard) if not h[2]]
+    assert len(silent) == 2 and silent[1] == silent[0] + 1
+    before, there = (heard[i] for i in silent)
+    assert before[:2] == heard[silent[0] - 1][:2] and before[0] < 0 < there[0] and there[1] > 2 * before[1]
+    assert heard[silent[1] + 1][0] == pytest.approx(there[0], abs=0.05)
+
+
+def test_going_to_another_cell_stops_it_and_space_traces_what_is_there(s):
+    s.press("Space")
+    beat(s)
+    r = s.press("Page Down")
+    assert r.tones["placed"] == [] and s.drive_due() is None and s.shape.drive is None
+    col, row = next((c, r) for c, r, drive in cells(s, 1) if drive is not None)
+    to_cell(s, 1, col, row)
+    s.press("Space")
+    beat(s)
+    assert s.shape.drive.view[:3] == (1, col, row)
+    s.press("Home")
+    assert s.drive_due() is None
+    s.press("Space")
+    assert s.shape.drive.view is None and s.drive_due() is not None
+
+
+def test_the_start_and_half_way_along_the_edge_in_view(s):
+    col, row = next((c, r) for c, r, drive in cells(s, 1) if drive is not None)
+    to_cell(s, 1, col, row)
+    assert spoken(s.press("Ctrl+End")) == ["Half way along the edge in view."]
+    assert s.shape.drive.at_m == pytest.approx(s.shape.drive.length_m / 2)
+    assert spoken(s.press("Ctrl+Home")) == ["Start of the edge in view."]
+    assert s.shape.drive.at_m == 0
+
+
+def test_the_drives_still_go_round_the_whole_edge_closer_in(s):
+    choose(s, "drive")
+    s.press("Page Down")
+    s.press("Space")
+    assert s.shape.drive.view is None
+    s.press("Page Up")
+    assert s.drive_due() is not None
 
 
 def test_muted_it_says_so(s):

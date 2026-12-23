@@ -349,7 +349,7 @@ The "Currently visible" group is not a sound, but would help with all of these.
 ## To do
 
 * Go through each of the seven measures with the PO, one at a time, to decide which are worth keeping and how each should be said.
-* An exhaustive review of which land belongs inside its country's area (DP335). Decided so far: Hawaii is part of the United States, so its shape includes it; France's overseas departments, such as French Guiana, stay countries of their own, as most people understand them. The tools stay the same: the distant parts rule, the country units list and the territories list, applied place by place as the review decides. Already found: Greece's Aegean islands are kept apart from Greece, as the rule counts them as Asia.
+* An exhaustive review of which land belongs inside its country's area (DP335). Decided so far: Hawaii is part of the United States, so its shape includes it; France's overseas departments, such as French Guiana, stay countries of their own, as most people understand them. The tools stay the same: the distant parts rule, the country units list and the territories list, applied place by place as the review decides. Already found: Greece's Aegean islands are kept apart from Greece, as the rule counts them as Asia. The list for the PO to answer: docs/plan/dp335-country-land-review.md.
 
 # Coping With Clusters Of Small Islands 
  

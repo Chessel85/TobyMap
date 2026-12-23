@@ -14,7 +14,7 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 4. The PO has still to try P6-T53, Space and Ctrl+Space all through shape mode, and the quieter fanfare.
 5. Nothing waits on following a beacon: the PO judged it good enough for now (22 December 2026). What is left for later is in docs/design/areaSonification.md, which now also covers the scan, the view and the measures. The numbers to change are at the top of mapcore/shape/drive.py.
 6. The other features in docs/design/areaSonification.md: "Proposed: a Currently visible group", then the rest of "Option to look into: internal features", one at a time. For "Currently visible": _shape_view_box() gives the grid position's box, and _shape_show_tree the items.
-7. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335).
+7. The to-do list in the same document: the measures review, and which land belongs inside its country (DP335). The second waits for the PO's answers in docs/plan/dp335-country-land-review.md; it then needs a change to the distant-parts stage and a World build from stage 5, about 8 hours, best joined with the format 6 build.
 
 ### What P6-T57 built
 

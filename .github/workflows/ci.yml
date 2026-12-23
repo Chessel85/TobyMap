@@ -76,7 +76,8 @@ jobs:
           python-version: "3.14"
           cache: pip
           cache-dependency-path: requirements*.txt
-      - run: python -m pip install -r requirements-build.txt
+      # The build runs the release tests first (P6-T14), which need pytest and the pipeline.
+      - run: python -m pip install -r requirements-build.txt -r requirements-pipeline.txt
       - name: Install NSIS if the runner lacks it
         shell: pwsh
         run: |
@@ -87,7 +88,6 @@ jobs:
       - name: Build the test pack for the installer's self-test
         shell: pwsh
         run: |
-          python -m pip install -r requirements-pipeline.txt
           New-Item -ItemType Directory -Force "${{ runner.temp }}\data" | Out-Null
           python -m mapdata --data "${{ runner.temp }}\data" build test
       - name: Install silently, self-test, uninstall, and check the folder is empty (P1-T14)

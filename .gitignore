@@ -61,6 +61,8 @@ playwright-report/
 /web/py/
 # The test pack the browser tests copy in (tests/web/conftest.py)
 /web/packs/
+# The test packs kept between test runs (tests/kept_packs.py)
+/.kept_test_packs/
 /desktop/vendor/
 /tools/spikes/s1/downloads/
 /tools/spikes/s1/vendor/

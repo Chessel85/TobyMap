@@ -175,13 +175,13 @@ def test_a_wrong_layer_definition_stops_the_build_with_the_reason(tmp_path, extr
 
 # DMT-1: the same pack, byte for byte ----------------------------------------------
 
-def test_the_test_pack_built_twice_is_identical(tmp_path, test_pack):
+def test_the_test_pack_built_twice_is_identical(tmp_path, fresh_test_pack):
     again = tmp_path / "again"
     again.mkdir()
     assert run_build(again, workers=2)[0] == 0  # worker processes finish in any order
     built = again / "tobymap" / "output" / "test" / "test.pack"
-    assert built.read_bytes() == test_pack.read_bytes()
-    assert built.with_name("test.pack.sha256").read_text() == test_pack.with_name("test.pack.sha256").read_text()
+    assert built.read_bytes() == fresh_test_pack.read_bytes()
+    assert built.with_name("test.pack.sha256").read_text() == fresh_test_pack.with_name("test.pack.sha256").read_text()
 
 
 # DMT-2: progress, summary and log ----------------------------------------------------

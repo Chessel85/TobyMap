@@ -55,15 +55,15 @@ def test_with_no_connection_the_last_copy_of_the_catalogue_is_used(monkeypatch, 
     assert "no copy is kept" in said[1]
 
 
-def test_a_built_pack_says_how_it_was_made(test_pack, test_region_pack):
-    with Pack(test_pack, check_app=False) as world, Pack(test_region_pack, check_app=False) as region:
+def test_a_built_pack_says_how_it_was_made(fresh_test_pack, fresh_region_pack):
+    with Pack(fresh_test_pack, check_app=False) as world, Pack(fresh_region_pack, check_app=False) as region:
         b = world.build_record
         assert world.manifest["version"] == "2026.6.1" and world.format == FORMAT
         assert b["written"] == "2026-12-23T12:00:00Z" and b["matched_with"] is None
         assert (b["commit"], b["uncommitted"]) == record.code_state()
         assert world.trial == (b["uncommitted"] or not b["commit"])
         assert region.build_record["matched_with"] == {
-            "name": "test", "version": "2026.6.1", "sha256": hashlib.sha256(test_pack.read_bytes()).hexdigest()}
+            "name": "test", "version": "2026.6.1", "sha256": hashlib.sha256(fresh_test_pack.read_bytes()).hexdigest()}
         assert world.missing_parts() == region.missing_parts() == []
         assert world.manifest["description"] and isinstance(world.manifest["whats_new"], str)
         lines = record.record_lines(region)

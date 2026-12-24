@@ -15,7 +15,7 @@ To start or go on: read this file, then do the first task not ticked. Commit and
 
 ## Tasks
 
-* [ ] P6-T60: keep the test packs between runs.
+* [x] P6-T60: keep the test packs between runs.
 * [ ] P6-T61: test only the area while working.
 * [ ] P6-T62: fix the two unreliable browser tests.
 * [ ] P6-T63: plan the splitting of session.py.
@@ -44,6 +44,16 @@ Done when:
 
 * tests show that a change to a stage, a setting, a sample, or a mapcore module the build uses changes the fingerprint, and a change to session.py does not;
 * tests/mapcore passes with the packs built and with them kept, both times written here.
+
+Done, 24 December 2026:
+
+* The code is tests/kept_packs.py, and its tests are tests/test_kept_packs.py. The packs are kept in .kept_test_packs at the top of the repository, 59 MB for all eight, each with its working folder, as some tests of the pipeline read that too.
+* tests/mapcore: 170 seconds with the packs built, 98 seconds with them kept. One small file that needs both packs, test_subgroup_sort.py: 5 seconds, where it was about 25.
+* All the other tests, without the browsers, passed with the packs kept, in 6 minutes 29 seconds, and left the kept packs as they were.
+* The tests that read the commit in a pack, or compare a whole pack with one just built, use fresh_test_pack, fresh_region_pack and fresh_network_pack, which are built in the same run.
+* A pack of an older fingerprint is deleted once it has not been used for an hour, not at once, as another run may be using it.
+* To build them all: set TOBYMAP_TEST_PACKS to build.
+* A change to templates.yaml or defaults.yaml still builds the packs again, as the build reads both.
 
 ### P6-T61: test only the area while working
 

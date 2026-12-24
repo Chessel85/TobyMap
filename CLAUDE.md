@@ -37,7 +37,7 @@ Current progress is in `docs/plan/phase-N.md`. Spike findings are in `docs/spike
 * Crossed and passed: `Store.along_path` searches a move's path; the session hands the search to the shell as `Response.background`, and the shell runs it off the main thread (desktop) or when the worker is idle (web).
 * `mapdata/pipeline/`: the build engine: settings, stages and their fingerprints, progress, the created files list and the run switch. Stages are in `mapdata/stages/`. The data manager's guide is `docs/data-manager/guide.md`.
 * `continue.txt` (repository top folder, not in git) is the PO's run switch: every build reads its first line before each stage and stops cleanly on "no". Never write into it. Tests pass their own switch file.
-* The test pack is built from `tests/samples/` by the `test_pack` fixture in `tests/conftest.py`.
+* The test pack is built from `tests/samples/` by the `test_pack` fixture in `tests/conftest.py`. It and the other test packs are kept between runs in `.kept_test_packs` (not in git), and built again when anything that can change them does (`tests/kept_packs.py`; `TOBYMAP_TEST_PACKS=build` builds them every time).
 * `desktop/`: the PySide6 shell. `web/`: the browser shell, its worker and `bridge.py`.
 * NumPy in Pyodide is 32-bit. Use `np.intp` for any array of offsets or indexes, never `np.int64`.
 

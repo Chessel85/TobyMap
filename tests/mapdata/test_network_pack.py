@@ -165,11 +165,11 @@ def test_the_pack_says_where_each_network_record_is_from_the_directory_alone(tes
     assert head["tile_level"] == packnet.TILE_LEVEL
 
 
-def test_writing_the_network_test_pack_twice_gives_the_same_bytes(test_network_pack, tmp_path_factory):
+def test_writing_the_network_test_pack_twice_gives_the_same_bytes(fresh_network_pack, tmp_path_factory):
     from tests.conftest import _build_pack
 
     again = _build_pack(tmp_path_factory, "test-network")
-    assert Path(again).read_bytes() == Path(test_network_pack).read_bytes()
+    assert Path(again).read_bytes() == Path(fresh_network_pack).read_bytes()
 
 
 def test_a_pack_built_without_the_network_stage_has_none(test_pack):

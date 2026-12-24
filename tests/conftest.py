@@ -27,50 +27,76 @@ if str(ROOT) not in sys.path:
 import pytest  # noqa: E402
 
 
-def _build_pack(tmp_path_factory, name: str, config_dir: Path | None = None) -> Path:
+def _build_into(data: Path, name: str, config_dir: Path | None = None) -> Path:
     from mapdata.paths import CONFIG_DIR, DataFolders
     from mapdata.pipeline.build import build
     from mapdata.pipeline.switch import Switch
+    from tests import kept_packs
 
-    data = tmp_path_factory.mktemp("data")
     lines: list[str] = []
     switch = Switch(data.parent / "no switch here.txt")  # never the data manager's own continue.txt
     assert build(name, DataFolders(data, "a test"), say=lines.append, switch=switch,
                  config_dir=config_dir or CONFIG_DIR) == 0, "\n".join(lines)
-    return data / "tobymap" / "output" / name / f"{name}.pack"
+    return kept_packs.pack_in(data, name)
+
+
+def _build_pack(tmp_path_factory, name: str, config_dir: Path | None = None) -> Path:
+    """A pack built afresh, whatever is kept."""
+    return _build_into(tmp_path_factory.mktemp("data"), name, config_dir)
+
+
+_built_now: set[Path] = set()   # the packs of the fixtures below built in this run, not kept from an earlier one
+
+
+def _kept_pack(tmp_path_factory, name: str, config_dir: Path | None = None, label: str | None = None,
+               matched_with: str = "", prints_config: Path | None = None) -> Path:
+    """The pack kept from an earlier run if nothing that can change it has changed, else built and kept (P6-T60).
+    prints_config: the settings folder to work the fingerprint out from, when it is not the one built from."""
+    from mapdata.paths import CONFIG_DIR
+    from tests import kept_packs
+
+    if os.environ.get(kept_packs.SETTING) == "build":
+        path, now = _build_pack(tmp_path_factory, name, config_dir), True
+    else:
+        print_ = kept_packs.fingerprint(name, prints_config or config_dir or CONFIG_DIR, matched_with)
+        path, now = kept_packs.get(name, print_, lambda data: _build_into(data, name, config_dir), label=label)
+    if now:
+        _built_now.add(path)
+    return path
 
 
 @pytest.fixture(scope="session")
 def test_pack(tmp_path_factory) -> Path:
-    """The test pack, built once per test run from the samples in tests/samples (architecture 11.1)."""
-    return _build_pack(tmp_path_factory, "test")
+    """The test pack, built from the samples in tests/samples (architecture 11.1) and kept between runs (P6-T60),
+    as are the packs below."""
+    return _kept_pack(tmp_path_factory, "test")
 
 
 @pytest.fixture(scope="session")
 def continents_pack(tmp_path_factory) -> Path:
-    """The test pack with the continents stage, built once per run, for the world tree (P3-T9a). The plain
+    """The test pack with the continents stage, for the world tree (P3-T9a). The plain
     test pack has no continents, and adding them changed 88 other tests."""
-    return _build_pack(tmp_path_factory, "test-continents")
+    return _kept_pack(tmp_path_factory, "test-continents")
 
 
 @pytest.fixture(scope="session")
 def test_network_pack(tmp_path_factory) -> Path:
     """The network test pack, test-network (P5-T1i, design docs/plan/p5-t1-design.md 9.3): the made-up network
-    town's west sample box, built once per run in about a second."""
-    return _build_pack(tmp_path_factory, "test-network")
+    town's west sample box, built in about a second."""
+    return _kept_pack(tmp_path_factory, "test-network")
 
 
 @pytest.fixture(scope="session")
 def test_network_east_pack(tmp_path_factory) -> Path:
     """test-network's twin, the network town's east sample box (P5-T1i)."""
-    return _build_pack(tmp_path_factory, "test-network-east")
+    return _kept_pack(tmp_path_factory, "test-network-east")
 
 
 @pytest.fixture(scope="session")
 def test_network_main_pack(tmp_path_factory) -> Path:
     """The main roads network test pack, test-network-main (P5-T2n): a world pack of the network town holding only
     its primary, tertiary and unclassified roads, so Long Road goes on beyond the west pack's edge."""
-    return _build_pack(tmp_path_factory, "test-network-main")
+    return _kept_pack(tmp_path_factory, "test-network-main")
 
 
 @pytest.fixture(scope="session")
@@ -88,21 +114,18 @@ def test_network_primary_pack(tmp_path_factory) -> Path:
     text = pack.read_text(encoding="utf-8")
     assert "[primary, tertiary, unclassified]" in text
     pack.write_text(text.replace("[primary, tertiary, unclassified]", "[primary]"), encoding="utf-8")
-    return _build_pack(tmp_path_factory, "test-network-main", config)
+    return _kept_pack(tmp_path_factory, "test-network-main", config, label="test-network-primary")
 
 
 @pytest.fixture(scope="session")
 def test_borders_pack(tmp_path_factory) -> Path:
     """The borders test pack, test-borders (P5-T2l): Hampshire's east border with its real tripoints, from the
     Hampshire and Wiltshire sample, for network mode on borders."""
-    return _build_pack(tmp_path_factory, "test-borders")
+    return _kept_pack(tmp_path_factory, "test-borders")
 
 
-@pytest.fixture(scope="session")
-def test_region_pack(tmp_path_factory, test_pack) -> Path:
-    """The regional test pack, test-region (P4-T1, design 5.4), built once per run from the samples, after the test
-    pack. Its settings are read from a copy of mapdata/config in which the world-pack source is the test pack just
-    built, so its match stage (P4-T1h) gives features the test pack's identifiers."""
+def _config_matched_with(tmp_path_factory, world_pack: Path) -> Path:
+    """A copy of mapdata/config in which the world-pack source is the given pack."""
     import shutil
 
     import yaml
@@ -114,7 +137,41 @@ def test_region_pack(tmp_path_factory, test_pack) -> Path:
     sources = yaml.safe_load((config / "sources.yaml").read_text(encoding="utf-8"))
     world = sources["sources"]["world-pack"]
     world.pop("find", None)
-    world["repo"] = str(test_pack)   # an absolute path: the repository's folder joined to it is the path itself
+    world["repo"] = str(world_pack)   # an absolute path: the repository's folder joined to it is the path itself
     (config / "sources.yaml").write_text(yaml.safe_dump(sources, allow_unicode=True, sort_keys=False),
                                          encoding="utf-8")
-    return _build_pack(tmp_path_factory, "test-region", config)
+    return config
+
+
+@pytest.fixture(scope="session")
+def test_region_pack(tmp_path_factory, test_pack) -> Path:
+    """The regional test pack, test-region (P4-T1, design 5.4), built from the samples, after the test pack. Its
+    settings are read from a copy of mapdata/config in which the world-pack source is the test pack, so its match
+    stage (P4-T1h) gives features the test pack's identifiers. The copy names the test pack by its path, which says
+    nothing of its content, so the fingerprint is worked out from mapdata/config and the test pack's fingerprint."""
+    from mapdata.paths import CONFIG_DIR
+    from tests import kept_packs
+
+    return _kept_pack(tmp_path_factory, "test-region", _config_matched_with(tmp_path_factory, test_pack),
+                      matched_with=kept_packs.fingerprint("test", CONFIG_DIR), prints_config=CONFIG_DIR)
+
+
+@pytest.fixture(scope="session")
+def fresh_test_pack(tmp_path_factory, test_pack) -> Path:
+    """The test pack built in this run, for the tests of the build itself: a kept one has the commit of the day it
+    was built (mapdata/pipeline/record.py)."""
+    return test_pack if test_pack in _built_now else _build_pack(tmp_path_factory, "test")
+
+
+@pytest.fixture(scope="session")
+def fresh_region_pack(tmp_path_factory, fresh_test_pack, test_pack, test_region_pack) -> Path:
+    """The regional test pack built in this run and matched with fresh_test_pack."""
+    if fresh_test_pack == test_pack and test_region_pack in _built_now:
+        return test_region_pack
+    return _build_pack(tmp_path_factory, "test-region", _config_matched_with(tmp_path_factory, fresh_test_pack))
+
+
+@pytest.fixture(scope="session")
+def fresh_network_pack(tmp_path_factory, test_network_pack) -> Path:
+    """The network test pack built in this run."""
+    return test_network_pack if test_network_pack in _built_now else _build_pack(tmp_path_factory, "test-network")

@@ -110,7 +110,7 @@ The writer adds, and refuses a builder that sets them itself:
 
 * format: 6.
 * app_versions: the TobyMap versions the pack works with, `{"from": "2026.2.0"}`, from `formats.FIRST_READ`, and optionally `"before"`. TobyMap opens the pack if its own version is at least "from" and less than "before". Versions are dotted numbers, compared number by number, with missing numbers counted as 0.
-* data_date: the latest of the sources' dates. Format 5 called it built.
+* data_date: the latest of the sources' dates. Format 5 called it built. TobyMap does not say this date to people: it says the map date, the newest date among the sources whose name starts with OpenStreetMap (mapcore/packs/map_date.py), so those names must keep that start.
 * layers: the layers' identifiers, in order.
 * tile_levels: the tile levels at which pack tiles of exact shapes are stored, ascending.
 * coordinates: `{"encoding": "compact", "scale": 10000000}`.

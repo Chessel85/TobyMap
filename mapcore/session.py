@@ -8169,10 +8169,12 @@ class MapSession(ShapeCommands):
 
     def _about_data(self, **_a) -> Response:
         """The attribution and licence of every pack in use (DAT-9)."""
+        from mapcore.packs.map_date import map_date
+
         parts = []
         for pack in self.store.packs:
             parts.append(say("dialogs.data_pack", name=pack.manifest.get("title") or pack.manifest["name"],
-                             version=pack.manifest.get("version", ""), date=pack.data_date))
+                             version=pack.manifest.get("version", ""), date=map_date(pack)))
             parts.append(pack.attribution)
             parts.append(pack.licence)
         return Response(dialog={"kind": "text", "title": say("dialogs.data_title"),

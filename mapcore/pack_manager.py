@@ -18,6 +18,7 @@ from mapcore import version
 from mapcore.describe import say
 from mapcore.packs import catalogue as cat
 from mapcore.packs import install
+from mapcore.packs.map_date import map_date
 
 ASSERTIVE = "assertive"
 WORLD = "world"
@@ -122,7 +123,7 @@ class PackManager:
             if name in seen:
                 continue
             items.append({"label": say("pack_manager.item_local", name=name,
-                                       date=pack.data_date, state=say("packs.state_installed")),
+                                       date=map_date(pack), state=say("packs.state_installed")),
                           "name": name, "state": cat.INSTALLED, "entry": None, "file": pack.name,
                           "install": False, "update": False, "remove": True, "cancel": False, "held": 0})
         return items

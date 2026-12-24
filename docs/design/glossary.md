@@ -117,7 +117,8 @@ Older documents written before this glossary, such as architecture section 6 and
 * Pack version: which edition of a pack this is, as year.format.update, such as 2026.6.3: the year it was written, its format number, and how many times its data has been updated since the year or format last changed. Always say "pack version", never "version" alone.
 * TobyMap version: the version of the application, as year.release.fix, such as 2026.2.0: the year of the release, the count of releases that year that bring something new, and the count of fixes to that release (docs/developer/releasing.md). A TobyMap that reads a new pack format is always a new release, never a fix. Always say "TobyMap version", never "version" alone, so it is not confused with a pack version.
 * Build record: the part of a pack that says how it was made: when it was written, the commit of the code, the TobyMap version of that code, a fingerprint of its settings, and the World pack it was matched with.
-* Data date: the date of the newest source a pack was made from. Not the date the pack was written, which is in its build record.
+* Map date: the date of the OpenStreetMap data a pack was made from. This is the date TobyMap says for a pack.
+* Data date: the date of the newest source a pack was made from, often the Wikidata facts, so it can be later than the map date. Not the date the pack was written, which is in its build record.
 * Trial pack: a pack made by code with changes not yet committed. It works, but is never published.
 * Checksum: a 64-character code worked out from every byte of a pack, kept beside it in a file ending .sha256. Any change to the pack gives a different code, so it shows whether a download arrived whole.
 * Sample pack: a small pack kept in the tests for each format TobyMap reads, holding every kind of record. It is never built again. The release tests check TobyMap's answers from it.

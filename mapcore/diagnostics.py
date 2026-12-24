@@ -49,11 +49,14 @@ def add_shell(session, key_pressed_at: float | None = None, handed_over_at: floa
 
 def report(session, now: float | None = None) -> str:
     """Plain lines, one per event, in the order things happened, ready to paste (P1-T15)."""
+    from mapcore.packs.map_date import map_date
+
     events = recent(session.trace, now=now)
     out = [f"TobyMap {mapcore.version()} on {session.platform}"]
     for pack in session.store.packs:
         m = pack.manifest
-        out.append(f"Pack {m['name']}, pack version {m.get('version', '')}, format {pack.format}, data date {pack.data_date}")
+        out.append(f"Pack {m['name']}, pack version {m.get('version', '')}, format {pack.format}, "
+                   f"map date {map_date(pack)}, data date {pack.data_date}")
     s = session.world
     out.append(f"Location {s.lat:.5f}, {s.lon:.5f}; zoom {s.zoom_m:g} m; step {s.step_m:g} m; linked {s.link}")
     out.append("Settings " + ", ".join(f"{k}={v}" for k, v in sorted(session.settings.values.items())))

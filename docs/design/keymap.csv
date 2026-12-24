@@ -67,7 +67,7 @@ Show the whole area again,anywhere,Home,Home,Home,Home,None known,No problem kno
 The closest scale in shape mode,anywhere,End,End,End,End,None known,No problem known.
 Say every measure,anywhere,M,M,M,M,None known,No problem known.
 Say the grid position and the size of the grid,anywhere,P,P,P,P,None known,No problem known.
-Say the measure Long or round,anywhere,1,1,1,1,None known,No problem known.
+Say the measure Tall or wide,anywhere,1,1,1,1,None known,No problem known.
 "Say the measure Compact, solid and smooth",anywhere,2,2,2,2,None known,No problem known.
 Say the measure Tapering,anywhere,3,3,3,3,None known,No problem known.
 Say the measure Balance,anywhere,4,4,4,4,None known,No problem known.

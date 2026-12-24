@@ -4,12 +4,19 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+24 December 2026: P6-T68 done, from the PO's notes on P6-T67 (TCH-5, TCH-1, VIS-2), to be tried by the PO.
+
+* The PO found the taskbar still showing. Plain full screen left it showing in a trial on this laptop too, with a window that was not the active one. Held above every other window, it was covered (desktop/on_top.py). It is let go whenever another window, or one of TobyMap's own dialogs, is active, so the taskbar shows then.
+* NVDA says "Shape mode" and "Left shape mode" on the way in and out: the PO says that is fine.
+* shape_scan_rows left the Sound tab; shape_scan_columns is new; "multiple" is a new property of a number setting. The roaming rate is still in the Sound tab.
+* Measures has width_m and height_m; its numbers are a list of lines.
+
 24 December 2026: P6-T67 done, from the PO's answer to DP339: shape mode on its own (TCH-5, VIS-2, ACC-7).
 
 * One window, exchanged, not a second one: the PO left the choice open. ShapeCommands._shape_has is the one place that says what works in shape mode; session.run refuses the rest, in both shells.
 * The shells fill the screen before shape.toggle is sent (window._shape_first; enterShape in main.js), as the scale said depends on the map's size.
-* F3, Mute and Settings do not work in shape mode, as the PO's list left them out. The rows and the roaming rate are set in Settings before entering.
-* To be tried by the PO on a real screen: the taskbar covered, what NVDA says as the window changes, and the same in Chrome and Firefox. Tested only offscreen and in Chromium with no window.
+* F3, Mute and Settings do not work in shape mode, as the PO's list left them out.
+* Still to be tried by the PO: the same in Chrome and Firefox.
 * The PO has work in mind for a touch screen in shape mode. Touch and the mouse on the map do nothing there yet, and a user with touch alone has no way to leave.
 
 24 December 2026: P6-T66 done, from the PO's notes: shape mode's panel (TCH-5, INF-10). Ctrl+Up, Ctrl+S and Ctrl+Shift+S failed with an error there, and Ctrl+Down never got past Measures, as they read the main map's groups. Details went from shape mode: it said "No area here." on every item of the panel.

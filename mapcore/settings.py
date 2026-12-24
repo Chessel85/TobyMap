@@ -139,6 +139,8 @@ def checked(field_id: str, value):
     number = float(value)
     if not f["min"] <= number <= f["max"]:
         raise ValueError(f"{field_id} must be from {f['min']} to {f['max']}")
+    if f.get("multiple") and number % f["multiple"]:   # shape mode's rows and columns (P6-T68)
+        raise ValueError(f"{field_id} must be a multiple of {f['multiple']}")
     return int(number) if number == int(number) else number
 
 

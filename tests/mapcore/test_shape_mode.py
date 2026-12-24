@@ -355,10 +355,13 @@ def test_the_panel_lists_the_measures_the_show_tree_and_the_view(make):
     assert [g["id"] for g in groups] == ["shape_choice", "shape_listen", "shape_measures", "shape_view"]
     choice, _listen, measures, _view = groups
     assert measures["label"] == f"Measures of {name}, 7 items"
-    titles = ["Long or round", "Compact, solid and smooth", "Tapering", "Balance", "Parts", "Coast and border",
+    titles = ["Tall or wide", "Compact, solid and smooth", "Tapering", "Balance", "Parts", "Coast and border",
               "Widest point"]
     for item, title, d in zip(measures["items"], titles, s.shape.described):
-        assert item["label"] == f"{title}: {d['words']} {d['numbers']}"
+        assert item["label"] == f"{title}: {d['words']}"
+        # Closed, opening to its numbers, a line each (P6-T68).
+        assert item["expandable"] and [c["label"] for c in item["children"]] == d["numbers"]
+        assert all(c["level"] == 2 for c in item["children"])
     assert choice["label"] == f"Show: {name}"
     # The area itself, selected and bold, opening to its parts, largest first (Fiji's test pack has no groups).
     [area] = choice["items"]
@@ -568,6 +571,13 @@ def test_shift_and_a_number_go_to_shape_modes_groups(make):
     assert s.press("Shift+2").focus["group"] == "shape_listen"
     assert s.press("Shift+3").focus["group"] == "shape_measures"
     assert s.press("Shift+4").focus["group"] == "shape_view"
+
+
+def test_enter_on_a_measures_number_says_it(make):
+    s = make()
+    finish_background(s, s.press("Ctrl+I"))
+    r = s.run("panel.go", item="shape:measure:long:0", group="shape_measures")
+    assert spoken(r)[0].startswith("Width, east to west: ")
 
 
 def test_ctrl_down_and_ctrl_up_step_through_shape_modes_groups(make):

@@ -34,6 +34,7 @@ from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMenu,
                                QPlainTextEdit, QPushButton, QSplitter, QTreeWidgetItem, QVBoxLayout, QWidget)
 
+from desktop import on_top
 from desktop import problem_watch, storage
 from desktop.announcer import Announcer
 from desktop.dialogs import BookmarkDialog, BookmarkListDialog, BookmarkManagerDialog, ConfirmBox, FieldsDialog, HistoryDialog, InputDialog, LayersDialog, ListDialog, PackManagerDialog, QueryDialog, ReferenceAreasDialog, ReportDialog, save_text_file, SearchDialog, SettingsDialog, SoundsDialog, TextDialog, ViewsDialog, WorldTreeDialog
@@ -373,6 +374,7 @@ class MainWindow(QMainWindow):
         left_layout.setContentsMargins(0, 0, 0, 0)
         left_layout.setSpacing(0)
         self._shape_full = False   # the window fills the screen for shape mode (P6-T67)
+        self._on_top = False   # and is held above the taskbar (P6-T68)
         left_layout.addWidget(self.map, 1)
         self.controls = QWidget()
         controls_layout = QVBoxLayout(self.controls)
@@ -811,6 +813,8 @@ class MainWindow(QMainWindow):
             if self._held_key:
                 self.release_held()
             self.scratch_end()   # nor will Shift's (P5-T2k)
+        if event.type() == QEvent.Type.ActivationChange and self._shape_full:
+            self._keep_on_top()
         super().changeEvent(event)
 
     # Commands and responses ---------------------------------------------
@@ -968,10 +972,19 @@ class MainWindow(QMainWindow):
         state = self.windowState()
         full = Qt.WindowState.WindowFullScreen
         self.setWindowState(state | full if on else state & ~full)   # maximised before, it is maximised again
+        self._keep_on_top()
         if on and self.tree.topLevelItemCount():   # the panel starts at its first group
             self.tree.blockSignals(True)
             self.tree.setCurrentItem(self.tree.topLevelItem(0))
             self.tree.blockSignals(False)
+
+    def _keep_on_top(self) -> None:
+        """In shape mode, and only while this window is the active one, it is held above the taskbar (P6-T68)."""
+        want = self._shape_full and self.isActiveWindow()
+        if want == self._on_top or not on_top.works():
+            return
+        self._on_top = want
+        (on_top.hold if want else on_top.let_go)(int(self.winId()))
 
     @staticmethod
     def _lay_out() -> None:

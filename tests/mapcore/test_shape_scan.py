@@ -260,6 +260,29 @@ def test_the_number_of_rows_is_a_setting(s):
     assert s.shape.row == 6   # fewer rows: the row is kept inside them
 
 
+def test_rows_and_columns_are_set_in_the_listen_group(s):
+    """P6-T68: for the raster scan and Roaming alike, each a multiple of 3, or the box says so and stays."""
+    for choice in ("scan", "roam"):
+        s.run("panel.go", item=f"shape:listen:{choice}", group="shape_listen")
+        labels = [i["label"] for i in s.panel()[1]["items"]]
+        assert "Rows: 21" in labels and "Columns: 33" in labels
+    s.run("panel.go", item="shape:listen:scan", group="shape_listen")
+    d = s.run("panel.go", item="shape:listen:columns", group="shape_listen").dialog
+    assert d["title"] == "Columns" and [f["id"] for f in d["fields"]] == ["shape_scan_columns"]
+    for wrong in (10, 3, 63):
+        r = s.run("shape.drive_set_apply", values={"shape_scan_columns": wrong})
+        assert r.error == "Enter a multiple of 3, from 6 to 60." and s.settings["shape_scan_columns"] == 33
+    r = s.run("shape.drive_set_apply", values={"shape_scan_columns": 60})
+    assert spoken(r) == ["Columns: 60."]
+    tones = [n for n in s.press("Down").sweep if n["sound"] != scan.EDGE]
+    assert len(tones) == 60
+    # More columns take longer, so each sound lasts as long as before.
+    assert tones[1]["at_s"] == pytest.approx(scan.ROW_S / 33, abs=0.001)
+    s.run("shape.drive_set_apply", values={"shape_scan_columns": 6})
+    tones = [n for n in s.press("Down").sweep if n["sound"] != scan.EDGE]
+    assert len(tones) == 6 and s.shape.row == 1   # from the top again, on the new cells
+
+
 def test_muted_the_scan_says_so(s):
     s.settings.values["mute"] = True
     r = s.press("Down")

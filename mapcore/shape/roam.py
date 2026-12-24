@@ -2,7 +2,7 @@
 
 The map stays still and you move a cursor about it, the roaming cursor, one scan cell at a time: the arrow keys and
 the number pad's digits, 7 up and to the left, 9 up and to the right, and so on. The cells are the raster scan's own
-(ShapeMode.frame, scan.SAMPLES across and the setting's rows down), so both sound the same at the same place.
+(ShapeMode.frame, the settings' columns across and rows down), so both sound the same at the same place.
 
 What is heard is a setting: the land tone for the point at the cell's middle, or for any land in the cell, or the
 scan's own tone, higher the more of the cell is land and low with none. How is another: a beep for each move, or a
@@ -61,8 +61,8 @@ class RoamCommands:
         """The cursor's cell, (across, down) from 0 at the top left, where it starts. When the view or the cells have
         changed since, the cell its place on the ground is in now, or the nearest one at a side."""
         s = self.shape
-        rows = self._shape_rows()
-        key = (self._shape_roam_view(), tuple(self.map_size), s.frame(*self.map_size), rows)
+        rows, columns = self._shape_rows(), self._shape_columns()
+        key = (self._shape_roam_view(), tuple(self.map_size), s.frame(*self.map_size), rows, columns)
         if s.roam is None:
             return self._shape_roam_put(0, 0, key)
         col, row, had, ground = s.roam
@@ -70,21 +70,23 @@ class RoamCommands:
             return col, row
         at = None if ground is None else self._shape_roam_screen(key[0], ground)
         if at is None:   # off the globe: the same place on the screen
-            return self._shape_roam_put(col, min(int((row + 0.5) * rows / had[3]), rows - 1), key)
+            return self._shape_roam_put(min(int((col + 0.5) * columns / had[4]), columns - 1),
+                                        min(int((row + 0.5) * rows / had[3]), rows - 1), key)
         x0, y0, x1, y1 = key[2]
-        to_col = int(np.floor(S.SAMPLES * (at[0] - x0) / (x1 - x0)))
+        to_col = int(np.floor(columns * (at[0] - x0) / (x1 - x0)))
         to_row = int(np.floor(rows * (at[1] - y0) / (y1 - y0)))
-        if 0 <= to_col < S.SAMPLES and 0 <= to_row < rows:
+        if 0 <= to_col < columns and 0 <= to_row < rows:
             s.roam = (to_col, to_row, key, ground)   # its exact place is kept, so closer in and out again is no move
             return to_col, to_row
-        return self._shape_roam_put(min(max(to_col, 0), S.SAMPLES - 1), min(max(to_row, 0), rows - 1), key)
+        return self._shape_roam_put(min(max(to_col, 0), columns - 1), min(max(to_row, 0), rows - 1), key)
 
     def _shape_roam_put(self, col: int, row: int, key=None) -> tuple[int, int]:
         """The cursor at the middle of this cell."""
         from mapcore.render import globe
 
         s = self.shape
-        key = key or (self._shape_roam_view(), tuple(self.map_size), s.frame(*self.map_size), self._shape_rows())
+        key = key or (self._shape_roam_view(), tuple(self.map_size), s.frame(*self.map_size), self._shape_rows(),
+                      self._shape_columns())
         x, y = self._shape_roam_xy(col, row, key)
         s.roam = (col, row, key, globe.from_screen(key[0], *self.map_size, x, y))
         return col, row
@@ -92,8 +94,8 @@ class RoamCommands:
     @staticmethod
     def _shape_roam_xy(col: int, row: int, key) -> tuple[float, float]:
         """The middle of a cell in pixels."""
-        (x0, y0, x1, y1), rows = key[2], key[3]
-        return x0 + (col + 0.5) * (x1 - x0) / S.SAMPLES, y0 + (row + 0.5) * (y1 - y0) / rows
+        (x0, y0, x1, y1), rows, columns = key[2:5]
+        return x0 + (col + 0.5) * (x1 - x0) / columns, y0 + (row + 0.5) * (y1 - y0) / rows
 
     def _shape_roam_ground(self) -> tuple[float, float] | None:
         """The cursor's (lat, lon); None off the globe."""
@@ -185,7 +187,7 @@ class RoamCommands:
         if not_ready is not None:
             return not_ready
         col, row = self._shape_roam_cell()
-        to = min(max(col + across, 0), S.SAMPLES - 1), min(max(row + down, 0), self._shape_rows() - 1)
+        to = min(max(col + across, 0), self._shape_columns() - 1), min(max(row + down, 0), self._shape_rows() - 1)
         if to == (col, row):
             return self._shape_roam_side(repeat)
         self.shape.at_side = False
@@ -211,7 +213,7 @@ class RoamCommands:
         not_ready = self._shape_roam_not_ready()
         if not_ready is not None:
             return not_ready
-        self._shape_roam_put(*((0, 0) if top else (S.SAMPLES - 1, self._shape_rows() - 1)))
+        self._shape_roam_put(*((0, 0) if top else (self._shape_columns() - 1, self._shape_rows() - 1)))
         return self._shape_roam_play(self.Response(redraw=True)).speak(
             say("shape_mode.roam.top_left" if top else "shape_mode.roam.bottom_right"), ASSERTIVE)
 
@@ -264,7 +266,7 @@ class RoamCommands:
         """An earcon from where a cell this far across is, at its own volume."""
         from mapcore.sound.scene import place
 
-        direction = -S.PAN_DEG + 2.0 * S.PAN_DEG * (col + 0.5) / S.SAMPLES
+        direction = -S.PAN_DEG + 2.0 * S.PAN_DEG * (col + 0.5) / self._shape_columns()
         placed = place(sound, direction % 360.0, 0.0, 0.0, 1.0, self.curve(), self.settings["sound_mode"]).to_dict()
         placed["file"] = self.earcon_file(sound)
         placed["gain"] *= placed["file"]["gain"]
@@ -274,7 +276,7 @@ class RoamCommands:
         """How much of a cell is land, as the scan works it out: a row of that one cell."""
         s = self.shape
         x0, y0, x1, y1 = s.frame(*self.map_size)
-        wide = (x1 - x0) / S.SAMPLES
+        wide = (x1 - x0) / self._shape_columns()
         frame = (x0 + col * wide, y0, x0 + (col + 1) * wide, y1)
         return float(S.row(s.shape, self._shape_scan_land(), s.camera(), *self.map_size, row + 1, self._shape_rows(),
                            samples=1, frame=frame).share[0])

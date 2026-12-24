@@ -1270,7 +1270,7 @@ Shape mode is the same TobyMap window with nearly everything exchanged, so it be
 ### What the two share
 
 * Your place. It does not move while you are in shape mode, and leaving brings you back to it.
-* The settings. Shape mode's own, such as the number of scan rows, are changed in Settings before you enter. Mute, too, is set before you enter.
+* The settings. The rows and columns of the raster scan are set in the Listen group. How fast Roaming moves with a key held is still in Settings, and that and mute are set before you enter.
 * The same drawing, sound and speech behind the scenes, which is why it is one window and not two.
 
 ## How TobyMap describes a shape
@@ -1289,7 +1289,7 @@ A second copy is smoothed to a two-hundredth of the area's length, and the measu
 
 ### The measures
 
-* Long or round: the smallest rectangle, turned to any angle, that holds the whole area. Its long side gives the length and the way the area runs, and its short side the width.
+* Tall or wide: how far the area reaches north to south, against east to west, with north at the top. Some areas lie at a slant, such as one running north-east to south-west, and for those height and width say little. So TobyMap also finds the smallest rectangle, turned to any angle, that holds the whole area. When its length against its breadth is at least a quarter more than height against width, the way the area runs is said too.
 * Compact: how close the area is to a circle of the same size, from its area and the length of its smoothed edge. A circle is 1; a long thin area is near 0.
 * Solid: how much of the smallest shape without dents that holds the area (its convex hull) the area fills. Deep bays and inlets make it less solid.
 * Smooth or indented: how much longer the edge is than the edge of that dent-free shape.
@@ -1301,7 +1301,7 @@ A second copy is smoothed to a two-hundredth of the area's length, and the measu
 
 ### Turning numbers into words
 
-Each measure is turned into plain words by fixed limits, such as "long and narrow" when the area is at least three times as long as it is wide, or "sprawling" when it fills less than half of its dent-free shape. The words come first, and the numbers follow for anyone who wants them. Every word is in TobyMap's word list, so it can be changed in one place.
+Each measure is turned into plain words by fixed limits, such as "long and narrow" when the area is at least three times as long as it is wide, or "sprawling" when it fills less than half of its dent-free shape. In the panel each measure opens to its numbers, for anyone who wants them. Every word is in TobyMap's word list, so it can be changed in one place.
 
 ### Choosing the parts
 

@@ -58,7 +58,7 @@ Built in TobyMap as P6-T27, and changed as P6-T31 and P6-T33 to P6-T36 after the
 
 ### What you hear
 
-* The land in view is cut into rows, 21 at first. The Sound tab of Settings changes this, from 6 to 60, always a multiple of 3 (P6-T46).
+* The land in view is cut into rows, 21 at first. The Listen group changes this, and the 33 columns, each from 6 to 60 and always a multiple of 3 (P6-T46, P6-T68).
 * Each row is a sweep from left to right, over about a second and a half, with each sound coming from where it is across the view.
 * Land is a high tone, outside is a low, quieter tone, and crossing the edge is a click.
 * A row has 33 sounds. Each covers a cell, a 33rd of the row's width. A cell with any land in it sounds as land, so small islands are heard. The tone is higher the more of the cell is land, up to an octave.
@@ -85,7 +85,7 @@ Built in TobyMap as P6-T26 and P6-T28.
 
 ## Built, to be reviewed: the measures (21 December 2026)
 
-Built in TobyMap as P6-T26. M says all seven, and 1 to 7 say one each: long or round; compact, solid and smooth; tapering; balance; parts; coast and border; and widest point. Each is a sentence in plain words, then its numbers. Which to keep is under "To do".
+Built in TobyMap as P6-T26. M says all seven, and 1 to 7 say one each: tall or wide; compact, solid and smooth; tapering; balance; parts; coast and border; and widest point. Each is a sentence in plain words, and opens in the panel to its numbers. Which to keep is under "To do".
 
 # Breaking Multipolygons Up 
 
@@ -276,7 +276,7 @@ Built in TobyMap as P6-T45, from Idea 7 and the PO's notes. To be tried by the P
 ### As built (P6-T45, changed as P6-T46 to P6-T50 after the PO tried it)
 
 * "Roaming" is the second choice in the Listen group, after the raster scan (P6-T51). The cursor starts at the top left, and is drawn as a ring.
-* It moves over the raster scan's own cells: 33 across and 21 down at first. Both are multiples of 3, so one cell becomes exactly 3 by 3 cells one step closer in. The Sound tab of Settings changes the number down, for the scan and Roaming together, from 6 to 60 in threes. The number across is fixed.
+* It moves over the raster scan's own cells: 33 across and 21 down at first. Both are multiples of 3, so one cell becomes exactly 3 by 3 cells one step closer in. The Listen group changes both, for the scan and Roaming together, from 6 to 60 in threes (P6-T68).
 * The cells cover the land's box, not the whole window. So the land reaches the top, bottom, left and right cells, however tall or wide the area is.
 * A key held keeps moving, with no click between the sounds. It waits 0.2 seconds after the press, so a tap moves one cell, then makes 12 moves a second (P6-T47, P6-T48). "Roaming in shape mode, holding a key: positions a second" in the Sound tab of Settings changes the rate, from 1 to 30.
 * At a side nothing is said. A diagonal move slides along the side.

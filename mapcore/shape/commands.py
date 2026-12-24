@@ -26,9 +26,10 @@ from mapcore.shape.trace import CIRCLE, TraceCommands
 ASSERTIVE, POLITE = "assertive", "polite"
 LISTEN = ("scan", "roam", "trace", "drive", "follow")   # the choices of the Listen group, in order
 # What can be set for each of them in the Listen group, in a box with OK and Cancel, and the choices' settings.
-LISTEN_SET = {"scan": (), "drive": ("time", "bearing"), "follow": ("time", "gap", "bearing"),
-              "roam": ("heard", "sound"), "trace": ("time",)}
+LISTEN_SET = {"scan": ("rows", "columns"), "drive": ("time", "bearing"), "follow": ("time", "gap", "bearing"),
+              "roam": ("heard", "sound", "rows", "columns"), "trace": ("time",)}
 LISTEN_CHOICES = {"bearing": "shape_bearing", "heard": "shape_roam_heard", "sound": "shape_roam_sound"}
+LISTEN_CELLS = {"rows": "shape_scan_rows", "columns": "shape_scan_columns"}   # multiples of 3 (P6-T68)
 SHAPE_GROUPS = ("shape_choice", "shape_listen", "shape_measures", "shape_view")   # the PO's order (P6-T67)
 # Shape mode's colours, in their dialog with OK and Cancel (P6-T28), and its three choices, in the panel.
 COLOUR_FIELDS = ("shape_colour", "shape_brightness", "shape_background", "shape_background_brightness")
@@ -682,12 +683,16 @@ class ShapeCommands(RoamCommands, TraceCommands):
         """The setting's rows, to the nearest multiple of 3 (P6-T46)."""
         return max(S.ROWS_MIN, min(S.ROWS_MAX, 3 * round(int(self.settings["shape_scan_rows"]) / 3)))
 
+    def _shape_columns(self) -> int:
+        """The setting's columns, to the nearest multiple of 3 (P6-T68)."""
+        return max(S.COLUMNS_MIN, min(S.COLUMNS_MAX, 3 * round(int(self.settings["shape_scan_columns"]) / 3)))
+
     def _shape_scan_row(self, number: int, frame=False) -> S.Row:
         """One scan row; frame, when the caller has it already, as for every row."""
         s = self.shape
         w, h = self.map_size
         return S.row(s.shape, self._shape_scan_land(), s.camera(), w, h, number, self._shape_rows(),
-                     frame=s.frame(w, h) if frame is False else frame)
+                     samples=self._shape_columns(), frame=s.frame(w, h) if frame is False else frame)
 
     def _shape_scan_land(self):
         """The land the scan hears (P6-T32). At the scale on arrival, or wherever a pixel is no finer than the
@@ -835,6 +840,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
     def _shape_play(self, numbers: list[int], sweep_s: float, gap_s: float):
         """Play these rows' sweeps, and keep what is playing and when it started, so Ctrl+Space can pause it."""
         s = self.shape
+        sweep_s = S.sweep_s(sweep_s, self._shape_columns())
         frame = s.frame(*self.map_size)
         notes = self._shape_notes([self._shape_scan_row(n, frame) for n in numbers], sweep_s, gap_s)
         s.paused = None
@@ -1238,7 +1244,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
 
     def _shape_drive_setting(self, item: str) -> str:
         """The setting an item of the Listen group opens."""
-        return {"time": self._shape_lap_setting(), "gap": "shape_follow_gap_s", **LISTEN_CHOICES}[item]
+        return {"time": self._shape_lap_setting(), "gap": "shape_follow_gap_s", **LISTEN_CELLS, **LISTEN_CHOICES}[item]
 
     def _shape_drive_words_of(self, item: str) -> str:
         """The templates' name for an item: the time is a speed when tracing (P6-T55)."""
@@ -1249,7 +1255,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
         from mapcore import settings as settings_mod
 
         said = []
-        for item in ("time", "gap", *LISTEN_CHOICES):
+        for item in ("time", "gap", *LISTEN_CELLS, *LISTEN_CHOICES):
             setting = self._shape_drive_setting(item)
             if setting not in (values or {}):
                 continue
@@ -1257,12 +1263,15 @@ class ShapeCommands(RoamCommands, TraceCommands):
             try:
                 chosen = settings_mod.checked(setting, value)
             except (ValueError, TypeError):
-                return self.Response(error=say("shape_mode.drive.time_range", least=field["min"], most=field["max"]))
+                return self.Response(error=say("shape_mode.drive.cells_range" if item in LISTEN_CELLS else
+                                               "shape_mode.drive.time_range", least=field["min"], most=field["max"]))
             self.settings.set(setting, chosen)
             said.append(self._shape_drive_item(item) + ".")
+            if item in LISTEN_CELLS and self.shape is not None:   # the scan starts again on the new cells
+                self.shape.row = self.shape.playing = self.shape.paused = None
         if self.shape is not None and self.settings["shape_roam_sound"] != "pulse":
             self.shape.pulsing = False
-        return self.Response(settings_changed=True, panel_stale=True).speak(" ".join(said), ASSERTIVE)
+        return self.Response(settings_changed=True, panel_stale=True, redraw=True).speak(" ".join(said), ASSERTIVE)
 
     def _shape_beacon_words(self, name: str) -> str:
         t = templates()["shape_mode"]
@@ -1303,8 +1312,12 @@ class ShapeCommands(RoamCommands, TraceCommands):
         s = self.shape
         t = templates()["shape_mode"]
         name = s.area.name
+        # Each measure closed, opening to its numbers, one a line (P6-T68).
         measures = [{"id": f"shape:measure:{d['key']}", "label": t["measure_item"].format(**d), "level": 1,
-                     "name": d["title"], "distance_m": 0.0, "bearing_deg": 0.0} for d in s.described]
+                     "name": d["title"], "distance_m": 0.0, "bearing_deg": 0.0, "expandable": True,
+                     "children": [{"id": f"shape:measure:{d['key']}:{i}", "label": line, "level": 2, "name": line,
+                                   "distance_m": 0.0, "bearing_deg": 0.0} for i, line in enumerate(d["numbers"])]}
+                    for d in s.described]
         empty = t["empty_working"] if s.working else say("shape_mode.none")
         groups = [{"id": "shape_choice", "label": t["groups"]["choice"].format(name=name),
                    "items": self._shape_show_tree(), "empty": None, "filled": True},
@@ -1397,6 +1410,10 @@ class ShapeCommands(RoamCommands, TraceCommands):
             return self._shape_choose("group", int(value))
         if kind == "measure" and value in M.MEASURE_KEYS:
             return self._shape_say_measures(number=M.MEASURE_KEYS.index(value) + 1)
+        if kind == "measure":   # one of its numbers (P6-T68)
+            line = next((i["label"] for g in self._shape_groups() for m in g["items"]
+                         for i in m.get("children", ()) if i["id"] == item), "")
+            return self.Response().speak(line, ASSERTIVE) if line else self.Response()
         if kind == "listen":
             return self._shape_listen(value)
         if kind == "view":

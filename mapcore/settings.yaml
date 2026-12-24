@@ -328,13 +328,6 @@ tabs:
         label: Also speak spatial labels through the screen reader
         kind: yes_no
         default: false
-      - id: shape_scan_rows   # P6-T27: the scan rows the view is cut into in shape mode
-        label: "Rows in shape mode's raster scan and Roaming, a multiple of 3"
-        kind: number
-        default: 21
-        min: 6
-        max: 60
-        step: 3
       - id: shape_roam_speed   # P6-T47; the wait before the first repeat is roam.HOLD_WAIT_S
         label: "Roaming in shape mode, holding a key: positions a second"
         kind: number
@@ -615,6 +608,23 @@ elsewhere:
     kind: choice
     default: exact
     choices: [[exact, degrees], [clock, clock face], [points4, 4 compass points], [points8, 8 compass points], [points16, 16 compass points]]
+  # The cells of the raster scan and Roaming (P6-T27, P6-T68), each a multiple of 3, as a step closer in divides by 3.
+  - id: shape_scan_rows
+    label: "Rows, a multiple of 3"
+    kind: number
+    default: 21
+    min: 6
+    max: 60
+    step: 3
+    multiple: 3
+  - id: shape_scan_columns
+    label: "Columns, a multiple of 3"
+    kind: number
+    default: 33
+    min: 6
+    max: 60
+    step: 3
+    multiple: 3
   # Roaming (P6-T46): what the cursor hears, and whether it is a beep for each move or goes on, pulsing.
   - id: shape_roam_heard
     label: What you hear

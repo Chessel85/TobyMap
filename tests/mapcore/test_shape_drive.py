@@ -155,7 +155,8 @@ def listen(s):
 def test_the_first_group_chooses_the_raster_scan_or_driving(make):
     s = make()
     assert s.panel()[1]["id"] == "shape_listen" and s.panel()[1]["label"] == "Listen"
-    assert listen(s) == ["Selected, Raster scan", "Roaming", "Tracing the edge", "Driving", "Following a beacon"]
+    assert listen(s) == ["Selected, Raster scan", "Roaming", "Tracing the edge", "Driving", "Following a beacon",
+                         "Rows: 21", "Columns: 33"]
     r = choose(s, "drive")
     assert spoken(r) == ["Driving. Space starts and stops, and Ctrl+Space pauses."] and r.settings_changed and r.panel_stale
     assert listen(s) == ["Raster scan", "Roaming", "Tracing the edge", "Selected, Driving", "Following a beacon", "Beacon north: on", "Beacon east: off",

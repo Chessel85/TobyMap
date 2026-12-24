@@ -1867,23 +1867,25 @@ report:
 # The words are in the glossary: long side, compact, solid, indented, tapering, widest point.
 shape:
   titles:
-    long: "Long or round"
+    long: "Tall or wide"
     character: "Compact, solid and smooth"
     taper: "Tapering"
     balance: "Balance"
     fragments: "Parts"
     wiggle: "Coast and border"
     widest: "Widest point"
-  # 1. The long side of the rotated rectangle over its short side, and the way it runs.
-  long: "About {times} times as long as it is wide, running {runs}."
+  # 1. Its height and width with north at the top (P6-T68), and, where it lies at a slant, the way it runs.
+  tall: "About {times} times as tall as it is wide."
+  wide: "About {times} times as wide as it is tall."
+  even: "About as wide as it is tall."
+  slant: "It runs {runs}, and is about {times} times as long that way as across."
   runs: "{one} to {other}"
-  no_long: "No clear long direction: about as wide as it is long."
   # 2. The Polsby-Popper score, solidity and convexity, put together.
   character:
     sentence: "{body}, {edge}."
     long_narrow: "Long and narrow"
     compact: "Compact and blocky"
-    round: "Roughly as wide as it is long"
+    round: "Roughly as wide as it is tall"
     elongated: "Elongated"
     fairly_compact: "Fairly compact"
     sprawling: "Sprawling and broken up"
@@ -1929,19 +1931,29 @@ shape:
     heavily: "heavily indented"
   # 7. The point furthest from the edge, and the circle that fits there.
   widest: "At its widest, a circle {across} across fits inside."
-  # The numbers, in the panel after the words.
+  # In the panel each measure opens to these, a line each (P6-T68).
   numbers:
-    long: "Long side {long}, short side {short}, {ratio} to 1, at {degrees} degrees."
-    character: "Compactness {compact}, solidity {solid}, convexity {convex}."
-    taper: "Widths in 10 slices from the {one} end to the {other} end: {widths}."
-    balance: "West {west}, east {east}, north {north}, south {south} percent."
-    fragments: "Area {area}. Parts: {count} of {total}, the largest {largest} percent."
-    wiggle: "{coast}; {border}; the whole outline {outline} times."
-    coast: "coast {times} times its smoothed length"
-    border: "land border {times} times"
-    no_coast: "no coast"
-    no_border: "no land border"
-    widest: "A circle {across} across, centred at {at}."
+    width: "Width, east to west: {width}."
+    height: "Height, north to south: {height}."
+    length: "Length, {runs}: {length}."
+    breadth: "Breadth across that: {breadth}."
+    compact: "Compactness: {value}. A circle is 1."
+    solid: "Solidity: {value}. A shape with no bays or gaps is 1."
+    convex: "Smoothness: {value}. An edge with no indents is 1."
+    slice: "Slice {number} of 10: {width}."
+    slice_end: "Slice {number} of 10, the {end} end: {width}."
+    half: "{half} half: {percent} percent."
+    area: "Area: {area}."
+    parts: "Parts: {count}."
+    parts_of: "Parts: {count} of {total}."
+    largest: "Largest part: {percent} percent of the area."
+    coast: "Coast: {times} times as long as if it were smooth."
+    border: "Land border: {times} times as long as if it were smooth."
+    outline: "Whole outline: {times} times as long as if it were smooth."
+    no_coast: "No coast."
+    no_border: "No land border."
+    circle: "Circle: {across} across."
+    centre: "Centre of the circle: {at}."
 
 # Shape mode (P6-T26; TCH-5, DP331 to DP334): entering, leaving, the view and the Information panel's groups.
 shape_mode:
@@ -1994,7 +2006,7 @@ shape_mode:
   # Shift and a number, in F1 help and the key describer: the groups in order (P6-T67).
   group_keys: ["Go to Show", "Go to Listen", "Go to Measures", "Go to View"]
   leave_label: "Leave shape mode"
-  measure_item: "{title}: {words} {numbers}"
+  measure_item: "{title}: {words}"
   part_item: "{name}, {share}"
   # A group of islands in the Show group's tree (P6-T33): "Inner Hebrides, 12 parts, 1.4 percent".
   group_extra: "{count} parts, {share}"
@@ -2044,6 +2056,12 @@ shape_mode:
     heard_title: "What you hear when roaming"
     sound_item: "Sound: {units}"
     sound_title: "The sound when roaming"
+    # The cells of the raster scan and Roaming (P6-T68).
+    rows_item: "Rows: {seconds}"
+    rows_title: "Rows"
+    columns_item: "Columns: {seconds}"
+    columns_title: "Columns"
+    cells_range: "Enter a multiple of 3, from {least} to {most}."
     # Tracing the edge (P6-T51).
     trace_not_going: "Not tracing."
     trace_border: "{name}."

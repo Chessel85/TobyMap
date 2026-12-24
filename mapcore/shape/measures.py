@@ -344,6 +344,8 @@ class Measures:
     widest_lon: float
     centre_lat: float = 0.0        # the rotated rectangle's middle (P6-T28: a turned view is fitted on it)
     centre_lon: float = 0.0
+    width_m: float = 0.0           # east to west, and north to south, of the box with north at the top (P6-T68)
+    height_m: float = 0.0
     slice_lines: list = field(default_factory=list)   # SLICES + 1 lines across it, each (lat, lon) points
 
 
@@ -564,7 +566,8 @@ def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Mea
                     slice_to=slice_to, halves=halves, largest_share=largest / area if area > 0 else 1.0,
                     bands=bands, coast_wiggle=coast_w, border_wiggle=border_w, outline_wiggle=outline_w,
                     coast_share=coast_share, widest_m=2.0 * best[0], widest_lat=widest_lat, widest_lon=widest_lon,
-                    centre_lat=centre_lat, centre_lon=centre_lon, slice_lines=_slice_lines(corners, k, shape.projection))
+                    centre_lat=centre_lat, centre_lon=centre_lon, width_m=float(bx1 - bx0),
+                    height_m=float(by1 - by0), slice_lines=_slice_lines(corners, k, shape.projection))
 
 
 # The words ---------------------------------------------------------------------------------------------------
@@ -594,10 +597,26 @@ def _percent(share: float) -> str:
     return str(int(round(100.0 * share)))
 
 
+SLANT = 1.25   # longer along its own long side than upright by this many times, its slant is said
+
+
 def long_words(m: Measures) -> str:
-    if m.ratio < NO_LONG_RATIO:
-        return say("shape.no_long")
-    return say("shape.long", times=_times(m.ratio), runs=_direction_words(m.long_bearing))
+    """Taller or wider, with north at the top; and for one that lies at a slant, which way it runs (P6-T68)."""
+    tall = m.height_m / m.width_m if m.width_m > 0 else math.inf
+    wide = m.width_m / m.height_m if m.height_m > 0 else math.inf
+    if max(tall, wide) < NO_LONG_RATIO:
+        text = say("shape.even")
+    else:
+        text = say("shape.tall" if tall > wide else "shape.wide", times=_times(max(tall, wide)))
+    if slanted(m):
+        text += " " + say("shape.slant", times=_times(m.ratio), runs=_direction_words(m.long_bearing))
+    return text
+
+
+def slanted(m: Measures) -> bool:
+    """Whether its height and width hide how long it is, as for one that runs north-east to south-west."""
+    upright = max(m.height_m, m.width_m) / max(min(m.height_m, m.width_m), 1e-9)
+    return m.ratio >= NO_LONG_RATIO and m.ratio >= SLANT * upright
 
 
 def character_words(m: Measures) -> str:
@@ -719,27 +738,32 @@ def _two(x: float) -> str:
     return f"{x:.2f}"
 
 
-def numbers(m: Measures, units: str = "metric", coords: str = "decimal") -> dict[str, str]:
-    """Each measure's numbers, for the panel, by the measure's key."""
+def numbers(m: Measures, units: str = "metric", coords: str = "decimal") -> dict[str, list[str]]:
+    """Each measure's numbers, a line each, for the panel, by the measure's key."""
     d = lambda metres: words_mod.distance_text(metres, units)   # noqa: E731
-    widths = ", ".join(d(w) for w in m.slice_widths)
-    coast = say("shape.numbers.coast", times=_two(m.coast_wiggle)) if m.coast_wiggle is not None \
-        else _t()["numbers"]["no_coast"]
-    border = say("shape.numbers.border", times=_two(m.border_wiggle)) if m.border_wiggle is not None \
-        else _t()["numbers"]["no_border"]
+    n = lambda key, **values: say(f"shape.numbers.{key}", **values)   # noqa: E731
+    long = [n("width", width=d(m.width_m)), n("height", height=d(m.height_m))]
+    if slanted(m):
+        long += [n("length", runs=_direction_words(m.long_bearing), length=d(m.long_m)),
+                 n("breadth", breadth=d(m.short_m))]
+    ends = {0: _point(m.slice_from, 8), len(m.slice_widths) - 1: _point(m.slice_to, 8)}
+    count, total = f"{m.parts:,}", f"{m.parts_total:,}"
     return {
-        "long": say("shape.numbers.long", long=d(m.long_m), short=d(m.short_m), ratio=_two(min(m.ratio, 999.0)),
-                    degrees=str(int(round(m.long_bearing)) % 180)),
-        "character": say("shape.numbers.character", compact=_two(m.compact), solid=_two(m.solid),
-                         convex=_two(m.convex)),
-        "taper": say("shape.numbers.taper", one=_point(m.slice_from, 8), other=_point(m.slice_to, 8), widths=widths),
-        "balance": say("shape.numbers.balance", **{k: _percent(v) for k, v in m.halves.items()}),
-        "fragments": say("shape.numbers.fragments", count=f"{m.parts:,}", area=words_mod.area_text(m.area_km2, units),
-                         total=f"{m.parts_total:,}", largest=_percent(m.largest_share)),
-        "wiggle": say("shape.numbers.wiggle", coast=words_mod.sentence_start(coast), border=border,
-                      outline=_two(m.outline_wiggle)),
-        "widest": say("shape.numbers.widest", across=d(m.widest_m),
-                      at=words_mod.coordinates_text(m.widest_lat, m.widest_lon, coords, m.tolerance_m)),
+        "long": long,
+        "character": [n("compact", value=_two(m.compact)), n("solid", value=_two(m.solid)),
+                      n("convex", value=_two(m.convex))],
+        "taper": [n("slice_end", number=i + 1, end=ends[i], width=d(w)) if i in ends
+                  else n("slice", number=i + 1, width=d(w)) for i, w in enumerate(m.slice_widths)],
+        "balance": [n("half", half=words_mod.sentence_start(_t()["halves"][k]), percent=_percent(m.halves[k]))
+                    for k in ("north", "south", "west", "east")],
+        "fragments": [n("area", area=words_mod.area_text(m.area_km2, units)),
+                      n("parts", count=count) if count == total else n("parts_of", count=count, total=total),
+                      n("largest", percent=_percent(m.largest_share))],
+        "wiggle": [n("coast", times=_two(m.coast_wiggle)) if m.coast_wiggle is not None else n("no_coast"),
+                   n("border", times=_two(m.border_wiggle)) if m.border_wiggle is not None else n("no_border"),
+                   n("outline", times=_two(m.outline_wiggle))],
+        "widest": [n("circle", across=d(m.widest_m)),
+                   n("centre", at=words_mod.coordinates_text(m.widest_lat, m.widest_lon, coords, m.tolerance_m))],
     }
 
 

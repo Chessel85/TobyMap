@@ -24,7 +24,8 @@ from mapcore.render.scene import view_for
 # 3 by 3 cells of the next scale (P6-T46).
 ROWS_DEFAULT = 21          # the setting "Scan rows in shape mode" at first
 ROWS_MIN, ROWS_MAX = 6, 60
-SAMPLES = 33               # samples across a row
+SAMPLES = 33               # samples across a row, the setting "Columns" at first
+COLUMNS_MIN, COLUMNS_MAX = 6, 60
 ROW_S = 1.6                # one row's sweep, Up or Down
 WHOLE_ROW_S = 0.5          # each row's sweep when every row is played, so 21 rows take about 13 seconds
 WHOLE_GAP_S = 0.15         # the gap between rows when every row is played
@@ -184,6 +185,11 @@ def notes(row_: Row, start_s: float, sweep_s: float, rows: int = 0) -> list[tupl
         out.append((LAND if v else OUTSIDE, round(start_s + i * step, 4), round(direction, 4),
                     (pitch_of(float(share[i])) if v else 1.0) * down))
     return out
+
+
+def sweep_s(seconds: float, columns: int) -> float:
+    """A row's sweep, given its time at 33 columns: longer for more, so each sound lasts as long; never shorter."""
+    return seconds * max(1.0, columns / SAMPLES)
 
 
 def share_words(first: int, after: int, n: int) -> tuple[int, int]:

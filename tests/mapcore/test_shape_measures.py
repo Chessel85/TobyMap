@@ -163,7 +163,7 @@ def test_no_parts_measures_nothing():
 def test_the_words_for_a_square():
     said = words(measured(SQUARE, neighbours=[]))
     assert said == {
-        "long": "No clear long direction: about as wide as it is long.",
+        "long": "About as wide as it is tall.",
         "character": "Compact and blocky, with smooth borders.",
         "taper": "About the same width all along, about 110 kilometres.",
         "balance": "Its area is spread fairly evenly.",
@@ -175,10 +175,11 @@ def test_the_words_for_a_square():
 
 def test_the_words_for_the_long_rectangle_and_the_l():
     said = words(measured(RECT_30))
-    assert said["long"] == "About 4 times as long as it is wide, running north-north-east to south-south-west."
+    assert said["long"] == ("About 1.4 times as tall as it is wide. It runs north-north-east to south-south-west, "
+                            "and is about 4 times as long that way as across.")
     assert said["character"] == "Long and narrow, with smooth borders."
     said = words(measured(L_SHAPE))
-    assert said["character"] == ("Roughly as wide as it is long, with smooth borders. It fills only 71 percent of a "
+    assert said["character"] == ("Roughly as wide as it is tall, with smooth borders. It fills only 71 percent of a "
                                  "band stretched round it, so it has deep bays or gaps.")
     assert said["balance"] == ("About 70 percent of its area is in the southern half, and 70 percent in the "
                                "western half.")
@@ -206,13 +207,20 @@ def test_the_coast_and_border_words():
 def test_the_numbers_for_the_panel():
     m = measured(SQUARE, neighbours=[])
     nums = {d["key"]: d["numbers"] for d in M.describe(m)}
-    assert nums["long"] == "Long side 110 kilometres, short side 110 kilometres, 1.00 to 1, at 0 degrees."
-    assert nums["character"] == "Compactness 0.79, solidity 1.00, convexity 1.00."
-    assert nums["balance"] == "West 50, east 50, north 50, south 50 percent."
-    assert nums["fragments"] == "Area 12,400 square kilometres. Parts: 1 of 1, the largest 100 percent."
-    assert nums["wiggle"] == "Coast 1.00 times its smoothed length; no land border; the whole outline 1.00 times."
-    assert nums["widest"].startswith("A circle 110 kilometres across, centred at ")
-    assert [d["title"] for d in M.describe(m)] == ["Long or round", "Compact, solid and smooth", "Tapering",
+    assert nums["long"] == ["Width, east to west: 110 kilometres.", "Height, north to south: 110 kilometres."]
+    assert nums["character"] == ["Compactness: 0.79. A circle is 1.",
+                                 "Solidity: 1.00. A shape with no bays or gaps is 1.",
+                                 "Smoothness: 1.00. An edge with no indents is 1."]
+    assert len(nums["taper"]) == 10 and nums["taper"][1] == "Slice 2 of 10: 110 kilometres."
+    assert nums["taper"][0].startswith("Slice 1 of 10, the ") and " end: " in nums["taper"][-1]
+    assert nums["balance"] == [f"{h} half: 50 percent." for h in ("Northern", "Southern", "Western", "Eastern")]
+    assert nums["fragments"] == ["Area: 12,400 square kilometres.", "Parts: 1.",
+                                 "Largest part: 100 percent of the area."]
+    assert nums["wiggle"] == ["Coast: 1.00 times as long as if it were smooth.", "No land border.",
+                              "Whole outline: 1.00 times as long as if it were smooth."]
+    assert nums["widest"][0] == "Circle: 110 kilometres across."
+    assert nums["widest"][1].startswith("Centre of the circle: ")
+    assert [d["title"] for d in M.describe(m)] == ["Tall or wide", "Compact, solid and smooth", "Tapering",
                                                    "Balance", "Parts", "Coast and border", "Widest point"]
 
 
@@ -221,7 +229,18 @@ def test_miles_when_chosen():
     assert "kilometres" in said["widest"]
     m = measured(SQUARE)
     assert "miles" in M.widest_words(m, "imperial")
-    assert "square miles" in M.numbers(m, "imperial")["fragments"]
+    assert "square miles" in M.numbers(m, "imperial")["fragments"][0]
+
+
+def test_tall_wide_and_slanted():
+    """P6-T68: its height and width with north at the top; the way it runs only where those hide how long it is."""
+    tall, wide = measured([shapely.box(0, 0, 1, 1.6)]), measured([shapely.box(0, 0, 3, 1)])
+    assert words(tall)["long"] == "About 1.6 times as tall as it is wide."
+    assert words(wide)["long"] == "About 3 times as wide as it is tall."
+    lines = {d["key"]: d["numbers"] for d in M.describe(measured(RECT_30))}["long"]
+    assert [line.split(":")[0] for line in lines] == [
+        "Width, east to west", "Height, north to south", "Length, north-north-east to south-south-west",
+        "Breadth across that"]
 
 
 # The test pack's outlines ------------------------------------------------------------------------------------------

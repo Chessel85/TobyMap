@@ -328,3 +328,13 @@ def test_the_key_describer_and_f1_have_roamings_keys(s):
     assert s._describe_key("Num 9") == "Number pad 9: Number pad: move the roaming cursor up and right"
     text = s.press("F1").dialog["text"]
     assert "Move the roaming cursor left" in text and "Steer left" not in text and "Say every measure" in text
+
+
+def test_roaming_uses_the_columns_set(s):
+    """P6-T68: the far side is the last of the columns set, and a place is kept as they change."""
+    s.settings.set("shape_scan_columns", 60)
+    s.press("Ctrl+End")
+    assert cell(s) == (59, s._shape_rows() - 1)
+    s._shape_roam_put(30, 9)
+    s.settings.set("shape_scan_columns", 30)
+    assert cell(s) == (15, 9)

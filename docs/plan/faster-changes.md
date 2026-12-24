@@ -19,7 +19,7 @@ To start or go on: read this file, then do the first task not ticked. Commit and
 * [x] P6-T61: test only the area while working.
 * [x] P6-T62: fix the two unreliable browser tests.
 * [x] P6-T63: plan the splitting of session.py.
-* [ ] P6-T64: split session.py.
+* [x] P6-T64: split session.py.
 
 ### P6-T60: keep the test packs between runs
 
@@ -176,9 +176,19 @@ The start, with the table of commands; run, press and release; holding a key; th
 * [x] P6-T64e
 * [x] P6-T64f
 * [x] P6-T64g
-* [ ] P6-T64h
+* [x] P6-T64h
+
+Done, 24 December 2026:
+
+* mapcore/session.py is 1,303 lines, from 8,412. The other methods are in 24 files of mapcore/parts, the longest 537 lines, besides base.py.
+* Nothing changed but where things are. A script compared every method, constant and comment with session.py as it was, letter for letter, after each step.
+* After each step, all the tests of the core, the desktop and the release tests passed. At the end every other Python test passed too, and the whole browser suite in Chromium here, 186 tests.
+* The time of a start and of a step did not change. With the World pack, the desktop window opened in 1.73 seconds before and 1.74 after, the middle of 10 starts of each, taken in turn. A step in the core took 14 thousandths of a second before and after. In the browser a step took 46 thousandths in Chromium, before and after.
+* Tests that replace a constant of the core now use the fixture replace_in_core, which replaces every copy of it.
 
 ## Also seen
 
 * tests/mapdata/test_pipeline.py, test_no_drive_letter_in_code_settings_or_samples, failed on Windows in run 51397688354 on 23 December: a file could not be read as UTF-8. The next runs' Windows tests passed. Nothing to do unless it comes back.
 * With the England pack open, "Contained by England" takes 3 to 4 seconds to fill at 250 kilometres. It did before P6-T59 too. Not part of these tasks.
+* When several commands are run as one, a beacon meant to sound once can lose that mark if a later command is joined to it (_run_many in mapcore/session.py). Nothing sends such commands together now, so nothing is heard wrong. Found in P6-T62, not changed.
+* tests/desktop/test_window.py, test_a_slow_drawing_never_delays_the_clicks_of_a_held_key, failed once on Windows on GitHub, for P6-T64g (run 51619366819): one click of 16 came 11.3 ms after the clock woke, where 10 are allowed. It passed for the steps before, and 10 times of 10 on this laptop after. The code it tests moved but is the same. It is most likely GitHub's shared machine; to look into if it comes back.

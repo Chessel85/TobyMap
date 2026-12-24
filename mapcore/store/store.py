@@ -825,6 +825,7 @@ class Store:
         # water_islands' answers, by water: (the islands in it by their shore, how many of them the stored "held"
         # leaves out, and how many the stored "counts" leaves out) (P3-T32g)
         self._isles: dict[str, tuple[list[str], int, int]] = {}
+        self._lengths: dict[str, float] = {}   # length_km, once measured (DP338)
         opened = [p if isinstance(p, Pack) else Pack(p)
                   for p in (packs if isinstance(packs, (list, tuple)) else [packs])]
         # The most detailed first (P4-T3a): regional packs, the finest coverage first, then the world pack.
@@ -2093,6 +2094,100 @@ class Store:
             if got is not None:
                 out[p] = got
         return out
+
+    def held_ids(self, holder: Area, layers) -> list[str]:
+        """The identifiers of every feature of these layers wholly inside the holder, whatever the scale or the map
+        window: what Contained by's Run report holds when its heading says "5 of 86 shown" (DP338). From what the
+        packs store for an area of the tree's layers, with no record read; for any other holder, by browse."""
+        out: list[str] = []
+        layers = [x for x in layers if contents.water_may_hold(holder.layer, x)]
+        others = len(self._holding(holder.id)) > 1
+        authority = self._authority(holder.pack, holder.record) if others else frozenset()
+        stored = {}
+        if holder.layer in contents.HOLDER_LAYERS:
+            for p in sorted(self.packs_of(holder.id)):
+                try:
+                    stored[p] = self._indexes[p].pack.holds_numbers(holder.id)
+                except DamagedRecord as exc:
+                    self._note(exc)
+        if not stored or any(got is None for got in stored.values()):
+            return [f.id for x in layers for f in self.browse(x, holder.id) if f.description == f.name]
+        for p, (every, partly) in stored.items():
+            index = self._indexes[p]
+            numbers, _boxes = index.boxes
+            rows = np.setdiff1d(every, partly)
+            rows = rows[rows < len(numbers)]
+            rows = rows[numbers[rows] == rows]
+            names, codes = index.layer_codes()
+            wanted = np.array([n in layers and (p == holder.pack or n not in authority) for n in names] or [False])
+            out.extend(index.ids[rows[wanted[codes[rows]]]].tolist())
+        return [i for i in dict.fromkeys(out) if i != holder.id]
+
+    def length_km(self, area: Area) -> float:
+        """A line's length over the Earth, measured on its exact shapes, every branch counted (DP338). Kept once
+        measured: the Mississippi takes some 60 milliseconds to read. A line a regional pack cuts is as long as
+        the pack holds it."""
+        got = self._lengths.get(area.id)
+        if got is None:
+            import shapely
+
+            from mapcore.store.network import _sphere_m
+
+            own, metres = area.record.get("bbox"), 0.0
+            if own is not None:
+                parts = self._parts(area, [(w, own[1], e, own[3]) for w, e in _intervals(own[0], own[2])])
+                coords, part = shapely.get_coordinates(shapely.get_parts(parts), return_index=True)
+                if len(coords) > 1:
+                    same = part[1:] == part[:-1]
+                    metres = float(_sphere_m(coords[:-1, 1], coords[:-1, 0], coords[1:, 1], coords[1:, 0])[same].sum())
+            got = self._lengths[area.id] = metres / 1000.0
+        return got
+
+    AREA_OF_WIDTH = 1.5   # largest_first: an area is at most this many times its width squared
+
+    def largest_first(self, identifiers, how: str, most: int = 100) -> list[str]:
+        """The features largest first (DP338). By "length", in the order of their width in the feature table, how far
+        they reach end to end, with no record read: the caller measures the lengths of the few it lists. By "area",
+        the `most` largest in true order of area, then the rest by width. Records are read widest first, in batches,
+        only until no narrower area can be among the largest."""
+        identifiers = list(dict.fromkeys(identifiers))
+        widths, where = np.zeros(len(identifiers)), {}
+        for k, identifier in enumerate(identifiers):
+            holding = self._holding(identifier)
+            for p, number in holding:
+                table = self._indexes[p].sizes[0]
+                if 0 <= number < len(table) and np.isfinite(table[number]):
+                    widths[k] = max(widths[k], table[number])
+            if len(holding) == 1:
+                where[k] = holding[0]
+        order = np.argsort(-widths, kind="stable").tolist()
+        if how != "area":
+            return [identifiers[k] for k in order]
+        areas: dict[int, float] = {}
+        done = 0
+        while done < len(order):
+            batch = order[done:done + 500]
+            if len(areas) >= most and self.AREA_OF_WIDTH * widths[batch[0]] ** 2 < sorted(areas.values())[-most]:
+                break
+            by_pack: dict[int, list[int]] = {}
+            for k in batch:
+                areas[k] = 0.0
+                if k in where:
+                    by_pack.setdefault(where[k][0], []).append(k)
+                else:   # in several packs: the whole feature's size, not that of a regional pack's part of it
+                    whole = self.feature(identifiers[k])
+                    areas[k] = float(whole.record.get("area_km2") or 0.0) if whole is not None else 0.0
+            for p, ks in by_pack.items():
+                try:
+                    records = self._indexes[p].pack.features_of([where[k][1] for k in ks])
+                except DamagedRecord as exc:
+                    self._note(exc)
+                    continue
+                for k in ks:
+                    areas[k] = float((records.get(where[k][1]) or {}).get("area_km2") or 0.0)
+            done += len(batch)
+        first = sorted(order[:done], key=lambda k: -areas[k])
+        return [identifiers[k] for k in first + order[done:]]
 
     def not_held(self, held: dict[int, tuple[np.ndarray, np.ndarray]], identifier: str) -> bool:
         """Whether, by held_numbers, a feature is surely not inside the area: every pack holding the feature stores

@@ -563,6 +563,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T55: from your notes on P6-T54: closer in from a paused trace goes to where it had reached; the trace goes at one speed at every scale; and moving past a side of the shape grid plays the Blocked sound in every shape mode choice. Opus.
 * [x] P6-T56: from your notes on P6-T55: the trace starts without the long pause; and closer in while it is going, too, goes to where it had reached. Opus.
 * [x] P6-T57: at your request, the trace keeps sounding through a change of scale, in and out. Opus.
+* [x] P6-T59: from your answer to DP338, each subgroup of the Information panel is sorted by itself, areas largest first and lines longest first too; and Contained by's subgroup headings say how many there are in all. Requirements: INF-4, INF-10, SRB-4. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

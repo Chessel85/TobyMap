@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from mapcore import panel as panel_table
 from mapcore.geo import geodesy
 from mapcore.search import normalise
 
@@ -189,33 +190,46 @@ class ReportDialog:
 
     # The panel's line. -----------------------------------------------------------------------------------------
 
-    def line(self, gid: str, key: str, ids, title: str, level: int = 2, points=None, **values) -> dict:
+    def line(self, gid: str, key: str, ids, title: str, level: int = 2, points=None, count: int | None = None,
+             **values) -> dict:
         """The Run report line for a list: "Run report, 30,285 items". `title` is the report's title template,
         filled with `values` and the count when it opens. `points`, (lats, lons, names) in the order of ids, is
         for a list that is not of features, such as a bookmark list (P4-T17ba5): its report is made from them,
-        with no store read."""
+        with no store read. `ids` may be a function giving them, with `count`, how many: they are then found only
+        when the report opens (DP338)."""
         from mapcore.describe import say
         line_id = f"{REPORT_PREFIX}{gid}:{key}"
-        if points is None:
+        if callable(ids):
+            self.points.pop(line_id, None)
+        elif points is None:
             ids = list(dict.fromkeys(ids))
             self.points.pop(line_id, None)
         else:
             self.points[line_id] = points
         self.lists[line_id] = (gid, title, values, ids)
-        label = say("report.line_one") if len(ids) == 1 else say("report.line", count=f"{len(ids):,}")
+        n = len(ids) if count is None else count
+        label = say("report.line_one") if n == 1 else say("report.line", count=f"{n:,}")
         return {"id": line_id, "label": label, "level": level, "name": label, "report": True}
 
     def capped(self, gid: str, key: str, items: list[dict], ids, title: str, level: int = 2, beyond: bool = False,
-               **values) -> list[dict]:
+               more: tuple | None = None, **values) -> list[dict]:
         """A list's items for the panel: all of them, or, when `ids` holds more than PANEL_FIRST, the PANEL_FIRST
         nearest of the items, in their own order, then the Run report line holding every id. With `beyond`, the
         items are only some of `ids`, such as those in the map window (P4-T17bd), so the line comes whenever `ids`
-        holds one that is not an item."""
+        holds one that is not an item. A subgroup sorted by size shows its PANEL_FIRST largest instead (DP338).
+        `more`, (how many, a function giving their ids), is for a list with more than `ids` (DP338): the line then
+        says that many, and the function is asked only when the report opens."""
         ids = list(dict.fromkeys(ids))
-        if len(ids) <= PANEL_FIRST and not (beyond and set(ids) - {i["id"] for i in items}):
+        more = more if more is not None and more[0] > len(ids) else None
+        if more is None and len(ids) <= PANEL_FIRST and not (beyond and set(ids) - {i["id"] for i in items}):
             return items
-        nearest = {id(i) for i in sorted(items, key=lambda i: (i["distance_m"], i["id"]))[:PANEL_FIRST]}
-        return [i for i in items if id(i) in nearest] + [self.line(gid, key, ids, title, level, **values)]
+        how = self.s.subgroup_sort(gid, f"heading:{key}" if gid == "contains" else f"heading:{gid}:{key}")
+        first = (self.s.largest_items(gid, items, how, PANEL_FIRST) if how in panel_table.SIZES else
+                 sorted(items, key=lambda i: (i["distance_m"], i["id"]))[:PANEL_FIRST])
+        kept = {id(i) for i in first}
+        line = (self.line(gid, key, ids, title, level, **values) if more is None else
+                self.line(gid, key, lambda: list(dict.fromkeys(ids + more[1]())), title, level, count=more[0], **values))
+        return [i for i in items if id(i) in kept] + [line]
 
     # The dialog. -----------------------------------------------------------------------------------------------
 
@@ -227,6 +241,8 @@ class ReportDialog:
         if held is None:
             return self.Response()
         gid, title, values, ids = held
+        if callable(ids):
+            ids = ids()
         w = self.s.world
         points = self.points.get(item or "")
         if points is not None:   # a bookmark list: its own points and names, so nothing waits (P4-T17ba5)

@@ -15,6 +15,8 @@ their Shift and number keys (DP156); this table gives how each behaves:
   Bookmarks (P4-T8c, USR-3) has a heading for each list that is on, in the lists' order, with its bookmarks nearest
   first, or in the list's own order for a route list (P4-T17bg); Ctrl+S then sorts the bookmarks under each heading by
   name, distance or bearing, with route order added while a list is a route.
+  Ctrl+S on a subgroup, such as Contained by's Islands, or on an item under it, sorts that subgroup alone, and adds
+  "largest first" for areas and "longest first" for lines (SIZES, DP338); on the group's heading it sorts them all.
 * zoom_limited: whether it shows only visible features (ANN-7, DP80, DP160). Contains, Nearby,
   and Passed over are; Within follows the zoom ranges through "where am I"; the others
   show everything from the layers that are switched on.
@@ -38,6 +40,9 @@ from dataclasses import dataclass
 
 HEADING_PREFIX = "heading:"
 SORTS = ("name", "distance", "bearing")
+# By size (DP338): "area", largest first, for a list of areas; "length", longest first, for a list of lines. Offered
+# after SORTS, only where every item has one: in a subgroup of one layer, which has an order of its own.
+SIZES = ("area", "length")
 
 
 @dataclass(frozen=True)

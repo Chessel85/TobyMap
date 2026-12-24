@@ -65,6 +65,7 @@ def test_ctrl_s_sorts_the_neighbours_and_keeps_the_coast_heading_last(test_pack)
     s = _session(test_pack, FRANCE)
     _group(s, "bordering")
     s.panel_at_group = "bordering"
+    s.run("panel.sort")   # largest first (DP338)
     s.run("panel.sort")   # by name
     items = _group(s, "bordering")["items"]
     plain = [i["name"] for i in items if not panel_table.is_heading(i["id"])]

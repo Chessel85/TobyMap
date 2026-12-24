@@ -93,6 +93,7 @@ def test_each_kind_stops_at_its_first_with_run_report(hants_both, monkeypatch):
             last = children[-1]
             assert report_mod.is_report_line(last["id"]) and not last.get("children")
             held = s._reports.lists[last["id"]][3]
+            held = held() if callable(held) else held   # found only when the report opens (DP338)
             assert set(kinds[kind]) <= set(held)
             assert last["label"] == say("report.line", count=f"{len(held):,}")
             # The five whose boxes come nearest, measured: only those are read (P4-T17a), so not always the

@@ -45,6 +45,22 @@ def test_shift_3_goes_to_bordering_and_fills_it(window, qtbot):
     assert item.text(0).endswith("5 items, clockwise from north")
 
 
+def test_ctrl_s_in_a_subgroup_sorts_it_and_goes_to_its_heading(qtbot, test_pack, tmp_path):
+    """DP338: the focus goes from the item to its subgroup's heading, which says the order."""
+    window = make_window(qtbot, test_pack, tmp_path, state={"lat": 51.06, "lon": -1.31, "zoom_m": 100000, "step_m": 1000})
+    contains = top(window, "contains")
+    contains.setExpanded(True)
+    QApplication.processEvents()
+    heading = next(contains.child(k) for k in range(contains.childCount()) if contains.child(k).childCount())
+    heading.setExpanded(True)
+    window.tree.setCurrentItem(heading.child(0))
+    window.handle(window.session.press("Ctrl+S", "panel"))
+    QApplication.processEvents()
+    item = window.tree.currentItem()
+    assert item.data(0, ITEM_ID).startswith("heading:") and item.text(0).endswith("by distance")
+    assert item.parent() is top(window, "contains")
+
+
 def test_an_item_under_a_heading_is_level_3(window, monkeypatch):
     """Contains will list types, then their features (P3-T4b): the tree shows any depth, with its level."""
     from mapcore import panel as panel_table

@@ -88,6 +88,8 @@ panel:
   ordered: "{label}, {order}"
   order_name: "by name"
   order_distance: "by distance"
+  order_area: "largest first"   # a subgroup of areas, and of lines (DP338)
+  order_length: "longest first"
   order_bearing: "clockwise from ahead"
   order_bearing_north: "clockwise from north"
   order_natural_within: "smallest first"

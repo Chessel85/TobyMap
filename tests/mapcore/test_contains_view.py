@@ -46,7 +46,8 @@ def listed_ids(s):
     ids = set()
     for c in children(s):
         if report_mod.is_report_line(c["id"]):
-            ids |= set(s._reports.lists[c["id"]][3])
+            held = s._reports.lists[c["id"]][3]
+            ids |= set(held() if callable(held) else held)
         else:
             ids.add(c["id"])
     return ids
@@ -170,6 +171,7 @@ def test_down_lists_the_same_features_as_contains(test_pack, place, current):
     if current:
         s.set_current_feature(england(s).id)
     listed = listed_ids(s)
+    shown = {c["id"] for c in children(s) if not report_mod.is_report_line(c["id"])}
     s.run("mode.toggle")
     if current:
         s.set_current_feature(england(s).id)   # the toggle keeps you here; the current feature is set again
@@ -179,7 +181,9 @@ def test_down_lists_the_same_features_as_contains(test_pack, place, current):
         s.run("hierarchy.choose", index=k)
         down |= {identifier for _kind, identifier in s._choices}
         s.run("move.south")
-    assert listed and down == listed
+    # The Run reports hold those too small for the scale or outside the map window as well (DP338), so Down lists
+    # every one shown, and none the group does not hold.
+    assert shown and shown <= down <= listed
     s.store.close()
 
 

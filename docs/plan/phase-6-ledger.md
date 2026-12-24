@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+24 December 2026: P6-T59 done, from the PO's answer to DP338 (sorting by subgroup and by size, and totals in Contained by's headings; INF-4, INF-10, SRB-4). No pack change: a line's length is measured from its shapes when it is asked for (Store.length_km), an area's is in its record. The Run report's own orders do not have size yet. panel_sorts holds a subgroup's order under "group/heading id".
+
 23 December 2026, night: pack format 6 done (P6-T14 to P6-T18), at the PO's request, before the World build, so the World comes out in it. TobyMap reads formats 5 and 6; version.txt is 2026.2.0, the first to read format 6. World stages 1 to 4 are still finished and are skipped. Next: the PO starts `.\buildWorld.bat` (P6-T58b), then P6-T58c. "About this pack" (P6-T19), `mapdata publish` and section 6 are still to do. Do not change mapcore/packs, mapcore/search.py, mapcore/store/contents.py or any stage's code while the build runs, or its later stages start again.
 
 23 December 2026, evening: P6-T58a done (DP335, which land belongs inside its country), and the World pack is ready to build again from stage 5: the PO starts it with buildWorld.bat (P6-T58b), and P6-T58c checks it. Rehearsed on the World's own data: the distant-parts stage took 4 minutes, the United States holds Hawaii, 33 areas of their own, 23 countries with a main land. Greece is now wholly in Europe. continents.groups stops when nothing is left to join, which took 60 seconds off every test pack build.

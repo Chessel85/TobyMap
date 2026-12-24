@@ -274,7 +274,11 @@ HEADING_OF_BORDERING = {"region": "panel", "group": "bordering", "heading": True
 def test_ctrl_s_cycles_the_orders_of_the_group_the_focus_is_in(swiss):
     swiss.run("panel.bordering")
     swiss.panel(open={"bordering"})
-    assert swiss.run("panel.sort").focus == HEADING_OF_BORDERING   # bearing -> name
+    assert swiss.run("panel.sort").focus == HEADING_OF_BORDERING   # bearing -> largest first (DP338)
+    assert group(swiss.panel(), "bordering")["label"].endswith("largest first")
+    sizes = [swiss.store.feature(i["id"]).area_km2 for i in group(swiss.panel(), "bordering")["items"]]
+    assert sizes == sorted(sizes, reverse=True)
+    swiss.run("panel.sort")   # -> name
     assert group(swiss.panel(), "bordering")["label"].endswith("by name")
     names = [i["name"] for i in group(swiss.panel(), "bordering")["items"]]
     assert names == sorted(names)
@@ -318,7 +322,7 @@ def test_ctrl_s_on_the_heading_itself_says_the_new_heading_once(swiss):
     swiss.run("panel.select", group="bordering")   # the focus is on the heading
     r = swiss.run("panel.sort")
     assert r.focus == HEADING_OF_BORDERING
-    assert [a["text"] for a in r.announcements] == ["Bordering Switzerland, 5 items, by name"]
+    assert [a["text"] for a in r.announcements] == ["Bordering Switzerland, 5 items, largest first"]
 
 
 def test_the_chosen_order_does_not_change_the_cached_items(swiss):

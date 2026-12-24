@@ -1520,10 +1520,16 @@ class MapSession(ShapeCommands):
             # Which of the Search group's, and of a long bookmark list, are shown follows its order (P4-T17ba4,
             # P4-T17ba5; DP235, DP236).
             mine = context + (self._sort_of(gid),) if gid in ("search", "bookmarks") else context
+            mine += self._subgroup_sorts(gid)
             if hit is None or hit[0] != mine:
                 hit = cached[gid] = (mine, self._fill_group(gid, current, base["heading"]))
             out.append(hit[1])
         return [self._in_chosen_order(g) for g in out]
+
+    def _subgroup_sorts(self, gid: str) -> tuple:
+        """The orders chosen for a group's subgroups alone, as which items a long one shows can follow them: its
+        largest, not its nearest (DP338)."""
+        return tuple(sorted((k, v) for k, v in self.panel_sorts.items() if k.startswith(gid + "/")))
 
     def _sort_cycle(self, gid: str) -> tuple[str, ...]:
         """The orders Ctrl+S goes through for a group: name, distance, bearing, with "natural" first for a
@@ -1531,7 +1537,74 @@ class MapSession(ShapeCommands):
         route (P4-T17bg)."""
         if gid == "bookmarks":
             return (("route",) if self._has_route() else ()) + panel_table.SORTS
-        return (("natural",) if self._first_order(gid) == "natural" else ()) + panel_table.SORTS
+        size = self._flat_size(gid)
+        return (("natural",) if self._first_order(gid) == "natural" else ()) + panel_table.SORTS + \
+            ((size,) if size else ())
+
+    def _flat_size(self, gid: str) -> str | None:
+        """The order by size of a group whose own items are all areas or all lines (DP338): Bordering's neighbours,
+        and Search when everything found is one or the other, as after browsing Hawaii's islands."""
+        if gid == "bordering":
+            return "area"
+        if gid != "search":
+            return None
+        found = {self._size_of_layer(layer) for layer in {f.layer for f in self.search_found.values()}}
+        return found.pop() if len(found) == 1 else None
+
+    def _size_of_layer(self, layer_id: str) -> str | None:
+        layer = self.layers.get(layer_id)
+        return {"area": "area", "line": "length"}.get(layer.geometry) if layer is not None else None
+
+    def _subgroup_cycle(self, gid: str, heading: str) -> tuple[str, ...]:
+        """The orders Ctrl+S goes through for one subgroup (DP338): its group's, with largest first for a layer of
+        areas and longest first for lines. `heading` is the subgroup's id, such as "heading:islands"."""
+        if gid == "bookmarks":
+            li = int(heading.rsplit(":", 1)[1])
+            route = li < len(self.bookmarks.lists) and self.bookmarks.lists[li].route
+            return (("route",) if route else ()) + panel_table.SORTS
+        key = heading.rsplit(":", 1)[1]
+        size = {"heading:overlapping:crossing": "length", "heading:overlapping:along": "length",
+                "heading:overlapping:passes": "area"}.get(heading) or self._size_of_layer(key)
+        return tuple(how for how in self._sort_cycle(gid) if how not in panel_table.SIZES) + ((size,) if size else ())
+
+    def subgroup_sort(self, gid: str, heading: str) -> str | None:
+        """The order chosen for one subgroup alone, or None where it follows its group's (DP338)."""
+        how = self.panel_sorts.get(f"{gid}/{heading}")
+        return how if how is not None and how in self._subgroup_cycle(gid, heading) else None
+
+    def _subgroup_at(self) -> str | None:
+        """The id of the subgroup the focus is in, on its heading or on an item under it; None on the group's own
+        heading or an item straight under the group."""
+        if self.shape is not None or not self.panel_on_item:
+            return None
+        items = next((g["items"] for g in self.panel() if g["id"] == self.panel_at_group), [])
+        for i in items:
+            if panel_table.is_heading(i["id"]) and i.get("children") and (
+                    i["id"] == self.panel_item
+                    or any(c["id"] == self.panel_item for c in panel_table.walk(i["children"]))):
+                return i["id"]
+        return None
+
+    def largest_items(self, gid: str, items: list[dict], how: str, most: int | None = None) -> list[dict]:
+        """Items by size, largest first: by area, or by length measured on the line's shape (DP338). One with no size
+        comes last, as it was made. With `most`, that many: for lines, those reaching farthest end to end, so only
+        their lengths are measured."""
+        def feature(i):
+            spot = self._spots.get((gid, i["id"]))
+            return spot[0] if spot else self.store.feature(i["id"])
+
+        def record(i):
+            return getattr(feature(i), "record", None) or {}
+
+        if how == "area":
+            out = sorted(items, key=lambda i: -float(record(i).get("area_km2") or 0.0))
+            return out if most is None else out[:most]
+        if most is not None and len(items) > most:
+            items = sorted(items, key=lambda i: -float(record(i).get("width_km") or 0.0))[:most]
+        return sorted(items, key=lambda i: -(self.store.length_km(feature(i)) if record(i) else 0.0))
+
+    def _ordered(self, gid: str, items: list[dict], how: str) -> list[dict]:
+        return self.largest_items(gid, items, how) if how in panel_table.SIZES else self._sorted(gid, items, how)
 
     def _has_route(self) -> bool:
         return any(lst.route and lst.on for lst in self.bookmarks.lists)
@@ -1565,21 +1638,31 @@ class MapSession(ShapeCommands):
         # kept (P3-T29g, INF-10). Headings inside the group keep their own words.
         label = say("panel.ordered", label=g["label"], order=self._order_words(g["id"], self._sort_of(g["id"])))
         g = dict(g, label=label)
-        if how is None:
+        if how is None and not any(k.startswith(g["id"] + "/") for k in self.panel_sorts):
             return g
-        items = [dict(i, children=self._sorted_lines_last(g["id"], i["children"], how))
-                 if i.get("children") is not None else i for i in g["items"]]
+        items = [self._subgroup_in_order(g["id"], i, how) if i.get("children") is not None else i for i in g["items"]]
+        if how is None:
+            return dict(g, items=items)
         # Items not under a heading are sorted among themselves, before the headings, as Bordering's neighbours
         # come before its Shores and Coast (P3-T24e).
         plain = [i for i in items if not panel_table.is_heading(i["id"])]
         if plain:
-            items = self._sorted(g["id"], plain, how) + [i for i in items if panel_table.is_heading(i["id"])]
+            items = self._ordered(g["id"], plain, how) + [i for i in items if panel_table.is_heading(i["id"])]
         return dict(g, items=items)
+
+    def _subgroup_in_order(self, gid: str, item: dict, how: str | None) -> dict:
+        """A heading's items in the order chosen for it alone, which its heading then says, "Islands, 5 of 86 shown,
+        largest first" (DP338); else in the group's."""
+        own = self.subgroup_sort(gid, item["id"]) if panel_table.is_heading(item["id"]) else None
+        if own is not None:
+            item = dict(item, label=say("panel.ordered", label=item["label"], order=self._order_words(gid, own)))
+            how = None if gid == "bookmarks" else own   # a bookmark list is put in order where it is made
+        return item if how is None else dict(item, children=self._sorted_lines_last(gid, item["children"], how))
 
     def _sorted_lines_last(self, gid: str, items: list[dict], how: str) -> list[dict]:
         """Items sorted, with a line that is not a feature, such as Shores' "29,472 more", kept last (P4-T17q)."""
         lines = [i for i in items if panel_table.is_heading(i["id"])]
-        return self._sorted(gid, [i for i in items if not panel_table.is_heading(i["id"])], how) + lines
+        return self._ordered(gid, [i for i in items if not panel_table.is_heading(i["id"])], how) + lines
 
     def _order_words(self, gid: str, how: str) -> str:
         """The words for a group's order: "by distance", "smallest first" (P3-T29g)."""
@@ -1602,16 +1685,35 @@ class MapSession(ShapeCommands):
         """Ctrl+S and Ctrl+Shift+S in the Information panel: the next or the previous order for the group
         the focus is in. The focus goes to the group's heading, which now says the order (P3-T29g, INF-10).
         From an item the focus moving makes the screen reader say the heading, so nothing is spoken. With
-        the focus already on the heading nothing moves, so the heading is said here, once."""
+        the focus already on the heading nothing moves, so the heading is said here, once.
+
+        In a subgroup, such as Contained by's Islands, only that subgroup is sorted, and the focus goes to its heading
+        (DP338). On the group's heading, every subgroup takes the group's order again."""
         gid = self.panel_at_group or "within"
+        heading = self._subgroup_at()
+        if heading is not None:
+            return self._sort_subgroup(gid, heading, step)
         cycle = self._sort_cycle(gid)
         how = cycle[(cycle.index(self._sort_of(gid)) + step) % len(cycle)]
+        self.panel_sorts = {k: v for k, v in self.panel_sorts.items() if not k.startswith(gid + "/")}
         self.panel_sorts[gid] = how
         on_heading = not self.panel_on_item
         response = self._go_to_group(gid)
         if on_heading:
             label = next(g["label"] for g in self.panel() if g["id"] == gid)
             response.speak(label, ASSERTIVE)
+        return response
+
+    def _sort_subgroup(self, gid: str, heading: str, step: int) -> Response:
+        cycle = self._subgroup_cycle(gid, heading)
+        now = self.subgroup_sort(gid, heading) or self._sort_of(gid)
+        # A group's order its subgroup does not have, as route order for a list that is not a route: from the start.
+        how = cycle[(cycle.index(now) + step) % len(cycle)] if now in cycle else cycle[0 if step > 0 else -1]
+        self.panel_sorts[f"{gid}/{heading}"] = how
+        response = Response(focus={"region": "panel", "group": gid, "item": heading}, panel_stale=True)
+        if self.panel_item == heading:   # the focus does not move, so its heading is said here
+            items = next(g["items"] for g in self.panel() if g["id"] == gid)
+            response.speak(next((i["label"] for i in items if i["id"] == heading), ""), ASSERTIVE)
         return response
 
     def _step_group(self, step: int) -> Response:
@@ -1872,7 +1974,13 @@ class MapSession(ShapeCommands):
         w = self.world
         kept, more = [], {}
         for layer_id, rows in by_layer.items():
-            places = self.store.nearest_boxes([i for _n, i, _km in rows], w.lat, w.lon, PANEL_FIRST)
+            ids = [i for _n, i, _km in rows]
+            how = self.subgroup_sort("bordering", "heading:shores:" + layer_id)
+            if how in panel_table.SIZES and len(ids) > PANEL_FIRST:   # the largest, not the nearest (DP338)
+                first = set(self.store.largest_first(ids, how)[:PANEL_FIRST])
+                places = [k for k, i in enumerate(ids) if i in first]
+            else:
+                places = self.store.nearest_boxes(ids, w.lat, w.lon, PANEL_FIRST)
             if len(places) < len(rows):
                 more[layer_id] = [i for _n, i, _km in rows]
             kept.extend(rows[k] for k in places)
@@ -2204,6 +2312,11 @@ class MapSession(ShapeCommands):
             if kind not in rank:
                 continue   # a layer the catalogue does not have is never listed
             ids, i, nears = by_kind.get(kind, []), 0, []
+            how = self.subgroup_sort("contains", "heading:" + kind)
+            if limit is not None and how in panel_table.SIZES and len(ids) > limit:   # the largest first (DP338)
+                inside = self.store.largest_first(self.store.wholly_in_ids(current, ids, held), how)
+                kept = set(inside)
+                ids = inside + [x for x in ids if x not in kept]
             # Read and measured in batches no bigger than the room left, as some are not wholly inside and some
             # are beyond the view's edge; with no limit, all in one batch.
             while i < len(ids) and (limit is None or len(nears) < limit):
@@ -2301,6 +2414,7 @@ class MapSession(ShapeCommands):
         a last line, Run report, holding every one found (P4-T17ba1, DP227, DP230), which is not a feature."""
         items = []
         kinds, more = self._contained_upto(current, PANEL_FIRST)
+        totals = self.store.contents_counts(current.id)[1] or {}   # all wholly inside, whatever the scale (DP338)
         # A kind with none shown at this scale, only some its shown from scale leaves out, is listed too, with only
         # its Run report (P4-T17bh).
         order = {layer.id: k for k, layer in enumerate(self.layers.layers())}
@@ -2309,12 +2423,24 @@ class MapSession(ShapeCommands):
             layer = self.layers.get(layer_id)
             children = self._near_items("contains", nears, heading)
             every = [n.area.id for n in nears] + more.get(layer_id, [])
-            # beyond: a Run report line also when only features the scale hides are left out (P4-T17bh).
-            children = self._reports.capped("contains", layer.id, self._sorted("contains", children), every,
-                                            "report.title_contains", beyond=True, layer=layer.name, name=current.name)
-            items.append(panel_table.heading(layer.id, self._heading_count(layer.name, children, len(set(every))),
+            # beyond: a Run report line also when only features the scale hides are left out (P4-T17bh). The total is
+            # all of them, those too small for the scale or outside the map window too: "Islands, 5 of 86 shown" (DP338).
+            layers, total = self._inside_total(current, layer_id, totals)
+            total = max(total, len(set(every)))
+            children = self._reports.capped(
+                "contains", layer.id, self._sorted("contains", children), every, "report.title_contains", beyond=True,
+                more=(total, lambda layers=layers: [i for i in self.store.held_ids(current, layers) if not _unparished(i)]),
+                layer=layer.name, name=current.name)
+            items.append(panel_table.heading(layer.id, self._heading_count(layer.name, children, total),
                                              children, name=layer.name))
         return items, say("contains.none", name=current.name)
+
+    def _inside_total(self, current, kind: str, totals: dict) -> tuple[list[str], int]:
+        """The layers that are on listed under a kind of Contained by and Down, and how many of their features the
+        stored totals say the current feature holds (P3-T25a, DP204, DP338)."""
+        layers = [x for x in (kind, *(x for x, k in CONTAINS_KIND.items() if k == kind))
+                  if contents.water_may_hold(current.layer, x) and self.layers.is_on(x)]   # P3-T33b
+        return layers, sum(totals.get(x, 0) for x in layers)
 
     def _group_overlapping(self, current, heading) -> tuple[list[dict], str]:
         """Overlapping (INF-5, INF-6, P3-T29e, P4-T17bd), from the stored relationships only, which the build made
@@ -2836,6 +2962,8 @@ class MapSession(ShapeCommands):
         which are shown: as found, by name, or nearest or by direction to each feature's box in the feature table.
         No record is read, so a query's thousands are quick; only those picked are then measured to their shape."""
         how = self._sort_of("search")
+        if how in panel_table.SIZES:
+            return self.store.largest_first(ids, how)[:PANEL_FIRST]
         if how == "natural":
             return ids[:PANEL_FIRST]
         if how == "name":
@@ -2872,9 +3000,9 @@ class MapSession(ShapeCommands):
             return [], say("bookmarks_group.out_of_zoom")
         units, bearing_setting = self._units(), self.settings["bearing"]
         ahead = describer.facing(w) or 0.0
-        chosen = self._sort_of("bookmarks")
         out = []
         for li, lst in shown:
+            chosen = self.subgroup_sort("bookmarks", f"heading:bookmarks:{li}") or self._sort_of("bookmarks")
             marks = lst.bookmarks
             # A route list is in its own order unless another is chosen; every other list starts nearest first and
             # follows Ctrl+S (P4-T17bg, DP236). "route" chosen leaves the other lists nearest first.
@@ -3366,7 +3494,7 @@ class MapSession(ShapeCommands):
                self.settings["nearby_count"], zoom, shown, heading, self._interval(), self._crossed_gen,
                id(self.crossed), self._crossed_waiting is not None, current.id if current is not None else None,
                tuple(self.map_size),
-               self._window().view.up)
+               self._window().view.up, self._subgroup_sorts("crossed"))
         if self._panel_cache and self._panel_cache["key"] == key:
             return self._panel_cache
         units = self.settings["units"]
@@ -7765,8 +7893,7 @@ class MapSession(ShapeCommands):
         totals = held if held is not None else counts
         lines = []
         for k, (name, areas) in self._down["kinds"].items():
-            total = sum(totals.get(x, 0) for x in (k, *(x for x, kind in CONTAINS_KIND.items() if kind == k))
-                        if contents.water_may_hold(current.layer, x) and self.layers.is_on(x))   # P3-T33b
+            total = self._inside_total(current, k, totals)[1]
             lines.append(say("hierarchy.down_line", layer=name, count=f"{len(areas):,}", total=f"{total:,}") if total > len(areas)
                          else say("contains.heading", layer=name, count=len(areas)))
         return self._choose(say("hierarchy.down_title", name=current.name), say("hierarchy.down_help"), lines,

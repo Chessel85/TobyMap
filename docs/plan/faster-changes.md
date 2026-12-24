@@ -16,7 +16,7 @@ To start or go on: read this file, then do the first task not ticked. Commit and
 ## Tasks
 
 * [x] P6-T60: keep the test packs between runs.
-* [ ] P6-T61: test only the area while working.
+* [x] P6-T61: test only the area while working.
 * [ ] P6-T62: fix the two unreliable browser tests.
 * [ ] P6-T63: plan the splitting of session.py.
 * [ ] P6-T64: split session.py.
@@ -65,6 +65,12 @@ The rule for Claude Code, to go into CLAUDE.md under "Working method":
 * Do not split a run into many processes at once: it was slower. Measure again after P6-T60, as the packs will no longer be built in each.
 
 To make the area easy to find, add a short list to CLAUDE.md, or a small tool, saying which test files go with which part of the code. Example: the Information panel is tests/mapcore/test_panel_groups.py, test_subgroup_sort.py, test_contains_*.py, test_overlapping.py and test_borders_and_shores.py, with tests/desktop/test_panel_groups_desktop.py.
+
+Done, 24 December 2026:
+
+* The rule is in CLAUDE.md, and the areas are in a small tool, tools/area_tests.py, which lists them, runs one, and names its browser tests. A test holds that every test file of the core and of both versions is in an area.
+* An area takes from 6 to 46 seconds: core is the longest, then the panel at 39, and most are under 25.
+* Measured again with the packs kept: tests/mapcore in three processes at once took 73 seconds, against 98 in one. That is a gain, but a small one for three times the work, so the rule stays.
 
 ### P6-T62: fix the two unreliable browser tests
 

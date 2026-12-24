@@ -48,6 +48,7 @@ Windows, Python 3.14 (the version the current Pyodide runs), in `.venv`:
 ```powershell
 .\setup.ps1 -Pipeline -Build                 # one-off set-up: venv, packages, browsers, licence check
 .venv\Scripts\python.exe -m pytest --ignore=tests/web                  # Python tests
+.venv\Scripts\python.exe tools\area_tests.py panel                    # the tests of one area; with no area, the list of areas (P6-T61)
 .venv\Scripts\python.exe -m pytest tests/web --browser chromium --browser firefox   # browser tests
 .venv\Scripts\python.exe tools\check_licences.py                       # licence check (SCP-4)
 .venv\Scripts\python.exe -m mapdata status                             # where the data folder is
@@ -127,6 +128,10 @@ These come from implementation plan section 1.3 and the architecture:
 
 * Each task has an ID, such as P0-T5. Name commits after it, and list the requirement IDs in the commit message.
 * Write the tests first where the task changes behaviour.
+* While working on a task, run only the tests of the area being changed: `tools\area_tests.py <area>` (P6-T61). Run them once more before the commit if anything changed since. A new test file goes into an area there.
+* Leave the full suite to continuous integration, which runs on every push. Run it here only when the PO asks, or for a change that reaches widely, such as moving code between files.
+* Before starting the next task, look at the continuous integration result of the last push, and tell the PO of a failure.
+* Do not split a test run into many processes at once. Three were only a quarter quicker, and they take the laptop from the PO.
 * The PO sees a phase only after continuous integration is green.
 * The PO gives feedback in text files or in the discussion points file.
 * Bash heredocs containing quotes break in this environment. Write scripts to a scratch file first, then run them.

@@ -1863,23 +1863,12 @@ report:
   ready_area: "Largest first. {shown} of {count} items shown."
   ready_length: "Longest first. {shown} of {count} items shown."
 
-# Shape mode's measures (P6-T25; DP331 to DP334). Each measure said in words first, its numbers in the panel.
-# The words are in the glossary: long side, compact, solid, indented, tapering, widest point.
+# Shape mode's measure (P6-T25, P6-T72; DP331 to DP334), said in words first, its numbers in the panel.
+# The words are in the glossary: compact, solid, indented.
 shape:
   titles:
-    long: "Tall or wide"
     character: "Shape and outline"
-    taper: "Tapering"
-    balance: "Balance"
-    fragments: "Parts"
-    wiggle: "Coast and border"
-    widest: "Widest point"
-  # 1. Its height and width with north at the top (P6-T68).
-  tall: "About {times} times as tall as it is wide."
-  wide: "About {times} times as wide as it is tall."
-  even: "About as wide as it is tall."
-  runs: "{one} to {other}"
-  # 2. The Polsby-Popper score, solidity and convexity, put together.
+  # The Polsby-Popper score, solidity and convexity, put together.
   character:
     sentence: "{body}, {edge}."
     long_narrow: "Long and narrow"
@@ -1893,82 +1882,18 @@ shape:
     indented: "with a heavily indented outline"
     very_indented: "with a very heavily indented outline"
     solid: "It fills only {percent} percent of a band stretched round it, so it has deep bays or gaps."
-  # 3. The width of land in 10 slices across the long side.
-  taper:
-    end: "the {point}"
-    middle: "the middle"
-    narrowing: "Widest in {wide_at}, about {wide}, narrowing to {narrow} in {narrow_at}."
-    widest: "Widest in {wide_at}, about {wide}, and narrowest in {narrow_at}, about {narrow}."
-    even: "About the same width all along, about {width}."
-    gaps: "Some slices across it have no land."
-  # 4. Which half of its box holds the most of its area.
-  balance:
-    half: "About {percent} percent of its area is in the {half} half."
-    both: "About {percent} percent of its area is in the {half} half, and {percent2} percent in the {half2} half."
-    even: "Its area is spread fairly evenly."
-  halves:
-    west: western
-    east: eastern
-    north: northern
-    south: southern
-  # 5. How many parts, the largest part's share, and the others in size bands.
-  fragments:
-    one: "One part."
-    many: "{count} parts. The largest is {percent} percent of the area."
-    others: "Others: {list}."
-    band: "{count} of {low} to {high}"
-    band_over: "{count} over {size}"
-    band_under: "{count} under {size}"
-  # 6. The outline's length over a smoothed outline's, coast and land border apart.
-  wiggle:
-    both: "The coast is {coast}; the land border is {border}."
-    coast_only: "All coast, {how}."
-    border_only: "No coast; the border is {how}."
-    outline: "The outline is {how}."
-    straight: "fairly straight"
-    somewhat: "somewhat indented"
-    heavily: "heavily indented"
-  # 7. The point furthest from the edge, and the circle that fits there.
-  widest: "At its widest, a circle {across} across fits inside."
-  # The angle of the optimised bounding box, in the numbers of 1 (P6-T70).
-  angle:
-    none: "0 degrees from north"
-    east: "{degrees} degrees east of north"
-    west: "{degrees} degrees west of north"
-    one_east: "{degrees} degree east of north"
-    one_west: "{degrees} degree west of north"
-  # In the panel each measure opens to these, a line each (P6-T68).
+  # In the panel the measure opens to these, a line each (P6-T68).
   numbers:
-    width: "Width, east to west: {width}."
-    height: "Height, north to south: {height}."
     compact: "Compactness: {value}. A circle is 1."
     solid: "Solidity: {value}. A shape with no bays or gaps is 1."
     convex: "Smoothness: {value}. An edge with no indents is 1."
-    slice: "Slice {number} of 10: {width}."
-    slice_end: "Slice {number} of 10, the {end} end: {width}."
-    half: "{half} half: {percent} percent."
-    area: "Area: {area}."
-    parts: "Parts: {count}."
-    parts_of: "Parts: {count} of {total}."
-    largest: "Largest part: {percent} percent of the area."
-    coast: "Coast: {times} times as long as if it were smooth."
-    border: "Land border: {times} times as long as if it were smooth."
-    outline: "Whole outline: {times} times as long as if it were smooth."
-    no_coast: "No coast."
-    no_border: "No land border."
-    circle: "Circle: {across} across."
-    centre: "Centre of the circle: {at}."
-    box_angle: "Optimised bounding box angle: {angle}, from {runs}."
-    box_width: "Optimised bounding box width: {width}."
-    box_height: "Optimised bounding box height: {height}."
-    box_ratio: "Optimised bounding box ratio, height to width: {ratio}."
 
 # Shape mode (P6-T26; TCH-5, DP331 to DP334): entering, leaving, the view and the Information panel's groups.
 shape_mode:
   entered: "Shape mode: {name}. North at the top; scale {scale}."
   entered_turned: "Shape mode: {name}. The view is turned so the long side lies across; scale {scale}."
   working: "Working out its shape."
-  hint: "Press {measures} for every measure, {leave} to leave."
+  hint: "Press {leave} to leave."
   ready: "The shape of {name} is worked out."
   still_working: "Still working out the shape of {name}."
   left: "Left shape mode."

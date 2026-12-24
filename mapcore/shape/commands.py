@@ -65,7 +65,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
             "shape.zoom_in": lambda **a: self._shape_zoom(True),
             "shape.zoom_out": lambda **a: self._shape_zoom(False),
             "shape.fit": self._shape_fit,
-            "shape.measures": self._shape_say_measures,
+            "shape.measure": self._shape_say_measure,
             "shape.position": self._shape_position_said,
             "shape.panel": self._shape_panel_toggle,
             "shape.row_up": lambda **a: self._shape_row(-1),
@@ -91,8 +91,6 @@ class ShapeCommands(RoamCommands, TraceCommands):
         }
         for word, (across, down) in PAN.items():
             h[f"shape.pan_{word}"] = (lambda a_=across, d=down, **a: self._shape_pan(a_, d))
-        for n in range(1, len(M.MEASURE_KEYS) + 1):
-            h[f"shape.measure_{n}"] = (lambda n=n, **a: self._shape_say_measures(number=n))
         return h
 
     # Shape mode's own keys (P6-T67) ---------------------------------------------------------------------------
@@ -194,8 +192,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
             text += " " + self.shape.described[0]["words"] if self.shape.described else ""
         else:
             text += " " + say("shape_mode.working")
-        text += " " + say("shape_mode.hint", measures=self._key_said("shape.measures"),
-                          leave=self._key_said("shape.toggle"))
+        text += " " + say("shape_mode.hint", leave=self._key_said("shape.toggle"))
         return r.speak(text, ASSERTIVE)
 
     def _shape_leave(self, said: bool = True):
@@ -235,7 +232,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
             return
         if s.choice == "part" and s.part is not None:
             s.part = s.measures.part
-        s.described = M.describe(s.measures, self._units(), self.settings["coordinates"])
+        s.described = M.describe(s.measures)
         self._panel_cache = None
         self._shape_set_heading()
         # Now the land is known, the view is fitted to it, not to its box, and the grid is cut on it (P6-T46).
@@ -583,14 +580,13 @@ class ShapeCommands(RoamCommands, TraceCommands):
         text += " " + (s.described[0]["words"] if done and s.described else say("shape_mode.working"))
         return r.speak(text, ASSERTIVE)
 
-    def _shape_say_measures(self, number: int | None = None, **_a):
+    def _shape_say_measure(self, **_a):
         s = self.shape
         if s.working:
             return self._shape_not_ready()
         if not s.described:
             return self.Response().speak(say("shape_mode.none"), ASSERTIVE)
-        chosen = s.described if number is None else [s.described[number - 1]]
-        return self.Response().speak(" ".join(d["words"] for d in chosen), ASSERTIVE)
+        return self.Response().speak(s.described[0]["words"], ASSERTIVE)
 
     # The view: turning it, the outline, the slice lines and the colours (P6-T28) ------------------------------
 
@@ -1410,7 +1406,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
         if kind == "group" and value.isdigit():
             return self._shape_choose("group", int(value))
         if kind == "measure" and value in M.MEASURE_KEYS:
-            return self._shape_say_measures(number=M.MEASURE_KEYS.index(value) + 1)
+            return self._shape_say_measure()
         if kind == "measure":   # one of its numbers (P6-T68)
             line = next((i["label"] for g in self._shape_groups() for m in g["items"]
                          for i in m.get("children", ()) if i["id"] == item), "")

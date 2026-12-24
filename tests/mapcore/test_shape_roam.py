@@ -308,17 +308,17 @@ def test_muted_it_says_so(s):
 
 def test_without_roaming_the_number_pad_is_the_digits_as_before(s):
     s.run("panel.go", item="shape:listen:scan", group="shape_listen")
-    assert s.command_for_key("Num 3").name == "shape.measure_3"
+    assert s.command_for_key("Num 1").name == "shape.measure"
     assert s.command_for_key("Left").name == "shape.steer_left"
     s.press("Ctrl+I")
-    assert s.command_for_key("Num 3") is None and s.command_for_key("Left").name == "move.west"
+    assert s.command_for_key("Num 1") is None and s.command_for_key("Left").name == "move.west"
 
 
 @pytest.mark.parametrize("platform", ["desktop", "web"])
 def test_the_key_map_for_the_shells_agrees_with_the_core(platform):
     table = registry.keymap(platform)
-    assert table["shape_roam"]["Num 7"] == "shape.roam_pad_7" and table["shape"]["Num 7"] == "shape.measure_7"
-    assert table["shape_roam"]["Left"] == "shape.roam_left" and table["shape_roam"]["7"] == "shape.measure_7"
+    assert table["shape_roam"]["Num 1"] == "shape.roam_pad_1" and table["shape"]["Num 1"] == "shape.measure"
+    assert table["shape_roam"]["Left"] == "shape.roam_left" and table["shape_roam"]["1"] == "shape.measure"
     for region, keys in table.items():
         for key, name in keys.items():
             assert registry.command_for_key(platform, key, region).name == name, (region, key)
@@ -327,7 +327,7 @@ def test_the_key_map_for_the_shells_agrees_with_the_core(platform):
 def test_the_key_describer_and_f1_have_roamings_keys(s):
     assert s._describe_key("Num 9") == "Number pad 9: Number pad: move the roaming cursor up and right"
     text = s.press("F1").dialog["text"]
-    assert "Move the roaming cursor left" in text and "Steer left" not in text and "Say every measure" in text
+    assert "Move the roaming cursor left" in text and "Steer left" not in text and "Say the measure Shape and outline" in text
 
 
 def test_roaming_uses_the_columns_set(s):

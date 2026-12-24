@@ -1287,22 +1287,17 @@ The outline is read at a level of detail suited to the area's size: about a thou
 
 A second copy is smoothed to a two-hundredth of the area's length, and the measures of the edge are taken on it. Without this, a country with a very detailed coast would seem ragged only because its coast was drawn in more detail. A two-hundredth was chosen by trying several on Norway, Wales, Kansas and Chile.
 
-### The measures
+### The measure
 
-* Tall or wide: how far the area reaches north to south, against east to west, with north at the top.
+There is one measure, Shape and outline, made of three numbers:
+
 * Compact: how close the area is to a circle of the same size, from its area and the length of its smoothed edge. A circle is 1; a long thin area is near 0.
 * Solid: how much of the smallest shape without dents that holds the area (its convex hull) the area fills. Deep bays and inlets make it less solid.
 * Smooth or indented: how much longer the edge is than the edge of that dent-free shape.
-* Tapering: the area is cut into ten slices across its long side, and the widths of the slices are compared from one end to the other.
-* Balance: how much of the area is in its northern half against its southern half, and its western against its eastern.
-* Parts: the separate pieces of land, such as islands, largest first, with each as a share of the largest. Slivers thinner than 5 metres, left where the outline was cut up for storing, are left out.
-* Coast and border wiggliness: the edge is walked with a measuring stick, and compared with the length found with a stick eight times longer. A smooth edge gives about 1; a ragged coast like Norway's gives much more. The edge that touches a neighbouring area is the border; the rest is the coast.
-* Widest point: the centre of the largest circle that fits inside the area, and how wide that circle is.
-* Optimised bounding box, among the numbers of Tall or wide: the smallest rectangle, turned to any angle, that holds the whole area. It shows how long an area really is when it lies at a slant, where height and width with north at the top say little. Its long side is its height, and the angle is how far that side is turned from north to south. The ratio is its height divided by its width. Mainland Italy reaches about as far east to west as north to south, but its optimised bounding box is about 2.1 times as tall as it is wide.
 
 ### Turning numbers into words
 
-Each measure is turned into plain words by fixed limits, such as "long and narrow" when the area is at least three times as long as it is wide, or "sprawling" when it fills less than half of its dent-free shape. In the panel each measure opens to its numbers, for anyone who wants them. Every word is in TobyMap's word list, so it can be changed in one place.
+The numbers are turned into plain words by fixed limits, such as "long and narrow" when the area is at least three times as long as it is wide, or "sprawling" when it fills less than half of its dent-free shape. In the panel the measure opens to its numbers, for anyone who wants them. Every word is in TobyMap's word list, so it can be changed in one place.
 
 ### Choosing the parts
 

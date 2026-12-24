@@ -236,9 +236,9 @@ def test_the_beacons_stop_with_the_drive_or_when_muted(s):
         assert beat(s).tones["placed"]
 
     going()
-    assert s.press("M").tones is None   # another key leaves them sounding
+    assert s.press("1").tones is None   # another key leaves them sounding
     stopped = {"glide_s": D.STOP_S, "placed": []}
-    assert s.press("Space").tones == stopped and s.press("M").tones is None   # stopped once
+    assert s.press("Space").tones == stopped and s.press("1").tones is None   # stopped once
     going()
     s.settings.set("mute", True)   # mute has no key in shape mode (P6-T67)
     assert not (beat(s).tones or stopped)["placed"]

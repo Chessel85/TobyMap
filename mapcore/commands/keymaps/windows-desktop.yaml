@@ -78,15 +78,8 @@ keys:
   shape.steer_right: Right
   shape.fit: Home
   shape.closest: End
-  shape.measures: M
   shape.position: P
-  shape.measure_1: "1"
-  shape.measure_2: "2"
-  shape.measure_3: "3"
-  shape.measure_4: "4"
-  shape.measure_5: "5"
-  shape.measure_6: "6"
-  shape.measure_7: "7"
+  shape.measure: "1"
   shape.panel: H
   shape.row_up: Up
   shape.row_down: Down

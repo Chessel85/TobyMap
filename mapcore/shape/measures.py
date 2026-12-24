@@ -1,24 +1,19 @@
-"""The measures of an area's shape, for shape mode (P6-T25; DP331 to DP334, docs/plan/phase-6.md batch 3).
+"""The measure of an area's shape, for shape mode (P6-T25; DP331 to DP334, docs/plan/phase-6.md batch 3).
 
-What shape is this area, for someone who cannot see it? Seven measures, each said in words first, with its
-numbers in the Information panel:
+What shape is this area, for someone who cannot see it? One measure, Shape and outline, said in words first, with
+its numbers in the Information panel: the Polsby-Popper score, solidity and convexity, put together in plain words.
+There were seven; the PO kept this one, as hearing the shape tells more than the others did (P6-T72).
 
-1. Long or round: the long side of the smallest rectangle, turned to any angle, that holds the shape, over its
-   short side, and the long side's direction.
-2. Shape and outline: the Polsby-Popper score, solidity and convexity, put together in plain words.
-3. Tapering: the long side cut into 10 slices across, and the width of land in each.
-4. Balance: which half of the shape's box holds the most of its area.
-5. Fragments: how many parts, the largest part's share, and the others in size bands.
-6. Wiggliness: the outline's length over a smoothed outline's, for the coast and the land border apart.
-7. The widest point: the point furthest from the edge, and the circle that fits there.
+Worked out with it, for the view: the smallest rectangle, turned to any angle, that holds the shape, whose long side
+the view can be turned to, and the slice lines across it.
 
 Measuring fairly:
 
 * Each shape is measured in a Lambert azimuthal equal-area projection centred on itself, so an area across the
   180 degree line is one shape, and nothing is stretched near the poles. Areas are true; distances near enough
   over one country.
-* Two copies of the outline. Area and the number of parts come from the outline as read. The measures that use
-  the outline's length come from a copy simplified to SIMPLIFY_SHARE of the shape's own long side, its points
+* Two copies of the outline. Area and the number of parts come from the outline as read. What uses the
+  outline's length comes from a copy simplified to SIMPLIFY_SHARE of the shape's own long side, its points
   re-spaced evenly at that distance, so the Isle of Wight and Great Britain are judged alike.
 
 Nothing here reads a pack: the session gives the outline (Store.outline) and the neighbours' outlines, which
@@ -37,18 +32,12 @@ from mapcore.geo import formats
 
 EARTH_R = 6_371_008.8          # the mean radius, metres
 SIMPLIFY_SHARE = 1 / 200       # the simplified copy's tolerance and spacing, as a share of the long side (P6-T25c)
-SMOOTH_FACTOR = 8              # the smoothed outline for wiggliness: this many times coarser again
-SLICES = 10                    # tapering
-NO_LONG_RATIO = 1.2            # below this, no clear long direction
-BALANCE_SHARE = 0.6            # a half holding at least this share of the area is said
+SLICES = 10                    # the slice lines cut the long side into this many
 GRID_M = 1.0                   # the pack tiles' cuts are joined on a 1 metre grid
 SLIT_M = 20.0                  # a hole whose mean width is under this is a slit left along a pack tile's cut
 DENSIFY_DEG = 0.1              # points added along longer edges before projecting, as a long straight edge bows
 CRUMB_M = 5.0                  # a part whose mean width is under this is a crumb of a cut, not land
 BORDER_REACH = 2.0             # a stretch of outline this many tolerances from a neighbour is land border
-WIDEST_PARTS = 3               # the widest point is looked for in the largest parts only
-# The size bands of the parts other than the largest, in square kilometres, largest first.
-BANDS_KM2 = (10_000.0, 1_000.0, 100.0, 10.0, 1.0, 0.0)
 CHOICES = ("whole", "largest", "part", "group")   # "the largest part and the parts near it" went (P6-T30)
 
 
@@ -314,7 +303,7 @@ def box_of(shape: Shape, parts: list[Part]) -> tuple[float, float, float, float]
 
 @dataclass
 class Measures:
-    """The numbers of the seven measures, for the parts chosen. Lengths in metres, areas in square kilometres,
+    """The numbers of the measure and of the view, for the parts chosen. Lengths in metres, areas in square kilometres,
     bearings in degrees clockwise from north."""
     choice: str
     part: int | None
@@ -329,29 +318,14 @@ class Measures:
     compact: float                 # Polsby-Popper
     solid: float                   # area over the convex hull's
     convex: float                  # the hull's perimeter over the simplified perimeter
-    slice_widths: list[float]      # from the end at slice_from to the end at slice_to
-    slice_from: float
-    slice_to: float
-    halves: dict[str, float]       # share of the area in the west, east, north and south halves of its box
-    largest_share: float
-    bands: list[tuple[float, float | None, int]]   # (from km2, to km2 or None, count), largest first
-    coast_wiggle: float | None
-    border_wiggle: float | None
-    outline_wiggle: float          # coast and border together
-    coast_share: float | None      # the share of the outline that is coast; None with the neighbours not known
-    widest_m: float                # the circle's diameter
-    widest_lat: float
-    widest_lon: float
     centre_lat: float = 0.0        # the rotated rectangle's middle (P6-T28: a turned view is fitted on it)
     centre_lon: float = 0.0
-    width_m: float = 0.0           # east to west, and north to south, of the box with north at the top (P6-T68)
-    height_m: float = 0.0
     slice_lines: list = field(default_factory=list)   # SLICES + 1 lines across it, each (lat, lon) points
 
 
 def _slice_lines(corners, k: int, proj: "Projection", points: int = 9) -> list:
-    """The lines that cut the rotated rectangle across its long side into SLICES, both ends with them, from the
-    end at slice_from to the end at slice_to (P6-T28). corners are its four corners, projected; the side from
+    """The lines that cut the rotated rectangle across its long side into SLICES, both ends with them
+    (P6-T28). corners are its four corners, projected; the side from
     corner k to corner k + 1 is a long side. Each line has points along it, as a long line bows on the globe."""
     a, b = corners[k], corners[(k + 1) % 4]
     d, c = corners[(k + 3) % 4], corners[(k + 2) % 4]
@@ -445,55 +419,16 @@ def _rings(geom, tolerance: float) -> list[np.ndarray]:
     return out
 
 
-def _wiggles(rings: list[np.ndarray], near, reach: float) -> tuple[float, float, float, float]:
-    """The length of the coast and of the land border along the rings (points re-spaced evenly), and the length of
-    each smoothed: every SMOOTH_FACTOR-th point of each stretch of one kind kept, as a pair of dividers SMOOTH_FACTOR
-    times wider would walk it. A segment whose middle is within reach of a neighbour is land border; with near None,
-    all of it is counted as coast. Gives (coast, coast smoothed, border, border smoothed)."""
-    import shapely
-
-    totals = [0.0, 0.0, 0.0, 0.0]
-    for xy in rings:
-        n = len(xy) - 1
-        if near is None:
-            border = np.zeros(n, bool)
-        else:
-            mids = shapely.points((xy[1:] + xy[:-1]) / 2.0)
-            border = np.zeros(n, bool)
-            hits = near.query(mids, predicate="dwithin", distance=reach)
-            if hits.size:
-                border[np.unique(hits[0])] = True
-        # Stretches of one kind; a ring all of one kind is one stretch round.
-        starts = [0] + [i for i in range(1, n) if border[i] != border[i - 1]]
-        if len(starts) > 1 and border[0] == border[-1]:   # the last stretch runs on into the first
-            starts = starts[1:]
-            spans = list(zip(starts, starts[1:] + [starts[0] + n]))
-        else:
-            spans = list(zip(starts, starts[1:] + [n]))
-        for s, e in spans:
-            idx = np.arange(s, e + 1) % n
-            pts = xy[idx]
-            detailed = float(np.hypot(*(pts[1:] - pts[:-1]).T).sum())
-            keep = np.unique(np.append(np.arange(0, len(pts), SMOOTH_FACTOR), len(pts) - 1))
-            coarse = pts[keep]
-            smoothed = float(np.hypot(*(coarse[1:] - coarse[:-1]).T).sum())
-            k = 2 if border[s % n] else 0
-            totals[k] += detailed
-            totals[k + 1] += smoothed
-    return tuple(totals)
-
-
 def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Measures | None:
-    """The seven measures of the parts chosen, or None when the area has no parts."""
+    """The measure of the parts chosen, or None when the area has no parts."""
     import shapely
-    from shapely import affinity
 
     chosen = chosen_parts(shape, choice, part)
     if not chosen:
         return None
     geom = shapely.multipolygons([p.geom for p in chosen]) if len(chosen) > 1 else chosen[0].geom
     area = sum(p.geom.area for p in chosen)
-    # 1. The rotated rectangle.
+    # The rotated rectangle.
     rect = shapely.oriented_envelope(geom)
     corners = shapely.get_coordinates(rect)[:4]
     edges = corners[1:4] - corners[0:3]
@@ -503,71 +438,22 @@ def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Mea
     dx, dy = edges[k]
     long_bearing = math.degrees(math.atan2(dx, dy)) % 180.0
     ratio = long_m / short_m if short_m > 0 else math.inf
-    # The two copies: the simplified outline, re-spaced evenly, and a smoothed one.
+    # The simplified outline, re-spaced evenly.
     tolerance = max(SIMPLIFY_SHARE * long_m, GRID_M)
     rings = _rings(geom, tolerance)
     perimeter = sum(float(np.hypot(*(xy[1:] - xy[:-1]).T).sum()) for xy in rings) or geom.length
-    # 2. Shape and outline.
+    # Shape and outline.
     hull = geom.convex_hull
     compact = 4.0 * math.pi * area / (perimeter * perimeter) if perimeter > 0 else 0.0
     solid = area / hull.area if hull.area > 0 else 1.0
     convex = min(1.0, hull.length / perimeter) if perimeter > 0 else 1.0   # over 1 for scattered parts
-    # 3. Tapering: the shape turned so its long side lies along x, cut across into SLICES.
     centre = rect.centroid
-    simple = _simplified(geom, tolerance / 4.0)
-    turned = affinity.rotate(simple, -math.atan2(dy, dx), origin=centre, use_radians=True)
-    x0, y0, x1, y1 = turned.bounds
-    width = (x1 - x0) / SLICES
-    cuts = [shapely.box(x0 + i * width, y0 - 1.0, x0 + (i + 1) * width, y1 + 1.0) for i in range(SLICES)]
-    slice_widths = [float(shapely.intersection(turned, c).area / width) if width > 0 else 0.0 for c in cuts]
-    slice_to = math.degrees(math.atan2(dx, dy)) % 360.0
-    # 4. Balance, in the box of the shape with north at the top.
-    bx0, by0, bx1, by1 = geom.bounds
-    cx, cy = (bx0 + bx1) / 2.0, (by0 + by1) / 2.0
-    pad = 1.0
-    boxes = {"west": (bx0 - pad, by0 - pad, cx, by1 + pad), "east": (cx, by0 - pad, bx1 + pad, by1 + pad),
-             "north": (bx0 - pad, cy, bx1 + pad, by1 + pad), "south": (bx0 - pad, by0 - pad, bx1 + pad, cy)}
-    simple_area = simple.area or area
-    halves = {k: float(shapely.intersection(simple, shapely.box(*b)).area / simple_area) for k, b in boxes.items()}
-    # 5. Fragments.
-    largest = chosen[0].geom.area
-    bands = []
-    rest = [p.area_km2 for p in chosen[1:]]
-    for i, low in enumerate(BANDS_KM2):
-        high = BANDS_KM2[i - 1] if i else None
-        n = sum(1 for a in rest if a >= low and (high is None or a < high))
-        if n:
-            bands.append((low, high, n))
-    # 6. Wiggliness, coast and border apart.
-    near = shape.neighbours
-    coast_d, coast_s, border_d, border_s = _wiggles(rings, near, BORDER_REACH * tolerance)
-    coast_w = coast_d / coast_s if coast_s > 0 and coast_d > 0 else None
-    border_w = border_d / border_s if border_s > 0 and border_d > 0 else None
-    total_s = coast_s + border_s
-    outline_w = (coast_d + border_d) / total_s if total_s > 0 else 1.0
-    coast_share = None if near is None else (coast_d / (coast_d + border_d) if coast_d + border_d > 0 else 0.0)
-    # 7. The widest point, in the largest parts.
-    best = None
-    for p in chosen[:WIDEST_PARTS]:
-        poly = _simplified(p.geom, tolerance / 2.0)
-        if poly.is_empty or shapely.get_type_id(poly) != 3:
-            poly = p.geom
-        line = shapely.maximum_inscribed_circle(poly, tolerance / 4.0)
-        xy = shapely.get_coordinates(line)
-        radius = float(np.hypot(*(xy[1] - xy[0]))) if len(xy) > 1 else 0.0
-        if best is None or radius > best[0]:
-            best = (radius, float(xy[0][0]), float(xy[0][1]))
-    widest_lat, widest_lon = shape.projection.inverse(best[1], best[2])
     centre_lat, centre_lon = shape.projection.inverse(centre.x, centre.y)
     return Measures(choice=choice, part=chosen[0].number if choice == "part" else part if choice == "group" else None,
                     parts_total=len(shape.parts), parts=len(chosen), area_km2=area / 1e6, tolerance_m=tolerance,
                     long_m=long_m, short_m=short_m, ratio=ratio, long_bearing=long_bearing, compact=compact,
-                    solid=solid, convex=convex, slice_widths=slice_widths, slice_from=(slice_to + 180.0) % 360.0,
-                    slice_to=slice_to, halves=halves, largest_share=largest / area if area > 0 else 1.0,
-                    bands=bands, coast_wiggle=coast_w, border_wiggle=border_w, outline_wiggle=outline_w,
-                    coast_share=coast_share, widest_m=2.0 * best[0], widest_lat=widest_lat, widest_lon=widest_lon,
-                    centre_lat=centre_lat, centre_lon=centre_lon, width_m=float(bx1 - bx0),
-                    height_m=float(by1 - by0), slice_lines=_slice_lines(corners, k, shape.projection))
+                    solid=solid, convex=convex, centre_lat=centre_lat, centre_lon=centre_lon,
+                    slice_lines=_slice_lines(corners, k, shape.projection))
 
 
 # The words ---------------------------------------------------------------------------------------------------
@@ -580,38 +466,8 @@ def _point(bearing: float, points: int = 16) -> str:
     return words_mod.point_text(formats.compass_point(bearing, points))
 
 
-def _direction_words(bearing: float) -> str:
-    """The long side's direction as both ways it runs, the northern end first: "north-west to south-east"."""
-    north = bearing % 180.0
-    north = north + 180.0 if north > 90.0 else north
-    return say("shape.runs", one=_point(north), other=_point((north + 180.0) % 360.0))
-
-
-def _times(ratio: float) -> str:
-    return formats.spoken_number(ratio) if ratio < 9.95 else str(int(round(ratio)))
-
-
 def _percent(share: float) -> str:
     return str(int(round(100.0 * share)))
-
-
-def long_words(m: Measures) -> str:
-    """Taller or wider, with north at the top (P6-T68)."""
-    tall = m.height_m / m.width_m if m.width_m > 0 else math.inf
-    wide = m.width_m / m.height_m if m.height_m > 0 else math.inf
-    if max(tall, wide) < NO_LONG_RATIO:
-        return say("shape.even")
-    return say("shape.tall" if tall > wide else "shape.wide", times=_times(max(tall, wide)))
-
-
-def _angle_words(bearing: float) -> str:
-    """How far a line is turned from north to south, the shorter way: "46 degrees west of north"."""
-    turned = round(bearing % 180.0)
-    west = turned > 90
-    turned = 180 - turned if west else turned
-    if turned == 0:
-        return say("shape.angle.none")
-    return say("shape.angle." + ("one_" if turned == 1 else "") + ("west" if west else "east"), degrees=turned)
 
 
 def character_words(m: Measures) -> str:
@@ -643,133 +499,16 @@ def character_words(m: Measures) -> str:
     return text
 
 
-def _end_words(index: int, m: Measures) -> str:
-    if index <= 2:
-        return say("shape.taper.end", point=_point(m.slice_from, 8))
-    if index >= SLICES - 3:
-        return say("shape.taper.end", point=_point(m.slice_to, 8))
-    return _t()["taper"]["middle"]
-
-
-def taper_words(m: Measures, units: str = "metric") -> str:
-    widths = m.slice_widths
-    wide = int(np.argmax(widths))
-    # A slice whose land is narrower than the tolerance the measures are taken at, such as one holding only a rock
-    # far out, as Rockall is from Scotland, counts as having no land: it said "narrowest ... about 0 metres".
-    with_land = [i for i, w in enumerate(widths) if w >= m.tolerance_m] or [i for i, w in enumerate(widths) if w > 0]
-    narrow = min(with_land, key=lambda i: widths[i])
-    gaps = len(with_land) < len(widths)
-    if widths[narrow] > 0 and widths[wide] / widths[narrow] < 1.5:
-        text = say("shape.taper.even", width=words_mod.distance_text(sum(widths) / len(widths), units))
-    else:
-        where_wide, where_narrow = _end_words(wide, m), _end_words(narrow, m)
-        opposite = (wide <= 2 and narrow >= SLICES - 3) or (wide >= SLICES - 3 and narrow <= 2)
-        values = dict(wide_at=where_wide, wide=words_mod.distance_text(widths[wide], units),
-                      narrow_at=where_narrow, narrow=words_mod.distance_text(widths[narrow], units))
-        text = say("shape.taper.narrowing" if opposite else "shape.taper.widest", **values)
-    if gaps:
-        text += " " + say("shape.taper.gaps")
-    return text
-
-
-def balance_words(m: Measures) -> str:
-    """The half, west or east and north or south, that holds most of the area, where one holds BALANCE_SHARE."""
-    leaning = [max(((k, m.halves[k]) for k in pair), key=lambda kv: kv[1]) for pair in (("north", "south"),
-                                                                                         ("west", "east"))]
-    leaning = [(k, v) for k, v in leaning if v >= BALANCE_SHARE]
-    halves = _t()["halves"]
-    if not leaning:
-        return say("shape.balance.even")
-    if len(leaning) == 1:
-        return say("shape.balance.half", percent=_percent(leaning[0][1]), half=halves[leaning[0][0]])
-    (a, sa), (b, sb) = leaning
-    return say("shape.balance.both", percent=_percent(sa), half=halves[a], percent2=_percent(sb), half2=halves[b])
-
-
-def _band_words(low: float, high: float | None, n: int, units: str) -> str:
-    count = f"{n:,}"
-    if high is None:
-        return say("shape.fragments.band_over", count=count, size=words_mod.area_text(low, units))
-    if low <= 0.0:
-        return say("shape.fragments.band_under", count=count, size=words_mod.area_text(high, units))
-    return say("shape.fragments.band", count=count, low=words_mod.area_text(low, units).split(" ")[0],
-               high=words_mod.area_text(high, units))
-
-
-def fragment_words(m: Measures, units: str = "metric") -> str:
-    if m.parts == 1:
-        return say("shape.fragments.one")
-    text = say("shape.fragments.many", count=f"{m.parts:,}", percent=_percent(m.largest_share))
-    bands = [_band_words(low, high, n, units) for low, high, n in m.bands]
-    if bands:
-        text += " " + say("shape.fragments.others", list="; ".join(bands))
-    return text
-
-
-def _wiggle_word(ratio: float) -> str:
-    t = _t()["wiggle"]
-    if ratio < 1.1:
-        return t["straight"]
-    if ratio < 1.3:
-        return t["somewhat"]
-    return t["heavily"]
-
-
-def wiggle_words(m: Measures) -> str:
-    if m.coast_share is None:
-        return say("shape.wiggle.outline", how=_wiggle_word(m.outline_wiggle))
-    if m.border_wiggle is None:
-        return say("shape.wiggle.coast_only", how=_wiggle_word(m.coast_wiggle or 1.0))
-    if m.coast_wiggle is None:
-        return say("shape.wiggle.border_only", how=_wiggle_word(m.border_wiggle))
-    return say("shape.wiggle.both", coast=_wiggle_word(m.coast_wiggle), border=_wiggle_word(m.border_wiggle))
-
-
-def widest_words(m: Measures, units: str = "metric") -> str:
-    return say("shape.widest", across=words_mod.distance_text(m.widest_m, units))
-
-
 def _two(x: float) -> str:
     return f"{x:.2f}"
 
 
-def numbers(m: Measures, units: str = "metric", coords: str = "decimal") -> dict[str, list[str]]:
-    """Each measure's numbers, a line each, for the panel, by the measure's key."""
-    d = lambda metres: words_mod.distance_text(metres, units)   # noqa: E731
-    n = lambda key, **values: say(f"shape.numbers.{key}", **values)   # noqa: E731
-    ends = {0: _point(m.slice_from, 8), len(m.slice_widths) - 1: _point(m.slice_to, 8)}
-    count, total = f"{m.parts:,}", f"{m.parts_total:,}"
-    return {
-        "long": [n("width", width=d(m.width_m)), n("height", height=d(m.height_m)),
-                 # The smallest rectangle round it, turned to any angle; its height is its long side (P6-T70).
-                 n("box_angle", angle=_angle_words(m.long_bearing), runs=_direction_words(m.long_bearing)),
-                 n("box_width", width=d(m.short_m)), n("box_height", height=d(m.long_m)),
-                 n("box_ratio", ratio=_two(m.ratio))],
-        "character": [n("compact", value=_two(m.compact)), n("solid", value=_two(m.solid)),
-                      n("convex", value=_two(m.convex))],
-        "taper": [n("slice_end", number=i + 1, end=ends[i], width=d(w)) if i in ends
-                  else n("slice", number=i + 1, width=d(w)) for i, w in enumerate(m.slice_widths)],
-        "balance": [n("half", half=words_mod.sentence_start(_t()["halves"][k]), percent=_percent(m.halves[k]))
-                    for k in ("north", "south", "west", "east")],
-        "fragments": [n("area", area=words_mod.area_text(m.area_km2, units)),
-                      n("parts", count=count) if count == total else n("parts_of", count=count, total=total),
-                      n("largest", percent=_percent(m.largest_share))],
-        "wiggle": [n("coast", times=_two(m.coast_wiggle)) if m.coast_wiggle is not None else n("no_coast"),
-                   n("border", times=_two(m.border_wiggle)) if m.border_wiggle is not None else n("no_border"),
-                   n("outline", times=_two(m.outline_wiggle))],
-        "widest": [n("circle", across=d(m.widest_m)),
-                   n("centre", at=words_mod.coordinates_text(m.widest_lat, m.widest_lon, coords, m.tolerance_m))],
-    }
+MEASURE_KEYS = ("character",)
 
 
-MEASURE_KEYS = ("long", "character", "taper", "balance", "fragments", "wiggle", "widest")
-
-
-def describe(m: Measures, units: str = "metric", coords: str = "decimal") -> list[dict]:
-    """The seven measures in order: {"key", "title", "words", "numbers"} each."""
-    said = {"long": long_words(m), "character": character_words(m), "taper": taper_words(m, units),
-            "balance": balance_words(m), "fragments": fragment_words(m, units), "wiggle": wiggle_words(m),
-            "widest": widest_words(m, units)}
-    nums = numbers(m, units, coords)
-    titles = _t()["titles"]
-    return [{"key": k, "title": titles[k], "words": said[k], "numbers": nums[k]} for k in MEASURE_KEYS]
+def describe(m: Measures) -> list[dict]:
+    """The measures in order, only Shape and outline since P6-T72: {"key", "title", "words", "numbers"} each."""
+    n = lambda key, value: say(f"shape.numbers.{key}", value=_two(value))   # noqa: E731
+    numbers = [n("compact", m.compact), n("solid", m.solid), n("convex", m.convex)]
+    return [{"key": "character", "title": _t()["titles"]["character"], "words": character_words(m),
+             "numbers": numbers}]

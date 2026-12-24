@@ -65,15 +65,8 @@ Move the view left one grid position,anywhere,Shift+Left,Shift+Left,Shift+Left,S
 Move the view right one grid position,anywhere,Shift+Right,Shift+Right,Shift+Right,Shift+Right,None known,No problem known.
 Show the whole area again,anywhere,Home,Home,Home,Home,None known,No problem known.
 The closest scale in shape mode,anywhere,End,End,End,End,None known,No problem known.
-Say every measure,anywhere,M,M,M,M,None known,No problem known.
 Say the grid position and the size of the grid,anywhere,P,P,P,P,None known,No problem known.
-Say the measure Tall or wide,anywhere,1,1,1,1,None known,No problem known.
-Say the measure Shape and outline,anywhere,2,2,2,2,None known,No problem known.
-Say the measure Tapering,anywhere,3,3,3,3,None known,No problem known.
-Say the measure Balance,anywhere,4,4,4,4,None known,No problem known.
-Say the measure Parts,anywhere,5,5,5,5,None known,No problem known.
-Say the measure Coast and border,anywhere,6,6,6,6,None known,No problem known.
-Say the measure Widest point,anywhere,7,7,7,7,None known,No problem known.
+Say the measure Shape and outline,anywhere,1,1,1,1,None known,No problem known.
 Hide or show the Information panel in shape mode,anywhere,H,H,H,H,None known,No problem known.
 Scan the row above,anywhere,Up,Up,Up,Up,None known,No problem known.
 Scan the row below,anywhere,Down,Down,Down,Down,None known,No problem known.

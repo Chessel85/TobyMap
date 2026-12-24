@@ -572,6 +572,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T69: from your notes on P6-T68: the roaming speed is set in the Listen group, and the sentence about a slant is plainer. Requirements: TCH-5, TCH-1. Opus.
 * [x] P6-T70: at your request, Tall or wide always opens to the optimised bounding box's angle, width, height and ratio, under its height; its sentence no longer speaks of a slant. Requirements: TCH-5. Opus.
 * [x] P6-T71: agreed with you, the measure Compact, solid and smooth is now named Shape and outline. Requirements: TCH-5. Opus.
+* [x] P6-T72: at your request, shape mode's other six measures are gone, and so is M, which said them all. Shape and outline is on 1. Requirements: TCH-5. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

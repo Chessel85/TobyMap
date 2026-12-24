@@ -81,11 +81,11 @@ Built in TobyMap as P6-T26 and P6-T28.
 * The shape fills the window, yellow on black at first. T opens the colours and their brightness. Colours too close together are refused, below a contrast of 7 to 1.
 * H hides the Information panel, so the shape has the whole window.
 * V turns the view so the long side lies across the screen, and the scan follows it.
-* O switches a thicker outline. S switches the slice lines, which show where the tapering measure cuts the shape.
+* O switches a thicker outline. S switches the slice lines, which cut the long side into 10 equal slices.
 
 ## Built, to be reviewed: the measures (21 December 2026)
 
-Built in TobyMap as P6-T26. M says all seven, and 1 to 7 say one each: tall or wide; shape and outline; tapering; balance; parts; coast and border; and widest point. Each is a sentence in plain words, and opens in the panel to its numbers. Which to keep is under "To do".
+Built in TobyMap as P6-T26, with seven measures. Since P6-T72 there is one, Shape and outline, on 1: a sentence in plain words, which opens in the panel to its numbers. You decided the ways of listening to the shape are much more useful than the other six: tall or wide, tapering, balance, parts, coast and border, and widest point.
 
 # Breaking Multipolygons Up 
 
@@ -348,7 +348,6 @@ The "Currently visible" group is not a sound, but would help with all of these.
 
 ## To do
 
-* Go through each of the seven measures with the PO, one at a time, to decide which are worth keeping and how each should be said.
 * An exhaustive review of which land belongs inside its country's area (DP335). Decided so far: Hawaii is part of the United States, so its shape includes it; France's overseas departments, such as French Guiana, stay countries of their own, as most people understand them. The tools stay the same: the distant parts rule, the country units list and the territories list, applied place by place as the review decides. Already found: Greece's Aegean islands are kept apart from Greece, as the rule counts them as Asia. Answered on 23 December 2026 in docs/plan/dp335-country-land-review.md, and built as P6-T58; the World pack has still to be built again.
 
 # Coping With Clusters Of Small Islands 

@@ -241,3 +241,40 @@ def test_roaming_in_the_browser(page, site_url):
     was = app.evaluate(count)
     app.wait_for_timeout(1200)
     assert app.evaluate(count) == was
+
+
+# The browser's "close" event of a box, given to the page 300 ms late, as on a busy page.
+LATE_CLOSE = """const add = HTMLDialogElement.prototype.addEventListener;
+    HTMLDialogElement.prototype.addEventListener = function (type, run, ...rest) {
+      const late = (e) => { const target = e.target; setTimeout(() => { run({ target }); window.lateCloses = (window.lateCloses || 0) + 1; }, 300); };
+      return add.call(this, type, type === "close" ? late : run, ...rest); };"""
+
+
+def test_going_to_the_map_as_a_box_closes_is_not_undone(page, site_url):
+    # P6-T62: the page puts the focus back when the box's close event comes. Late, it took the focus from the map again,
+    # so the next keys went to the Information panel.
+    page.add_init_script(LATE_CLOSE)
+    app = open_app(page, site_url, state=KENT)
+    app.focus("#map")
+    app.keyboard.press("Control+i")
+    app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
+                          ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
+    app.keyboard.press("Shift+1")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
+    for _ in range(2):
+        app.keyboard.press("ArrowDown")
+    app.keyboard.press("Enter")
+    wait_for(app, "Roaming. The arrow keys")
+    for _ in range(4):
+        app.keyboard.press("ArrowDown")
+    for closes, moved in ((1, True), (2, False)):
+        app.wait_for_function("document.activeElement.textContent.startsWith('What you hear')")
+        app.keyboard.press("Enter")
+        app.wait_for_selector("dialog[open] select")
+        app.click("#fields-cancel")
+        app.wait_for_function("!document.querySelector('dialog[open]')")
+        if moved:
+            app.focus("#map")
+        app.wait_for_function(f"window.lateCloses === {closes}")
+        assert region(app) == ("map" if moved else "panel")
+        app.keyboard.press("F3")   # back to the item

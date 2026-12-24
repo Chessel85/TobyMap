@@ -2315,7 +2315,11 @@ function afterClose(e) {
   // second list does (P3-T6b), the focus stays in it.
   if (e && e.target.open) return;
   if (afterCloseFocus) { const f = afterCloseFocus; afterCloseFocus = null; f(); return; }
-  returnTarget().focus();
+  // On a busy page the event comes late, when you may already have gone on, such as to the map: the focus is then left
+  // where you put it, or your next keys would go to the place you had left (P6-T62).
+  const target = returnTarget(), here = regionOf(document.activeElement);
+  if (here && here !== "menu" && document.activeElement !== target) return;
+  target.focus();
 }
 dialog.addEventListener("close", afterClose);
 settingsDialog.addEventListener("close", afterClose);

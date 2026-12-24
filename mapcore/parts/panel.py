@@ -1,0 +1,537 @@
+"""The Information panel: its groups, their headings, counts and orders, and the items chosen in it
+(INF-1, INF-3, INF-10; user experience description section 6).
+
+Part of the map session (P6-T64): MapSession in mapcore/session.py takes the class in as a mixin.
+"""
+from __future__ import annotations
+
+from collections.abc import Iterable
+
+from mapcore import panel as panel_table
+from mapcore.commands import registry
+from mapcore.describe import describer, say, words
+from mapcore.describe.describer import HERE_M, ON_LINE_M
+from mapcore.geo import geodesy
+from mapcore.parts.base import ASSERTIVE, Response, _unparished, centre_of
+
+
+class PanelCommands:
+    """Part of MapSession, which takes these methods in (P6-T64)."""
+
+    def panel(self, open: Iterable[str] | None = None) -> list[dict]:
+        """The Information panel groups (UX section 6, P3-T4a), as plain data, in the registry's order.
+
+        open is the set of groups the shell has open; it is kept until the next call that gives it.
+        A lazy group (mapcore/panel.py) is filled only when it is open or the focus is in it; otherwise
+        it comes with "filled" False, no items and a heading with no count, and the shell shows it as a
+        group that can be opened. Opening it, the shell asks again with it in open."""
+        if open is not None:
+            self.panel_open = frozenset(open)
+        if self.shape is not None:   # shape mode's groups (P6-T26)
+            return self._shape_groups()
+        wanted = self.panel_open | ({self.panel_at_group} if self.panel_at_group else set())
+        if self._crossed_waiting is not None and self._crossed_wanted():
+            # Passed over opened: the last move's search, kept while it was closed, is done now (DP234).
+            self._crossed_job, self._crossed_waiting = self._crossed_waiting, None
+        current = self.current_feature
+        base = self._panel_base()
+        out, cached = [], base["lazy"]
+        # A lazy group is made again when the place, a setting, the current feature or the way you face
+        # changes, as its bearing order is clockwise from ahead.
+        context = (base["key"], current.id if current else None, describer.facing(self.world),
+                   frozenset(layer.id for layer in self.layers.layers() if layer.on), tuple(self.search_found),
+                   self.search_title, self.panel_open, self._bookmarks_rev, id(self.current_bookmark))
+        for gid in registry.panel_groups():
+            g = panel_table.GROUPS[gid]
+            if g.lazy and gid not in wanted:
+                out.append(self._closed_group(gid, current))
+                continue
+            if gid in base["groups"]:
+                out.append(base["groups"][gid])
+                continue
+            hit = cached.get(gid)
+            # Which of the Search group's, and of a long bookmark list, are shown follows its order (P4-T17ba4,
+            # P4-T17ba5; DP235, DP236).
+            mine = context + (self._sort_of(gid),) if gid in ("search", "bookmarks") else context
+            mine += self._subgroup_sorts(gid)
+            if hit is None or hit[0] != mine:
+                hit = cached[gid] = (mine, self._fill_group(gid, current, base["heading"]))
+            out.append(hit[1])
+        return [self._in_chosen_order(g) for g in out]
+
+    def _subgroup_sorts(self, gid: str) -> tuple:
+        """The orders chosen for a group's subgroups alone, as which items a long one shows can follow them: its
+        largest, not its nearest (DP338)."""
+        return tuple(sorted((k, v) for k, v in self.panel_sorts.items() if k.startswith(gid + "/")))
+
+    def _sort_cycle(self, gid: str) -> tuple[str, ...]:
+        """The orders Ctrl+S goes through for a group: name, distance, bearing, with "natural" first for a
+        group whose first order is natural (P3-T4d, UX 6.1). The Bookmarks group has "route" first while a list is a
+        route (P4-T17bg)."""
+        if gid == "bookmarks":
+            return (("route",) if self._has_route() else ()) + panel_table.SORTS
+        size = self._flat_size(gid)
+        return (("natural",) if self._first_order(gid) == "natural" else ()) + panel_table.SORTS + \
+            ((size,) if size else ())
+
+    def _flat_size(self, gid: str) -> str | None:
+        """The order by size of a group whose own items are all areas or all lines (DP338): Bordering's neighbours,
+        and Search when everything found is one or the other, as after browsing Hawaii's islands."""
+        if gid == "bordering":
+            return "area"
+        if gid != "search":
+            return None
+        found = {self._size_of_layer(layer) for layer in {f.layer for f in self.search_found.values()}}
+        return found.pop() if len(found) == 1 else None
+
+    def _size_of_layer(self, layer_id: str) -> str | None:
+        layer = self.layers.get(layer_id)
+        return {"area": "area", "line": "length"}.get(layer.geometry) if layer is not None else None
+
+    def _subgroup_cycle(self, gid: str, heading: str) -> tuple[str, ...]:
+        """The orders Ctrl+S goes through for one subgroup (DP338): its group's, with largest first for a layer of
+        areas and longest first for lines. `heading` is the subgroup's id, such as "heading:islands"."""
+        if gid == "bookmarks":
+            li = int(heading.rsplit(":", 1)[1])
+            route = li < len(self.bookmarks.lists) and self.bookmarks.lists[li].route
+            return (("route",) if route else ()) + panel_table.SORTS
+        key = heading.rsplit(":", 1)[1]
+        size = {"heading:overlapping:crossing": "length", "heading:overlapping:along": "length",
+                "heading:overlapping:passes": "area"}.get(heading) or self._size_of_layer(key)
+        return tuple(how for how in self._sort_cycle(gid) if how not in panel_table.SIZES) + ((size,) if size else ())
+
+    def subgroup_sort(self, gid: str, heading: str) -> str | None:
+        """The order chosen for one subgroup alone, or None where it follows its group's (DP338)."""
+        how = self.panel_sorts.get(f"{gid}/{heading}")
+        return how if how is not None and how in self._subgroup_cycle(gid, heading) else None
+
+    def _subgroup_at(self) -> str | None:
+        """The id of the subgroup the focus is in, on its heading or on an item under it; None on the group's own
+        heading or an item straight under the group."""
+        if self.shape is not None or not self.panel_on_item:
+            return None
+        items = next((g["items"] for g in self.panel() if g["id"] == self.panel_at_group), [])
+        for i in items:
+            if panel_table.is_heading(i["id"]) and i.get("children") and (
+                    i["id"] == self.panel_item
+                    or any(c["id"] == self.panel_item for c in panel_table.walk(i["children"]))):
+                return i["id"]
+        return None
+
+    def largest_items(self, gid: str, items: list[dict], how: str, most: int | None = None) -> list[dict]:
+        """Items by size, largest first: by area, or by length measured on the line's shape (DP338). One with no size
+        comes last, as it was made. With `most`, that many: for lines, those reaching farthest end to end, so only
+        their lengths are measured."""
+        def feature(i):
+            spot = self._spots.get((gid, i["id"]))
+            return spot[0] if spot else self.store.feature(i["id"])
+
+        def record(i):
+            return getattr(feature(i), "record", None) or {}
+
+        if how == "area":
+            out = sorted(items, key=lambda i: -float(record(i).get("area_km2") or 0.0))
+            return out if most is None else out[:most]
+        if most is not None and len(items) > most:
+            items = sorted(items, key=lambda i: -float(record(i).get("width_km") or 0.0))[:most]
+        return sorted(items, key=lambda i: -(self.store.length_km(feature(i)) if record(i) else 0.0))
+
+    def _ordered(self, gid: str, items: list[dict], how: str) -> list[dict]:
+        return self.largest_items(gid, items, how) if how in panel_table.SIZES else self._sorted(gid, items, how)
+
+    def _has_route(self) -> bool:
+        return any(lst.route and lst.on for lst in self.bookmarks.lists)
+
+    def _first_order(self, gid: str) -> str:
+        """A group's first order: its own, but for Overlapping about a line, the order the line meets the areas
+        from its start (P3-T29e, INF-6)."""
+        if gid == "overlapping":
+            current = self.current_feature
+            if current is not None and self._geometry(current) == "line":
+                return "natural"
+        if gid == "bookmarks":   # route order when a list is a route, else nearest first (P4-T17bg, DP236)
+            return "route" if self._has_route() else "distance"
+        if gid == "search" and self.search_order == "name":   # browsing, and most queries, find them by name
+            return "name"
+        return panel_table.GROUPS[gid].default_sort
+
+    def _sort_of(self, gid: str) -> str:
+        how = self.panel_sorts.get(gid)
+        return how if how is not None and how in self._sort_cycle(gid) else self._first_order(gid)
+
+    def _in_chosen_order(self, g: dict) -> dict:
+        """The group with its items in the order chosen with Ctrl+S, as a copy, so the cache keeps the first
+        order. Items under a heading are sorted within it; the headings stay in the layers' order."""
+        if not g["items"]:
+            return g   # no items, no order: "Nearby, no items"
+        how = self.panel_sorts.get(g["id"])
+        if g["id"] == "bookmarks" and g["items"]:   # ordered where it is made, as a route's own order is not a sort
+            how = None
+        # The heading says the order after its count, made here so that it follows Ctrl+S and the cache is
+        # kept (P3-T29g, INF-10). Headings inside the group keep their own words.
+        label = say("panel.ordered", label=g["label"], order=self._order_words(g["id"], self._sort_of(g["id"])))
+        g = dict(g, label=label)
+        if how is None and not any(k.startswith(g["id"] + "/") for k in self.panel_sorts):
+            return g
+        items = [self._subgroup_in_order(g["id"], i, how) if i.get("children") is not None else i for i in g["items"]]
+        if how is None:
+            return dict(g, items=items)
+        # Items not under a heading are sorted among themselves, before the headings, as Bordering's neighbours
+        # come before its Shores and Coast (P3-T24e).
+        plain = [i for i in items if not panel_table.is_heading(i["id"])]
+        if plain:
+            items = self._ordered(g["id"], plain, how) + [i for i in items if panel_table.is_heading(i["id"])]
+        return dict(g, items=items)
+
+    def _subgroup_in_order(self, gid: str, item: dict, how: str | None) -> dict:
+        """A heading's items in the order chosen for it alone, which its heading then says, "Islands, 5 of 86 shown,
+        largest first" (DP338); else in the group's."""
+        own = self.subgroup_sort(gid, item["id"]) if panel_table.is_heading(item["id"]) else None
+        if own is not None:
+            item = dict(item, label=say("panel.ordered", label=item["label"], order=self._order_words(gid, own)))
+            how = None if gid == "bookmarks" else own   # a bookmark list is put in order where it is made
+        return item if how is None else dict(item, children=self._sorted_lines_last(gid, item["children"], how))
+
+    def _sorted_lines_last(self, gid: str, items: list[dict], how: str) -> list[dict]:
+        """Items sorted, with a line that is not a feature, such as Shores' "29,472 more", kept last (P4-T17q)."""
+        lines = [i for i in items if panel_table.is_heading(i["id"])]
+        return self._ordered(gid, [i for i in items if not panel_table.is_heading(i["id"])], how) + lines
+
+    def _order_words(self, gid: str, how: str) -> str:
+        """The words for a group's order: "by distance", "smallest first" (P3-T29g)."""
+        if how == "natural":
+            key = f"panel.order_natural_{gid}"
+            if gid == "overlapping" or (gid == "search" and self.search_order == "from_start"):
+                return say("overlapping.order_from_start")
+            if gid == "search":   # as the search ranked them, or nearest first (P3-T32k)
+                return say("panel.order_natural_nearest" if self.search_order == "nearest"
+                           else "panel.order_natural_search")
+            return say(key) if gid == "within" else say("panel.order_natural")
+        if how == "route":
+            return say("panel.order_route" if all(l.route for l in self.bookmarks.lists if l.on and l.bookmarks)
+                       else "panel.order_route_mixed")
+        if how == "bearing" and describer.facing(self.world) is None:
+            return say("panel.order_bearing_north")
+        return say(f"panel.order_{how}")
+
+    def _sort(self, step: int, **_a) -> Response:
+        """Ctrl+S and Ctrl+Shift+S in the Information panel: the next or the previous order for the group
+        the focus is in. The focus goes to the group's heading, which now says the order (P3-T29g, INF-10).
+        From an item the focus moving makes the screen reader say the heading, so nothing is spoken. With
+        the focus already on the heading nothing moves, so the heading is said here, once.
+
+        In a subgroup, such as Contained by's Islands, only that subgroup is sorted, and the focus goes to its heading
+        (DP338). On the group's heading, every subgroup takes the group's order again."""
+        gid = self.panel_at_group or "within"
+        heading = self._subgroup_at()
+        if heading is not None:
+            return self._sort_subgroup(gid, heading, step)
+        cycle = self._sort_cycle(gid)
+        how = cycle[(cycle.index(self._sort_of(gid)) + step) % len(cycle)]
+        self.panel_sorts = {k: v for k, v in self.panel_sorts.items() if not k.startswith(gid + "/")}
+        self.panel_sorts[gid] = how
+        on_heading = not self.panel_on_item
+        response = self._go_to_group(gid)
+        if on_heading:
+            label = next(g["label"] for g in self.panel() if g["id"] == gid)
+            response.speak(label, ASSERTIVE)
+        return response
+
+    def _sort_subgroup(self, gid: str, heading: str, step: int) -> Response:
+        cycle = self._subgroup_cycle(gid, heading)
+        now = self.subgroup_sort(gid, heading) or self._sort_of(gid)
+        # A group's order its subgroup does not have, as route order for a list that is not a route: from the start.
+        how = cycle[(cycle.index(now) + step) % len(cycle)] if now in cycle else cycle[0 if step > 0 else -1]
+        self.panel_sorts[f"{gid}/{heading}"] = how
+        response = Response(focus={"region": "panel", "group": gid, "item": heading}, panel_stale=True)
+        if self.panel_item == heading:   # the focus does not move, so its heading is said here
+            items = next(g["items"] for g in self.panel() if g["id"] == gid)
+            response.speak(next((i["label"] for i in items if i["id"] == heading), ""), ASSERTIVE)
+        return response
+
+    def _step_group(self, step: int) -> Response:
+        """Ctrl+Down and Ctrl+Up in the Information panel: the next or previous group's heading, from an item or
+        a heading (P4-T17ak). At the last or first group the focus stays on that heading and it is said, as the
+        focus would not move to make the screen reader say it."""
+        ids = registry.panel_groups()
+        here = self.panel_at_group if self.panel_at_group in ids else ids[0]
+        there = ids.index(here) + step
+        if not 0 <= there < len(ids):
+            response = self._go_to_group(here)
+            response.speak(next(g["label"] for g in self.panel() if g["id"] == here), ASSERTIVE)
+            return response
+        return self._go_to_group(ids[there])
+
+    def _go_to_group(self, group: str) -> Response:
+        """Shift and a number: go to that group (INF-10, DP109). The focus is then in it, so a lazy
+        group is filled, whether or not the shell has it open yet."""
+        if self.shape is not None:
+            return self._shape_go_to_group(group)
+        self.panel_at_group = group
+        # On the group's heading, opened, so its count is heard first (P3-T19c, checklist 6.3).
+        return Response(focus={"region": "panel", "group": group, "heading": True}, panel_stale=True)
+
+    def _closed_group(self, gid: str, current) -> dict:
+        """A lazy group not yet opened: its heading, with no count, and no items."""
+        return {"id": gid, "label": self._heading_name(gid, current), "items": [], "empty": None,
+                "filled": False}
+
+    def _heading_name(self, gid: str, current) -> str:
+        """The group's name, with the current feature's for a group about it: "Bordering France"."""
+        name = say(f"panel.{gid}")
+        if gid == "search" and self.search_title:   # after a query: "Rivers crossing Germany" (P3-T10a)
+            return self.search_title
+        if panel_table.GROUPS[gid].about_current and current is not None and self.current_bookmark is None:
+            if gid == "overlapping" and self._geometry(current) == "line":   # DP231, P4-T17bd
+                return say("overlapping.heading_line", name=current.name)
+            return say("panel.about", group=name, name=current.name)
+        return name
+
+    def _fill_group(self, gid: str, current, heading: float | None) -> dict:
+        """A lazy group, filled. Each filler gives its items, and keeps each item's place for Enter and
+        Space in self._spots, under (group, item id). A group about the current feature is empty where
+        there is none, as at a place in no area."""
+        name = self._heading_name(gid, current)
+        mark = self.current_bookmark
+        if panel_table.GROUPS[gid].about_current and mark is not None:   # a point has no relationships (P4-T8d)
+            items, empty = [], say("bookmark_current.group", name=mark.name)
+        elif panel_table.GROUPS[gid].about_current and current is None:
+            items, empty = [], say("place.none")
+        else:
+            items, empty = getattr(self, f"_group_{gid}")(current, heading)
+        if gid != "search":
+            self._apart_items(items)
+        label = self._count_label(name, items)
+        if items and items[-1].get("report"):   # the first PANEL_FIRST, then Run report: the count is of them all
+            label = self._count_label(name, self._reports.lists[items[-1]["id"]][3])
+        return {"id": gid, "label": label, "items": items, "empty": empty, "filled": True}
+
+    def _spot_of(self, area) -> tuple[float, float]:
+        """Where Enter goes for a feature in a group about the current feature, and where Space hears it
+        from: an area's centre, as Within's (DP155, P4-T17ad); a point's own point; a line's point on it."""
+        return centre_of(area.record)
+
+    def _near_items(self, gid: str, nears: list, heading: float | None) -> list[dict]:
+        """Items for many features at once, each already measured to its nearest point (Store.nearest_many), as
+        Contains and Down list them (P3-T29c, INF-4): "River Itchen, 4.5 kilometres north-west"; an area you are
+        in, "Hampshire, you are inside"; a line or a place where you are, "River Itchen, here". Enter and Space use
+        that nearest point."""
+        out = []
+        for near in nears:
+            area = near.area
+            if self._geometry(area) == "area":
+                key = "contains.inside" if near.inside else "contains.item"
+            else:
+                key = "contains.here" if near.distance_m < HERE_M else "contains.item"
+            self._spots[(gid, area.id)] = (area, near.lat, near.lon)
+            out.append(self._item_at(gid, area, area.id, key, near.lat, near.lon, heading, near.distance_m,
+                                     near.bearing_deg))
+        return out
+
+    def _item_at(self, gid: str, area, item_id: str, label_key: str, lat: float, lon: float, heading,
+                 distance: float, bearing: float, **fields) -> dict:
+        label = say(label_key, name=area.name, distance=words.distance_text(distance, self._units()),
+                    direction=words.direction_text(bearing, self.settings["bearing"], heading), **fields)
+        ahead = describer.facing(self.world) or 0.0
+        return panel_table.item(item_id, label, area.name, distance, bearing - ahead)
+
+    def _point_item(self, gid: str, area, item_id: str, label_key: str, lat: float, lon: float, heading,
+                    **fields) -> dict:
+        """An item about one point, such as the end of a shared border or a crossing (P3-T24f): Space hears it
+        from there, and Enter goes there, not to the feature's own point."""
+        distance, bearing, _ = geodesy.inverse(self.world.lat, self.world.lon, lat, lon)
+        self._spots[(gid, item_id)] = (area, lat, lon, True)
+        return self._item_at(gid, area, item_id, label_key, lat, lon, heading, distance, bearing, **fields)
+
+    def _panel_base(self) -> dict:
+        """Within, Nearby, and Crossed and passed, made as in Phase 2, at every refresh: their headings
+        keep their counts at every step. Kept until the place, the zoom or a setting they use changes."""
+        zoom = self.world.zoom_m
+        shown = self.visible.shown_layers(zoom)
+        heading = describer.words_facing(self.world, self.settings)
+        # A line or a place that is the current feature is Within's first item (P3-T29h, INF-10, LOC-4), so
+        # the key holds the current feature: the item appears and goes at once.
+        current = self.current_feature
+        current = current if current is not None and self._geometry(current) != "area" else None
+        key = (self.world.lat, self.world.lon, self.settings["units"], self.settings["bearing"],
+               self.settings["nearby_count"], zoom, shown, heading, self._interval(), self._crossed_gen,
+               id(self.crossed), self._crossed_waiting is not None, current.id if current is not None else None,
+               tuple(self.map_size),
+               self._window().view.up, self._subgroup_sorts("crossed"))
+        if self._panel_cache and self._panel_cache["key"] == key:
+            return self._panel_cache
+        units = self.settings["units"]
+        within = []
+        within_spots = {}
+        if current is not None:
+            near_lat, near_lon = self._nearest_point_of(current)
+            distance, bearing, _ = geodesy.inverse(self.world.lat, self.world.lon, near_lat, near_lon)
+            within.append(panel_table.item(current.id, say(
+                "within.current_here" if distance < HERE_M else "within.current_item", name=current.name,
+                distance=words.distance_text(distance, units),
+                direction=words.direction_text(bearing, self.settings["bearing"], heading)),
+                current.name, distance, bearing - (describer.facing(self.world) or 0.0)))
+            within_spots[("within", current.id)] = (current, near_lat, near_lon)
+        listed = []
+        # Smallest first by the area's size alone, whatever its layer: the Territorial waters of France, smaller
+        # than the North Atlantic Ocean, come before it (P4-T17ac). "Where am I" keeps the view's layer order.
+        for a in sorted(self.areas, key=lambda a: getattr(a, "area_km2", 0.0)):   # stable: ties and unsized keep their order
+            if _unparished(a.id):
+                continue   # land in no parish is left out of Within (P5-T8a, DP243)
+            if self._same_as_one_before(a, listed):
+                continue   # the same land under the same name, listed once, as Space says it (P4-T14k, DP198)
+            listed.append(a)
+        named = self._named_apart(listed)
+        area_items = []
+        for a in listed:   # the distance and direction to its centre, as Nearby has (P2-T17k, DP155)
+            distance, bearing, _ = geodesy.inverse(self.world.lat, self.world.lon, *centre_of(a.record))
+            area_items.append(panel_table.item(a.id, say(
+                "within.here" if distance < HERE_M else "within.item", name=named[a.id],
+                distance=words.distance_text(distance, units),
+                direction=words.direction_text(bearing, self.settings["bearing"], heading)),
+                a.name, distance, bearing - (describer.facing(self.world) or 0.0)))
+        inside = {a.id for a in self.areas}   # Contains is never limited by the zoom (ANN-7)
+        count = self.settings["nearby_count"]
+        # Nearby searches the map window, never listing a feature wholly outside it (P4-T17az, NAV-13), and lists
+        # only visible features.
+        window = self._window()
+        limit = count + len(inside) + 1
+        while True:
+            near = self.store.nearby(self.world.lat, self.world.lon, window.reach_m, limit=limit, exclude=inside,
+                                     window=window, shown_m=zoom,
+                                     layers=shown, zoom_km=zoom / 1000.0, accept=lambda a: not _unparished(a.id)
+                                     and self.visible.big_enough(self.layers.get(a.layer), a.record, zoom)
+                                     and self._interval_ok(a.record))
+            # A line you are on, such as the graticule's 100 degrees west at 100 degrees west, is not
+            # nearby, as an area you are in is not: it was listed as "0 metres north" (P2-T18e); Within lists it,
+            # "On A2" (the PO, 11 December 2026). Nor is a place you are at, such as Winchester on its point
+            # (P3-T29b, INF-7).
+            found = len(near)
+            near = [n for n in near if self._geometry(n.area) == "area"
+                    or n.distance_m >= (ON_LINE_M if self._geometry(n.area) == "line" else HERE_M)]
+            if len(near) >= count or found < limit:   # enough, or there are no more to ask for
+                break
+            limit += count   # some were left out: ask for more so that Nearby still has its count
+        # The lines you are on, after the current feature and before the areas; Enter on one makes it current, so N
+        # can enter network mode on it. The current feature is not listed again. As the areas you are in, they are
+        # not limited by the scale (ANN-7): a street you are on at 1 kilometres, where streets are not drawn, is
+        # listed, but only from layers that are on (the PO, 11 December 2026).
+        line_layers = {layer.id for layer in self.layers.layers() if layer.on and layer.geometry == "line"}
+        on_lines = [n for n in self.store.nearby(self.world.lat, self.world.lon, ON_LINE_M, limit=20,
+                                                 layers=line_layers, exclude=inside,
+                                                 accept=lambda a: self._interval_ok(a.record))
+                    if self._geometry(n.area) == "line" and n.distance_m < ON_LINE_M]
+        on_items = []
+        for n in on_lines:
+            if current is not None and n.area.id == current.id:
+                continue
+            on_items.append(panel_table.item(n.area.id, say("within.on", name=n.area.name), n.area.name,
+                                             n.distance_m, n.bearing_deg - (describer.facing(self.world) or 0.0)))
+            within_spots[("within", n.area.id)] = (n.area, n.lat, n.lon)
+        within += on_items + area_items
+        # Within: you are inside, so its place is the centre of the area (the PO's answer, 8 November 2026): the
+        # centre the build stored, where Enter in hierarchy mode and search go too (P4-T17ad).
+        self._spots = {("within", a.id): (a, *centre_of(a.record)) for a in self.areas}
+        self._spots.update(within_spots)
+        self._spots.update({("nearby", n.area.id): (n.area, n.lat, n.lon) for n in near[:count]})
+        self._spots.update({("crossed", c.area.id): (c.area, c.lat, c.lon) for c in self.crossed})
+        ahead = describer.facing(self.world) or 0.0
+        nearby = [panel_table.item(n.area.id, describer.nearby_label(n, units, self.settings["bearing"], heading),
+                                   n.area.name, n.distance_m, n.bearing_deg - ahead) for n in near[:count]]
+        self._apart_items(nearby)
+        crossed = self._crossed_items(heading)
+        self._apart_items(crossed)
+        groups = {g["id"]: dict(g, filled=True) for g in [
+            {"id": "within", "label": self._group_label("within", within), "items": within, "empty": say("place.none")},
+            {"id": "nearby", "label": self._group_label("nearby", nearby), "items": nearby, "empty": say("nearby.none")},
+            {"id": "crossed", "label": self._group_label("crossed", self.crossed), "items": crossed,
+             "empty": say("crossed.none")},
+        ]}
+        if self._crossed_waiting is not None:   # kept until the group is opened: no count yet (DP234)
+            groups["crossed"] = self._closed_group("crossed", None)
+        # "lazy" keeps the lazy groups once filled, by group: (what they were made from, the group).
+        self._panel_cache = {"key": key, "groups": groups, "heading": heading, "lazy": {}}
+        return self._panel_cache
+
+    def _nearest_point_of(self, feature) -> tuple[float, float]:
+        """The point of a line or a place that Within's first item measures to and Enter goes to: its nearest
+        point to where you are, measured on its real shape by Store.measure, as Nearby measures it, not to its
+        bounding box. For a place that is its point, the same one a search or Enter on Nearby arrives at
+        (P3-T29h)."""
+        near = self.store.measure(feature, self.world.lat, self.world.lon)
+        if near is not None:
+            return near.lat, near.lon
+        return self._spot_of(feature)
+
+    def _geometry(self, area) -> str:
+        layer = self.layers.get(area.layer)
+        return layer.geometry if layer is not None else "area"
+
+    @classmethod
+    def _group_label(cls, group: str, items: list) -> str:
+        """A group heading with how many items it holds, such as "Nearby, 5 items" (P2-T17k,
+        desktop checklist 10.4). Go to Nearby and the like keep the plain name."""
+        return cls._count_label(say(f"panel.{group}"), items)
+
+    @staticmethod
+    def _count_label(name: str, items: list) -> str:
+        """A heading's name with how many items it holds: "Bordering France, 8 items". A heading inside the
+        group counts as one item, as NVDA's "1 of 3" does."""
+        n = len(items)
+        return say("panel.count_none", group=name) if n == 0 else (
+            say("panel.count_one", group=name) if n == 1 else say("panel.count", group=name, count=f"{n:,}"))
+
+    def _crossed_items(self, heading: float | None) -> list[dict]:
+        """The list's items under a heading for each layer, in the layer order, such as "Rivers 3" (P4-T17bf, DP233),
+        each nearest first (P4-T14h), with its distance and direction from where you are now, relative to the way
+        you face (ANN-2, NAV-12). Under each its first PANEL_FIRST, then Run report holding every one of the move's
+        of that layer."""
+        units, style, w = self.settings["units"], self.settings["bearing"], self.world
+        by_layer: dict[str, list[dict]] = {}
+        for c in self.crossed:
+            distance, bearing, _ = geodesy.inverse(w.lat, w.lon, c.lat, c.lon)
+            fields = {"name": c.area.name, "distance": words.distance_text(distance, units),
+                      "direction": words.direction_text(bearing, style, heading),
+                      "closest": words.distance_text(c.closest_m, units)}
+            kind = {"crossed": "crossed", "passed over": "passed_over", "passed": "passed"}[c.kind]
+            if distance < HERE_M:   # the step ended on it: "here", not "0 metres north" (P2-T18e)
+                kind += "_here"
+            by_layer.setdefault(c.area.layer, []).append(panel_table.item(
+                c.area.id, say(f"crossed.{kind}", **fields), c.area.name, distance,
+                bearing - (describer.facing(w) or 0.0)))
+        out = []
+        for layer in self._layers_in_order(by_layer):
+            items = sorted(by_layer[layer.id], key=lambda i: (i["distance_m"], i["id"]))
+            children = self._reports.capped("crossed", layer.id, items, [i["id"] for i in items],
+                                            "report.title_crossed", layer=layer.name)
+            out.append(panel_table.heading("crossed:" + layer.id,
+                                           self._heading_count(layer.name, children, len(items)),
+                                           children, name=layer.name))
+        return out
+
+    def _focus_panel(self, **_a) -> Response:
+        item, group = self.panel_item, self.panel_group
+        known = {(g["id"], i["id"]) for g in self.panel() for i in panel_table.walk(g["items"])}
+        if (group, item) not in known:
+            group = next((g for g, i in known if i == item), None)
+        if group is None:
+            item = self.areas[0].id if self.areas else None
+        return Response(focus={"region": "panel", "group": group or "within", "item": item}, panel_stale=True)
+
+    def _select(self, item: str | None = None, group: str | None = None, **_a) -> Response:
+        """The item focused in the Information panel, and its group (within, nearby or crossed).
+        A group heading comes with no item: F3 still goes back to the item last focused, but
+        Hear its direction is then on the heading, not on that item (P2-T17f)."""
+        self.panel_on_item = bool(item)
+        self.panel_at_group = group or self.panel_at_group
+        if item:
+            self.panel_item, self.panel_group = item, group
+        if panel_table.is_heading(item):   # a heading inside a group, such as Contains' "Regions 13"
+            item = None
+        if item == self.selected:
+            return Response()
+        self.selected = item
+        r = Response(redraw=True, details_stale=True)
+        if self.shape is not None and item:
+            r.sweep = self._shape_item_beep(item)   # where the part or group lies (P6-T30, P6-T33)
+        return r

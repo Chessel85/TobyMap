@@ -221,7 +221,7 @@ def test_the_numbers_for_the_panel():
                               "Whole outline: 1.00 times as long as if it were smooth."]
     assert nums["widest"][0] == "Circle: 110 kilometres across."
     assert nums["widest"][1].startswith("Centre of the circle: ")
-    assert [d["title"] for d in M.describe(m)] == ["Tall or wide", "Compact, solid and smooth", "Tapering",
+    assert [d["title"] for d in M.describe(m)] == ["Tall or wide", "Shape and outline", "Tapering",
                                                    "Balance", "Parts", "Coast and border", "Widest point"]
 
 

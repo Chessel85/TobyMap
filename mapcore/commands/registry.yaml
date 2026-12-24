@@ -172,7 +172,7 @@ commands:
   - {name: shape.measures, label: Say every measure, region: shape}
   - {name: shape.position, label: Say the grid position and the size of the grid, region: shape}
   - {name: shape.measure_1, label: "Say the measure Tall or wide", region: shape}
-  - {name: shape.measure_2, label: "Say the measure Compact, solid and smooth", region: shape}
+  - {name: shape.measure_2, label: "Say the measure Shape and outline", region: shape}
   - {name: shape.measure_3, label: "Say the measure Tapering", region: shape}
   - {name: shape.measure_4, label: "Say the measure Balance", region: shape}
   - {name: shape.measure_5, label: "Say the measure Parts", region: shape}

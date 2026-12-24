@@ -85,7 +85,7 @@ Built in TobyMap as P6-T26 and P6-T28.
 
 ## Built, to be reviewed: the measures (21 December 2026)
 
-Built in TobyMap as P6-T26. M says all seven, and 1 to 7 say one each: tall or wide; compact, solid and smooth; tapering; balance; parts; coast and border; and widest point. Each is a sentence in plain words, and opens in the panel to its numbers. Which to keep is under "To do".
+Built in TobyMap as P6-T26. M says all seven, and 1 to 7 say one each: tall or wide; shape and outline; tapering; balance; parts; coast and border; and widest point. Each is a sentence in plain words, and opens in the panel to its numbers. Which to keep is under "To do".
 
 # Breaking Multipolygons Up 
 

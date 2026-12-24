@@ -5,7 +5,7 @@ numbers in the Information panel:
 
 1. Long or round: the long side of the smallest rectangle, turned to any angle, that holds the shape, over its
    short side, and the long side's direction.
-2. Compact, solid and smooth: the Polsby-Popper score, solidity and convexity, put together in plain words.
+2. Shape and outline: the Polsby-Popper score, solidity and convexity, put together in plain words.
 3. Tapering: the long side cut into 10 slices across, and the width of land in each.
 4. Balance: which half of the shape's box holds the most of its area.
 5. Fragments: how many parts, the largest part's share, and the others in size bands.
@@ -507,7 +507,7 @@ def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Mea
     tolerance = max(SIMPLIFY_SHARE * long_m, GRID_M)
     rings = _rings(geom, tolerance)
     perimeter = sum(float(np.hypot(*(xy[1:] - xy[:-1]).T).sum()) for xy in rings) or geom.length
-    # 2. Compact, solid and smooth.
+    # 2. Shape and outline.
     hull = geom.convex_hull
     compact = 4.0 * math.pi * area / (perimeter * perimeter) if perimeter > 0 else 0.0
     solid = area / hull.area if hull.area > 0 else 1.0
@@ -615,7 +615,7 @@ def _angle_words(bearing: float) -> str:
 
 
 def character_words(m: Measures) -> str:
-    """Compact, solid and smooth, in plain words: "Compact and blocky, with smooth borders."."""
+    """Shape and outline, in plain words: "Compact and blocky, with smooth borders."."""
     t = _t()["character"]
     if m.ratio >= 3.0:
         body = t["long_narrow"]

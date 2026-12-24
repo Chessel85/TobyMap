@@ -355,7 +355,7 @@ def test_the_panel_lists_the_measures_the_show_tree_and_the_view(make):
     assert [g["id"] for g in groups] == ["shape_choice", "shape_listen", "shape_measures", "shape_view"]
     choice, _listen, measures, _view = groups
     assert measures["label"] == f"Measures of {name}, 7 items"
-    titles = ["Tall or wide", "Compact, solid and smooth", "Tapering", "Balance", "Parts", "Coast and border",
+    titles = ["Tall or wide", "Shape and outline", "Tapering", "Balance", "Parts", "Coast and border",
               "Widest point"]
     for item, title, d in zip(measures["items"], titles, s.shape.described):
         assert item["label"] == f"{title}: {d['words']}"

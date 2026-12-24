@@ -108,7 +108,7 @@ def test_run_report_opens_the_report_with_no_name_read(atlantic, monkeypatch):
     layer = s.layers.get("countries").name
     assert r.dialog["title"] == say("report.title_shores", name=s.current_feature.name, layer=layer, count="48")
     assert r.dialog["close"] == "report.close" and r.dialog["go"] == "report.go"
-    assert [o["id"] for o in r.dialog["sorts"]] == ["distance", "bearing", "name"]
+    assert [o["id"] for o in r.dialog["sorts"]] == ["distance", "bearing", "name", "area"]
     assert r.report["count"] == 48 and r.report["shown"] == 48 and not r.report["names_read"]
     assert r.report_names
     assert read == []

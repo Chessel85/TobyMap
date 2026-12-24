@@ -64,6 +64,14 @@ def test_down_moves_through_the_list_asking_for_more_rows(page, site_url):
     assert page.locator("#report-place").inner_text() == f"31 of {size:,}"
 
 
+def test_largest_first_puts_the_largest_country_first(page, site_url):
+    """P6-T65: the Order list has it for a list of areas."""
+    open_report(page, site_url)
+    page.locator("#report-sort").select_option(label="Largest first")
+    page.wait_for_function("document.querySelector('#report-row-0').textContent.startsWith('Canada,')", timeout=30000)
+    assert page.locator("#report-sort").input_value() == "area"
+
+
 def test_the_filter_narrows_the_list(page, site_url):
     open_report(page, site_url)
     before = int(page.locator("#report-list [role=option]").first.get_attribute("aria-setsize"))

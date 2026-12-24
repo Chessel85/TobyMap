@@ -565,6 +565,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T57: at your request, the trace keeps sounding through a change of scale, in and out. Opus.
 * [x] P6-T59: from your answer to DP338, each subgroup of the Information panel is sorted by itself, areas largest first and lines longest first too; and Contained by's subgroup headings say how many there are in all. Requirements: INF-4, INF-10, SRB-4. Opus.
 * [ ] P6-T60 to P6-T64: making changes faster, at your request: kept test packs, testing only the area, the two unreliable browser tests, and splitting session.py. The tasks and their tick boxes are in docs/plan/faster-changes.md. Opus.
+* [x] P6-T65: at your request, the Run report can be put largest first when it holds only areas, and longest first when it holds only lines. Requirement: INF-10. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

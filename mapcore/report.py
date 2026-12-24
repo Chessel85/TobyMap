@@ -15,8 +15,13 @@ Names are read only when needed (P4-T17ba1, choice 1 of docs/plan/p4-t17ba-timin
 with its distances and bearings only, to each feature's centre in the feature table (P4-T17ad); the rows in view read their own names; the rest
 are read in the background (MapSession.report_names_job). Name order and the filter need every name: asked for
 before they are read, they wait (`pending`) and are made when the names come (give_all_names).
+
+A list of areas can also be put largest first, and one of lines longest first (P6-T65). That order too is worked out
+when it is asked for, in the background and in the same way (Store.size_order), and waits as name order does.
 """
 from __future__ import annotations
+
+import time
 
 import numpy as np
 
@@ -48,12 +53,17 @@ class Report:
     is the way you face, so bearings are clockwise from it, as in the panel; 0 where no facing is set (north)."""
 
     def __init__(self, ids: list[str], lats, lons, lat: float, lon: float, ahead: float = 0.0,
-                 names: list[str] | None = None, extras: list[str] | None = None):
+                 names: list[str] | None = None, extras: list[str] | None = None, by_size: str | None = None):
         self.ids = list(ids)
         # Words said after each name in place of its distance and direction, as a part's share of its area, with
         # the order it was given in, largest first, as the first order (P6-T35).
         self.extras = list(extras) if extras is not None else None
         self.sorts = ((SIZE,) + SORTS) if extras is not None else SORTS
+        # "area" for a list of areas, "length" for one of lines (panel.SIZES): one more order (P6-T65), worked out
+        # when first asked for and given with give_size_order.
+        self.by_size = by_size
+        if by_size is not None:
+            self.sorts += (by_size,)
         self.lats = np.asarray(lats, dtype=np.float64)
         self.lons = np.asarray(lons, dtype=np.float64)
         if len(self.ids):
@@ -83,7 +93,7 @@ class Report:
 
     @property
     def waiting(self) -> bool:
-        """An order or filter waits for the names."""
+        """An order or filter waits for the names, or for the sizes."""
         return self.pending is not None
 
     def unnamed(self, places) -> list[int]:
@@ -102,10 +112,22 @@ class Report:
             if self.names[k] is None:
                 self.names[k] = str(name)
         self.names_read = True
+        return self._waited()
+
+    def _waited(self) -> bool:
+        """What waited is made, if all it waited for has come; True when it was."""
         waited, self.pending = self.pending, None
-        if waited is not None:
-            self.choose(**waited)
-        return waited is not None
+        return waited is not None and self.choose(**waited)
+
+    @property
+    def needs_sizes(self) -> bool:
+        """The order that waits is the one by size, not worked out yet."""
+        return self.pending is not None and self.pending["sort"] == self.by_size and self.by_size not in self._orders
+
+    def give_size_order(self, order) -> bool:
+        """The order by size, worked out: places in ids. The order that waited is made now; True when one was."""
+        self._orders[self.by_size] = np.array(order, dtype=np.intp)
+        return self._waited()
 
     def keys(self) -> list[str]:
         """Each name made plain, as search compares names: no accents, lower case (made once, when first needed,
@@ -132,13 +154,15 @@ class Report:
 
     def choose(self, sort: str | None = None, text: str | None = None) -> bool:
         """The order and the filter: the items whose plain name holds the plain text typed, in that order. Name
-        order or a filter before every name is read waits (pending), and the list stays as it is: False then."""
+        order or a filter before every name is read waits (pending), as does the order by size before it is worked
+        out, and the list stays as it is: False then."""
         sort = sort if sort in self.sorts else None
         # What waits already is kept: name order chosen, then a filter typed, both wait.
         was = self.pending or {"sort": self.sort, "text": self.text}
         new_sort = was["sort"] if sort is None else sort
         new_text = was["text"] if text is None else text
-        if not self.names_read and (new_sort == "name" or normalise(new_text)):
+        if (not self.names_read and (new_sort == "name" or normalise(new_text))) or \
+                (new_sort == self.by_size and new_sort is not None and new_sort not in self._orders):
             self.pending = {"sort": new_sort, "text": new_text}
             return False
         self.pending = None
@@ -165,6 +189,8 @@ def is_report_line(item_id: str | None) -> bool:
 
 
 ROWS_AT_A_TIME = 25   # the shells ask for the rows in view in runs of this many
+AREAS_AT_ONCE = 1000   # a list of this many areas or fewer is put largest first at once, with nothing to wait for
+SLICE_S = 0.25   # names_now works on an order by size for this long, then lets the web worker answer what waits
 
 
 class ReportDialog:
@@ -174,7 +200,8 @@ class ReportDialog:
     (MapSession.report_rows), and run report.sort, report.filter, report.go and report.close. Each response that
     changes the list has `report` (state). The names are read in the background: a response with report_names set
     asks the shell to run MapSession.report_names_job, report_names_read off its own thread, then
-    report_names_finish (the web: report_names_now when the worker is idle)."""
+    report_names_finish (the web: report_names_now when the worker is idle). An order by size is worked out by a job
+    of the same kind (P6-T65), after the names' own: one job at a time, and the answer that ends one asks for the next."""
 
     def __init__(self, session, response):
         self.s = session
@@ -186,7 +213,9 @@ class ReportDialog:
         self.group: str | None = None
         self.title = ""
         self._gen = 0
-        self._job: dict | None = None
+        self._jobs: list[dict] = []   # waiting to be done: {"gen", "ids"} for the names, with "steps" for sizes
+        self._running = False   # a job of this report has been taken and has not come back
+        self._sizing = False   # the order by size is asked for already
 
     # The panel's line. -----------------------------------------------------------------------------------------
 
@@ -256,11 +285,14 @@ class ReportDialog:
             lats, lons, found = self.s.store.centres_of(ids)
             kept = [ids[k] for k in np.flatnonzero(found).tolist()]
             lats, lons = lats[found], lons[found]
-            self.report = Report(kept, lats, lons, w.lat, w.lon, ahead=describer.facing(w) or 0.0)
+            self.report = Report(kept, lats, lons, w.lat, w.lon, ahead=describer.facing(w) or 0.0,
+                                 by_size=self._size_of(kept))
         self.group = gid
         self.title = say(title, count=f"{self.report.count:,}", **values)
         self._gen += 1
-        self._job = {"gen": self._gen, "ids": kept} if kept else None
+        self._jobs = [{"gen": self._gen, "ids": kept}] if kept else []
+        self._running = False
+        self._sizing = False
         words = {k: say(f"report.{k}") for k in ("sort_label", "filter_label", "list_label", "go", "centre")}
         words["close"] = say("ui.close")
         r = self.Response(dialog={
@@ -273,8 +305,19 @@ class ReportDialog:
             "sort_command": "report.sort", "filter_command": "report.filter", "go": "report.go",
             "close": "report.close"})
         r.report = self.state()
-        r.report_names = self._job is not None
+        r.report_names = bool(self._jobs)
         return r
+
+    def _size_of(self, ids: list[str]) -> str | None:
+        """"area" when every item is an area, "length" when every one is a line; None for a mixture, or for places."""
+        sizes: dict[str | None, str | None] = {}
+        for i in ids:
+            layer = self.s.store.layer_of(i)
+            if layer not in sizes:
+                sizes[layer] = self.s._size_of_layer(layer)
+                if len(set(sizes.values())) > 1:
+                    return None
+        return next(iter(sizes.values()), None)
 
     def state(self) -> dict:
         """What the shell shows of the list after a change: how many rows, the words for the count shown, the order
@@ -330,14 +373,24 @@ class ReportDialog:
 
     def choose(self, sort: str | None = None, text: str | None = None, **_a):
         """report.sort and report.filter: the order, or the filter's text. Before the names are read, name order and
-        the filter wait for them, and say so; the list stays as it was until then."""
+        the filter wait for them, and say so; the list stays as it was until then. So does the order by size, worked
+        out the first time it is chosen; a short list of areas is done at once."""
         from mapcore.describe import say
         rep = self.report
         if rep is None:
             return self.Response()
         r = self.Response()
-        if not rep.choose(sort=sort, text=text):
-            r.speak(say("report.waiting"))
+        made = rep.choose(sort=sort, text=text)
+        if rep.needs_sizes and not self._sizing:
+            steps = self.s.store.size_order(rep.ids, rep.by_size)
+            if rep.by_size == "area" and rep.count <= AREAS_AT_ONCE:
+                made = rep.give_size_order([got for got in steps if got is not None][-1])
+            else:
+                self._sizing = True
+                self._jobs.append({"gen": self._gen, "steps": steps})
+                r.report_names = not self._running
+        if not made:
+            r.speak(say(f"report.waiting_{rep.by_size}" if rep.needs_sizes else "report.waiting"))
         r.report = self.state()
         return r
 
@@ -380,24 +433,35 @@ class ReportDialog:
         self.report = None
         self.group = None
         self._gen += 1
-        self._job = None
+        self._jobs = []
+        self._running = False
         return self.Response(report={"open": False})
 
     # The names, in the background. ---------------------------------------------------------------------------
 
     def names_job(self) -> dict | None:
-        """The names read waiting to be done, taken, or None. Call on the shell's own thread."""
-        job, self._job = self._job, None
-        return job
+        """The next read waiting to be done, taken, the names' or the order by size's; None when there is none or
+        one is still being done. Call on the shell's own thread."""
+        if self._running or not self._jobs:
+            return None
+        self._running = True
+        return self._jobs.pop(0)
 
     def names_read(self, job: dict, cancelled=None) -> list | None:
-        """Read the job's names. Safe on another thread: it only reads the store. None when the report has closed
+        """Read the job's names, or work out its order. Safe on another thread: it only reads the store. None when the report has closed
         or another has opened since, or `cancelled` says to stop."""
         from mapcore.store.store import Cancelled
 
         def stale() -> bool:
             return job["gen"] != self._gen or (cancelled is not None and cancelled())
 
+        if "steps" in job:
+            for order in job["steps"]:
+                if stale():
+                    return None
+                if order is not None:
+                    return order
+            return None
         try:
             names = self.s.store.names_of(job["ids"], cancelled=stale)
         except Cancelled:
@@ -409,17 +473,38 @@ class ReportDialog:
         and how many are shown is said. Call on the shell's thread."""
         from mapcore.describe import say
         rep = self.report
-        if names is None or rep is None or job["gen"] != self._gen:
+        if rep is None or job["gen"] != self._gen:
             return self.Response()
-        r = self.Response()
+        self._running = False
+        r = self.Response(report_names=bool(self._jobs))
+        if "steps" in job:
+            self._sizing = False
+            if names is None:   # it could not be worked out: the list stays in the order it was in
+                rep.pending = None
+            elif rep.give_size_order(names):
+                r.speak(say(f"report.ready_{rep.by_size}", shown=f"{rep.shown:,}", count=f"{rep.count:,}"))
+            r.report = self.state()
+            return r
+        if names is None:
+            return r
         if rep.give_all_names(self._named(names)):
             r.speak(say("report.ready", shown=f"{rep.shown:,}", count=f"{rep.count:,}"))
         r.report = self.state()
         return r
 
     def names_now(self):
-        """The whole read at once, for the web worker when it is idle, and for tests."""
+        """The whole read at once, for the web worker when it is idle, and for tests. An order by size is worked out
+        for SLICE_S at a time: until it is done the answer asks, with report_names, to be called again."""
         job = self.names_job()
         if job is None:
             return self.Response()
+        if "steps" in job:
+            until = time.perf_counter() + SLICE_S
+            for order in job["steps"]:
+                if order is not None:
+                    return self.names_finish(job, order)
+                if time.perf_counter() >= until:
+                    self._jobs.insert(0, job)
+                    self._running = False
+                    return self.Response(report_names=True)
         return self.names_finish(job, self.names_read(job))

@@ -2169,25 +2169,63 @@ class Store:
             batch = order[done:done + 500]
             if len(areas) >= most and self.AREA_OF_WIDTH * widths[batch[0]] ** 2 < sorted(areas.values())[-most]:
                 break
-            by_pack: dict[int, list[int]] = {}
-            for k in batch:
-                areas[k] = 0.0
-                if k in where:
-                    by_pack.setdefault(where[k][0], []).append(k)
-                else:   # in several packs: the whole feature's size, not that of a regional pack's part of it
-                    whole = self.feature(identifiers[k])
-                    areas[k] = float(whole.record.get("area_km2") or 0.0) if whole is not None else 0.0
-            for p, ks in by_pack.items():
-                try:
-                    records = self._indexes[p].pack.features_of([where[k][1] for k in ks])
-                except DamagedRecord as exc:
-                    self._note(exc)
-                    continue
-                for k in ks:
-                    areas[k] = float((records.get(where[k][1]) or {}).get("area_km2") or 0.0)
+            areas.update(self._areas_of(identifiers, batch, where))
             done += len(batch)
         first = sorted(order[:done], key=lambda k: -areas[k])
         return [identifiers[k] for k in first + order[done:]]
+
+    def _areas_of(self, identifiers: list[str], places, where: dict[int, tuple[int, int]]) -> dict[int, float]:
+        """The area in square kilometres of the features at these places in the list, 0 for none. `where` has the
+        (pack, number) of those one pack alone holds; their records are read together."""
+        areas: dict[int, float] = {}
+        by_pack: dict[int, list[int]] = {}
+        for k in places:
+            areas[k] = 0.0
+            if k in where:
+                by_pack.setdefault(where[k][0], []).append(k)
+            else:   # in several packs: the whole feature's size, not that of a regional pack's part of it
+                whole = self.feature(identifiers[k])
+                areas[k] = float(whole.record.get("area_km2") or 0.0) if whole is not None else 0.0
+        for p, ks in by_pack.items():
+            try:
+                records = self._indexes[p].pack.features_of([where[k][1] for k in ks])
+            except DamagedRecord as exc:
+                self._note(exc)
+                continue
+            for k in ks:
+                areas[k] = float((records.get(where[k][1]) or {}).get("area_km2") or 0.0)
+        return areas
+
+    MEASURED = 1000   # size_order: the lines measured; England's roads take some 12 milliseconds each
+
+    def size_order(self, identifiers, how: str, batch: int = 2000):
+        """A generator that works out the whole list's order by size, for a report (P6-T65): it yields None after
+        each part of the work, so the caller can stop or let something else run, and last the places in the list,
+        largest first. By "area", every area, read in feature number order so each feature group is read once. By
+        "length", the MEASURED lines that reach farthest end to end by their measured length, then the rest in the
+        order of how far they reach."""
+        identifiers = list(identifiers)
+        if how == "area":
+            where = {}
+            for k, identifier in enumerate(identifiers):
+                holding = self._holding(identifier)
+                if len(holding) == 1:
+                    where[k] = holding[0]
+            places = sorted(range(len(identifiers)), key=lambda k: where.get(k, (-1, k)))
+            areas: dict[int, float] = {}
+            for start in range(0, len(places), batch):
+                areas.update(self._areas_of(identifiers, places[start:start + batch], where))
+                yield None
+            yield sorted(range(len(identifiers)), key=lambda k: -areas[k])
+            return
+        place = {identifier: k for k, identifier in enumerate(identifiers)}
+        widest = [place[i] for i in self.largest_first(identifiers, how)]
+        lengths: dict[int, float] = {}
+        for k in widest[:self.MEASURED]:
+            line = self.feature(identifiers[k])
+            lengths[k] = self.length_km(line) if line is not None else 0.0
+            yield None
+        yield sorted(lengths, key=lambda k: -lengths[k]) + widest[self.MEASURED:]
 
     def not_held(self, held: dict[int, tuple[np.ndarray, np.ndarray]], identifier: str) -> bool:
         """Whether, by held_numbers, a feature is surely not inside the area: every pack holding the feature stores

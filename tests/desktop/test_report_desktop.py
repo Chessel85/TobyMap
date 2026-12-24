@@ -75,6 +75,18 @@ def test_the_filter_narrows_the_list_and_the_sort_changes_it(window, qtbot):
     assert window.session._reports.report.sort == "bearing"
 
 
+def test_largest_first_is_worked_out_on_the_thread(window, qtbot, monkeypatch):
+    """P6-T65: chosen while the names may still be being read; the list changes when it is ready."""
+    monkeypatch.setattr("mapcore.report.AREAS_AT_ONCE", 1)
+    box = open_box(window, qtbot)
+    box.sort.setCurrentIndex(box.sort.findData("area"))
+    rep = window.session._reports.report
+    qtbot.waitUntil(lambda: rep.sort == "area", timeout=10000)
+    assert box.sort.currentData() == "area" and box.sort.currentText() == "Largest first"
+    sizes = [window.session.store.feature(rep.ids[k]).area_km2 for k in rep.order]
+    assert sizes == sorted(sizes, reverse=True)
+
+
 def test_enter_goes_to_the_row_and_closes(window, qtbot):
     box = open_box(window, qtbot)
     qtbot.keyClick(box.list, Qt.Key.Key_Return)

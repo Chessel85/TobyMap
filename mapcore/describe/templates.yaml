@@ -1843,6 +1843,8 @@ report:
   sort_distance: "Nearest first"
   sort_bearing: "By direction, clockwise from ahead"
   sort_name: "By name"
+  sort_area: "Largest first"   # a report of areas only, and of lines only (P6-T65)
+  sort_length: "Longest first"
   filter_label: "Filter by name"
   list_label: "Items"
   shown: "{shown} of {count} items shown"
@@ -1851,6 +1853,11 @@ report:
   # Name order and the filter need every name, read in the background after the report opens.
   waiting: "Reading the names. The list changes when they are read."
   ready: "Names read. {shown} of {count} items shown."
+  # The orders by size are worked out when first chosen (P6-T65).
+  waiting_area: "Reading the areas. The list changes when they are read."
+  waiting_length: "Measuring the lengths. The list changes when they are measured."
+  ready_area: "Largest first. {shown} of {count} items shown."
+  ready_length: "Longest first. {shown} of {count} items shown."
 
 # Shape mode's measures (P6-T25; DP331 to DP334). Each measure said in words first, its numbers in the panel.
 # The words are in the glossary: long side, compact, solid, indented, tapering, widest point.

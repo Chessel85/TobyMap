@@ -4,6 +4,12 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+24 December 2026: P6-T65 done, at the PO's request: the Run report's orders by size (INF-10). No pack change and no change in either shell: the core gives the Order list one more choice, and the order is worked out by the job that reads the names (ReportDialog in mapcore/report.py, Store.size_order).
+
+* Up to 1,000 areas are sorted at once. More areas, and any lines, are done in the background: on the desktop's thread, and in the browser in slices of a quarter of a second.
+* Only the 1,000 lines that reach farthest are measured (Store.MEASURED); the rest follow by how far they reach. Measuring all of England's 1.5 million streets would take some 50 minutes.
+* Timed on this laptop with the World pack: 30,000 islands 0.7 seconds, 13,056 lakes 0.8, 12,993 rivers 4.1, 39,677 roads 7.8. The longest slice was 0.4 seconds. Not timed in a browser.
+
 24 December 2026: P6-T60 to P6-T64 done, docs/plan/faster-changes.md. Test packs are kept between runs, tools/area_tests.py runs one area's tests, the two unreliable browser tests are cured (one was a real fault: a box's late close event took the focus back from the map), and session.py is split into mapcore/parts. **Next: "To pick up next" below.** Look first at the continuous integration result of the last push of P6-T64: several Mac jobs did not start on 24 December, as GitHub had no Mac free, so the split still needs a pass on a Mac.
 
 24 December 2026: P6-T59 done, from the PO's answer to DP338 (sorting by subgroup and by size, and totals in Contained by's headings; INF-4, INF-10, SRB-4). No pack change: a line's length is measured from its shapes when it is asked for (Store.length_km), an area's is in its record. The Run report's own orders do not have size yet. panel_sorts holds a subgroup's order under "group/heading id".

@@ -8,17 +8,21 @@ scene(), panel() and details() as needed.
 
 Phase 1 (P1-T7, P1-T8): the location is a WorldState stepped north-fixed over
 the packs through the Store. Every word comes from the templates (3.4).
+
+This file holds the start, the table of commands and what every command goes
+through. The other methods are in mapcore/parts, one file for each part of
+TobyMap (P6-T64). The names imported from there and not used here are given on
+to the shells, the tools and the tests, which import them from this file.
 """
 from __future__ import annotations
 
 import copy
 import math
 import time
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
 
-import numpy as np
 from mapcore import load_yaml
 
 import mapcore
@@ -26,22 +30,18 @@ from mapcore import bookmarks as bookmarks_mod
 from mapcore.bookmark_dialogs import BookmarkDialogs
 from mapcore.pack_manager import PackManager
 from mapcore.report import ReportDialog
-from mapcore import memory
 from mapcore import views as views_mod
 from mapcore import names as names_mod
 from mapcore import settings as settings_mod
 from mapcore.commands import keys as keymaps
 from mapcore.commands import registry
 from mapcore.describe import describer, say, templates, words
-from mapcore.describe.describer import HERE_M
 from mapcore.geo import geodesy
 from mapcore import panel as panel_table
 from mapcore.layers import LayerCatalogue
 from mapcore.layers.catalogue import own_layers
 from mapcore.layers.visible import VisibleRule
 from mapcore.world import WorldState
-from mapcore.sound.stretch import split_rate
-from mapcore import network_mode
 from mapcore.parts.base import (
     ASSERTIVE, BRAILLE, PLACE_LIMIT, POLITE, Response, SEARCH_LIMIT, SPEECH, TRAVELLED_BY_FEATURE, TURN_FRAME_S,
     _touches, _unparished, box_centre, centre_of,
@@ -70,6 +70,11 @@ from mapcore.parts.position import (
 from mapcore.parts.reference import ReferenceAreas
 from mapcore.parts.measuring import MeasureCommands
 from mapcore.parts.go_to import GoToCommands
+from mapcore.parts.beacon import BeaconCommands
+from mapcore.parts.hearing import HearingCommands, SCAN_GAP_S, SCAN_LIMIT
+from mapcore.parts.views import ViewCommands
+from mapcore.parts.drawing import DRAW_LIMIT, DrawingSteps, OCEAN_TYPES, SEA_TYPES, outlined
+from mapcore.parts.options import OptionCommands, REGIONS
 from mapcore.shape.commands import SHAPE_INSTEAD, SHAPE_TALKS_ON, ShapeCommands
 
 DEFAULTS_FILE = Path(__file__).resolve().parent / "defaults.yaml"
@@ -81,11 +86,9 @@ def _region_of(name: str) -> str | None:
         return registry.by_name(name).region
     except KeyError:
         return None
+
+
 PHYSICAL_LAYERS = ("islands", "island-groups", "mountain-ranges", "physical-regions")   # said by size together (P5-T8d, DP250)
-DRAW_LIMIT = 15000   # features a drawing holds at most; the smallest are left out (P3-T24a, DP202)
-SCAN_LIMIT = 12    # items look around plays (P3-T11a, SON-4)
-SCAN_GAP_S = 0.3   # the pause after one item's label before the next item's sound
-REGIONS = ("map", "panel", "details", "menu", "shape", "shape_roam")
 # Holding an arrow key (DP129, DP140). The shells step on a timer of their own, at
 # the times the core gives, so the clicks never wait for the map to be drawn.
 PANEL_SETTLE_S = 0.5    # the panel and Details wait this long after the last move (P4-T16b)
@@ -108,32 +111,11 @@ class _Said:
     record: dict = field(default_factory=dict)
 
 
-# The types of water feature that the outline setting leaves out (P2-T17v, VIS-1). The oceans
-# are the top of the water hierarchy (the VLIZ ocean regions, P3-T1b); seas, bays and straits
-# are below them. A record's type is set by the pack build.
-OCEAN_TYPES = frozenset({"ocean"})
-# Natural Earth's classes of named water (mapdata/stages/seas.py).
-SEA_TYPES = OCEAN_TYPES | {"sea", "gulf", "bay", "strait", "sound", "channel", "fjord", "lagoon", "inlet",
-                           "territorial waters"}   # the territorial waters layer's type (P4-T12a)
-
-
-def outlined(record: dict, setting: str) -> bool:
-    """Whether the current area is outlined on the map, as the setting "Outline the current
-    area" chooses: always, not_oceans, not_water (never for oceans and seas) or never."""
-    kind = record.get("type")
-    if setting == "never":
-        return False
-    if setting == "not_oceans":
-        return kind not in OCEAN_TYPES
-    if setting == "not_water":
-        return kind not in SEA_TYPES
-    return True
-
-
 class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup, DetailsText, SearchCommands,
                  BrowseCommands, NetworkCommands, BorderAndCoast, NetworkWords, DrivingCommands, CrossedSearch,
                  TravelCommands, HierarchyCommands, BookmarkCommands, PositionCommands, ReferenceAreas, MeasureCommands,
-                 GoToCommands, ShapeCommands):
+                 GoToCommands, BeaconCommands, HearingCommands, ViewCommands, DrawingSteps, OptionCommands,
+                 ShapeCommands):
     Response = Response   # for the shape mode commands (mapcore.shape.commands)
 
     def __init__(self, platform: str = "desktop", packs=None, store=None, settings: dict | None = None,
@@ -774,326 +756,6 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
                 "tick": self.earcon_on("tick"), "earcon": self.earcon_file("tick"),
                 "silence_ms": HOLD_SILENCE_S * 1000}
 
-    def _draw_due(self, now: float) -> bool:
-        """While a key is held the map is drawn at most held_draw_rate times a second (DP140)."""
-        if now - self._drawn_at >= 1.0 / max(1, self.settings["held_draw_rate"]) - 0.001:
-            self._drawn_at = now
-            return True
-        return False
-
-    def scene(self, width: int, height: int) -> dict:
-        """The map's frame, made at once (see start_drawing)."""
-        return self.start_drawing(width, height).finish()
-
-    def start_drawing(self, width: int, height: int):
-        """A drawing of the map as it is now, made in steps by the shell (P3-T24a, DP202): the desktop's
-        drawing thread, or the web worker between keys. See mapcore/render/drawing.py."""
-        from mapcore.render.drawing import Drawing
-
-        return Drawing(self._drawing_steps(width, height), width, height)
-
-    def still_drawing(self) -> Response:
-        """A drawing has taken more than 2 seconds: said once, politely, so a slow map never seems a crash
-        (P3-T24a, DP202)."""
-        return Response().speak(say("map.still_drawing"), POLITE)
-
-    def _limit(self, world, width: int, height: int, layers) -> tuple[dict | None, bool]:
-        """The drawing's limit (P3-T24a, DP202): when more than DRAW_LIMIT features of the layers shown reach
-        into the view, the largest are drawn and the rest left out, by their boxes in the feature table,
-        before any pack tile is read. ({pack: feature numbers to draw} or None for all, whether any were
-        left out.) An area's size is its width; a line's is its box's; a place has none, so places go first."""
-        from mapcore.render import globe, scene as scene_mod
-
-        view = scene_mod.view_for(world, width, height)
-        r = globe._radius(view, width, height)
-        rho = math.asin(min(1.0, math.hypot(width / 2, height / 2) / r))
-        limit, trimmed = {}, False
-        drawn = self.visible.drawn(world.lat, world.lon, world.zoom_m, rho * 1.15)   # P4-T3a
-        for p in drawn:
-            rows = self.visible._candidates(p, world.zoom_m, world.lat, math.degrees(rho) * 1.15, world.lon, rho * 1.15)
-            rows = self.visible.unhidden(p, rows, drawn)
-            numbers, boxes, widths, layer_of = self.visible._table(p)
-            if layers is not None:
-                ids, code = self.visible._layer_codes(p)
-                shown = np.fromiter((i in layers for i in ids), bool, len(ids))
-                rows = rows[shown[code[rows]]]
-            if len(rows) <= DRAW_LIMIT:
-                continue
-            b = boxes[rows]
-            span = np.abs(b[:, 2] - b[:, 0])
-            span = np.where(span > 180.0, 360.0 - span, span) * np.cos(np.radians((b[:, 1] + b[:, 3]) / 2))
-            size_km = np.maximum(span, b[:, 3] - b[:, 1]) * 111.0
-            size_km = np.where(np.isfinite(widths[rows]), widths[rows], size_km)
-            largest = np.argsort(-size_km, kind="stable")[:DRAW_LIMIT]
-            limit[p] = set(numbers[rows[largest]].tolist())
-            trimmed = True
-        return (limit or None), trimmed
-
-    def _drawing_steps(self, width: int, height: int):
-        from mapcore.render import scene as scene_mod
-
-        self.map_size = (width, height)
-        if self._scene is None:
-            self._scene = scene_mod.SceneBuilder(self.store)
-        # The current feature is outlined: the smallest area here, or the one hierarchy mode moved you to.
-        # A bookmark that is current is a point, with no outline (P4-T8d).
-        feature = self.current_feature if self.current_bookmark is None else None
-        current = feature.id if feature is not None and outlined(feature.record, self.settings["outline_current"]) \
-            else None
-        # A copy of the place: on the desktop the map is drawn in a thread of its
-        # own while the held key steps on (P2-T14).
-        v = self.settings
-        if self.shape is not None:   # shape mode: the area alone, from its own camera (P6-T26)
-            frame = yield from self._shape_drawing_steps(width, height)
-            return frame
-        world = copy.copy(self.world)
-        layers = self.visible.shown_layers(world.zoom_m)
-        yield
-        blank = v["map_curtain"]   # the map curtain is closed (P4-T17ax, P5-T13aj): a plain background, no drawing work
-        limit, trimmed = (None, False) if blank else self._limit(world, width, height, layers)
-        frame = yield from self._scene.steps(world, width, height, current=current, highlight=self.selected,
-                                  centre_cross=v["centre_cross"],
-                                  layers=layers, limit=limit,
-                                  min_widths=self.visible.min_widths(world.zoom_m),
-                                  interval=self._interval(), theme=self.theme(),
-                                  # Names are left out while a key is held, and drawn on the release.
-                                  names=v["map_names"] and self.holding is None,
-                                  label_scale=v["label_size"] / 100.0, heading_up=v["heading_up"],
-                                  special_layers=frozenset(layer.id for layer in self.layers.layers()
-                                                           if layer.line_style == "special"),
-                                  fills=self._fills(), paint=self._paint(layers),
-                                  bookmarks=() if blank else self._bookmarks_drawn(world.zoom_m),
-                                  blank=blank, network=self._network_marks())
-        # Bookmarks join the drawing's limit (P4-T17ba5, DP236): those left out make it trimmed too.
-        marks_trimmed = bool(frame.get("bookmarks_trimmed", False))
-        frame["trimmed"] = trimmed or marks_trimmed
-        self.drawing_trimmed = trimmed   # the status line says so (P3-T24a)
-        self.bookmarks_trimmed = marks_trimmed
-        memory.settle()   # what the drawing read is kept out of full garbage collections (P3-T24a)
-        self.last_frame = {k: frame[k] for k in ("project_ms", "choose_ms", "projecting_ms", "points")}
-        return frame
-
-    def _shape_drawing_steps(self, width: int, height: int):
-        """Shape mode's drawing (P6-T26, TCH-5, AD-6): only its area, from the view's camera, filled and outlined in
-        shape mode's colours, with nothing else: no names, bookmarks, cross or network marks."""
-        s = self.shape
-        frame = yield from self._scene.steps(s.camera(), width, height, current=s.area.id, highlight=None,
-                                             centre_cross=False, layers=None, limit=None, min_widths=None,
-                                             interval=self._interval(), theme=self._shape_theme(),
-                                             isolate=s.area.id, names=False, heading_up=True,
-                                             fills=self._fills(), paint=None, bookmarks=(), blank=False,
-                                             network=self._shape_slice_marks(), only=self._shape_keep(width))
-        frame["trimmed"] = False
-        self.drawing_trimmed = self.bookmarks_trimmed = False
-        self.last_frame = {k: frame[k] for k in ("project_ms", "choose_ms", "projecting_ms", "points")}
-        return frame
-
-    def _network_marks(self) -> dict | None:
-        """What the map shows of network mode for a sighted helper (P5-T2p, VIS-1): {"junction": (lat, lon) or
-        None, "link": the shape of the chosen link as (lat, lon) points, or None}. At a junction, the junction and
-        the link Up would travel along; part way along a link, the link itself. None outside network mode."""
-        state = self.world.network
-        if state is None:
-            return None
-        nets = self.store.network
-        if state.at_junction:
-            junction = nets.junction(state.junction)
-            if junction is None:
-                return None
-            end = network_mode.end_of_way(junction, state.chosen)
-            link = end.link if end is not None else None
-            at = (junction.lat, junction.lon)
-        else:
-            link, at = nets.link(state.link), None
-        shape = None if link is None else np.column_stack([link.shape[:, 1], link.shape[:, 0]])
-        return {"junction": at, "link": shape}
-
-    def _fills(self) -> dict:
-        """How each layer is painted, as the layers have it."""
-        return {layer.id: layer.fill for layer in self.layers.layers()}
-
-    # Map views (P3-T23, DP198; VIS-1, LOC-2) -----------------------------------------------------------------
-
-    def view(self) -> dict:
-        """The map view in use: a built-in one, or one the user saved (mapcore/views.py)."""
-        return views_mod.find(self.settings.view or views_mod.default_id(), self.settings.views)
-
-    def view_name(self) -> str:
-        """The view's name, or Custom once a layer has been changed from it."""
-        return say("views.custom") if self.settings.layers else self.view()["name"]
-
-    def _paint(self, shown) -> dict:
-        """The map view's plan for each layer, for the scene (P3-T23): its fill, whether its outline and names
-        are drawn, its place in the drawing order, whether its outline is the thicker one of the country
-        borders, and, for a line layer, whether it is drawn under the outlines, as rivers are."""
-        order = views_mod.drawing_order()
-        outlines_at = order.index(views_mod.OUTLINES) if views_mod.OUTLINES in order else len(order)
-        political = views_mod.political_layers()
-        out = {}
-        for n, layer in enumerate(self.layers.layers()):
-            fill = layer.fill or ("water" if layer.id in ("oceans", "seas") else "colours")
-            fill = "colours" if fill == "land" else fill
-            if layer.id in order:
-                place = float(order.index(layer.id))
-            elif layer.geometry == "area":
-                place = outlines_at - 0.5 + n / 1000.0   # after the listed areas, before the outlines
-            else:
-                place = len(order) + n / 1000.0
-            out[layer.id] = {"fill": fill, "outline": bool(layer.outline), "names": layer.names, "order": place,
-                             "thick": bool(political) and layer.id == political[0],
-                             "under": layer.geometry == "line" and place < outlines_at}
-        return out
-
-    def _views_open(self, **_a) -> Response:
-        """The view manager (P3-T23, P3-T28h, P4-T14g; ACC-7): a list of the views with Add, Save changes, Rename
-        and Delete buttons, and OK and Cancel. The list opens on the view in use. The changes are made in a copy
-        (the draft): OK keeps them and uses the view chosen in the list (views.apply); Cancel runs nothing, so
-        nothing has changed. Rename, Delete and Save changes are for your own views only: each line of the list
-        says whether they can be pressed on it, and the shells mark them unavailable on any other line."""
-        custom = bool(self.settings.layers)
-        self._views_draft: dict | None = {"views": copy.deepcopy(self.settings.views), "in_use": self.view()["id"],
-                             "custom": custom, "chosen": "custom" if custom else self.view()["id"]}
-        words = {k: say(f"views.{k}") for k in ("add", "save", "rename", "delete", "name_label", "name_help",
-                                                 "add_title", "rename_title", "list")}
-        words |= {"ok": say("ui.ok"), "cancel": say("ui.cancel")}
-        return Response(dialog={"kind": "views", "title": say("views.title"), "help": say("views.help"),
-                                "words": words, "add": "views.add", "rename": "views.rename",
-                                "delete": "views.delete", "save": "views.save", "apply": "views.apply",
-                                "views": self._views_listing()})
-
-    def _views_listing(self, d: dict | None = None) -> dict:
-        """The draft's views as the dialog lists them, and the one chosen: {"items": [{"id", "label", "own",
-        "save"}], "current"}. Each label says the view in use, or Custom, as it did. "own" is a view of your own,
-        which Rename and Delete can be pressed on; "save" is one whose layers differ from the layers as they are
-        now, which Save changes can be pressed on (P4-T14g)."""
-        d = d or self._views_draft
-        now = self._layers_now()
-        items = []
-        if d["custom"]:
-            items.append({"id": "custom", "own": False, "save": False,
-                          "label": say("views.custom_line", name=views_mod.find(d["in_use"], d["views"])["name"])})
-        every = [(v["id"], v["name"], False) for v in views_mod.built_in()] + [(n, n, True) for n in sorted(d["views"])]
-        for identifier, name, own in every:
-            in_use = identifier == d["in_use"] and not d["custom"]
-            items.append({"id": identifier, "own": own,
-                          "save": own and (d["views"][identifier].get("layers") or {}) != now,
-                          "label": say("views.item_in_use" if in_use else "views.item", name=name)})
-        current = next((i for i, item in enumerate(items) if item["id"] == d["chosen"]), 0)
-        return {"items": items, "current": current}
-
-    def _draft_own(self, index: int) -> str | None:
-        """The name of your own view at this place in the list, or None (a built-in view, Custom or nothing)."""
-        items = self._views_listing()["items"] if getattr(self, "_views_draft", None) else []
-        if 0 <= index < len(items) and items[index]["own"]:
-            return items[index]["id"]
-        return None
-
-    def _view_name_problem(self, name: str, allowed: str | None = None) -> str | None:
-        """Why a typed name cannot be a view's, or None: it is empty, or another view's or Custom's."""
-        if not name:
-            return say("views.name_empty")
-        taken = [v["name"] for v in views_mod.built_in()] + [v["id"] for v in views_mod.built_in()]
-        taken += [say("views.custom")] + [n for n in self._views_draft["views"] if n != allowed]
-        if name.casefold() in {t.casefold() for t in taken}:
-            return say("views.name_taken", name=name)
-        return None
-
-    def _layers_now(self) -> dict:
-        """The layers as they are now, as a view of your own holds them: {layer id: {field: value}}."""
-        fields = ("on", "min_zoom_m", "max_zoom_m", "outline", "fill", "names")
-        return {layer.id: {f: getattr(layer, f) for f in fields if getattr(layer, f) is not None}
-                for layer in self.layers.layers()}
-
-    def _views_add(self, text: str = "", **_a) -> Response:
-        """Add: the layers as they are now, the view's with your changes, as a view of your own in the draft, which
-        is then the one chosen."""
-        if getattr(self, "_views_draft", None) is None:
-            return Response().earcon("blocked")
-        name = " ".join(str(text).split())
-        problem = self._view_name_problem(name)
-        if problem:
-            return Response(error=problem)
-        d = self._views_draft
-        d["views"][name] = {"base": self.view()["base"], "layers": self._layers_now()}
-        d["chosen"] = name
-        return Response(views=self._views_listing()).speak(say("views.added", name=name), ASSERTIVE)
-
-    def _views_rename(self, index: int = -1, text: str = "", **_a) -> Response:
-        """Rename: your own view at this place in the list, in the draft. On any other line the button is
-        unavailable, so this does nothing and says nothing (P4-T14g)."""
-        old = self._draft_own(index)
-        if old is None:
-            return Response()
-        name = " ".join(str(text).split())
-        problem = self._view_name_problem(name, allowed=old)
-        if problem:
-            return Response(error=problem)
-        d = self._views_draft
-        d["views"] = {(name if k == old else k): v for k, v in d["views"].items()}
-        for key in ("in_use", "chosen"):
-            if d[key] == old:
-                d[key] = name
-        return Response(views=self._views_listing()).speak(say("views.renamed", old=old, name=name), ASSERTIVE)
-
-    def _views_delete(self, index: int = -1, **_a) -> Response:
-        """Delete: your own view at this place in the list, from the draft. Cancel brings it back. The list then
-        stands on the next view, or the one before the last. On any other line, nothing (P4-T14g)."""
-        name = self._draft_own(index)
-        if name is None:
-            return Response()
-        d = self._views_draft
-        del d["views"][name]
-        if d["in_use"] == name:
-            d["in_use"] = views_mod.default_id()
-        after = self._views_listing()["items"]
-        d["chosen"] = after[min(index, len(after) - 1)]["id"]
-        return Response(views=self._views_listing()).speak(say("views.deleted", name=name), ASSERTIVE)
-
-    def _views_save(self, index: int = -1, **_a) -> Response:
-        """Save changes (P4-T14g): the layers as they are now go into your own view at this place in the list, in
-        the draft; OK keeps it. Only while the view's layers differ from them; otherwise the button is unavailable,
-        and this does nothing and says nothing. Saved into the view in use, your changes are that view now, so the
-        Custom line goes and the list stays on the view."""
-        name = self._draft_own(index)
-        if name is None:
-            return Response()
-        d = self._views_draft
-        now = self._layers_now()
-        mine = d["views"][name]
-        if (mine.get("layers") or {}) == now:
-            return Response()
-        mine["layers"] = now
-        mine["base"] = self.view()["base"]   # what is said in it follows the view the layers came from
-        d["chosen"] = name
-        if d["in_use"] == name:
-            d["custom"] = False
-        return Response(views=self._views_listing()).speak(say("views.saved", name=name), ASSERTIVE)
-
-    def _views_apply(self, index: int = -1, **_a) -> Response:
-        """OK: the draft's views are kept and the view at this place in the list is used. Custom keeps your changes
-        to the layers. Nothing changed says nothing."""
-        d = getattr(self, "_views_draft", None)
-        self._views_draft = None
-        if d is None:
-            return Response()
-        d["chosen"] = d["chosen"] if not 0 <= index else self._views_listing(d)["items"][index]["id"]
-        changed = d["views"] != self.settings.views
-        self.settings.views = d["views"]
-        if d["chosen"] == "custom":
-            self.settings.view = d["in_use"]
-            return Response(settings_changed=True, redraw=True, panel_stale=True, details_stale=True) if changed else Response()
-        if d["chosen"] == self.view()["id"] and not self.settings.layers and not changed:
-            return Response()
-        self.settings.view = d["chosen"]
-        self.settings.layers.clear()   # a view chosen is used as it is
-        return self._view_changed(say("views.chosen", name=self.view()["name"]))
-
-    def _view_changed(self, text: str) -> Response:
-        """A new view in use: the map is drawn again and the place is said in the view's order."""
-        self.areas = self._here()
-        self._panel_cache = None
-        return Response(redraw=True, panel_stale=True, details_stale=True, settings_changed=True).speak(text, ASSERTIVE)
-
     def _said(self, areas: list) -> list:
         """The areas as they are said: an area with the same name as one said before it, that the build found to
         be the same land by their shapes, is left out, so it is said once. The Isle of Wight is an island and a
@@ -1192,31 +854,6 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
             return views_mod.said_rank(view, a.layer, a.rank), 0.0, position[a.id]
 
         return sorted(areas, key=key)
-
-    def focus_rect(self, width: int, height: int) -> dict:
-        """Where a magnifier should look on a map of this size: a small square round the
-        centre, where the location always is (ACC-8, DP146)."""
-        from mapcore.render import scene as scene_mod
-
-        return scene_mod.focus_rect(width, height)
-
-    def scene_background(self) -> str:
-        """The colour behind the map, for a shell to show before the first drawing is ready."""
-        return self.theme()["background"]
-
-    def theme(self) -> dict:
-        """The theme the map is drawn with: the chosen theme with the map display setting on top
-        (VIS-2, DP108)."""
-        return self._theme_and_refused()[0]
-
-    def _theme_and_refused(self) -> tuple[dict, list[str]]:
-        from mapcore.render import themes
-
-        v = self.settings
-        key = tuple(v[k] for k in ("theme", "map_fill", "map_borders", "fill_colour", "border_colour", "outline_colour"))
-        if self._theme_cache is None or self._theme_cache[0] != key:
-            self._theme_cache = (key, themes.effective(*key))
-        return self._theme_cache[1]
 
     @property
     def current_feature(self):
@@ -1334,356 +971,6 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
         cardinal, free, or hierarchy (hierarchy mode, which comes first, as it does when a key is pressed)."""
         w = self.world
         return "hierarchy" if w.movement_mode == "hierarchy" else "fixed" if w.orientation == "north-fixed" else w.orientation
-
-    # Keys (AD-3, ACC-3, P3-T31a) --------------------------------------------
-
-    def _choose_first_keymap(self) -> None:
-        """The first time TobyMap starts, and the first time after key maps came in, it picks the key map for
-        your system and version. Keys you changed before then stay as your keys, on top of it. On a Mac the
-        desktop called Command "Ctrl" before key maps, so those keys become Cmd keys; the browser called the
-        Control key "Ctrl", as now."""
-        before_keymaps = self.settings.keymap is None
-        self.settings.keymap = keymaps.for_version(self.settings.keymap, self.platform, self.system)
-        if before_keymaps and self.system == "mac" and self.platform == "desktop":
-            self.settings.keys = {c: keymaps.to_mac(k) for c, k in self.settings.keys.items()}
-        self.settings.keys = keymaps.only_changes(self.settings.keymap, self.platform, self.system, self.settings.keys)
-
-    def keys(self) -> dict[str, str]:
-        """The keys in use, by command name: the chosen key map's, with your keys on top."""
-        return keymaps.keys_in_use(self.settings.keymap, self.platform, self.system, self.settings.keys)
-
-    def keymap_keys(self) -> dict[str, str]:
-        """The chosen key map's own keys, without your keys: what Reset gives back."""
-        return keymaps.resolve(self.settings.keymap, self.platform, self.system)
-
-    def command_for_key(self, key: str, region: str = "map"):
-        """The command a key runs in a region, with the keys in use; None when the key is not one of ours. In shape
-        mode the map has shape mode's keys in place of its own (P6-T26)."""
-        if region == "map":
-            region = self._map_region()
-        return registry.command_for_key(self.platform, key, region, self.keys())
-
-    def _map_region(self) -> str:
-        """The region whose keys the map has now: its own, shape mode's (P6-T26), or roaming's (P6-T45)."""
-        return "map" if self.shape is None else "shape_roam" if self._shape_roams() else "shape"
-
-    def key_text(self, key: str) -> str:
-        """A key as it is said and shown on this system: "Ctrl+Comma", or on a Mac "Shift+Command+F"."""
-        return registry.key_text(key, self.system)
-
-    def keymap_choices(self) -> list[dict]:
-        """The key maps that can be chosen in this version, with their names and which is chosen (P3-T31b)."""
-        names = templates()["keymaps"]
-        return [{"id": k, "label": names[k], "chosen": k == self.settings.keymap}
-                for k in keymaps.choices(self.platform)]
-
-    def choose_keymap(self, name: str) -> bool:
-        """Use another key map (P3-T31b). Your keys stay on top of it, less any that are now its own.
-        False, and nothing changes, for a name that is not a key map."""
-        if name not in keymaps.KEYMAPS:
-            return False
-        self.settings.keymap = keymaps.for_version(name, self.platform, self.system)
-        self.settings.keys = keymaps.only_changes(self.settings.keymap, self.platform, self.system, self.settings.keys)
-        return True
-
-    def reset_keys(self) -> None:
-        """Reset gives back the chosen key map's own keys: your keys are forgotten (P3-T31b)."""
-        self.settings.keys = {}
-
-    def key_file(self) -> str:
-        """Your keys as a key file's text, with the key map they are based on, for Save as (P3-T31b)."""
-        return keymaps.key_file_text(self.settings.keymap, self.settings.keys)
-
-    def open_key_file(self, text: str) -> None:
-        """Use the key map and your keys from a key file's text (P3-T31b). A key file from the other version
-        uses this version's key map for the same system. ValueError, and nothing changes, if the text is
-        not a key file TobyMap can read."""
-        name, yours = keymaps.read_key_file(text)
-        name = keymaps.for_version(name, self.platform, self.system)
-        self.settings.keymap = name
-        self.settings.keys = keymaps.only_changes(name, self.platform, self.system, yours)
-
-    def toggles(self) -> dict[str, bool]:
-        """Whether each menu item with a tick is on, by command name."""
-        return {"step.link": bool(self.world.link), "sound.mute": bool(self.settings["mute"]),
-                "help.describer": bool(self.describing), "beacon.toggle": bool(self.settings["beacon_on"]),
-                "shape.toggle": self.shape is not None, "map.curtain": bool(self.settings["map_curtain"]),
-                "mode.toggle": self.world.movement_mode == "hierarchy",
-                "network.toggle": self.world.movement_mode == "network"}
-
-    def settings_schema(self) -> dict:
-        """The settings dialog: its tabs and fields, with the current values (P1-T10)."""
-        tabs = [dict(t, fields=[self._schema_field(f) for f in t["fields"]]) for t in settings_mod.schema()["tabs"]]
-        return {"tabs": tabs, "values": dict(self.settings.values),
-                "keys": self.key_table(), "keymaps": self.keymap_choices()}
-
-    def _schema_field(self, f: dict) -> dict:
-        """A settings field for the dialog, with the choices only the session knows: the beacon's bookmarks, and for
-        a list of layers the point layers of the packs open (P5-T13t)."""
-        if f["id"] == "beacon_target":
-            return dict(f, choices=f["choices"] + self.beacon_choices())
-        if f["kind"] == "layers":
-            return dict(f, choices=[[layer.id, layer.name] for layer in self.beside_layers()])
-        return f
-
-    def beside_layers(self) -> list:
-        """The layers "Stop beside the road at" offers (P5-T13t, DP292): every point layer of the packs open, in the
-        layer list's order, but not TobyMap's own, such as Bookmarks, which no pack holds."""
-        return [layer for layer in self.layers.layers() if layer.geometry == "point" and not layer.own]
-
-    def key_table(self) -> list[dict]:
-        """Every command with its key now and its default, for the Keys tab (ACC-3)."""
-        keys, own = self.keys(), self.keymap_keys()
-        return [{"name": c.name, "label": c.label, "key": registry.key_of(c, keys),
-                 "key_text": self.key_text(registry.key_of(c, keys)), "default": registry.key_of(c, own)}
-                for c in registry.for_platform(self.platform) if not c.pointer]
-
-    def earcon_file(self, event: str) -> dict:
-        """Which file to play for an earcon (SON-8): the user's own if one is set, else the
-        default, and how loud, from the earcon's own volume (P2-T17p, DP163). A sound with no
-        volume of its own, such as the beacon, is at full volume here."""
-        from mapcore.describe import earcon_list
-
-        default = next((e["file"] for e in earcon_list() if e["event"] == event), None)
-        custom = self.settings.values.get(f"earcon_{event}", "")
-        return {"event": event, "custom": custom or None, "default": default,
-                "gain": self.settings.values.get(f"earcon_volume_{event}", 100) / 100.0}
-
-    def earcon_on(self, event: str) -> bool:
-        """Whether an earcon plays: sound not muted, and its own switch on (P2-T8; SON-6, SON-7).
-        A sound that is not an earcon, such as a layer's own, has no switch."""
-        return not self.settings["mute"] and self.settings.values.get(f"earcon_on_{event}", True)
-
-    # The sound scene (P2-T6a; SON-1, SON-2, SON-9, AD-10) --------------------------
-
-    def curve(self):
-        """The distance curve, with the user's choices: linear or logarithmic, and the minimum volume (DP137)."""
-        from mapcore.sound import CurveSettings
-
-        base = CurveSettings.from_defaults(self.defaults)
-        return replace(base, model=self.settings["sound_curve"], min_gain=self.settings["min_volume"] / 100.0)
-
-    def place_sound(self, sound: str, lat: float, lon: float) -> dict:
-        """How to play `sound` heard from (lat, lon), from where you are: its direction relative to
-        ahead in the orientation you are in (SON-2), its loudness for its distance against the zoom
-        (SON-9), the lower pitch and muffling behind, and beyond the view (DP80). As a dict for the
-        shells, with the file to play. Nothing is played here (AD-10)."""
-        from mapcore.sound.scene import place
-
-        w = self.world
-        distance, bearing, _ = geodesy.inverse(w.lat, w.lon, lat, lon)
-        ahead = describer.facing(w) or 0.0
-        placed = place(sound, bearing, distance, ahead, w.zoom_m, self.curve(), self.settings["sound_mode"],
-                       beyond_tone=self.settings["beyond_view"] == "tone"   # the tone switched off: quiet and muffled
-                       and self.settings["earcon_on_beyond_view"]).to_dict()
-        placed["file"] = self.earcon_file(placed["sound"])
-        placed["gain"] *= placed["file"]["gain"]   # the earcon's own volume (P2-T17p)
-        return placed
-
-    # The orientation beacon (P2-T9; SON-10, SON-2) -----------------------------------
-
-    def beacon(self, facing: float | None = None) -> dict:
-        """The beacon now: whether it is on, how often it repeats, and how to play it, placed by the
-        sound scene from the direction of its target, the North Pole unless the setting chooses
-        another place (P2-T18g), relative to the way you face, with the lower pitch and muffling
-        behind. Its loudness is its own volume, not the distance: it fades near a pole or the equator,
-        where the direction is unstable, and is silent within 100 km. From a bookmark it is heard at any
-        distance, and from straight ahead when you are on it (P4-T17z).
-        placed is None when it is off, muted or silent. Nothing is played here (AD-10). facing places it as if you
-        faced that way, for each frame of a turn (P5-T2i); None is the way you face."""
-        from mapcore.sound.scene import place
-
-        if self._shape_roam_pulses():   # the one beat is the roaming cursor's pulse then (P6-T46)
-            return self._shape_roam_pulse()
-        on = bool(self.settings["beacon_on"])
-        out = {"on": on, "placed": None, "interval_s": float(self.settings["beacon_interval_s"])}
-        if not on or self.settings["mute"] or self._shape_drive_running():   # its own beacons play then (P6-T37)
-            return out
-        w = self.world
-        distance, bearing = self._beacon_target()
-        fade = self._beacon_fade(distance)
-        if fade <= 0.0:
-            return out
-        if facing is None:
-            facing = describer.facing(w) or 0.0
-        if distance < HERE_M:   # on its source: straight ahead, at its usual pitch (P4-T17z)
-            bearing = facing
-        placed = place("beacon", bearing, 0.0, facing, w.zoom_m, self.curve(),
-                       self.settings["sound_mode"]).to_dict()
-        placed["distance_m"] = distance
-        placed["file"] = self.earcon_file("beacon")
-        placed["file"]["gain"] = self.settings["beacon_volume"] / 100.0   # its own volume, not the earcons'
-        placed["gain"] = placed["file"]["gain"] * fade
-        out["placed"] = placed
-        return out
-
-    # Where each choice of "Orientation beacon: comes from" is (P2-T18g). A pole has no one
-    # longitude, so it is taken on your own, which gives the true direction to it.
-    BEACON_TARGETS = {"north_pole": (90.0, None), "south_pole": (-90.0, None), "equator_0e": (0.0, 0.0),
-                      "equator_90e": (0.0, 90.0), "equator_180": (0.0, 180.0), "equator_90w": (0.0, -90.0)}
-
-    def _beacon_bookmark(self):
-        """(bookmark, list place) the beacon's source means, or None: the source is not a bookmark, or it is
-        gone, or its list or the Bookmarks layer is off (P4-T8g). The bookmark is kept, so a rename is followed."""
-        value = self.settings["beacon_target"]
-        pair = settings_mod.beacon_bookmark(value)
-        if pair is None or not self._bookmarks_layer_on():
-            return None
-        mark = self._beacon_mark[1] if self._beacon_mark and self._beacon_mark[0] == value else None
-        if mark is not None and self._bookmark_dialogs.holding:
-            return mark, None   # a bookmark dialog's changes are not in effect until its OK (P4-T17bk, DP257)
-        place = self._bookmark_place(mark) if mark is not None else None
-        if place is None:
-            li = self.bookmarks.index_of(pair[0])
-            mark = None
-            if li is not None:
-                mark = next((m for m in self.bookmarks.lists[li].bookmarks if m.name == pair[1]), None)
-            place = self._bookmark_place(mark) if mark is not None else None
-        if place is None or not self.bookmarks.lists[place[0]].on:
-            return None
-        self._beacon_mark = (value, mark)
-        return mark, place[0]
-
-    def _beacon_target(self) -> tuple[float, float]:
-        """The distance and bearing from here to the beacon's source, the place chosen in Settings or the
-        bookmark (P4-T8g). A bookmark that has gone gives the North Pole, until _beacon_told changes the setting."""
-        w = self.world
-        found = self._beacon_bookmark()
-        if found is not None:
-            lat, lon = found[0].lat, found[0].lon
-        else:
-            lat, lon = self.BEACON_TARGETS.get(self.settings["beacon_target"], self.BEACON_TARGETS["north_pole"])
-        distance, bearing, _ = geodesy.inverse(w.lat, w.lon, lat, w.lon if lon is None else lon)
-        return distance, bearing
-
-    def _beacon_target_name(self) -> str:
-        """The source's name, as Settings lists it, such as "the South Pole", for "silent near ..."."""
-        found = self._beacon_bookmark()
-        if found is not None:
-            return found[0].name
-        field = next(f for t in settings_mod.schema()["tabs"] for f in t["fields"] if f["id"] == "beacon_target")
-        name = dict(field["choices"]).get(self.settings["beacon_target"], "")
-        return name[:1].lower() + name[1:] if name.startswith("The ") else name
-
-    def beacon_choices(self) -> list[list[str]]:
-        """Every bookmark as a choice for "Orientation beacon: comes from": [value, "List: Name"], in order (P4-T8g)."""
-        return [[settings_mod.beacon_bookmark_value(l.name, m.name), f"{l.name}: {m.name}"]
-                for l in self.bookmarks.lists for m in l.bookmarks]
-
-    def _beacon_from_bookmark(self, **_a) -> Response:
-        """Shift+B: the beacon comes from the current bookmark, and is switched on if it was off."""
-        mark = self.current_bookmark
-        if mark is None:
-            return self._no_current_bookmark()
-        li, _bi = self._bookmark_place(mark)
-        self.settings.set("beacon_target", settings_mod.beacon_bookmark_value(self.bookmarks.lists[li].name, mark.name))
-        self.settings.set("beacon_on", True)
-        self._beacon_near = None
-        return Response(settings_changed=True).speak(say("beacon.from_bookmark", name=mark.name), ASSERTIVE)
-
-    def _beacon_lost(self, response: Response) -> None:
-        """A bookmark source that is gone, or switched off with its list or the Bookmarks layer: the beacon
-        falls back to the North Pole and says so once (P4-T8g). A rename or a move to another list is followed.
-        Not while a bookmark dialog holds its changes: they take effect only on its OK (P4-T17bk, DP257)."""
-        pair = settings_mod.beacon_bookmark(self.settings["beacon_target"])
-        if pair is None or self._bookmark_dialogs.holding:
-            return
-        found = self._beacon_bookmark()
-        if found is not None:
-            kept = settings_mod.beacon_bookmark_value(self.bookmarks.lists[found[1]].name, found[0].name)
-            if kept != self.settings["beacon_target"]:
-                self.settings.set("beacon_target", kept)
-                self._beacon_mark = (kept, found[0])
-                response.settings_changed = True
-            return
-        self.settings.set("beacon_target", "north_pole")
-        self._beacon_mark = None
-        self._beacon_near = None
-        response.settings_changed = True
-        response.speak(say("beacon.bookmark_lost", name=pair[1]), POLITE)
-
-    def _beacon_fade(self, distance_m: float) -> float:
-        """1 away from the pole, falling evenly to 0 at the silent distance. A bookmark is a homing sound,
-        heard at any distance, so it never fades (P4-T17z)."""
-        if self._beacon_bookmark() is not None:
-            return 1.0
-        d = self.defaults.get("beacon", {})
-        silent, start = float(d.get("silent_within_m", 100000)), float(d.get("fade_from_m", 200000))
-        if distance_m <= silent:
-            return 0.0
-        return min(1.0, (distance_m - silent) / (start - silent)) if start > silent else 1.0
-
-    def _beacon_toggle(self, **_a) -> Response:
-        on = not self.settings["beacon_on"]
-        self.settings.set("beacon_on", on)
-        r = Response(settings_changed=True)
-        if not on:
-            return r.speak(say("beacon.off"), ASSERTIVE)
-        if self._beacon_fade(self._beacon_target()[0]) <= 0.0:
-            return r.speak(say("beacon.on_near_pole", target=self._beacon_target_name()), ASSERTIVE)
-        return r.speak(say("beacon.on_muted" if self.settings["mute"] else "beacon.on"), ASSERTIVE)
-
-    def _beacon_told(self, name: str, response: Response) -> None:
-        """Says once when the beacon goes silent near its target, and when it comes back
-        further away (SON-10). Then gives the response the beacon as it is now."""
-        self._beacon_lost(response)
-        if self.settings["beacon_on"]:
-            near = self._beacon_fade(self._beacon_target()[0]) <= 0.0
-            if name != "beacon.toggle" and self._beacon_near is not None and near != self._beacon_near:
-                response.speak(say("beacon.near_pole", target=self._beacon_target_name()) if near
-                               else say("beacon.back"), POLITE)
-            self._beacon_near = near
-        else:
-            self._beacon_near = None
-        response.beacon = self.beacon()
-        if self.shape is not None and self.shape.bump is not None:   # roaming, at a side (P6-T49)
-            response.beacon["once"], self.shape.bump = self.shape.bump, None
-        response.hum = self.hum()
-        self._shape_tones(response)
-        turning, self._turning = self._turning, None
-        response.turn = None if turning is None else self._network_turn(*turning, response.beacon)
-        if self._drive_swing is not None:   # the move of a drive just made (P5-T6c)
-            swing = self._drive_turn(response.beacon)
-            response.turn = response.turn or swing
-
-    def _network_turn(self, start: float, clockwise: bool | None, beacon: dict) -> dict | None:
-        """A turn in network mode from the way you faced, start, to the way you face now, over the turn time
-        (P5-T2i, NAV-5): the beacon placed every TURN_FRAME_S along it, the same time for any angle. The shorter
-        way round; turning right round, the way of the key, clockwise for Right. None when nothing is to move."""
-        seconds = float(self.settings["network_turn_s"])
-        end = describer.facing(self.world)
-        if seconds <= 0 or end is None or beacon["placed"] is None:
-            return None
-        delta = (end - start + 180.0) % 360.0 - 180.0
-        if abs(abs(delta) - 180.0) < 1e-6 and clockwise is not None:
-            delta = 180.0 if clockwise else -180.0
-        if abs(delta) < 1e-6:
-            return None
-        n = max(1, round(seconds / TURN_FRAME_S))
-        frames = [{"at_s": round(seconds * i / n, 6),
-                   "placed": self.beacon(facing=(start + delta * i / n) % 360.0)["placed"]} for i in range(n)]
-        frames.append({"at_s": seconds, "placed": beacon["placed"]})
-        return {"seconds": seconds, "frames": frames}
-
-    def sound_problem(self, problem: str) -> Response:
-        """The shell's sound player could not do something: "no_device" or "no_hrtf" (P2-T6b)."""
-        return Response().speak(say(f"sound.{problem}"), ASSERTIVE)
-
-    def earcon_failed(self, event: str) -> Response:
-        """The shell could not play the user's own file: the default plays, and the user is told (SON-8)."""
-        from mapcore.describe import earcon_list
-
-        name = next((e["label"] for e in earcon_list() if e["event"] == event), event)
-        return Response().speak(say("sound.own_file_failed", sound=name), ASSERTIVE)
-
-    def start_label(self) -> str:
-        """The map region's name as the focus first arrives on it at start (P2-T17d). The screen
-        reader reads the window's title, TobyMap, then this name, so the start is heard in full.
-        Spoken as well, the start was cut off by that reading and "Press F1 for keys" was lost."""
-        label = say("packs.none_installed") if not self.store.packs else say("start_label", place=self._place_text())
-        if self.bookmarks_damaged:   # heard as TobyMap starts, after the place (P4-T8a)
-            label = f"{label} {say('bookmarks.damaged')}"
-        return label
 
     def map_label(self) -> str:
         """The map region's accessible name: the place under the centre; in shape mode, its area (P6-T26)."""
@@ -1886,132 +1173,6 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
             return c["tooltip_zoom_end"].format(label=label, end=c["tooltip_end_in" if name == "zoom.in" else "tooltip_end_out"])
         return c["tooltip_zoom"].format(label=label, scale=words.distance_text(w.zoom_list[i], self._units()))
 
-    def _hear(self, item: str | None = None, group: str | None = None, **_a) -> Response:
-        """Hear its direction (DP143, SON-3): on an item of the Information panel, its
-        layer's sound from its direction and distance, then its name and distance in the spatial
-        voice from the same place. The label also goes to Braille without speech, to the history,
-        and, if that setting is on, to the screen reader (ANN-4, ACC-1). Nothing is played here:
-        the sound scene says how, and the shells play it (AD-10)."""
-        self.panel()   # the items' places are kept as the panel is made
-        if not item and self.panel_on_item:
-            item, group = self.panel_item, self.panel_group
-        if self.shape is not None and (item or "").startswith("shape:listen:") and self._shape_drives():
-            r = self._shape_drive_key()   # Space starts and pauses the drive in the Listen group too (P6-T37)
-            if self._shape_drive_running() and self._shape_follows():
-                r.focus = {"region": "map"}   # Left and Right steer there; in the panel they open and close (P6-T40)
-            return r
-        groups = [group] if group else registry.panel_groups()
-        spot = next((self._spots[(g, item)] for g in groups if (g, item) in self._spots), None)
-        if spot is None:   # a group heading: nothing is said or done (the PO, 10 November 2026)
-            return Response()
-        area, lat, lon = spot[:3]
-        sound, voice = self._heard_from(area, lat, lon)
-        r = Response(sounds=[sound], voice=voice)
-        return self._label_out(r, voice["text"])
-
-    def _heard_from(self, area, lat: float, lon: float, direction: bool = False) -> tuple[dict, dict]:
-        """A feature heard from (lat, lon): its layer's sound placed there, and its label, the name and
-        distance, in the spatial voice from the same place, waiting for the sound (SON-3, SCP-7). Hear
-        its direction and look around both use this, so they sound the same."""
-        w = self.world
-        distance, bearing, _ = geodesy.inverse(w.lat, w.lon, lat, lon)
-        label = say("hear.label", name=area.name, distance=words.distance_text(distance, self._units()))
-        if direction and self.settings["look_direction"]:   # look around, while in development (P3-T19f)
-            label = say("hear.label_direction", name=area.name, distance=words.distance_text(distance, self._units()),
-                        direction=words.direction_text(bearing, self.settings["bearing"],
-                                                       describer.words_facing(w, self.settings)))
-        layer = self.layers.get(area.layer)
-        sound = self.place_sound((layer.sound if layer else None) or "item_direction", lat, lon)
-        here = distance < HERE_M   # said "here": no direction, so the plain voice from the centre (P4-T17y)
-        return sound, self._spatial_voice(label, 0.0 if here else bearing, 0.0 if here else distance,
-                                          0.0 if here else describer.facing(w) or 0.0)
-
-    def _spatial_voice(self, label: str, bearing: float, distance: float, ahead: float) -> dict:
-        """label in the spatial voice, from bearing and distance, facing ahead, waiting for the sounds of its
-        response (SON-3). Hear its direction, look around and network mode's links use it (P5-T2j)."""
-        from mapcore.sound.scene import place
-
-        w = self.world
-        voice = place("voice", bearing, distance, ahead, w.zoom_m, self.curve(),
-                      self.settings["sound_mode"]).to_dict()   # the label is never swapped for the fixed tone
-        voice["gain"] *= self.settings["voice_volume"] / 100.0
-        piper, stretch = split_rate(self.settings["voice_rate"] / 100.0)
-        # Behind you the label is lower at the same speed, made so by shape_voice, not played
-        # slower as the item's sound is (P2-T16g, the PO's choice of sample 9).
-        pitch, voice["pitch"] = voice["pitch"], 1.0
-        return {"text": label, "placed": voice, "rate": piper, "stretch": stretch, "pitch": pitch, "after": True}
-
-    def _label_out(self, r: Response, label: str) -> Response:
-        """A spatial label also goes to Braille without speech on the desktop, or to the screen reader if
-        "also speak spatial labels" is on, and is kept for Repeat (ANN-4, ACC-1)."""
-        if self.settings["voice_also_speak"]:   # the screen reader speaks it, and brailles it as it does all speech
-            r.speak(label, POLITE)
-        elif self.platform == "desktop":         # Braille without speech; a browser has no such route
-            r.announcements.append({"text": label, "channel": BRAILLE, "priority": POLITE, "fallback": None})
-        r.label = label
-        return r
-
-    # Look around (P3-T11a; SON-4, SON-3, SON-2, NAV-13, INF-10) ----------------------
-
-    def scan_items(self) -> list[tuple]:
-        """The items look around plays: Nearby's, which are only visible features (NAV-13), the first
-        SCAN_LIMIT in bearing order clockwise from ahead, as (area, lat, lon) from Nearby's own places."""
-        self.panel()   # Nearby's items and their places are kept as the panel is made
-        items = sorted(self._panel_base()["groups"]["nearby"]["items"], key=lambda i: (i["bearing_deg"], i["id"]))
-        return [self._spots[("nearby", i["id"])] for i in items[:SCAN_LIMIT]]
-
-    def _look_around(self, **_a) -> Response:
-        """L: Nearby played as sound, one item after another, clockwise from ahead, each with its layer's
-        sound from its direction, then its name and distance in the spatial voice from the same place.
-        The core gives the order and how each is heard; the shell plays them (AD-10)."""
-        found = self.scan_items()
-        if not found:
-            return Response().speak(say("nearby.none"), ASSERTIVE)
-        if self.settings["mute"]:
-            return Response().speak(say("look.muted"), ASSERTIVE)
-        items = []
-        self._scan = []
-        for area, lat, lon in found:
-            sound, voice = self._heard_from(area, lat, lon, direction=True)
-            items.append({"id": area.id, "sound": sound, "voice": voice})
-            self._scan.append((area, lat, lon, voice["text"]))
-        return Response(scan={"items": items, "gap_s": SCAN_GAP_S})
-
-    def scan_item(self, index: int | None) -> Response:
-        """The shell has started playing item index of the scan, or None when the scan has ended. Enter
-        then goes to that item, and Repeat says its label; the label goes to Braille as Hear its direction's
-        does. Not a command: it neither stops the voice nor ends the scan."""
-        if index is None or not 0 <= index < len(self._scan):
-            self._scan_at = None
-            return Response()
-        self._scan_at = index
-        label = self._scan[index][3]
-        self.last_spoken = label
-        return self._label_out(Response(), label)
-
-    def _look_go(self, **_a) -> Response:
-        """Enter on the map while look around plays an item: go there, as Enter on its Nearby item does
-        (INF-10). The scan stops, as at any key."""
-        if self._scan_at is None and self.world.movement_mode == "hierarchy":
-            # Not playing: Enter makes the feature you are on the one Left and Right go round (P3-T28o, NAV-4).
-            current = self.current_feature
-            if current is None:
-                return Response().earcon("blocked").speak(say("place.none"), ASSERTIVE)
-            self._across = None
-            return Response()  # silent (P4-T17af)
-        if self._scan_at is None:
-            return Response().earcon("blocked").speak(say("look.go_none"), ASSERTIVE)
-        area, lat, lon, _label = self._scan[self._scan_at]
-        return self._go_to_item(area, lat, lon)
-
-    def voice_problem(self, problem: str) -> Response:
-        """The shell's voice could not do something: "missing", "failed" or "loading" (P2-T7)."""
-        self._voice_lacking = problem != "loading"
-        text = say(f"voice.{problem}")
-        if self._shape_drive_running() and self.last_spoken:   # what it was to say on shape mode's drive (P6-T44)
-            text += " " + self.last_spoken
-        return Response().speak(text, ASSERTIVE)
-
     def _repeat(self, **_a) -> Response:
         return Response().speak(self.last_spoken or say("history.nothing_to_repeat"), ASSERTIVE)
 
@@ -2058,226 +1219,6 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
         key = "sound.muted" if self.settings["mute"] else "sound.unmuted"
         return Response(settings_changed=True).speak(say(key), ASSERTIVE)
 
-    def _verbosity_step(self, direction: int) -> Response:
-        """A: the next verbosity preset, terse, normal, detailed, and round again; Shift+A the
-        other way (P2-T17l). From Custom, A goes to terse and Shift+A to detailed. Says the preset
-        and what it says (ACC-5, DP144)."""
-        names = list(settings_mod.presets())
-        now = self.settings["verbosity"]
-        if now in names:
-            preset = names[(names.index(now) + direction) % len(names)]
-        else:
-            preset = names[0] if direction > 0 else names[-1]
-        self.settings.set("verbosity", preset)
-        return Response(settings_changed=True).speak(say(f"verbosity.{preset}"), ASSERTIVE)
-
-    # Themes and the map display setting (P2-T12; VIS-2, DP108); Isolate went in P6-T26 -------------------
-
-    def _theme_step(self, direction: int) -> Response:
-        """T and Shift+T: the next or previous theme, said by name."""
-        from mapcore.render import themes
-
-        names = themes.names()
-        now = self.settings["theme"]
-        name = names[(names.index(now) + direction) % len(names)] if now in names else names[0]
-        self.settings.set("theme", name)
-        r = Response(redraw=True, settings_changed=True).speak(
-            say("display.theme", theme=themes.theme(name)["label"]), ASSERTIVE)
-        return self._colours_kept(r)
-
-    def _colours_kept(self, r: Response) -> Response:
-        """In a high contrast theme, a chosen colour below 7 to 1 is not used: say which (VIS-2)."""
-        from mapcore import settings as s
-
-        for setting in self._theme_and_refused()[1]:
-            r.speak(say("display.colour_refused", what=s.fields()[setting]["label"]), POLITE)
-        return r
-
-    def _map_curtain(self, on: bool | None = None, **_a) -> Response:
-        """Map curtain, closed or open (P4-T17ax, R9; P5-T13aj). Closed: the map is blank and nothing is drawn, so
-        stepping is quicker; the map region keeps its name, which gives the place. The scene is dropped, to free
-        its memory. `on` is whether the curtain is closed."""
-        self.settings.set("map_curtain", (not self.settings["map_curtain"]) if on is None else bool(on))
-        if self.settings["map_curtain"]:
-            self._scene = None
-        key = "display.draw_off" if self.settings["map_curtain"] else "display.draw_on"
-        return Response(redraw=True, settings_changed=True).speak(say(key), ASSERTIVE)
-
-    def _settings_open(self, **_a) -> Response:
-        return Response(dialog={"kind": "settings", "title": say("settings.title")})
-
-    def _reset_ask(self, **_a) -> Response:
-        """Reset all settings asks first, in a message box with Reset and Cancel, Cancel first
-        (P2-T18h). Reset runs settings.reset_confirm."""
-        return Response(dialog={"kind": "confirm", "title": say("reset.title"), "text": say("reset.question"),
-                                "ok": say("reset.ok"), "cancel": say("ui.cancel"), "submit": "settings.reset_confirm"})
-
-    def _reset_all(self, **_a) -> Response:
-        """Everything back to a new installation's (P2-T18h): settings, keys, layer choices, the
-        place, zoom and step, and the location history. The open packs stay. action "reset" tells
-        the shell to forget what it keeps itself, such as the web's own sound files; it then saves,
-        as settings_changed asks, which writes the new installation's settings."""
-        keep = {"map_size": self.map_size, "trace": self.trace, "bookmarks": self.bookmarks}   # bookmarks stay (DP209)
-        references = self.settings.reference_areas   # your reference areas stay, as bookmarks do (P6-T12)
-        self.__init__(platform=self.platform, store=self.store, clock=self.clock, system=self.system)
-        for name, value in keep.items():
-            setattr(self, name, value)
-        self.settings.reference_areas = references
-        self.areas = self._here()
-        r = Response(redraw=True, panel_stale=True, details_stale=True, settings_changed=True, action="reset")
-        return r.speak(say("reset.done", place=self._place_text()), ASSERTIVE)
-
-    def _settings_set(self, field: str, value, **_a) -> Response:
-        try:
-            self.settings.set(field, value)
-        except (ValueError, TypeError):
-            return Response().speak(say("settings.bad_value"), ASSERTIVE)
-        if field == "link":
-            self.world.set_link(bool(value))
-        if field == "units":
-            self.world.use_units(value)   # imperial has its own round sizes, so the map may redraw (DP136)
-        if field == "map_curtain" and value:
-            self._scene = None   # nothing is drawn now, so its memory is freed (P4-T17ax)
-        if field == "names":   # every name follows at once; the map's names are made again (P3-T12a)
-            self.store.set_names(self.settings["names"])
-            self._scene = None
-        self._panel_cache = None
-        r = Response(settings_changed=True, panel_stale=True, details_stale=True, redraw=True)
-        if field in ("theme", "map_fill", "map_borders", "fill_colour", "border_colour", "outline_colour"):
-            self._colours_kept(r)
-        return r
-
-    def layer_list(self) -> dict:
-        """The layers list (SCP-6, SCP-7), as plain data for the shells' dialogs: each
-        group with its layers, in display order. A group with no name in the pack
-        is given the templates' word for other layers."""
-        return {"title": say("layers.title"), "groups": [
-            {"name": group or say("layers.other_group"), "layers": [layer.to_dict() for layer in members]}
-            for group, members in self.layers.groups()]}
-
-    def _layers_open(self, **_a) -> Response:
-        """The layers dialog (SCP-6, SCP-7): a check box for each layer, in its group, and a Settings
-        button for the selected layer. All its words and choices come from here. The shell sends one
-        layers.set for each change when OK is pressed, and nothing when Cancel is."""
-        from mapcore.describe import earcon_list
-
-        units = self.settings["units"]
-        every = say("layers.every_zoom")
-        data = self.layer_list()
-        # The zoom list, and any zoom a layer already has that is not in it, such as one a pack
-        # chose, so the shells can show it in words without making any of their own (3.4).
-        values = set(self.world.zoom_list)
-        for group in data["groups"]:
-            for layer in group["layers"]:
-                values.update(z for z in (layer["min_zoom_m"], layer["max_zoom_m"]) if z)
-        zooms = [{"value": z, "label": words.distance_text(z, units)} for z in sorted(values)]
-        lines = []
-        for group in data["groups"]:
-            lines.append(group["name"])
-            lines.extend(say("layers.item_on" if l["on"] else "layers.item_off", layer=l["name"])
-                         for l in group["layers"])
-        return Response(dialog={
-            "kind": "layers", "title": data["title"], "groups": data["groups"], "text": "\n".join(lines),
-            "zooms": zooms, "every_zoom": every,
-            "earcons": [{"event": e["event"], "label": e["label"]} for e in earcon_list()],
-            "words": {k: say(f"layers.{k}") for k in ("settings_button", "settings_title", "min_zoom", "max_zoom",
-                                                      "crossing", "layer_sound", "no_sound", "choose_layer", "list",
-                                                      "outline")}
-            | {"ok": say("ui.ok"), "cancel": say("ui.cancel")},
-            "set": "layers.set", "check": "layers.check"})
-
-    def _layers_check(self, low=0.0, high=None, **_a) -> Response:
-        """Whether a minimum and maximum zoom can go together; the words say what is wrong."""
-        try:
-            low = float(low or 0.0)
-            high = None if high in (None, "") else float(high)
-        except (TypeError, ValueError):
-            return Response(error=say("settings.bad_value"))
-        if high is not None and low > high:
-            return Response(error=say("layers.range_error"))
-        return Response()
-
-    def _layers_set(self, layer: str, field: str = "", value=None, values: dict | None = None, **_a) -> Response:
-        """Change one thing about a layer: switch it on or off, its zoom range or its
-        sounds (SCP-6, SCP-7). The change is saved with the settings, by layer id.
-        A layer switched off is gone from the map, the Information panel and every
-        announcement at once. Nothing is said: the list the change was made in says it."""
-        try:
-            self.layers.change_many(layer, values if values is not None else {field: value})
-        except (ValueError, TypeError):
-            return Response().speak(say("settings.bad_value"), ASSERTIVE)
-        self._panel_cache = None
-        self.areas = self._here()
-        if self.selected and self.store.feature(self.selected) is not None                 and not self.layers.is_on(self.store.feature(self.selected).layer):
-            self.selected = None
-        if self._bookmark_of_id(self.selected) is not None and not self._bookmarks_layer_on():   # P4-T8f, SCP-6
-            self.selected = None
-        return Response(settings_changed=True, redraw=True, panel_stale=True, details_stale=True)
-
-    def _remap(self, command: str, key: str, **_a) -> Response:
-        """Give a command a different key (ACC-3). A key that is in use is refused,
-        and the command that has it is named."""
-        if key and not registry.valid_key(key):
-            return Response().speak(say("keys.invalid", key=self.key_text(key)), ASSERTIVE)
-        other = registry.clash(self.platform, command, key, self.keys()) if key else None
-        if other is not None:
-            return Response().speak(say("keys.taken", key=self.key_text(key), other=other.label), ASSERTIVE)
-        if key == self.keymap_keys().get(command, ""):   # the key map's own: not one of your keys
-            self.settings.keys.pop(command, None)
-        else:
-            self.settings.keys[command] = key
-        label = registry.by_name(command).label
-        return Response(settings_changed=True).speak(
-            say("keys.changed", label=label, key=self.key_text(key)) if key else say("keys.cleared", label=label), ASSERTIVE)
-
-    def _keymap_name(self) -> str:
-        return templates()["keymaps"][self.settings.keymap]
-
-    def _choose_keymap(self, keymap: str = "", **_a) -> Response:
-        """Settings, Keys: another key map (P3-T31b). Your keys stay on top of it."""
-        if not self.choose_keymap(keymap):
-            return Response().speak(say("settings.bad_value"), ASSERTIVE)
-        return Response(settings_changed=True).speak(say("keys.keymap_chosen", name=self._keymap_name()), ASSERTIVE)
-
-    def _reset_your_keys(self, **_a) -> Response:
-        """Settings, Keys, Reset keys: the chosen key map's own keys (P3-T31b)."""
-        self.reset_keys()
-        return Response(settings_changed=True).speak(say("keys.reset_done", name=self._keymap_name()), ASSERTIVE)
-
-    def _open_keys(self, text: str = "", **_a) -> Response:
-        """Settings, Keys, Open key file: a bad file says why and changes nothing (P3-T31b)."""
-        try:
-            self.open_key_file(text)
-        except ValueError:
-            return Response().speak(say("keys.bad_file"), ASSERTIVE)
-        return Response(settings_changed=True).speak(say("keys.opened", name=self._keymap_name()), ASSERTIVE)
-
-    def _help_keys(self, region: str = "map", **_a) -> Response:
-        """F1: the commands for the focused region, each with its key (ACC-3)."""
-        region = region if region in REGIONS else "map"
-        region_name = say(f"ui.{'menu_bar' if region == 'menu' else region}")
-        lines = [line.format(region=region_name) for line in templates()["dialogs"]["keys_intro_region"]]
-        keys = self.keys()
-        for c in registry.for_platform(self.platform):
-            if c.pointer or c.region not in ("global", region, registry.FALLS_TO.get(region)):
-                continue
-            key = registry.key_of(c, keys)
-            if key and registry.command_for_key(self.platform, key, region, keys) != c and c.region != "global":
-                continue   # another command has this key here, as roaming has the arrow keys (P6-T45)
-            lines.append(say("dialogs.keys_line", label=c.label, key=self.key_text(key)) if key
-                         else say("dialogs.keys_menu_only", label=c.label, menu=c.menu))
-        return Response(dialog={"kind": "text", "title": say("dialogs.keys_title"), "text": "\n".join(lines)})
-
-    def _describer(self, **_a) -> Response:
-        self.describing = not self.describing
-        return Response().speak(say("describer.started", key=self._key_said("help.describer")) if self.describing
-                                 else say("describer.stopped"), ASSERTIVE)
-
-    def _key_said(self, command: str) -> str:
-        """A command's key as it is now, for words that name it; its menu item when it has no key."""
-        key = registry.key_of(registry.by_name(command), self.keys())
-        return self.key_text(key) if key else say("keys.menu_item")
-
     def _about(self, **_a) -> Response:
         return Response(dialog={"kind": "text", "title": say("dialogs.about_title"),
                                 "text": say("dialogs.about_text", version=mapcore.version())})
@@ -2303,11 +1244,6 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
         return Response(dialog={"kind": "sounds", "title": say("dialogs.earcons_title"), "items": items,
                                 "play": say("ui.play"), "text": "\n".join(i["label"] for i in items)})
 
-    def _preview(self, event: str = "", **_a) -> Response:
-        """Play one sound from Help, The sounds (DP134). Mute still applies, but the earcon's
-        own switch does not, so you can hear one before switching it on (P2-T8)."""
-        return Response().earcon(event)
-
     def _timing(self, **_a) -> Response:
         r = Response()
         if self.last_frame:
@@ -2323,13 +1259,6 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
 
         text = diagnostics.report(self)
         return Response(dialog={"kind": "text", "title": say("diagnostics.title"), "text": text, "copy": text})
-
-    # The mouse (NAV-9, NAV-13, VIS-4) ----------------------------------------
-
-    def _view_scale(self, width: float, height: float):
-        from mapcore.render import scene as scene_mod
-
-        return scene_mod.view_for(self.world, width, height, self.settings["heading_up"])
 
     def _click(self, x: float, y: float, width: float, height: float, **_a) -> Response:
         from mapcore.render import globe

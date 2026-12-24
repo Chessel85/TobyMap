@@ -27,7 +27,7 @@ ASSERTIVE, POLITE = "assertive", "polite"
 LISTEN = ("scan", "roam", "trace", "drive", "follow")   # the choices of the Listen group, in order
 # What can be set for each of them in the Listen group, in a box with OK and Cancel, and the choices' settings.
 LISTEN_SET = {"scan": ("rows", "columns"), "drive": ("time", "bearing"), "follow": ("time", "gap", "bearing"),
-              "roam": ("heard", "sound", "rows", "columns"), "trace": ("time",)}
+              "roam": ("heard", "sound", "speed", "rows", "columns"), "trace": ("time",)}
 LISTEN_CHOICES = {"bearing": "shape_bearing", "heard": "shape_roam_heard", "sound": "shape_roam_sound"}
 LISTEN_CELLS = {"rows": "shape_scan_rows", "columns": "shape_scan_columns"}   # multiples of 3 (P6-T68)
 SHAPE_GROUPS = ("shape_choice", "shape_listen", "shape_measures", "shape_view")   # the PO's order (P6-T67)
@@ -1244,7 +1244,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
 
     def _shape_drive_setting(self, item: str) -> str:
         """The setting an item of the Listen group opens."""
-        return {"time": self._shape_lap_setting(), "gap": "shape_follow_gap_s", **LISTEN_CELLS, **LISTEN_CHOICES}[item]
+        return {"time": self._shape_lap_setting(), "gap": "shape_follow_gap_s", "speed": "shape_roam_speed", **LISTEN_CELLS, **LISTEN_CHOICES}[item]
 
     def _shape_drive_words_of(self, item: str) -> str:
         """The templates' name for an item: the time is a speed when tracing (P6-T55)."""
@@ -1255,7 +1255,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
         from mapcore import settings as settings_mod
 
         said = []
-        for item in ("time", "gap", *LISTEN_CELLS, *LISTEN_CHOICES):
+        for item in ("time", "gap", "speed", *LISTEN_CELLS, *LISTEN_CHOICES):
             setting = self._shape_drive_setting(item)
             if setting not in (values or {}):
                 continue
@@ -1264,6 +1264,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
                 chosen = settings_mod.checked(setting, value)
             except (ValueError, TypeError):
                 return self.Response(error=say("shape_mode.drive.cells_range" if item in LISTEN_CELLS else
+                                               "shape_mode.drive.speed_range" if item == "speed" else
                                                "shape_mode.drive.time_range", least=field["min"], most=field["max"]))
             self.settings.set(setting, chosen)
             said.append(self._shape_drive_item(item) + ".")

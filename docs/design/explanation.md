@@ -1270,7 +1270,7 @@ Shape mode is the same TobyMap window with nearly everything exchanged, so it be
 ### What the two share
 
 * Your place. It does not move while you are in shape mode, and leaving brings you back to it.
-* The settings. The rows and columns of the raster scan are set in the Listen group. How fast Roaming moves with a key held is still in Settings, and that and mute are set before you enter.
+* The settings. The rows and columns of the raster scan and the speed of Roaming are set in the Listen group. Mute is set before you enter.
 * The same drawing, sound and speech behind the scenes, which is why it is one window and not two.
 
 ## How TobyMap describes a shape
@@ -1289,7 +1289,7 @@ A second copy is smoothed to a two-hundredth of the area's length, and the measu
 
 ### The measures
 
-* Tall or wide: how far the area reaches north to south, against east to west, with north at the top. Some areas lie at a slant, such as one running north-east to south-west, and for those height and width say little. So TobyMap also finds the smallest rectangle, turned to any angle, that holds the whole area. When its length against its breadth is at least a quarter more than height against width, the way the area runs is said too.
+* Tall or wide: how far the area reaches north to south, against east to west, with north at the top. Some areas lie at a slant, such as one running north-east to south-west, and for those height and width say little. So TobyMap also finds the smallest rectangle, turned to any angle, that holds the whole area. When its length against its breadth is at least a quarter more than height against width, the way the area lies is said too. All of Italy isn't said to slant, because Sicily and Sardinia fill out its box, but mainland Italy shown alone is: from north-west to south-east.
 * Compact: how close the area is to a circle of the same size, from its area and the length of its smoothed edge. A circle is 1; a long thin area is near 0.
 * Solid: how much of the smallest shape without dents that holds the area (its convex hull) the area fills. Deep bays and inlets make it less solid.
 * Smooth or indented: how much longer the edge is than the edge of that dent-free shape.

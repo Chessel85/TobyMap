@@ -581,12 +581,10 @@ def _point(bearing: float, points: int = 16) -> str:
 
 
 def _direction_words(bearing: float) -> str:
-    """The long side's direction as both ways it runs: "north-north-east to south-south-west"."""
-    key = formats.compass_point(bearing % 180.0, 16)
-    if key == "S":
-        key = "N"
-    there = formats.compass_point((formats.POINTS_32.index(key) * 11.25 + 180.0) % 360.0, 16)
-    return say("shape.runs", one=words_mod.point_text(key), other=words_mod.point_text(there))
+    """The long side's direction as both ways it runs, the northern end first: "north-west to south-east"."""
+    north = bearing % 180.0
+    north = north + 180.0 if north > 90.0 else north
+    return say("shape.runs", one=_point(north), other=_point((north + 180.0) % 360.0))
 
 
 def _times(ratio: float) -> str:

@@ -2,7 +2,7 @@
 
 ## Next version (not yet released)
 
-* Shape mode's first measure now says how tall or wide an area is, "About 1.6 times as tall as it is wide.", and which way it runs only when it lies at a slant. Each measure is closed at first and opens to its numbers, one a line. The rows and columns of the raster scan and Roaming are set in the Listen group, each a multiple of 3 (P6-T68).
+* Shape mode's first measure now says how tall or wide an area is, "About 1.6 times as tall as it is wide.", and which way it lies only when it is at a slant. Each measure is closed at first and opens to its numbers, one a line. The rows and columns of the raster scan and Roaming are set in the Listen group, each a multiple of 3 (P6-T68), and so is Roaming's speed (P6-T69).
 * Shape mode now fills the screen, over the taskbar, with nothing but the shape and the Information panel: no title bar, menu bar, status line or buttons. H hides the panel. Only shape mode's own keys work, with F1, Shift+F1, F2, Shift+Space and Ctrl+I, and F1 lists only those. The panel starts with the Show group, which names the area. Ctrl+I leaves; the Close button is gone (P6-T67).
 * In shape mode, Ctrl+Down and Ctrl+Up go to the next and previous group of the Information panel, as they do outside it. Details is gone from shape mode, as it held nothing about the shape (P6-T66).
 * The Run report can be put in order of size: Largest first when everything in it is an area, such as islands, and Longest first when everything in it is a line, such as rivers or roads (P6-T65).

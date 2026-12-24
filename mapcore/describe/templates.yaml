@@ -1878,7 +1878,7 @@ shape:
   tall: "About {times} times as tall as it is wide."
   wide: "About {times} times as wide as it is tall."
   even: "About as wide as it is tall."
-  slant: "It runs {runs}, and is about {times} times as long that way as across."
+  slant: "It lies at a slant, from {runs}, and is about {times} times as long that way as across."
   runs: "{one} to {other}"
   # 2. The Polsby-Popper score, solidity and convexity, put together.
   character:
@@ -1935,8 +1935,8 @@ shape:
   numbers:
     width: "Width, east to west: {width}."
     height: "Height, north to south: {height}."
-    length: "Length, {runs}: {length}."
-    breadth: "Breadth across that: {breadth}."
+    length: "Length at the slant, from {runs}: {length}."
+    breadth: "Breadth across the slant: {breadth}."
     compact: "Compactness: {value}. A circle is 1."
     solid: "Solidity: {value}. A shape with no bays or gaps is 1."
     convex: "Smoothness: {value}. An edge with no indents is 1."
@@ -2056,6 +2056,9 @@ shape_mode:
     heard_title: "What you hear when roaming"
     sound_item: "Sound: {units}"
     sound_title: "The sound when roaming"
+    speed_item: "Speed: {seconds} positions a second, holding a key"
+    speed_title: "Roaming speed"
+    speed_range: "Enter a number from {least} to {most}."
     # The cells of the raster scan and Roaming (P6-T68).
     rows_item: "Rows: {seconds}"
     rows_title: "Rows"

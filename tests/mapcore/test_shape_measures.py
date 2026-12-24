@@ -175,8 +175,8 @@ def test_the_words_for_a_square():
 
 def test_the_words_for_the_long_rectangle_and_the_l():
     said = words(measured(RECT_30))
-    assert said["long"] == ("About 1.4 times as tall as it is wide. It runs north-north-east to south-south-west, "
-                            "and is about 4 times as long that way as across.")
+    assert said["long"] == ("About 1.4 times as tall as it is wide. It lies at a slant, from north-north-east to "
+                            "south-south-west, and is about 4 times as long that way as across.")
     assert said["character"] == "Long and narrow, with smooth borders."
     said = words(measured(L_SHAPE))
     assert said["character"] == ("Roughly as wide as it is tall, with smooth borders. It fills only 71 percent of a "
@@ -239,8 +239,11 @@ def test_tall_wide_and_slanted():
     assert words(wide)["long"] == "About 3 times as wide as it is tall."
     lines = {d["key"]: d["numbers"] for d in M.describe(measured(RECT_30))}["long"]
     assert [line.split(":")[0] for line in lines] == [
-        "Width, east to west", "Height, north to south", "Length, north-north-east to south-south-west",
-        "Breadth across that"]
+        "Width, east to west", "Height, north to south", "Length at the slant, from north-north-east to south-south-west",
+        "Breadth across the slant"]
+    # The northern end first, whichever way the long side was found to run.
+    other = [affinity.rotate(g, 60, origin=(0, 0)) for g in RECT_30]
+    assert "from north-north-west to south-south-east" in words(measured(other))["long"]
 
 
 # The test pack's outlines ------------------------------------------------------------------------------------------

@@ -4,11 +4,13 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-24 December 2026: P6-T68 done, from the PO's notes on P6-T67 (TCH-5, TCH-1, VIS-2), to be tried by the PO.
+24 December 2026: P6-T69 done, from the PO's notes on P6-T68 (TCH-5, TCH-1): shape_roam_speed went from the Sound tab to the Listen group, and the slant's words changed. The PO confirms the taskbar is covered. Continuous integration of P6-T66 to P6-T68 passed on Windows and in both browsers; the Mac jobs were cancelled, so they still need a pass on a Mac.
+
+24 December 2026: P6-T68 done, from the PO's notes on P6-T67 (TCH-5, TCH-1, VIS-2).
 
 * The PO found the taskbar still showing. Plain full screen left it showing in a trial on this laptop too, with a window that was not the active one. Held above every other window, it was covered (desktop/on_top.py). It is let go whenever another window, or one of TobyMap's own dialogs, is active, so the taskbar shows then.
 * NVDA says "Shape mode" and "Left shape mode" on the way in and out: the PO says that is fine.
-* shape_scan_rows left the Sound tab; shape_scan_columns is new; "multiple" is a new property of a number setting. The roaming rate is still in the Sound tab.
+* shape_scan_rows left the Sound tab; shape_scan_columns is new; "multiple" is a new property of a number setting.
 * Measures has width_m and height_m; its numbers are a list of lines.
 
 24 December 2026: P6-T67 done, from the PO's answer to DP339: shape mode on its own (TCH-5, VIS-2, ACC-7).

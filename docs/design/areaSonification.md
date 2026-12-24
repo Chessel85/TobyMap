@@ -278,7 +278,7 @@ Built in TobyMap as P6-T45, from Idea 7 and the PO's notes. To be tried by the P
 * "Roaming" is the second choice in the Listen group, after the raster scan (P6-T51). The cursor starts at the top left, and is drawn as a ring.
 * It moves over the raster scan's own cells: 33 across and 21 down at first. Both are multiples of 3, so one cell becomes exactly 3 by 3 cells one step closer in. The Listen group changes both, for the scan and Roaming together, from 6 to 60 in threes (P6-T68).
 * The cells cover the land's box, not the whole window. So the land reaches the top, bottom, left and right cells, however tall or wide the area is.
-* A key held keeps moving, with no click between the sounds. It waits 0.2 seconds after the press, so a tap moves one cell, then makes 12 moves a second (P6-T47, P6-T48). "Roaming in shape mode, holding a key: positions a second" in the Sound tab of Settings changes the rate, from 1 to 30.
+* A key held keeps moving, with no click between the sounds. It waits 0.2 seconds after the press, so a tap moves one cell, then makes 12 moves a second (P6-T47, P6-T48). "Speed" in the Listen group, with Roaming chosen (P6-T69), changes the rate, from 1 to 30.
 * At a side nothing is said. A diagonal move slides along the side.
 * Ctrl+Home goes to the top left and Ctrl+End to the bottom right, and says so.
 * The sound comes from where the cell is across, and is a little higher towards the top, as in the scan.

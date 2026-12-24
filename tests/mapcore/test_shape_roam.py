@@ -338,3 +338,20 @@ def test_roaming_uses_the_columns_set(s):
     s._shape_roam_put(30, 9)
     s.settings.set("shape_scan_columns", 30)
     assert cell(s) == (15, 9)
+
+
+def test_the_roaming_speed_is_set_in_the_listen_group(s):
+    """P6-T69: with Roaming chosen, in a box with OK and Cancel; it is no longer in Settings."""
+    from mapcore import settings as settings_mod
+
+    assert "Speed: 12 positions a second, holding a key" in [i["label"] for i in s.panel()[1]["items"]]
+    d = s.run("panel.go", item="shape:listen:speed", group="shape_listen").dialog
+    assert d["title"] == "Roaming speed" and [f["id"] for f in d["fields"]] == ["shape_roam_speed"]
+    r = s.run("shape.drive_set_apply", values={"shape_roam_speed": 31})
+    assert r.error == "Enter a number from 1 to 30." and s.settings["shape_roam_speed"] == 12
+    r = s.run("shape.drive_set_apply", values={"shape_roam_speed": 20})
+    assert spoken(r) == ["Speed: 20 positions a second, holding a key."] and r.settings_changed
+    s.press("Right")
+    assert s.hold_info()["every_ms"] == pytest.approx(50)
+    s.release()
+    assert "shape_roam_speed" not in [f["id"] for tab in settings_mod.schema()["tabs"] for f in tab["fields"]]

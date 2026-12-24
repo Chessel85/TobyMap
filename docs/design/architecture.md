@@ -415,6 +415,8 @@ The core Python package is called mapcore. Its modules are:
 * session: the map session, the one object the shells talk to.
 
 ### 5.3 The map session
+How the session is kept in files (P6-T64): `mapcore/session.py` holds the start, the table of commands and what every command goes through. Its other methods are in `mapcore/parts`, one file and one class for each part of TobyMap, such as the Information panel or driving, and MapSession takes the classes in as mixins. What the parts share, such as Response, is in `mapcore/parts/base.py`. The shells and the tests still import everything from `mapcore.session`. A part never imports `mapcore/session.py`, and no two give the same method (`tests/mapcore/test_core_rules.py`).
+
 The shells call the session with a command and its arguments. The session returns a response containing:
 
 * announcements, each marked urgent or polite, and with a language where a name needs one (ACC-9)

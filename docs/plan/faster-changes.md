@@ -169,7 +169,7 @@ The start, with the table of commands; run, press and release; holding a key; th
 
 ### Steps of P6-T64
 
-* [ ] P6-T64a
+* [x] P6-T64a
 * [ ] P6-T64b
 * [ ] P6-T64c
 * [ ] P6-T64d

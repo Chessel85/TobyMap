@@ -1524,13 +1524,12 @@ def test_a_drawing_that_takes_over_two_seconds_says_still_drawing_once(window, q
     assert said == [("Still drawing the map", "polite")]
 
 
-def test_the_status_line_says_when_the_drawings_limit_left_some_out(window, qtbot, monkeypatch):
+def test_the_status_line_says_when_the_drawings_limit_left_some_out(window, qtbot, replace_in_core):
     """P3-T24a, DP202: the line under the map is brought up to date once the drawing is shown."""
-    import mapcore.session as session_mod
 
     qtbot.waitUntil(window.map.drawing_done)
     assert "not drawn" not in window.status_line.text()
-    monkeypatch.setattr(session_mod, "DRAW_LIMIT", 1)
+    replace_in_core("DRAW_LIMIT", 1)
     window.map.redraw()
     qtbot.waitUntil(lambda: "not drawn" in window.status_line.text(), timeout=5000)
 

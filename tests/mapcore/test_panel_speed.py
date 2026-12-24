@@ -18,7 +18,6 @@ import numpy as np
 import pytest
 
 import mapcore.report as report_mod
-import mapcore.session as session_mod
 from mapcore import panel as panel_table
 from mapcore.describe import say
 from mapcore.session import MapSession
@@ -44,10 +43,9 @@ def shores(items, layer: str) -> dict:
     return next(i for i in items if i["id"] == panel_table.HEADING_PREFIX + "shores:" + layer)
 
 
-def first(monkeypatch, n: int) -> None:
+def first(replace_in_core, n: int) -> None:
     """A list's first n, then Run report, in place of 25."""
-    monkeypatch.setattr(session_mod, "PANEL_FIRST", n)
-    monkeypatch.setattr(report_mod, "PANEL_FIRST", n)
+    replace_in_core("PANEL_FIRST", n)
 
 
 @pytest.fixture
@@ -58,18 +56,18 @@ def atlantic(test_pack):
     s.store.close()
 
 
-def test_without_the_limit_every_shore_is_listed(atlantic, monkeypatch):
-    first(monkeypatch, 100)
+def test_without_the_limit_every_shore_is_listed(atlantic, replace_in_core):
+    first(replace_in_core, 100)
     items = bordering(atlantic)
     countries = shores(items, "countries")
     assert len(countries["children"]) == 48
     assert not any(panel_table.is_heading(c["id"]) for c in countries["children"])
 
 
-def test_a_shores_heading_lists_the_nearest_then_a_last_line(atlantic, monkeypatch):
+def test_a_shores_heading_lists_the_nearest_then_a_last_line(atlantic, replace_in_core):
     s = atlantic
     stored = [i for i, _km in s.store.relationships(ATLANTIC)["shores"] if s.store.layer_of(i) == "countries"]
-    first(monkeypatch, 5)
+    first(replace_in_core, 5)
     s._panel_cache = None
     countries = shores(bordering(s), "countries")
     children = countries["children"]
@@ -87,10 +85,10 @@ def test_a_shores_heading_lists_the_nearest_then_a_last_line(atlantic, monkeypat
     assert report_mod.is_report_line(last["id"])
 
 
-def test_only_the_shores_listed_are_read(atlantic, monkeypatch):
+def test_only_the_shores_listed_are_read(atlantic, monkeypatch, replace_in_core):
     s = atlantic
     every = {i for i, _km in s.store.relationships(ATLANTIC)["shores"]}
-    first(monkeypatch, 2)
+    first(replace_in_core, 2)
     read = []
     real = s.store.feature
     monkeypatch.setattr(s.store, "feature", lambda i: read.append(i) or real(i))
@@ -99,9 +97,9 @@ def test_only_the_shores_listed_are_read(atlantic, monkeypatch):
     assert len(every & set(read)) <= 2 * 3   # two of each layer: countries, regions, counties
 
 
-def test_ctrl_s_keeps_the_last_line_last(atlantic, monkeypatch):
+def test_ctrl_s_keeps_the_last_line_last(atlantic, replace_in_core):
     s = atlantic
-    first(monkeypatch, 5)
+    first(replace_in_core, 5)
     s._panel_cache = None
     bordering(s)
     s.panel_at_group = "bordering"

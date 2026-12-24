@@ -13,7 +13,6 @@ import threading
 import pytest
 
 import mapcore.report as report_mod
-import mapcore.session as session_mod
 from mapcore import panel as panel_table
 from mapcore.describe import say
 from mapcore.report import Report, is_report_line
@@ -24,9 +23,8 @@ AZORES = {"lat": 38.5, "lon": -28.0, "zoom_m": 1000000, "step_m": 25000}
 
 
 @pytest.fixture
-def atlantic(test_pack, monkeypatch):
-    monkeypatch.setattr(session_mod, "PANEL_FIRST", 5)
-    monkeypatch.setattr(report_mod, "PANEL_FIRST", 5)
+def atlantic(test_pack, replace_in_core):
+    replace_in_core("PANEL_FIRST", 5)
     s = MapSession(packs=[test_pack], saved_state=dict(AZORES))
     s.start()
     s.set_current_feature(ATLANTIC)

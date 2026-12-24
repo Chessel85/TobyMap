@@ -13,7 +13,6 @@ a minute: Contains ignored every layer's zoom range (DP188), and the size rule t
 import pytest
 
 import mapcore.report as report_mod
-import mapcore.session as session_mod
 from mapcore.describe import say
 from mapcore.panel import HEADING_PREFIX
 from mapcore.session import MapSession
@@ -71,12 +70,11 @@ def test_contains_keeps_the_zoom_ranges_of_line_and_point_layers(hants_both):
     assert any(counts.get(layer_id) for layer_id in left_out)
 
 
-def test_each_kind_stops_at_its_first_with_run_report(hants_both, monkeypatch):
+def test_each_kind_stops_at_its_first_with_run_report(hants_both, replace_in_core):
     s = hants_both
     kinds = {k: [n.area.id for n in v] for k, v in s._contained(s.current_feature).items()}
     assert any(len(v) > 5 for v in kinds.values())
-    monkeypatch.setattr(session_mod, "PANEL_FIRST", 5)
-    monkeypatch.setattr(report_mod, "PANEL_FIRST", 5)
+    replace_in_core("PANEL_FIRST", 5)
     s._panel_cache = None
     items = contains(s)
     every = [i for v in kinds.values() for i in v]

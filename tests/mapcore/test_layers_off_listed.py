@@ -13,7 +13,6 @@ station and Longbridge Lake, overlaps the New Forest National Park, and is cross
 import pytest
 
 from mapcore import panel as panel_table
-from mapcore import session as session_mod
 from mapcore.session import MapSession
 
 HAMPSHIRE = {"lat": 51.06, "lon": -1.31, "zoom_m": 100000, "step_m": 1000}
@@ -95,10 +94,10 @@ def test_browsing_counts_only_layers_that_are_on(s):
     assert any(line.startswith("Rivers ") for line in lines)
 
 
-def test_downs_in_all_counts_only_layers_that_are_on(s, monkeypatch):
+def test_downs_in_all_counts_only_layers_that_are_on(s, monkeypatch, replace_in_core):
     """A kind's "in all" adds the layers counted under it (CONTAINS_KIND, as the bays drawn as places are under
     the seas), but only those that are on."""
-    monkeypatch.setattr(session_mod, "CONTAINS_KIND", {"lakes": "stations"})
+    replace_in_core("CONTAINS_KIND", {"lakes": "stations"})
     monkeypatch.setattr(s.store, "contents_counts", lambda _i: ({}, {"stations": 1, "lakes": 4}))
     assert s._hierarchy_down().dialog["lines"] == ["Railway stations: 1 shown at this scale, 5 in all"]
     off(s, "lakes")

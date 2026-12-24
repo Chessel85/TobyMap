@@ -28,3 +28,30 @@ def test_version_is_read():
     import mapcore
 
     assert mapcore.version()[0].isdigit()
+
+
+def test_no_test_replaces_a_constant_in_one_module_that_others_have_too():
+    """P6-T64: a module that imports a constant has its own copy, so a test that replaced it in mapcore.session alone
+    would test nothing once the code using it is in another file. The fixture replace_in_core does every copy."""
+    import re
+
+    for path in (ROOT / "tests").rglob("test_*.py"):
+        text = path.read_text(encoding="utf-8")
+        for name in re.findall(r"(?:from mapcore import session as|import mapcore\.session as) (\w+)", text):
+            assert not re.search(rf"setattr\({name}, \"[A-Z]", text), f"{path.name}: use replace_in_core"
+        assert not re.search(r"setattr\(\"mapcore\.session\.[A-Z]", text), f"{path.name}: use replace_in_core"
+
+
+def test_the_parts_of_the_session_never_import_it():
+    """P6-T64: MapSession takes in the classes of mapcore/parts, so a part that imported session.py would be a circle.
+    And no two classes it takes in give the same method, or one would hide the other."""
+    from collections import Counter
+
+    from mapcore.session import MapSession
+
+    for path in (ROOT / "mapcore" / "parts").glob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        assert "import mapcore.session" not in text and "from mapcore.session" not in text, path.name
+    given = Counter(name for c in MapSession.__mro__ if c.__module__.startswith("mapcore") for name in vars(c)
+                    if not name.startswith("__"))
+    assert [name for name, times in given.items() if times > 1] == []

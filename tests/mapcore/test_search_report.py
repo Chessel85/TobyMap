@@ -114,11 +114,11 @@ def test_a_search_by_name_lists_25_and_the_group_keeps_its_best_matches(europe):
     assert group["items"][-1]["label"] == f"Run report, {len(kept)} items"
 
 
-def test_a_search_by_name_keeps_at_most_its_limit(europe, monkeypatch):
-    monkeypatch.setattr(session_mod, "SEARCH_REPORT_LIMIT", 30)
+def test_a_search_by_name_keeps_at_most_its_limit(europe, replace_in_core):
+    replace_in_core("SEARCH_REPORT_LIMIT", 30)
     europe.run("search.query", text="a")
     assert len(europe.search_found) == 30
-    monkeypatch.setattr(session_mod, "SEARCH_REPORT_LIMIT", 500)
+    replace_in_core("SEARCH_REPORT_LIMIT", 500)
     europe.run("search.query", text="a")
     every = set(europe.search_found)
     # 31 with the word list (P5-T13aw): the names with a word starting with "a". The prefix records also gave 8

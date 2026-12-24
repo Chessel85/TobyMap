@@ -175,3 +175,18 @@ def fresh_region_pack(tmp_path_factory, fresh_test_pack, test_pack, test_region_
 def fresh_network_pack(tmp_path_factory, test_network_pack) -> Path:
     """The network test pack built in this run."""
     return test_network_pack if test_network_pack in _built_now else _build_pack(tmp_path_factory, "test-network")
+
+
+@pytest.fixture
+def replace_in_core(monkeypatch):
+    """replace_in_core(name, value): a constant of the core replaced in every module that has it, until the test ends
+    (P6-T64). A module that imports a constant has its own copy, so replacing it in one place, such as mapcore.session,
+    could leave the code that uses it as it was, and the test would pass without testing anything."""
+    def replace(name: str, value) -> None:
+        import mapcore.session  # noqa: F401  (it brings in every part of the core that uses these)
+
+        having = [m for k, m in list(sys.modules.items()) if k.startswith("mapcore.") and name in vars(m)]
+        assert having, f"No module of the core has {name}."
+        for module in having:
+            monkeypatch.setattr(module, name, value)
+    return replace

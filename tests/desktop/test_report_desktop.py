@@ -3,8 +3,6 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
-import mapcore.report as report_mod
-import mapcore.session as session_mod
 from desktop.announcer import RecordingAnnouncer
 from desktop.dialogs import ReportDialog
 from desktop.sounds import RecordingSounds
@@ -18,9 +16,8 @@ AZORES = {"lat": 38.5, "lon": -28.0, "zoom_m": 1000000, "step_m": 25000}
 
 
 @pytest.fixture
-def window(qtbot, test_pack, tmp_path, monkeypatch):
-    monkeypatch.setattr(session_mod, "PANEL_FIRST", 5)
-    monkeypatch.setattr(report_mod, "PANEL_FIRST", 5)
+def window(qtbot, test_pack, tmp_path, replace_in_core):
+    replace_in_core("PANEL_FIRST", 5)
     session = MapSession(packs=[test_pack], saved_state=dict(AZORES))
     w = MainWindow(session=session, announcer=RecordingAnnouncer(), sounds=RecordingSounds(), data_folder=tmp_path)
     qtbot.addWidget(w)

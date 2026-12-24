@@ -30,6 +30,8 @@ Current progress is in `docs/plan/phase-N.md`. Spike findings are in `docs/spike
 ## Where things are in the code
 
 * `mapcore/session.py`: the one object both shells talk to. Commands in, responses out (AD-2).
+* `mapcore/parts/`: the session's methods, one file for each part of TobyMap (P6-T64): `base.py` has Response and what the parts share.
+* A test that replaces a constant of the core uses the `replace_in_core` fixture (`tests/conftest.py`), as a module that imports a constant has its own copy.
 * `mapcore/commands/registry.yaml`: every command, its key, region and menu (AD-3).
 * `mapcore/describe/templates.yaml`: every word the application says or shows, including region names (3.4). The approved wording is held in `tests/mapcore/test_session.py`.
 * `mapcore/render/globe.py`: the orthographic globe and the shape list the shells paint (AD-6).

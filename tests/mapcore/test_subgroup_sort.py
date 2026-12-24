@@ -5,7 +5,6 @@ import numpy as np
 import pytest
 
 import mapcore.report as report_mod
-import mapcore.session as session_mod
 from mapcore.panel import is_heading
 from mapcore.session import MapSession
 
@@ -98,12 +97,11 @@ def test_places_have_no_order_by_size(s):
         assert s._subgroup_cycle("contains", h["id"]) == ("name", "distance", "bearing") + size
 
 
-def test_a_long_subgroup_shows_its_largest_not_its_nearest(s, monkeypatch):
+def test_a_long_subgroup_shows_its_largest_not_its_nearest(s, replace_in_core):
     h = subgroup(s, "area", least=5)
     kind = h["id"].split(":")[1]
     every = [n.area for n in s._contained(s.current_feature)[kind]]
-    monkeypatch.setattr(session_mod, "PANEL_FIRST", 3)
-    monkeypatch.setattr(report_mod, "PANEL_FIRST", 3)
+    replace_in_core("PANEL_FIRST", 3)
     s._panel_cache = None
     sort_to(s, h, "area")
     want = sorted((a.area_km2 for a in every), reverse=True)[:3]

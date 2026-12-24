@@ -94,14 +94,14 @@ def test_still_drawing_is_said_politely_in_the_cores_words(session):
     assert r.announcements[0]["priority"] == "polite"
 
 
-def test_the_limit_draws_the_largest_and_the_status_line_says_some_are_left_out(session, monkeypatch):
+def test_the_limit_draws_the_largest_and_the_status_line_says_some_are_left_out(session, monkeypatch, replace_in_core):
     import mapcore.session as session_mod
 
     full = session.scene(800, 600)
     assert not full["trimmed"]
     assert "not drawn" not in session.controls()["status"]
     drawn = set(full["shape_area"]) | set(full["line_area"]) | set(full["marker_area"])
-    monkeypatch.setattr(session_mod, "DRAW_LIMIT", 3)
+    replace_in_core("DRAW_LIMIT", 3)
     small = session.scene(800, 600)
     assert small["trimmed"]
     kept = set(small["shape_area"]) | set(small["line_area"]) | set(small["marker_area"])
@@ -115,13 +115,13 @@ def test_the_limit_draws_the_largest_and_the_status_line_says_some_are_left_out(
     assert "not drawn" not in session.controls()["status"]
 
 
-def test_shape_mode_is_never_limited(session, monkeypatch):
+def test_shape_mode_is_never_limited(session, replace_in_core):
     # Shape mode (P6-T26) draws its one area, as Isolate did before it.
     import mapcore.session as session_mod
 
     session.map_size = (800, 600)
     session.run("shape.toggle")
-    monkeypatch.setattr(session_mod, "DRAW_LIMIT", 0)
+    replace_in_core("DRAW_LIMIT", 0)
     frame = session.scene(800, 600)
     assert not frame["trimmed"] and frame["shape_area"]
     assert set(frame["shape_area"]) == {session.shape.area.id}

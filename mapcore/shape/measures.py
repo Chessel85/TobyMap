@@ -547,7 +547,7 @@ def character_words(m: Measures) -> str:
 
 
 def _two(x: float) -> str:
-    return f"{x:.2f}" if x >= 0.1 or x <= 0.0 else f"{x:.3f}"   # Micronesia's ratio is 0.032, not 0.03 (P6-T74)
+    return f"{x:.2f}"
 
 
 def numbers(m: Measures, units: str = "metric") -> dict[str, list[str]]:
@@ -560,7 +560,8 @@ def numbers(m: Measures, units: str = "metric") -> dict[str, list[str]]:
                  # The smallest rectangle round it, turned to any angle (P6-T70).
                  n("box_angle", angle=_angle_words(bearing), runs=_direction_words(bearing)),
                  n("box_width", width=d(box_w)), n("box_height", height=d(box_h)),
-                 n("box_ratio", ratio=_two(box_h / box_w if box_w > 0 else math.inf))],
+                 # The same way round as the measure's own words, so never under 1 (P6-T75).
+                 n("box_ratio_tall" if box_h >= box_w else "box_ratio_wide", ratio=_two(m.ratio))],
         "character": [n("compact", value=_two(m.compact)), n("solid", value=_two(m.solid)),
                       n("convex", value=_two(m.convex))],
     }

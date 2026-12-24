@@ -138,7 +138,7 @@ def test_the_numbers_for_the_panel():
     nums = {d["key"]: d["numbers"] for d in said}
     assert nums["long"][:2] == ["Width, east to west: 110 kilometres.", "Height, north to south: 110 kilometres."]
     # The optimised bounding box is there for every shape, even one it adds nothing to (P6-T70).
-    assert len(nums["long"]) == 6 and nums["long"][-1] == "Optimised bounding box ratio, height to width: 1.00."
+    assert len(nums["long"]) == 6 and nums["long"][-1].endswith(": 1.00.")
     assert nums["character"] == ["Compactness: 0.79. A circle is 1.",
                                  "Solidity: 1.00. A shape with no bays or gaps is 1.",
                                  "Smoothness: 1.00. An edge with no indents is 1."]
@@ -178,9 +178,7 @@ def test_a_wide_areas_optimised_bounding_box_is_wide_too():
     assert M.numbers(m)["long"][2:] == [
         "Optimised bounding box angle: 10 degrees east of north, from north to south.",
         f"Optimised bounding box width: {d(m.long_m)}.", f"Optimised bounding box height: {d(m.short_m)}.",
-        "Optimised bounding box ratio, height to width: 0.25."]
-    thin = measured([shapely.box(0, 0, 10, 0.3)])
-    assert M.numbers(thin)["long"][-1] == "Optimised bounding box ratio, height to width: 0.030."
+        "Optimised bounding box ratio, width to height: 4.00."]   # as "times as wide as it is tall" (P6-T75)
 
 
 @pytest.mark.parametrize("bearing, said", [

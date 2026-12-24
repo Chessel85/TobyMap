@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+24 December 2026: P6-T75 done, at the PO's request (TCH-5): the optimised bounding box's ratio is the same way round as the words of Tall or wide, width to height for a wide area and height to width for a tall one, so it is never under 1. Continuous integration of P6-T71 passed on Windows and in both browsers; GitHub had no Mac free.
+
 24 December 2026: P6-T74 done, at the PO's request (TCH-5): the box with north at the top decides which side of the optimised bounding box is its height, so both are tall or both are wide. Checked on the World pack: Micronesia 10 degrees east of north, ratio 0.032; mainland Italy unchanged. A nearly round area can still have an angle over 45 degrees, as Micronesia's largest part does, at 61.
 
 24 December 2026: P6-T73 done (TCH-5): P6-T72 took away one measure too many, as the PO meant only those below Shape and outline. Tall or wide is back on 1, with the optimised bounding box's numbers, and is what is said on entering; Shape and outline is on 2. The other five and M stay gone.

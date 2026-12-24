@@ -1905,7 +1905,8 @@ shape:
     box_angle: "Optimised bounding box angle: {angle}, from {runs}."
     box_width: "Optimised bounding box width: {width}."
     box_height: "Optimised bounding box height: {height}."
-    box_ratio: "Optimised bounding box ratio, height to width: {ratio}."
+    box_ratio_tall: "Optimised bounding box ratio, height to width: {ratio}."
+    box_ratio_wide: "Optimised bounding box ratio, width to height: {ratio}."
 
 # Shape mode (P6-T26; TCH-5, DP331 to DP334): entering, leaving, the view and the Information panel's groups.
 shape_mode:

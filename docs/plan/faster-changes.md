@@ -17,8 +17,8 @@ To start or go on: read this file, then do the first task not ticked. Commit and
 
 * [x] P6-T60: keep the test packs between runs.
 * [x] P6-T61: test only the area while working.
-* [ ] P6-T62: fix the two unreliable browser tests.
-* [ ] P6-T63: plan the splitting of session.py.
+* [x] P6-T62: fix the two unreliable browser tests.
+* [x] P6-T63: plan the splitting of session.py.
 * [ ] P6-T64: split session.py.
 
 ### P6-T60: keep the test packs between runs
@@ -90,6 +90,14 @@ Browser tests on this laptop: Chromium is always silent. Warn the PO before the 
 
 Done when each has a cause written here, and passes 20 times in a row in Chromium here, and in both browsers in continuous integration.
 
+Done, 24 December 2026:
+
+1. The driving test. The fault was in the test. A slow drawing is made in steps of 20 ms, and a move goes in between two of them, so TobyMap does keep up with 20 moves a second, and 40 in 2 seconds is right. It passed only when the machine was a little behind: 39 on this laptop. The test now looks at the order of what is sent to the worker, not at a clock: each move is asked for only when the one before is made, the drawing is in many steps, and Up is sent before any more moves or drawing. It fails, as it should, with the drawing made in one step, or with moves that do not wait.
+2. The roaming test. The fault was in TobyMap. When a box closes, the page puts the focus back where it was, but only when the browser's "close" event comes. On a busy page that is late: the test had gone to the map by then, and the focus was taken back to the Information panel, so Up moved in the list. The page now leaves the focus alone if you have already moved it (afterClose in web/js/main.js). A new test makes the event late on purpose.
+
+* Each passed 20 times in a row in Chromium here. The driving test passed 20 times in both browsers on GitHub. The roaming test, with all the shape mode tests, then passed 20 times in both browsers on GitHub too. The whole Chromium suite passed here, 186 tests.
+* A new way to repeat browser tests on GitHub, started by hand: .github/workflows/repeat.yml says how. Before the change it failed the roaming test in Chromium 15 times in 40, and never in Firefox, which showed the cause.
+
 ### P6-T63: plan the splitting of session.py
 
 Write the plan in this file, under "The plan for session.py". No code changes in this task.
@@ -122,7 +130,53 @@ Tell the PO the plan in a few plain lines, then go on to P6-T64, unless the plan
 
 ## The plan for session.py
 
-Not written yet: P6-T63.
+Written 24 December 2026 (P6-T63). Nothing in it changes how TobyMap behaves.
+
+### How
+
+* A new folder, mapcore/parts, holds one file for each part. Each file has one class, a mixin: a class that MapSession takes in, as it takes in ShapeCommands now. The methods move word for word and are still called on self, so nothing that calls them changes.
+* Every part is a mixin, none an object of its own. An object would mean rewriting each use of the session's attributes, which is a change and not a move. The last list here says which parts could become objects later.
+* mapcore/parts/base.py holds what the parts share: Response, the helper functions such as centre_of, and the constants more than one part uses. A constant only one part uses moves with that part.
+* mapcore/session.py goes on giving every name it gives now, so no import elsewhere changes. The parts never import session.py, so there is no circle.
+* A test that replaces a constant must replace it in the file that now uses it. A new test looks through the tests for a constant replaced in mapcore.session that session.py itself no longer uses.
+* The methods are moved by a script that reads the code, not by hand. It checks that each method is the same before and after, letter for letter.
+* tools/stage_web.py takes every file under mapcore, so the web version needs no change.
+
+### The files, in order
+
+Lines are of methods, about, before the imports of each file.
+
+* P6-T64a: base.py, 300. Everything else needs it.
+* P6-T64b: the Information panel. panel.py, 520: the groups' headings, orders and items. panel_bordering.py, 320. panel_contains.py, 210. panel_overlapping.py, 320.
+* P6-T64c: details.py, 300: Details and its words. search.py, 290. browse.py, 310: the World list, browsing and the query builder.
+* P6-T64d: network.py, 480: entering, travelling and scratch journeys. network_edges.py, 230: borders and the coast. network_words.py, 470: what is said at junctions and links.
+* P6-T64e: driving.py, 350. crossed.py, 210: Passed over. travel.py, 420: moving, turning, jumping and the history. hierarchy.py, 200.
+* P6-T64f: bookmarking.py, 420. position.py, 240: where am I, P, and At, On and Near. reference.py, 90. measuring.py, 190. go_to.py, 160: Enter in the panel.
+* P6-T64g: beacon.py, 180. hearing.py, 190: placed sounds, the spatial voice and look around. views.py, 180. drawing.py, 170. options.py, 320: themes, layers, settings and keys.
+* P6-T64h: the whole suite, the browser tests in Chromium, the times before and after, and the documents.
+
+### What the parts share
+
+* Read by nearly every part: world, store, settings, layers, visible and areas, and the methods _units, _said and current_feature, which stay in session.py.
+* _panel_cache is emptied by seven parts, and areas is set by ten. _current, the current feature, is set by four: session, bookmarking, network and travel.
+* The moving parts are the most tied together. Driving, crossed, network and travel share _held_path, _drawn_at, _turning and _scratch.
+* The Information panel's own state (panel_item, panel_group, panel_on_item, panel_open, _spots) is set only in panel.py, and read by up to eight others.
+* Used by one part only, so these could become objects later: the reference areas' draft, the views' draft, the bookmark clipboard, the measure start and the theme.
+
+### What is left in session.py
+
+The start, with the table of commands; run, press and release; holding a key; the current feature; the words for a place; saving; the mouse; and small commands such as mute and About. About 1,500 lines, from 8,412.
+
+### Steps of P6-T64
+
+* [ ] P6-T64a
+* [ ] P6-T64b
+* [ ] P6-T64c
+* [ ] P6-T64d
+* [ ] P6-T64e
+* [ ] P6-T64f
+* [ ] P6-T64g
+* [ ] P6-T64h
 
 ## Also seen
 

@@ -1,0 +1,51 @@
+# Runs chosen browser tests many times on GitHub's machines (P6-T62), to find why a test fails now and then, or to
+# show that it no longer does. Started by hand only:
+#   gh workflow run repeat.yml -f tests=tests/web/test_shape_mode_page.py::test_roaming_in_the_browser -f times=20
+name: Repeat browser tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: The tests, as pytest takes them
+        required: true
+      times:
+        description: How many times to run them in each browser
+        default: "20"
+
+jobs:
+  repeat:
+    name: Repeated in ${{ matrix.browser }}
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Cache Pyodide
+        uses: actions/cache@v4
+        with:
+          path: web/vendor
+          key: pyodide-${{ hashFiles('tools/fetch_vendor.py') }}
+      - name: Fetch Pyodide
+        run: python tools/fetch_vendor.py --web --axe --piper
+      - name: The tests, again and again
+        env:
+          TESTS: ${{ inputs.tests }}
+          TIMES: ${{ inputs.times }}
+        run: |
+          failed=0
+          for n in $(seq "$TIMES"); do
+            echo "Run $n of $TIMES"
+            python -m pytest $TESTS -q -p no:pytest-qt --browser ${{ matrix.browser }} || failed=$((failed + 1))
+          done
+          echo "$failed of $TIMES runs failed."
+          test "$failed" -eq 0

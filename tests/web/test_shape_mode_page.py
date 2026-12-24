@@ -163,6 +163,21 @@ def test_steering_after_a_beacon_in_the_browser(page, site_url):
     wait_for(app, "Stopped.")
 
 
+def _wait_or_tell(app, condition):
+    """Wait for a condition; if it does not come, fail with what the page was doing (P6-T62)."""
+    from playwright.sync_api import TimeoutError as TooLong
+
+    try:
+        app.wait_for_function(condition, timeout=5000)
+    except TooLong:
+        pytest.fail(f"{condition} did not come. " + str(app.evaluate("""() => ({
+            placed: window.tobymap.placed.map(p => p.sound).join(" "), sweeps: window.tobymap.sweeps.length,
+            focus: document.activeElement.id || document.activeElement.textContent, error: window.tobymap.error,
+            said: window.tobymap.announcements.slice(-5).map(a => a.text),
+            bump: performance.getEntriesByType("resource").filter(e => e.name.endsWith("bump.wav"))
+                .map(e => [e.startTime, e.duration, e.transferSize]), now: performance.now() })""")))
+
+
 def test_roaming_in_the_browser(page, site_url):
     # P6-T45: roaming chosen in the Listen group; an arrow and the number pad's 9 each play one sound.
     app = open_app(page, site_url, state=KENT)
@@ -217,7 +232,7 @@ def test_roaming_in_the_browser(page, site_url):
     blocked = "window.tobymap.placed.filter((p) => p.sound === 'blocked').length"
     app.keyboard.press("Control+Home")
     app.keyboard.press("ArrowUp")   # the top: the blocked sound once, and the pulses go on (P6-T49)
-    app.wait_for_function(f"{blocked} === 1", timeout=5000)
+    _wait_or_tell(app, f"{blocked} === 1")
     was = app.evaluate(count)
     app.wait_for_function(f"{count} >= {was} + 3", timeout=5000)
     assert app.evaluate(blocked) == 1

@@ -80,17 +80,41 @@ def test_the_hum_plays_while_driving_rises_with_the_speed_and_stops(page, site_u
     assert app.evaluate("window.tobymap.error") is None
 
 
+# Every message the page sends the worker, in order: the kind of each, and "key" when Up is pressed.
+MESSAGES = """window.messages = [];
+    const Own = window.Worker;
+    window.Worker = class extends Own {
+      postMessage(message, ...rest) {
+        window.messages.push(message.commands ? message.commands.map(([name]) => name).join(" ") : message.type);
+        return super.postMessage(message, ...rest);
+      }
+    };
+    document.addEventListener("keydown", (e) => { if (e.key === "ArrowUp" && !e.ctrlKey) window.messages.push("key"); }, true);"""
+
+
 def test_a_slow_move_never_piles_up_and_never_keeps_a_key_waiting(page, site_url):
-    """Every drawing takes 200 ms longer, so the worker cannot keep up with 20 moves a second. The moves come as the
-    worker is free, each asked for once and made once, and Up is answered within a move and a drawing, not behind a
-    queue of them."""
+    """Every drawing takes 200 ms longer, so none is finished before the next of 20 moves a second is due. Each move is
+    asked for only when the one before has been made, and goes between the drawing's steps; and Up is the next thing
+    sent, not behind a queue of moves. Said in order and not in time, so a busy machine changes nothing (P6-T62): the
+    moves go between steps of 20 ms, so a quick machine does make all 20 a second."""
+    page.add_init_script(MESSAGES)
     app = open_app(page, site_url, values={"drive_speed": 20}, query="?slowdraw=200")
+    # At each move asked for, how many of those before it have not been made: their click has not come.
+    app.evaluate("""() => { let asked = window.tobymap.drives; window.notMade = [];
+        Object.defineProperty(window.tobymap, "drives", { get: () => asked, set: (n) => {
+          window.notMade.push(n - 1 - window.tobymap.earcons.filter(e => e === "tick").length); asked = n; } }); }""")
     n = len(said(app))
     app.keyboard.press("Control+ArrowUp")
     wait_said(app, n + 1)
-    app.wait_for_timeout(2000)
-    asked, ticks = app.evaluate("window.tobymap.drives"), _ticks(app)
-    assert asked < 40, asked                           # fewer than the 40 due: none were queued
-    assert ticks >= asked - 1, (asked, ticks)          # each move asked for was made, but the one still out
-    assert _stop(app) < 1000
+    paints = app.evaluate("window.messages.length = 0; window.tobymap.paints")
+    app.wait_for_function(f"window.tobymap.drives >= 30 && window.tobymap.paints > {paints}", timeout=60_000)
+    _stop(app)
+    assert max(app.evaluate("window.notMade")) <= 0
+    sent = app.evaluate("window.messages")
+    # The slow drawing is made in many steps, so a move or a key waits for one step and not for all of it.
+    assert sent.count("scene_more") > sent.count("painted") + 5, sent   # made in one, they would be the same
+    # Up's own command is sent before any more drawing or driving; one move already asked for may follow, and does nothing.
+    after = sent[sent.index("key") + 1:]
+    command = next(i for i, name in enumerate(after) if "." in name)
+    assert not {"drive_step", "scene_more"} & set(after[:command]) and after.count("drive_step") <= 1, after
     assert app.evaluate("window.tobymap.error") is None

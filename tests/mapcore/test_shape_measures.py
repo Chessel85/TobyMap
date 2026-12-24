@@ -121,21 +121,59 @@ def test_no_parts_measures_nothing():
 # The approved words ------------------------------------------------------------------------------------------------
 
 def test_the_words_for_each_shape():
-    """P6-T72: Shape and outline is the only measure."""
-    assert words(measured(SQUARE)) == {"character": "Compact and blocky, with smooth borders."}
-    assert words(measured(RECT_30)) == {"character": "Long and narrow, with smooth borders."}
-    assert words(measured(L_SHAPE)) == {"character": (
+    """P6-T73: Tall or wide, and Shape and outline, are the only measures."""
+    assert words(measured(SQUARE)) == {"long": "About as wide as it is tall.",
+                                       "character": "Compact and blocky, with smooth borders."}
+    assert words(measured(RECT_30)) == {"long": "About 1.4 times as tall as it is wide.",
+                                        "character": "Long and narrow, with smooth borders."}
+    assert words(measured(L_SHAPE))["character"] == (
         "Roughly as wide as it is tall, with smooth borders. It fills only 71 percent of a "
-        "band stretched round it, so it has deep bays or gaps.")}
+        "band stretched round it, so it has deep bays or gaps.")
     assert words(measured(RING))["character"].startswith("Sprawling and broken up, ")
 
 
 def test_the_numbers_for_the_panel():
-    [d] = M.describe(measured(SQUARE))
-    assert d["title"] == "Shape and outline"
-    assert d["numbers"] == ["Compactness: 0.79. A circle is 1.",
-                            "Solidity: 1.00. A shape with no bays or gaps is 1.",
-                            "Smoothness: 1.00. An edge with no indents is 1."]
+    said = M.describe(measured(SQUARE))
+    assert [d["title"] for d in said] == ["Tall or wide", "Shape and outline"]
+    nums = {d["key"]: d["numbers"] for d in said}
+    assert nums["long"][:2] == ["Width, east to west: 110 kilometres.", "Height, north to south: 110 kilometres."]
+    # The optimised bounding box is there for every shape, even one it adds nothing to (P6-T70).
+    assert len(nums["long"]) == 6 and nums["long"][-1] == "Optimised bounding box ratio, height to width: 1.00."
+    assert nums["character"] == ["Compactness: 0.79. A circle is 1.",
+                                 "Solidity: 1.00. A shape with no bays or gaps is 1.",
+                                 "Smoothness: 1.00. An edge with no indents is 1."]
+
+
+def test_miles_when_chosen():
+    assert "miles" in M.describe(measured(SQUARE), "imperial")[0]["numbers"][0]
+
+
+def test_tall_or_wide_is_with_north_at_the_top():
+    """P6-T68; P6-T70: the sentence says nothing of a slant."""
+    tall, wide = measured([shapely.box(0, 0, 1, 1.6)]), measured([shapely.box(0, 0, 3, 1)])
+    assert words(tall)["long"] == "About 1.6 times as tall as it is wide."
+    assert words(wide)["long"] == "About 3 times as wide as it is tall."
+
+
+def test_the_optimised_bounding_box_is_under_the_height():
+    """P6-T70: its angle, width, height and ratio, a line each. Its height is its long side."""
+    m = measured(RECT_30)
+    d = lambda metres: M.words_mod.distance_text(metres, "metric")   # noqa: E731
+    assert M.numbers(m)["long"] == [
+        f"Width, east to west: {d(m.width_m)}.", f"Height, north to south: {d(m.height_m)}.",
+        "Optimised bounding box angle: 30 degrees east of north, from north-north-east to south-south-west.",
+        f"Optimised bounding box width: {d(m.short_m)}.", f"Optimised bounding box height: {d(m.long_m)}.",
+        "Optimised bounding box ratio, height to width: 4.00."]
+    # Turned the other way, the angle is west of north, and its northern end is still said first.
+    other = measured([affinity.rotate(g, 60, origin=(0, 0)) for g in RECT_30])
+    assert "30 degrees west of north, from north-north-west to south-south-east." in M.numbers(other)["long"][2]
+
+
+@pytest.mark.parametrize("bearing, said", [
+    (0, "0 degrees from north"), (179.8, "0 degrees from north"), (1, "1 degree east of north"),
+    (179, "1 degree west of north"), (90, "90 degrees east of north"), (134, "46 degrees west of north")])
+def test_the_angle_is_the_shorter_way_from_north(bearing, said):
+    assert M._angle_words(bearing) == said
 
 
 # The test pack's outlines ------------------------------------------------------------------------------------------
@@ -158,7 +196,7 @@ def test_fiji_from_the_test_pack_is_one_compact_group_across_the_180_degree_line
     assert m.long_m < 1_000_000   # one group, not two halves at opposite sides of the world
     largest = M.measure(shape, "largest")
     assert largest.parts == 1 and largest.area_km2 < m.area_km2
-    assert len(M.describe(m)) == 1
+    assert len(M.describe(m)) == 2
 
 
 def test_a_drawing_level_is_read_when_its_tolerance_is_allowed(store):

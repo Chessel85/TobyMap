@@ -64,9 +64,10 @@ def test_the_measures_are_said_when_shape_mode_opens(make):
     first = s.shape.described[0]["words"]
     assert any(first in t for t in spoken(r)) or any("The shape of" in t for t in spoken(r))
     assert spoken(s.press("1")) == [first]
-    # Shape and outline is the only measure: M and 2 to 7 went (P6-T72).
-    assert len(s.shape.described) == 1
-    for key in ("M", "2", "3", "4", "5", "6", "7"):
+    assert spoken(s.press("2")) == [s.shape.described[1]["words"]]
+    # Tall or wide, and Shape and outline, are the only measures: M and 3 to 7 went (P6-T72, P6-T73).
+    assert len(s.shape.described) == 2
+    for key in ("M", "3", "4", "5", "6", "7"):
         command = s.command_for_key(key, "map")
         assert command is None or not command.name.startswith("shape."), key
         r = s.press(key)
@@ -347,7 +348,7 @@ def test_the_maps_keys_do_not_work_in_shape_mode(make):
 
 def test_shape_mode_keys_do_nothing_outside_it(make):
     s = make()
-    assert spoken(s.run("shape.measure")) == []
+    assert spoken(s.run("shape.measure_1")) == []
     assert s.command_for_key("C", "map").name == "where.coordinates"
 
 
@@ -359,9 +360,9 @@ def test_the_panel_lists_the_measures_the_show_tree_and_the_view(make):
     # P6-T35: the Parts group went, as the Show group's tree holds every part. P6-T67: Show is first.
     assert [g["id"] for g in groups] == ["shape_choice", "shape_listen", "shape_measures", "shape_view"]
     choice, _listen, measures, _view = groups
-    assert measures["label"] == f"Measures of {name}, 1 item"
-    titles = ["Shape and outline"]
-    assert len(measures["items"]) == 1
+    assert measures["label"] == f"Measures of {name}, 2 items"
+    titles = ["Tall or wide", "Shape and outline"]
+    assert len(measures["items"]) == 2
     for item, title, d in zip(measures["items"], titles, s.shape.described):
         assert item["label"] == f"{title}: {d['words']}"
         # Closed, opening to its numbers, a line each (P6-T68).
@@ -565,7 +566,7 @@ def test_enter_on_a_measure_says_it(make):
     s = make()
     finish_background(s, s.press("Ctrl+I"))
     r = s.run("panel.go", item="shape:measure:character", group="shape_measures")
-    assert spoken(r) == [s.shape.described[0]["words"]]
+    assert spoken(r) == [s.shape.described[1]["words"]]
 
 
 def test_shift_and_a_number_go_to_shape_modes_groups(make):
@@ -581,8 +582,8 @@ def test_shift_and_a_number_go_to_shape_modes_groups(make):
 def test_enter_on_a_measures_number_says_it(make):
     s = make()
     finish_background(s, s.press("Ctrl+I"))
-    r = s.run("panel.go", item="shape:measure:character:0", group="shape_measures")
-    assert spoken(r)[0].startswith("Compactness: ")
+    r = s.run("panel.go", item="shape:measure:long:0", group="shape_measures")
+    assert spoken(r)[0].startswith("Width, east to west: ")
 
 
 def test_ctrl_down_and_ctrl_up_step_through_shape_modes_groups(make):
@@ -646,7 +647,7 @@ def test_the_key_describer_knows_only_shape_modes_keys(make):
     assert spoken(s.press("Ctrl+F")) == ["Ctrl+F: no command."]
     assert spoken(s.press("Shift+1")) == ["Shift+1: Go to Show"]
     assert spoken(s.press("Shift+4")) == ["Shift+4: Go to View"]
-    assert spoken(s.press("1")) == ["1: Say the measure Shape and outline"]
+    assert spoken(s.press("1")) == ["1: Say the measure Tall or wide"]
     s.press("Shift+F1")
 
 
@@ -692,7 +693,7 @@ def test_f1_in_shape_mode_lists_its_keys(make):
     s = make()
     s.press("Ctrl+I")
     text = s.press("F1").dialog["text"]
-    assert "Shape mode" in text and "Say the measure Shape and outline: 1" in text and "Say every measure" not in text and "Step north or forward" not in text
+    assert "Shape mode" in text and "Say the measure Shape and outline: 2" in text and "Say every measure" not in text and "Step north or forward" not in text
     assert "Go to Show: Shift+1" in text and "Leave shape mode: Ctrl+I" in text
     for gone in ("Details", "F3", "Search", "Layers", "Settings", "Within", "menu"):
         assert gone not in text, gone

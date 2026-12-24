@@ -1287,9 +1287,12 @@ The outline is read at a level of detail suited to the area's size: about a thou
 
 A second copy is smoothed to a two-hundredth of the area's length, and the measures of the edge are taken on it. Without this, a country with a very detailed coast would seem ragged only because its coast was drawn in more detail. A two-hundredth was chosen by trying several on Norway, Wales, Kansas and Chile.
 
-### The measure
+### The measures
 
-There is one measure, Shape and outline, made of three numbers:
+* Tall or wide: how far the area reaches north to south, against east to west, with north at the top.
+* Optimised bounding box, among the numbers of Tall or wide: the smallest rectangle, turned to any angle, that holds the whole area. It shows how long an area really is when it lies at a slant, where height and width with north at the top say little. Its long side is its height, and the angle is how far that side is turned from north to south. The ratio is its height divided by its width. Mainland Italy reaches about as far east to west as north to south, but its optimised bounding box is about 2.1 times as tall as it is wide.
+
+The other measure, Shape and outline, is made of three numbers:
 
 * Compact: how close the area is to a circle of the same size, from its area and the length of its smoothed edge. A circle is 1; a long thin area is near 0.
 * Solid: how much of the smallest shape without dents that holds the area (its convex hull) the area fills. Deep bays and inlets make it less solid.
@@ -1297,7 +1300,7 @@ There is one measure, Shape and outline, made of three numbers:
 
 ### Turning numbers into words
 
-The numbers are turned into plain words by fixed limits, such as "long and narrow" when the area is at least three times as long as it is wide, or "sprawling" when it fills less than half of its dent-free shape. In the panel the measure opens to its numbers, for anyone who wants them. Every word is in TobyMap's word list, so it can be changed in one place.
+Each measure is turned into plain words by fixed limits, such as "long and narrow" when the area is at least three times as long as it is wide, or "sprawling" when it fills less than half of its dent-free shape. In the panel each measure opens to its numbers, for anyone who wants them. Every word is in TobyMap's word list, so it can be changed in one place.
 
 ### Choosing the parts
 

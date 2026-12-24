@@ -85,7 +85,7 @@ Built in TobyMap as P6-T26 and P6-T28.
 
 ## Built, to be reviewed: the measures (21 December 2026)
 
-Built in TobyMap as P6-T26, with seven measures. Since P6-T72 there is one, Shape and outline, on 1: a sentence in plain words, which opens in the panel to its numbers. You decided the ways of listening to the shape are much more useful than the other six: tall or wide, tapering, balance, parts, coast and border, and widest point.
+Built in TobyMap as P6-T26, with seven measures. Two are left: Tall or wide, on 1, and Shape and outline, on 2. Each is a sentence in plain words, and opens in the panel to its numbers. You decided the ways of listening to the shape are much more useful than the other five: tapering, balance, parts, coast and border, and widest point (P6-T72, P6-T73).
 
 # Breaking Multipolygons Up 
 

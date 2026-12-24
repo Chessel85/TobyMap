@@ -79,7 +79,8 @@ keys:
   shape.fit: Home
   shape.closest: End
   shape.position: P
-  shape.measure: "1"
+  shape.measure_1: "1"
+  shape.measure_2: "2"
   shape.panel: H
   shape.row_up: Up
   shape.row_down: Down

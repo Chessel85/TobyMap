@@ -1,11 +1,14 @@
-"""The measure of an area's shape, for shape mode (P6-T25; DP331 to DP334, docs/plan/phase-6.md batch 3).
+"""The measures of an area's shape, for shape mode (P6-T25; DP331 to DP334, docs/plan/phase-6.md batch 3).
 
-What shape is this area, for someone who cannot see it? One measure, Shape and outline, said in words first, with
-its numbers in the Information panel: the Polsby-Popper score, solidity and convexity, put together in plain words.
-There were seven; the PO kept this one, as hearing the shape tells more than the others did (P6-T72).
+What shape is this area, for someone who cannot see it? Two measures, each said in words first, with its numbers in
+the Information panel:
 
-Worked out with it, for the view: the smallest rectangle, turned to any angle, that holds the shape, whose long side
-the view can be turned to, and the slice lines across it.
+1. Tall or wide: its height against its width with north at the top; among its numbers, the optimised bounding box.
+2. Shape and outline: the Polsby-Popper score, solidity and convexity, put together in plain words.
+
+There were seven; the PO kept these, as hearing the shape tells more than the others did (P6-T72, P6-T73).
+
+The view can be turned to the long side of the optimised bounding box, and the slice lines are drawn across it.
 
 Measuring fairly:
 
@@ -38,6 +41,7 @@ SLIT_M = 20.0                  # a hole whose mean width is under this is a slit
 DENSIFY_DEG = 0.1              # points added along longer edges before projecting, as a long straight edge bows
 CRUMB_M = 5.0                  # a part whose mean width is under this is a crumb of a cut, not land
 BORDER_REACH = 2.0             # a stretch of outline this many tolerances from a neighbour is land border
+NO_LONG_RATIO = 1.2            # below this, neither tall nor wide
 CHOICES = ("whole", "largest", "part", "group")   # "the largest part and the parts near it" went (P6-T30)
 
 
@@ -303,7 +307,7 @@ def box_of(shape: Shape, parts: list[Part]) -> tuple[float, float, float, float]
 
 @dataclass
 class Measures:
-    """The numbers of the measure and of the view, for the parts chosen. Lengths in metres, areas in square kilometres,
+    """The numbers of the measures and of the view, for the parts chosen. Lengths in metres, areas in square kilometres,
     bearings in degrees clockwise from north."""
     choice: str
     part: int | None
@@ -320,6 +324,8 @@ class Measures:
     convex: float                  # the hull's perimeter over the simplified perimeter
     centre_lat: float = 0.0        # the rotated rectangle's middle (P6-T28: a turned view is fitted on it)
     centre_lon: float = 0.0
+    width_m: float = 0.0           # east to west, and north to south, of the box with north at the top (P6-T68)
+    height_m: float = 0.0
     slice_lines: list = field(default_factory=list)   # SLICES + 1 lines across it, each (lat, lon) points
 
 
@@ -420,7 +426,7 @@ def _rings(geom, tolerance: float) -> list[np.ndarray]:
 
 
 def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Measures | None:
-    """The measure of the parts chosen, or None when the area has no parts."""
+    """The measures of the parts chosen, or None when the area has no parts."""
     import shapely
 
     chosen = chosen_parts(shape, choice, part)
@@ -428,7 +434,8 @@ def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Mea
         return None
     geom = shapely.multipolygons([p.geom for p in chosen]) if len(chosen) > 1 else chosen[0].geom
     area = sum(p.geom.area for p in chosen)
-    # The rotated rectangle.
+    # 1. Tall or wide, and the rotated rectangle.
+    bx0, by0, bx1, by1 = geom.bounds
     rect = shapely.oriented_envelope(geom)
     corners = shapely.get_coordinates(rect)[:4]
     edges = corners[1:4] - corners[0:3]
@@ -442,7 +449,7 @@ def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Mea
     tolerance = max(SIMPLIFY_SHARE * long_m, GRID_M)
     rings = _rings(geom, tolerance)
     perimeter = sum(float(np.hypot(*(xy[1:] - xy[:-1]).T).sum()) for xy in rings) or geom.length
-    # Shape and outline.
+    # 2. Shape and outline.
     hull = geom.convex_hull
     compact = 4.0 * math.pi * area / (perimeter * perimeter) if perimeter > 0 else 0.0
     solid = area / hull.area if hull.area > 0 else 1.0
@@ -453,6 +460,7 @@ def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Mea
                     parts_total=len(shape.parts), parts=len(chosen), area_km2=area / 1e6, tolerance_m=tolerance,
                     long_m=long_m, short_m=short_m, ratio=ratio, long_bearing=long_bearing, compact=compact,
                     solid=solid, convex=convex, centre_lat=centre_lat, centre_lon=centre_lon,
+                    width_m=float(bx1 - bx0), height_m=float(by1 - by0),
                     slice_lines=_slice_lines(corners, k, shape.projection))
 
 
@@ -466,8 +474,38 @@ def _point(bearing: float, points: int = 16) -> str:
     return words_mod.point_text(formats.compass_point(bearing, points))
 
 
+def _direction_words(bearing: float) -> str:
+    """The long side's direction as both ways it runs, the northern end first: "north-west to south-east"."""
+    north = bearing % 180.0
+    north = north + 180.0 if north > 90.0 else north
+    return say("shape.runs", one=_point(north), other=_point((north + 180.0) % 360.0))
+
+
+def _times(ratio: float) -> str:
+    return formats.spoken_number(ratio) if ratio < 9.95 else str(int(round(ratio)))
+
+
 def _percent(share: float) -> str:
     return str(int(round(100.0 * share)))
+
+
+def long_words(m: Measures) -> str:
+    """Taller or wider, with north at the top (P6-T68)."""
+    tall = m.height_m / m.width_m if m.width_m > 0 else math.inf
+    wide = m.width_m / m.height_m if m.height_m > 0 else math.inf
+    if max(tall, wide) < NO_LONG_RATIO:
+        return say("shape.even")
+    return say("shape.tall" if tall > wide else "shape.wide", times=_times(max(tall, wide)))
+
+
+def _angle_words(bearing: float) -> str:
+    """How far a line is turned from north to south, the shorter way: "46 degrees west of north"."""
+    turned = round(bearing % 180.0)
+    west = turned > 90
+    turned = 180 - turned if west else turned
+    if turned == 0:
+        return say("shape.angle.none")
+    return say("shape.angle." + ("one_" if turned == 1 else "") + ("west" if west else "east"), degrees=turned)
 
 
 def character_words(m: Measures) -> str:
@@ -503,12 +541,27 @@ def _two(x: float) -> str:
     return f"{x:.2f}"
 
 
-MEASURE_KEYS = ("character",)
+def numbers(m: Measures, units: str = "metric") -> dict[str, list[str]]:
+    """Each measure's numbers, a line each, for the panel, by the measure's key."""
+    d = lambda metres: words_mod.distance_text(metres, units)   # noqa: E731
+    n = lambda key, **values: say(f"shape.numbers.{key}", **values)   # noqa: E731
+    return {
+        "long": [n("width", width=d(m.width_m)), n("height", height=d(m.height_m)),
+                 # The smallest rectangle round it, turned to any angle; its height is its long side (P6-T70).
+                 n("box_angle", angle=_angle_words(m.long_bearing), runs=_direction_words(m.long_bearing)),
+                 n("box_width", width=d(m.short_m)), n("box_height", height=d(m.long_m)),
+                 n("box_ratio", ratio=_two(m.ratio))],
+        "character": [n("compact", value=_two(m.compact)), n("solid", value=_two(m.solid)),
+                      n("convex", value=_two(m.convex))],
+    }
 
 
-def describe(m: Measures) -> list[dict]:
-    """The measures in order, only Shape and outline since P6-T72: {"key", "title", "words", "numbers"} each."""
-    n = lambda key, value: say(f"shape.numbers.{key}", value=_two(value))   # noqa: E731
-    numbers = [n("compact", m.compact), n("solid", m.solid), n("convex", m.convex)]
-    return [{"key": "character", "title": _t()["titles"]["character"], "words": character_words(m),
-             "numbers": numbers}]
+MEASURE_KEYS = ("long", "character")
+
+
+def describe(m: Measures, units: str = "metric") -> list[dict]:
+    """The two measures in order: {"key", "title", "words", "numbers"} each."""
+    said = {"long": long_words(m), "character": character_words(m)}
+    nums = numbers(m, units)
+    titles = _t()["titles"]
+    return [{"key": k, "title": titles[k], "words": said[k], "numbers": nums[k]} for k in MEASURE_KEYS]

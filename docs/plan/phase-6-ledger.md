@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+24 December 2026: P6-T73 done (TCH-5): P6-T72 took away one measure too many, as the PO meant only those below Shape and outline. Tall or wide is back on 1, with the optimised bounding box's numbers, and is what is said on entering; Shape and outline is on 2. The other five and M stay gone.
+
 24 December 2026: P6-T72 done, at the PO's request (TCH-5): the PO finds the ways of listening to the shape much more useful than the measures, so six of the seven went, with M. Shape and outline stays, on 1, and is what is said on entering. The slice lines (S) stay, though the tapering measure they showed is gone.
 
 24 December 2026: P6-T71 done, agreed with the PO (TCH-5): shape mode's second measure is named Shape and outline, as its old name, Compact, solid and smooth, sounded like a finding and could contradict the words after it. What it says has not changed. Continuous integration of P6-T70 passed on Windows and in both browsers; its Mac job never started, as GitHub had no Mac free, so P6-T66 to P6-T70 still need a pass on a Mac.

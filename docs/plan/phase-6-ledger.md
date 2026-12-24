@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+24 December 2026: P6-T70 done, at the PO's request (TCH-5): the optimised bounding box's angle, width, height and ratio are always under the height in Tall or wide. Its height is its long side. The PO chose this over a measure of its own. The sentence about a slant went. Continuous integration of P6-T69 passed on Windows and in both browsers; its Mac job was cancelled.
+
 24 December 2026: P6-T69 done, from the PO's notes on P6-T68 (TCH-5, TCH-1): shape_roam_speed went from the Sound tab to the Listen group, and the slant's words changed. The PO confirms the taskbar is covered. Continuous integration of P6-T66 to P6-T68 passed on Windows and in both browsers; the Mac jobs were cancelled, so they still need a pass on a Mac.
 
 24 December 2026: P6-T68 done, from the PO's notes on P6-T67 (TCH-5, TCH-1, VIS-2).

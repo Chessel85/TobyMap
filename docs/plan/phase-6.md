@@ -570,6 +570,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T67: from your answer to DP339, shape mode fills the screen with the map and the Information panel alone, only its own keys work, and its panel starts with the Show group, naming the area. Requirements: TCH-5, VIS-2, ACC-7. Opus.
 * [x] P6-T68: from your notes on P6-T67: the first measure says how tall or wide an area is; each measure opens to its numbers, a line each; rows and columns are set in the Listen group; and shape mode's window is held above the taskbar. Requirements: TCH-5, TCH-1, VIS-2. Opus.
 * [x] P6-T69: from your notes on P6-T68: the roaming speed is set in the Listen group, and the sentence about a slant is plainer. Requirements: TCH-5, TCH-1. Opus.
+* [x] P6-T70: at your request, Tall or wide always opens to the optimised bounding box's angle, width, height and ratio, under its height; its sentence no longer speaks of a slant. Requirements: TCH-5. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

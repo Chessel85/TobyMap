@@ -1874,11 +1874,10 @@ shape:
     fragments: "Parts"
     wiggle: "Coast and border"
     widest: "Widest point"
-  # 1. Its height and width with north at the top (P6-T68), and, where it lies at a slant, the way it runs.
+  # 1. Its height and width with north at the top (P6-T68).
   tall: "About {times} times as tall as it is wide."
   wide: "About {times} times as wide as it is tall."
   even: "About as wide as it is tall."
-  slant: "It lies at a slant, from {runs}, and is about {times} times as long that way as across."
   runs: "{one} to {other}"
   # 2. The Polsby-Popper score, solidity and convexity, put together.
   character:
@@ -1931,12 +1930,17 @@ shape:
     heavily: "heavily indented"
   # 7. The point furthest from the edge, and the circle that fits there.
   widest: "At its widest, a circle {across} across fits inside."
+  # The angle of the optimised bounding box, in the numbers of 1 (P6-T70).
+  angle:
+    none: "0 degrees from north"
+    east: "{degrees} degrees east of north"
+    west: "{degrees} degrees west of north"
+    one_east: "{degrees} degree east of north"
+    one_west: "{degrees} degree west of north"
   # In the panel each measure opens to these, a line each (P6-T68).
   numbers:
     width: "Width, east to west: {width}."
     height: "Height, north to south: {height}."
-    length: "Length at the slant, from {runs}: {length}."
-    breadth: "Breadth across the slant: {breadth}."
     compact: "Compactness: {value}. A circle is 1."
     solid: "Solidity: {value}. A shape with no bays or gaps is 1."
     convex: "Smoothness: {value}. An edge with no indents is 1."
@@ -1954,6 +1958,10 @@ shape:
     no_border: "No land border."
     circle: "Circle: {across} across."
     centre: "Centre of the circle: {at}."
+    box_angle: "Optimised bounding box angle: {angle}, from {runs}."
+    box_width: "Optimised bounding box width: {width}."
+    box_height: "Optimised bounding box height: {height}."
+    box_ratio: "Optimised bounding box ratio, height to width: {ratio}."
 
 # Shape mode (P6-T26; TCH-5, DP331 to DP334): entering, leaving, the view and the Information panel's groups.
 shape_mode:

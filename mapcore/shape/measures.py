@@ -595,26 +595,23 @@ def _percent(share: float) -> str:
     return str(int(round(100.0 * share)))
 
 
-SLANT = 1.25   # longer along its own long side than upright by this many times, its slant is said
-
-
 def long_words(m: Measures) -> str:
-    """Taller or wider, with north at the top; and for one that lies at a slant, which way it runs (P6-T68)."""
+    """Taller or wider, with north at the top (P6-T68)."""
     tall = m.height_m / m.width_m if m.width_m > 0 else math.inf
     wide = m.width_m / m.height_m if m.height_m > 0 else math.inf
     if max(tall, wide) < NO_LONG_RATIO:
-        text = say("shape.even")
-    else:
-        text = say("shape.tall" if tall > wide else "shape.wide", times=_times(max(tall, wide)))
-    if slanted(m):
-        text += " " + say("shape.slant", times=_times(m.ratio), runs=_direction_words(m.long_bearing))
-    return text
+        return say("shape.even")
+    return say("shape.tall" if tall > wide else "shape.wide", times=_times(max(tall, wide)))
 
 
-def slanted(m: Measures) -> bool:
-    """Whether its height and width hide how long it is, as for one that runs north-east to south-west."""
-    upright = max(m.height_m, m.width_m) / max(min(m.height_m, m.width_m), 1e-9)
-    return m.ratio >= NO_LONG_RATIO and m.ratio >= SLANT * upright
+def _angle_words(bearing: float) -> str:
+    """How far a line is turned from north to south, the shorter way: "46 degrees west of north"."""
+    turned = round(bearing % 180.0)
+    west = turned > 90
+    turned = 180 - turned if west else turned
+    if turned == 0:
+        return say("shape.angle.none")
+    return say("shape.angle." + ("one_" if turned == 1 else "") + ("west" if west else "east"), degrees=turned)
 
 
 def character_words(m: Measures) -> str:
@@ -740,14 +737,14 @@ def numbers(m: Measures, units: str = "metric", coords: str = "decimal") -> dict
     """Each measure's numbers, a line each, for the panel, by the measure's key."""
     d = lambda metres: words_mod.distance_text(metres, units)   # noqa: E731
     n = lambda key, **values: say(f"shape.numbers.{key}", **values)   # noqa: E731
-    long = [n("width", width=d(m.width_m)), n("height", height=d(m.height_m))]
-    if slanted(m):
-        long += [n("length", runs=_direction_words(m.long_bearing), length=d(m.long_m)),
-                 n("breadth", breadth=d(m.short_m))]
     ends = {0: _point(m.slice_from, 8), len(m.slice_widths) - 1: _point(m.slice_to, 8)}
     count, total = f"{m.parts:,}", f"{m.parts_total:,}"
     return {
-        "long": long,
+        "long": [n("width", width=d(m.width_m)), n("height", height=d(m.height_m)),
+                 # The smallest rectangle round it, turned to any angle; its height is its long side (P6-T70).
+                 n("box_angle", angle=_angle_words(m.long_bearing), runs=_direction_words(m.long_bearing)),
+                 n("box_width", width=d(m.short_m)), n("box_height", height=d(m.long_m)),
+                 n("box_ratio", ratio=_two(m.ratio))],
         "character": [n("compact", value=_two(m.compact)), n("solid", value=_two(m.solid)),
                       n("convex", value=_two(m.convex))],
         "taper": [n("slice_end", number=i + 1, end=ends[i], width=d(w)) if i in ends

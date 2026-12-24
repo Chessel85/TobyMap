@@ -1289,7 +1289,7 @@ A second copy is smoothed to a two-hundredth of the area's length, and the measu
 
 ### The measures
 
-* Tall or wide: how far the area reaches north to south, against east to west, with north at the top. Some areas lie at a slant, such as one running north-east to south-west, and for those height and width say little. So TobyMap also finds the smallest rectangle, turned to any angle, that holds the whole area. When its length against its breadth is at least a quarter more than height against width, the way the area lies is said too. All of Italy isn't said to slant, because Sicily and Sardinia fill out its box, but mainland Italy shown alone is: from north-west to south-east.
+* Tall or wide: how far the area reaches north to south, against east to west, with north at the top.
 * Compact: how close the area is to a circle of the same size, from its area and the length of its smoothed edge. A circle is 1; a long thin area is near 0.
 * Solid: how much of the smallest shape without dents that holds the area (its convex hull) the area fills. Deep bays and inlets make it less solid.
 * Smooth or indented: how much longer the edge is than the edge of that dent-free shape.
@@ -1298,6 +1298,7 @@ A second copy is smoothed to a two-hundredth of the area's length, and the measu
 * Parts: the separate pieces of land, such as islands, largest first, with each as a share of the largest. Slivers thinner than 5 metres, left where the outline was cut up for storing, are left out.
 * Coast and border wiggliness: the edge is walked with a measuring stick, and compared with the length found with a stick eight times longer. A smooth edge gives about 1; a ragged coast like Norway's gives much more. The edge that touches a neighbouring area is the border; the rest is the coast.
 * Widest point: the centre of the largest circle that fits inside the area, and how wide that circle is.
+* Optimised bounding box, among the numbers of Tall or wide: the smallest rectangle, turned to any angle, that holds the whole area. It shows how long an area really is when it lies at a slant, where height and width with north at the top say little. Its long side is its height, and the angle is how far that side is turned from north to south. The ratio is its height divided by its width. Mainland Italy reaches about as far east to west as north to south, but its optimised bounding box is about 2.1 times as tall as it is wide.
 
 ### Turning numbers into words
 

@@ -172,7 +172,7 @@ The start, with the table of commands; run, press and release; holding a key; th
 * [x] P6-T64a
 * [x] P6-T64b
 * [x] P6-T64c
-* [ ] P6-T64d
+* [x] P6-T64d
 * [ ] P6-T64e
 * [ ] P6-T64f
 * [ ] P6-T64g

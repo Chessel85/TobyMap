@@ -156,7 +156,7 @@ def test_tall_or_wide_is_with_north_at_the_top():
 
 
 def test_the_optimised_bounding_box_is_under_the_height():
-    """P6-T70: its angle, width, height and ratio, a line each. Its height is its long side."""
+    """P6-T70: its angle, width, height and ratio, a line each. This shape is tall, so its height is its long side."""
     m = measured(RECT_30)
     d = lambda metres: M.words_mod.distance_text(metres, "metric")   # noqa: E731
     assert M.numbers(m)["long"] == [
@@ -167,6 +167,20 @@ def test_the_optimised_bounding_box_is_under_the_height():
     # Turned the other way, the angle is west of north, and its northern end is still said first.
     other = measured([affinity.rotate(g, 60, origin=(0, 0)) for g in RECT_30])
     assert "30 degrees west of north, from north-north-west to south-south-east." in M.numbers(other)["long"][2]
+
+
+def test_a_wide_areas_optimised_bounding_box_is_wide_too():
+    """P6-T74: the box with north at the top decides which side is the height, so a wide area nearly east to west,
+    as Micronesia is, lies at 10 degrees and not 80."""
+    m = measured([affinity.rotate(shapely.box(-2, -0.5, 2, 0.5), -10, origin=(0, 0))])
+    d = lambda metres: M.words_mod.distance_text(metres, "metric")   # noqa: E731
+    assert m.width_m > m.height_m
+    assert M.numbers(m)["long"][2:] == [
+        "Optimised bounding box angle: 10 degrees east of north, from north to south.",
+        f"Optimised bounding box width: {d(m.long_m)}.", f"Optimised bounding box height: {d(m.short_m)}.",
+        "Optimised bounding box ratio, height to width: 0.25."]
+    thin = measured([shapely.box(0, 0, 10, 0.3)])
+    assert M.numbers(thin)["long"][-1] == "Optimised bounding box ratio, height to width: 0.030."
 
 
 @pytest.mark.parametrize("bearing, said", [

@@ -574,6 +574,7 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T71: agreed with you, the measure Compact, solid and smooth is now named Shape and outline. Requirements: TCH-5. Opus.
 * [x] P6-T72: at your request, shape mode's other six measures are gone, and so is M, which said them all. Shape and outline is on 1. Requirements: TCH-5. Opus.
 * [x] P6-T73: as you meant only the measures below Shape and outline to go, Tall or wide is back on 1, with its optimised bounding box, and Shape and outline is on 2. Requirements: TCH-5. Opus.
+* [x] P6-T74: at your request, the optimised bounding box is tall or wide as the box with north at the top is, so Micronesia's angle is 10 degrees, not 80. Requirements: TCH-5. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

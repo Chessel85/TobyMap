@@ -508,6 +508,15 @@ def _angle_words(bearing: float) -> str:
     return say("shape.angle." + ("one_" if turned == 1 else "") + ("west" if west else "east"), degrees=turned)
 
 
+def upright_box(m: Measures) -> tuple[float, float, float]:
+    """The optimised bounding box as (width, height, the height's bearing), its height the side that makes it tall
+    or wide as the box with north at the top is (P6-T74): Micronesia, wider than it is tall, lies at 10 degrees and
+    not 80."""
+    if m.height_m >= m.width_m:
+        return m.short_m, m.long_m, m.long_bearing
+    return m.long_m, m.short_m, (m.long_bearing + 90.0) % 180.0
+
+
 def character_words(m: Measures) -> str:
     """Shape and outline, in plain words: "Compact and blocky, with smooth borders."."""
     t = _t()["character"]
@@ -538,19 +547,20 @@ def character_words(m: Measures) -> str:
 
 
 def _two(x: float) -> str:
-    return f"{x:.2f}"
+    return f"{x:.2f}" if x >= 0.1 or x <= 0.0 else f"{x:.3f}"   # Micronesia's ratio is 0.032, not 0.03 (P6-T74)
 
 
 def numbers(m: Measures, units: str = "metric") -> dict[str, list[str]]:
     """Each measure's numbers, a line each, for the panel, by the measure's key."""
     d = lambda metres: words_mod.distance_text(metres, units)   # noqa: E731
     n = lambda key, **values: say(f"shape.numbers.{key}", **values)   # noqa: E731
+    box_w, box_h, bearing = upright_box(m)
     return {
         "long": [n("width", width=d(m.width_m)), n("height", height=d(m.height_m)),
-                 # The smallest rectangle round it, turned to any angle; its height is its long side (P6-T70).
-                 n("box_angle", angle=_angle_words(m.long_bearing), runs=_direction_words(m.long_bearing)),
-                 n("box_width", width=d(m.short_m)), n("box_height", height=d(m.long_m)),
-                 n("box_ratio", ratio=_two(m.ratio))],
+                 # The smallest rectangle round it, turned to any angle (P6-T70).
+                 n("box_angle", angle=_angle_words(bearing), runs=_direction_words(bearing)),
+                 n("box_width", width=d(box_w)), n("box_height", height=d(box_h)),
+                 n("box_ratio", ratio=_two(box_h / box_w if box_w > 0 else math.inf))],
         "character": [n("compact", value=_two(m.compact)), n("solid", value=_two(m.solid)),
                       n("convex", value=_two(m.convex))],
     }

@@ -4,6 +4,16 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+24 December 2026: P6-T67 done, from the PO's answer to DP339: shape mode on its own (TCH-5, VIS-2, ACC-7).
+
+* One window, exchanged, not a second one: the PO left the choice open. ShapeCommands._shape_has is the one place that says what works in shape mode; session.run refuses the rest, in both shells.
+* The shells fill the screen before shape.toggle is sent (window._shape_first; enterShape in main.js), as the scale said depends on the map's size.
+* F3, Mute and Settings do not work in shape mode, as the PO's list left them out. The rows and the roaming rate are set in Settings before entering.
+* To be tried by the PO on a real screen: the taskbar covered, what NVDA says as the window changes, and the same in Chrome and Firefox. Tested only offscreen and in Chromium with no window.
+* The PO has work in mind for a touch screen in shape mode. Touch and the mouse on the map do nothing there yet, and a user with touch alone has no way to leave.
+
+24 December 2026: P6-T66 done, from the PO's notes: shape mode's panel (TCH-5, INF-10). Ctrl+Up, Ctrl+S and Ctrl+Shift+S failed with an error there, and Ctrl+Down never got past Measures, as they read the main map's groups. Details went from shape mode: it said "No area here." on every item of the panel.
+
 24 December 2026: P6-T65 done, at the PO's request: the Run report's orders by size (INF-10). No pack change and no change in either shell: the core gives the Order list one more choice, and the order is worked out by the job that reads the names (ReportDialog in mapcore/report.py, Store.size_order).
 
 * Up to 1,000 areas are sorted at once. More areas, and any lines, are done in the background: on the desktop's thread, and in the browser in slices of a quarter of a second.

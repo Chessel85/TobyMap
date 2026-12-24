@@ -24,6 +24,8 @@ main { flex: 1; display: flex; min-height: 0; }
 #control-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
 #control-buttons button { font: inherit; padding: 4px 12px; }
 #map-area[hidden], #side[hidden] { display: none; }
+/* Shape mode: the map and the Information panel alone (P6-T67). */
+.shape-full #menubar, .shape-full #controls, .shape-full #details { display: none; }
 #map-area:focus-within { outline: 4px solid #ffd200; outline-offset: -4px; }
 /* The focus point: where the core says the map centre is (ACC-8). Invisible. */
 #map { position: absolute; left: calc(50% - 4px); top: calc(50% - 4px); width: 8px; height: 8px;

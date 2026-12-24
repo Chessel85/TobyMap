@@ -53,7 +53,7 @@ def test_ctrl_i_enters_shape_mode_on_the_current_area_and_says_so(make):
     assert s.toggles()["shape.toggle"]
     assert r.redraw and r.panel_stale and r.menus_changed
     assert s.map_label() == f"Shape mode: {area.name}"
-    assert s.shape_view() == {"panel": True, "close": "Close shape mode", "name": area.name, "busy": None,
+    assert s.shape_view() == {"panel": True, "title": f"Shape mode: {area.name}", "name": area.name, "busy": None,
                               "keys": "shape"}
 
 
@@ -76,7 +76,7 @@ def test_a_large_area_is_worked_out_in_the_background(make, monkeypatch):
     assert s.shape.working
     assert spoken(s.press("M")) == [f"Still working out the shape of {s.shape.area.name}."]
     groups = s.panel()
-    assert groups[1]["empty"] == "Working out the shape." and not groups[1]["items"]
+    assert groups[2]["empty"] == "Working out the shape." and not groups[2]["items"]
     job = s.crossed_job()
     assert job is not None and job.get("shape")
     done = s.crossed_finish(job, s.crossed_search(job))
@@ -294,7 +294,7 @@ def test_the_closest_scale_is_about_100_metres(make):
 
 
 def test_hiding_the_panel_fits_the_view_to_the_wider_map(make):
-    """P6-T34: H hides the panel and Details; the map grows, and the view is fitted to it, at the same grid
+    """P6-T34: H hides the panel; the map grows, and the view is fitted to it, at the same grid
     position."""
     s = make()
     finish_background(s, s.press("Ctrl+I"))
@@ -351,15 +351,15 @@ def test_the_panel_lists_the_measures_the_show_tree_and_the_view(make):
     finish_background(s, s.press("Ctrl+I"))
     name = s.shape.area.name
     groups = s.panel()
-    # P6-T35: the Parts group went, as the Show group's tree holds every part. P6-T37: Listen is first.
-    assert [g["id"] for g in groups] == ["shape_listen", "shape_measures", "shape_choice", "shape_view"]
-    _listen, measures, choice, _view = groups
+    # P6-T35: the Parts group went, as the Show group's tree holds every part. P6-T67: Show is first.
+    assert [g["id"] for g in groups] == ["shape_choice", "shape_listen", "shape_measures", "shape_view"]
+    choice, _listen, measures, _view = groups
     assert measures["label"] == f"Measures of {name}, 7 items"
     titles = ["Long or round", "Compact, solid and smooth", "Tapering", "Balance", "Parts", "Coast and border",
               "Widest point"]
     for item, title, d in zip(measures["items"], titles, s.shape.described):
         assert item["label"] == f"{title}: {d['words']} {d['numbers']}"
-    assert choice["label"] == "Show"
+    assert choice["label"] == f"Show: {name}"
     # The area itself, selected and bold, opening to its parts, largest first (Fiji's test pack has no groups).
     [area] = choice["items"]
     assert area["label"] == f"Selected, {name}" and area["bold"] and area["expandable"]
@@ -382,7 +382,7 @@ def test_run_report_lists_every_part_of_a_level_largest_first_and_shows_one(make
     parts = s.shape.shape.parts
     if len(parts) <= 25:
         pytest.skip("Fiji in the test pack needs more than 25 parts")
-    line = s.panel()[2]["items"][0]["children"][-1]
+    line = s.panel()[0]["items"][0]["children"][-1]
     r = s.run("panel.go", item=line["id"], group="shape_choice")
     assert r.dialog["kind"] == "report" and r.dialog["title"] == f"{s.shape.area.name}, {len(parts):,} items"
     assert r.dialog["sort"] == "size" and r.dialog["sorts"][0]["label"] == "Largest first"
@@ -412,7 +412,7 @@ def test_a_part_from_the_show_tree_is_shown_alone_and_c_is_gone(make):
     assert s.shape.choice == "part" and s.shape.part == 2 and s.shape.measures.part == 2
     second = s._shape_part_words(s.shape.shape.parts[1])
     assert spoken(r)[0].startswith(f"Showing {second}. ")
-    tree = s.panel()[2]["items"][0]
+    tree = s.panel()[0]["items"][0]
     assert not tree["label"].startswith("Selected") and not tree.get("bold")
     assert tree["children"][1]["label"].startswith(f"Selected, {second}") and tree["children"][1]["bold"]
     r = finish_background(s, s.run("panel.go", item="shape:choice:whole", group="shape_choice"))
@@ -459,7 +459,7 @@ def test_the_show_tree_puts_each_part_in_its_smallest_group(make):
         g.area_km2 = sum(p.area_km2 for p in s.shape.shape.parts if p.number in g.parts)
     s.shape.shape.groups = [outer, inner]
     s._panel_cache = None
-    kids = s.panel()[2]["items"][0]["children"]
+    kids = s.panel()[0]["items"][0]["children"]
     ids = [k["id"] for k in kids]
     assert "shape:group:1" in ids and f"shape:tree:{numbers[0]}" in ids and f"shape:tree:{numbers[1]}" not in ids
     group = kids[ids.index("shape:group:1")]
@@ -563,19 +563,85 @@ def test_enter_on_a_measure_says_it(make):
 def test_shift_and_a_number_go_to_shape_modes_groups(make):
     s = make()
     s.press("Ctrl+I")
-    assert s.press("Shift+1").focus["group"] == "shape_listen"
-    assert s.press("Shift+3").focus == {"region": "panel", "group": "shape_choice", "heading": True}
+    assert s.panel()[0]["label"] == f"Show: {s.shape.area.name}"   # the area Ctrl+I was pressed on (P6-T67)
+    assert s.press("Shift+1").focus == {"region": "panel", "group": "shape_choice", "heading": True}
+    assert s.press("Shift+2").focus["group"] == "shape_listen"
+    assert s.press("Shift+3").focus["group"] == "shape_measures"
     assert s.press("Shift+4").focus["group"] == "shape_view"
-    assert s.press("Shift+8").focus["group"] == "shape_view"
+
+
+def test_ctrl_down_and_ctrl_up_step_through_shape_modes_groups(make):
+    """P6-T66: as in the main map's panel; at the last and first group the focus stays and its heading is said."""
+    s = make()
+    finish_background(s, s.press("Ctrl+I"))
+    for gid in ("shape_listen", "shape_measures", "shape_view"):
+        assert s.press("Ctrl+Down", "panel").focus == {"region": "panel", "group": gid, "heading": True}
+    r = s.press("Ctrl+Down", "panel")
+    assert r.focus["group"] == "shape_view" and spoken(r) == ["View"]
+    for gid in ("shape_measures", "shape_listen", "shape_choice"):
+        assert s.press("Ctrl+Up", "panel").focus["group"] == gid
+    r = s.press("Ctrl+Up", "panel")
+    assert r.focus["group"] == "shape_choice" and spoken(r) == [f"Show: {s.shape.area.name}"]
+
+
+def test_only_shape_modes_keys_work_in_it(make):
+    """P6-T67: shape mode's own, F1, the key describer, F2, Repeat and Ctrl+I; every other key says so."""
+    s = make()
+    finish_background(s, s.press("Ctrl+I"))
+    refused = ["Not in shape mode. Press Ctrl+I to leave it."]
+    for key in ("F3", "F4", "Ctrl+F", "Ctrl+G", "Ctrl+B", "Ctrl+Shift+L", "Ctrl+Shift+V", "Ctrl+Shift+P", "Ctrl+M",
+                "Ctrl+,", "Ctrl+Shift+H", "Shift+5", "Shift+8", "Shift+M"):
+        for region in ("map", "panel"):
+            r = s.press(key, region)
+            assert spoken(r) == refused and r.dialog is None and r.focus is None, (key, region)
+    for key in ("Ctrl+S", "Ctrl+Shift+S", "Ctrl+Enter", "Ctrl+X"):
+        assert spoken(s.press(key, "panel")) == refused, key
+    assert s.shape is not None and not s.settings["mute"]
+    assert s.press("F2", "panel").focus == {"region": "map"}
+    assert s.press("F1").dialog["kind"] == "text"
+    s.press("M")
+    said = s.last_spoken
+    assert spoken(s.press("Shift+Space")) == [said]
+    s.press("Ctrl+I")
+    assert s.press("F4").focus == {"region": "details"}
+
+
+def test_details_is_about_the_place_again_after_shape_mode(make):
+    s = make()
+    before = s.details()
+    finish_background(s, s.press("Ctrl+I"))
+    s.run("panel.select", item="shape:choice:whole", group="shape_choice")
+    s.press("Ctrl+I")
+    assert s.details() == before
+
+
+def test_the_status_line_and_buttons_are_not_shown_in_shape_mode(make):
+    s = make()
+    assert s.controls()["show"]
+    s.press("Ctrl+I")
+    assert not s.controls()["show"]
+    s.press("Ctrl+I")
+    assert s.controls()["show"]
+
+
+def test_the_key_describer_knows_only_shape_modes_keys(make):
+    s = make()
+    finish_background(s, s.press("Ctrl+I"))
+    s.press("Shift+F1")
+    assert spoken(s.press("Ctrl+F")) == ["Ctrl+F: no command."]
+    assert spoken(s.press("Shift+1")) == ["Shift+1: Go to Show"]
+    assert spoken(s.press("Shift+4")) == ["Shift+4: Go to View"]
+    assert spoken(s.press("M")) == ["M: Say every measure"]
+    s.press("Shift+F1")
 
 
 def test_the_hide_key_hides_and_shows_the_panel(make):
     s = make()
     s.press("Ctrl+I")
     r = s.press("H")
-    assert spoken(r) == ["Information panel and Details hidden."] and r.focus == {"region": "map"}
+    assert spoken(r) == ["Information panel hidden."] and r.focus == {"region": "map"}
     assert s.shape_view()["panel"] is False
-    assert spoken(s.press("H")) == ["Information panel and Details shown."] and s.shape_view()["panel"]
+    assert spoken(s.press("H")) == ["Information panel shown."] and s.shape_view()["panel"]
 
 
 def test_ctrl_i_and_close_leave_it_back_where_you_were(make):
@@ -588,7 +654,7 @@ def test_ctrl_i_and_close_leave_it_back_where_you_were(make):
     assert (s.world.lat, s.world.lon, s.world.zoom_m) == pytest.approx((KENT["lat"], KENT["lon"], KENT["zoom_m"]))
     assert not s.toggles()["shape.toggle"] and s.shape_view() is None
     s.press("Ctrl+I")
-    # The Close button sends the same command, from the Information panel too (ACC-7).
+    # From the Information panel too.
     assert spoken(s.press("Ctrl+I", region="panel")) == ["Left shape mode."]
 
 
@@ -612,6 +678,12 @@ def test_f1_in_shape_mode_lists_its_keys(make):
     s.press("Ctrl+I")
     text = s.press("F1").dialog["text"]
     assert "Shape mode" in text and "Say every measure: M" in text and "Step north or forward" not in text
+    assert "Go to Show: Shift+1" in text and "Leave shape mode: Ctrl+I" in text
+    for gone in ("Details", "F3", "Search", "Layers", "Settings", "Within", "menu"):
+        assert gone not in text, gone
+    text = s.press("F1", "panel").dialog["text"]
+    assert "Go to the next group: Ctrl+Down" in text and "Say every measure" not in text and "Sort" not in text
+    assert s.run("help.keys", region="map").dialog["text"] == s.press("F1").dialog["text"]   # as the web page asks
 
 
 def test_isolate_is_gone():

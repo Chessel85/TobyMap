@@ -79,7 +79,7 @@ Built in TobyMap as P6-T27, and changed as P6-T31 and P6-T33 to P6-T36 after the
 Built in TobyMap as P6-T26 and P6-T28.
 
 * The shape fills the window, yellow on black at first. T opens the colours and their brightness. Colours too close together are refused, below a contrast of 7 to 1.
-* H hides the Information panel and Details, so the shape has the whole window.
+* H hides the Information panel, so the shape has the whole window.
 * V turns the view so the long side lies across the screen, and the scan follows it.
 * O switches a thicker outline. S switches the slice lines, which show where the tapering measure cuts the shape.
 

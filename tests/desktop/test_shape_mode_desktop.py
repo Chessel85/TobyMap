@@ -15,17 +15,30 @@ def _settle(qtbot, w, until):
     qtbot.waitUntil(lambda: (QApplication.processEvents(), until())[1], timeout=20000)
 
 
-def test_ctrl_i_enters_shape_mode_and_its_close_button_leaves_it(qtbot, test_pack, tmp_path):
+def test_ctrl_i_fills_the_screen_with_shape_mode_and_leaves_it(qtbot, test_pack, tmp_path):
     w = make_window(qtbot, test_pack, tmp_path, state=KENT)
-    assert not w.shape_close.isVisible()
+    w.map.setMinimumSize(300, 300)   # the helper fixes its size; here it is to grow and shrink with the window
+    w.map.setMaximumSize(16777215, 16777215)
+    QApplication.processEvents()
+    title, size = w.windowTitle(), (w.map.width(), w.map.height())
+    assert w.menuBar().isVisible() and w.controls.isVisible() and not w.isFullScreen()
     qtbot.keyClick(w.map, Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier)
     QApplication.processEvents()
     assert w.session.shape is not None
-    assert w.shape_close.isVisible() and w.shape_close.text() == "Close shape mode"
+    # No title bar, menu bar, status line or buttons, over the taskbar (P6-T67).
+    assert w.isFullScreen() and w.windowTitle() == "Shape mode: " + w.session.shape.area.name
+    assert not w.menuBar().isVisible() and not w.controls.isVisible() and w.tree.isVisible()
+    said = next(t for t in w.announcer.texts if t.startswith("Shape mode: "))
+    assert f"scale {w.session._shape_scale()}." in said   # the scale said is the one at the full size
+    assert tuple(w.session.map_size) == (w.map.width(), w.map.height()) != size
     assert any(t.startswith("Shape mode: ") for t in w.announcer.texts)
-    w.shape_close.click()
+    w.focus_region("panel")   # the panel starts with the Show group
+    assert w.tree.currentItem() is w.tree.topLevelItem(0)
+    assert w.tree.currentItem().text(0) == "Show: " + w.session.shape.area.name
+    w.dispatch("shape.toggle")
     QApplication.processEvents()
-    assert w.session.shape is None and not w.shape_close.isVisible()
+    assert w.session.shape is None and not w.isFullScreen() and w.windowTitle() == title
+    assert w.menuBar().isVisible() and w.controls.isVisible()
     assert "Left shape mode." in w.announcer.texts
 
 
@@ -39,7 +52,7 @@ def test_shape_modes_keys_and_the_hide_key(qtbot, test_pack, tmp_path):
     qtbot.keyClick(w.map, Qt.Key.Key_H)
     QApplication.processEvents()
     assert not w.tree.isVisible() and not w.details.isVisible()
-    assert w.announcer.texts[-1] == "Information panel and Details hidden."
+    assert w.announcer.texts[-1] == "Information panel hidden."
     qtbot.keyClick(w.map, Qt.Key.Key_H)
     QApplication.processEvents()
     assert w.tree.isVisible()
@@ -48,6 +61,25 @@ def test_shape_modes_keys_and_the_hide_key(qtbot, test_pack, tmp_path):
     qtbot.keyClick(w.map, Qt.Key.Key_M)
     QApplication.processEvents()
     assert w.session.world.lat == lat
+
+
+def test_details_is_not_there_in_shape_mode(qtbot, test_pack, tmp_path):
+    # P6-T66: entered from Details, the focus goes to the map; Tab goes between the map and the panel alone.
+    w = make_window(qtbot, test_pack, tmp_path, state=KENT)
+    w.focus_region("details")
+    w.dispatch("shape.toggle")
+    _settle(qtbot, w, lambda: w.session.shape is not None and not w.session.shape.working)
+    assert not w.details.isVisible() and w.tree.isVisible()
+    assert w.region_of(w.focusWidget()) == "map"
+    w.focusNextPrevChild(True)
+    assert w.region_of(w.focusWidget()) == "panel"
+    w.focusNextPrevChild(True)
+    assert w.region_of(w.focusWidget()) == "map"
+    w.focusNextPrevChild(False)
+    assert w.region_of(w.focusWidget()) == "panel"
+    w.dispatch("shape.toggle")
+    QApplication.processEvents()
+    assert w.details.isVisible() and w.details.toPlainText() == w.session.details()
 
 
 def test_measures_worked_out_in_the_background_fill_the_panel(qtbot, test_pack, tmp_path, monkeypatch):
@@ -59,8 +91,8 @@ def test_measures_worked_out_in_the_background_fill_the_panel(qtbot, test_pack, 
     _settle(qtbot, w, lambda: not w.session.shape.working)
     _settle(qtbot, w, lambda: any(t.startswith("The shape of ") for t in w.announcer.texts))
     w.refresh_panel() if hasattr(w, "refresh_panel") else None
-    _settle(qtbot, w, lambda: w.tree.topLevelItemCount() == 4   # Listen is first (P6-T37)
-            and w.tree.topLevelItem(1).text(0).startswith("Measures of "))
+    _settle(qtbot, w, lambda: w.tree.topLevelItemCount() == 4   # Show, then Listen (P6-T67)
+            and w.tree.topLevelItem(2).text(0).startswith("Measures of "))
 
 
 def test_the_scan_reaches_the_sound_player(qtbot, test_pack, tmp_path):

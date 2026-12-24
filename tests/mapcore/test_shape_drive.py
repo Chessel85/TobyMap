@@ -154,7 +154,7 @@ def listen(s):
 
 def test_the_first_group_chooses_the_raster_scan_or_driving(make):
     s = make()
-    assert s.panel()[0]["id"] == "shape_listen" and s.panel()[0]["label"] == "Listen"
+    assert s.panel()[1]["id"] == "shape_listen" and s.panel()[1]["label"] == "Listen"
     assert listen(s) == ["Selected, Raster scan", "Roaming", "Tracing the edge", "Driving", "Following a beacon"]
     r = choose(s, "drive")
     assert spoken(r) == ["Driving. Space starts and stops, and Ctrl+Space pauses."] and r.settings_changed and r.panel_stale
@@ -239,8 +239,9 @@ def test_the_beacons_stop_with_the_drive_or_when_muted(s):
     stopped = {"glide_s": D.STOP_S, "placed": []}
     assert s.press("Space").tones == stopped and s.press("M").tones is None   # stopped once
     going()
-    assert s.run("sound.mute").tones == stopped and not beat(s).tones
-    s.run("sound.mute")
+    s.settings.set("mute", True)   # mute has no key in shape mode (P6-T67)
+    assert not (beat(s).tones or stopped)["placed"]
+    s.settings.set("mute", False)
     assert beat(s).tones["placed"]
     assert s.press("Ctrl+I").tones == stopped
 

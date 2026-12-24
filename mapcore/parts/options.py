@@ -315,16 +315,23 @@ class OptionCommands:
     def _help_keys(self, region: str = "map", **_a) -> Response:
         """F1: the commands for the focused region, each with its key (ACC-3)."""
         region = region if region in REGIONS else "map"
+        if self.shape is not None and region != "panel":
+            region = self._map_region()
         region_name = say(f"ui.{'menu_bar' if region == 'menu' else region}")
         lines = [line.format(region=region_name) for line in templates()["dialogs"]["keys_intro_region"]]
+        if self.shape is not None:   # shape mode has only its own keys (P6-T67)
+            where = say(f"dialogs.keys_intro_where.{'panel' if region == 'panel' else 'map'}")
+            lines = [line.format(where=where) for line in templates()["dialogs"]["keys_intro_shape"]]
         keys = self.keys()
         for c in registry.for_platform(self.platform):
             if c.pointer or c.region not in ("global", region, registry.FALLS_TO.get(region)):
                 continue
             key = registry.key_of(c, keys)
+            if self.shape is not None and not (key and self._shape_has(c)):
+                continue
             if key and registry.command_for_key(self.platform, key, region, keys) != c and c.region != "global":
                 continue   # another command has this key here, as roaming has the arrow keys (P6-T45)
-            lines.append(say("dialogs.keys_line", label=c.label, key=self.key_text(key)) if key
+            lines.append(say("dialogs.keys_line", label=self._shape_label(c), key=self.key_text(key)) if key
                          else say("dialogs.keys_menu_only", label=c.label, menu=c.menu))
         return Response(dialog={"kind": "text", "title": say("dialogs.keys_title"), "text": "\n".join(lines)})
 

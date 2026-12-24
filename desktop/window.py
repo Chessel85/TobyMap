@@ -29,7 +29,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QEvent, QEventLoop, QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMenu,
                                QPlainTextEdit, QPushButton, QSplitter, QTreeWidgetItem, QVBoxLayout, QWidget)
@@ -372,13 +372,7 @@ class MainWindow(QMainWindow):
         left_layout = QVBoxLayout(left)
         left_layout.setContentsMargins(0, 0, 0, 0)
         left_layout.setSpacing(0)
-        # Shape mode's Close button (P6-T26, ACC-7): shown only in shape mode, above the map. Ctrl+I does the same.
-        self.shape_close = QPushButton(self.words["shape_close"])
-        self.shape_close.setObjectName("shape_close")
-        self.shape_close.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.shape_close.clicked.connect(lambda _=False: self.dispatch("shape.toggle"))
-        self.shape_close.setVisible(False)
-        left_layout.addWidget(self.shape_close, 0)
+        self._shape_full = False   # the window fills the screen for shape mode (P6-T67)
         left_layout.addWidget(self.map, 1)
         self.controls = QWidget()
         controls_layout = QVBoxLayout(self.controls)
@@ -702,10 +696,14 @@ class MainWindow(QMainWindow):
     def focusNextPrevChild(self, forward: bool) -> bool:
         current = self.region_of(self.focusWidget()) or "map"
         if current == "menu":  # leaving the menu bar: on to the map, or back to Details
-            self.focus_region("map" if forward else "details")
-            return True
-        i = self.REGIONS.index(current)
-        self.focus_region(self.REGIONS[(i + (1 if forward else -1)) % len(self.REGIONS)])
+            current, forward = ("details", True) if forward else ("map", False)
+        shown = {"map": self.map, "panel": self.tree, "details": self.details}
+        i, step = self.REGIONS.index(current), 1 if forward else -1
+        for _ in self.REGIONS:   # past a region that is hidden, as Details is in shape mode (P6-T66)
+            i = (i + step) % len(self.REGIONS)
+            if shown[self.REGIONS[i]].isVisibleTo(self):
+                break
+        self.focus_region(self.REGIONS[i])
         return True
 
     # Keys -----------------------------------------------------------------
@@ -731,6 +729,8 @@ class MainWindow(QMainWindow):
             self._held_key = command.name
             self._held_seen = time.perf_counter()
             self._held_vk = event.nativeVirtualKey() if sys.platform == "win32" else 0
+        if command is not None and not self.session.describing:
+            self._shape_first(command.name)
         line = self.details.textCursor().blockNumber() if region == "details" else None   # for Enter on a line
         with self._answering():   # the key's work first, then the drawing and the search (P5-T13q)
             response = self.session.press(name, region, line=line)
@@ -840,6 +840,7 @@ class MainWindow(QMainWindow):
         QDesktopServices.openUrl(QUrl(url))
 
     def dispatch(self, name: str, **args):
+        self._shape_first(name)
         self.handle(self.session.run(name, **args))
 
     def handle(self, response, key_at: float | None = None):
@@ -943,15 +944,53 @@ class MainWindow(QMainWindow):
             self._report_names.start()
         self._arm_drive()
 
-    def _apply_shape(self) -> None:
-        """Shape mode (P6-T26): its Close button shown, and the Information panel hidden when its key hides it. The
-        core says how things are after every response; the map's keys are shape mode's in the core itself."""
-        view = self.session.shape_view()
-        self.shape_close.setVisible(view is not None)
-        hide = view is not None and not view["panel"]
-        if hide and (self.tree.hasFocus() or self.details.hasFocus()):
+    def _shape_first(self, command: str) -> None:
+        """Before shape mode is entered the window fills the screen, so the core fits the view, and says its scale,
+        at the full size (P6-T67)."""
+        if command == "shape.toggle" and self.session.shape_here():
+            self._fill_screen(True)
+            # The new sizes reach the map, and the core, now. No key is let in meanwhile.
+            QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+            self._lay_out()
+
+    def _fill_screen(self, on: bool) -> None:
+        """Shape mode's window (P6-T67): the map and the Information panel alone, with no title bar, menu bar, status
+        line, buttons or Details, over the taskbar. Off, the window is as it was."""
+        if on == self._shape_full:
+            return
+        self._shape_full = on
+        if self.details.hasFocus() or on and self.region_of(QApplication.focusWidget()) == "menu":
             self.map.setFocus()
-        self.side.setVisible(not hide)   # the panel and Details both, so the map fills the window (P6-T34)
+        self.menuBar().setVisible(not on)
+        self.controls.setVisible(not on and self.session.controls()["show"])
+        self.details.setVisible(not on)
+        self._lay_out()   # without the buttons' width, which a small or much enlarged screen may not have
+        state = self.windowState()
+        full = Qt.WindowState.WindowFullScreen
+        self.setWindowState(state | full if on else state & ~full)   # maximised before, it is maximised again
+        if on and self.tree.topLevelItemCount():   # the panel starts at its first group
+            self.tree.blockSignals(True)
+            self.tree.setCurrentItem(self.tree.topLevelItem(0))
+            self.tree.blockSignals(False)
+
+    @staticmethod
+    def _lay_out() -> None:
+        """The layouts brought up to date now: a layout asks the one around it, three deep, each by a posted event."""
+        for _ in range(3):
+            QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
+
+    def _apply_shape(self) -> None:
+        """Shape mode (P6-T26): the window fills the screen, and the Information panel is hidden when its key hides
+        it. The core says how things are after every response; the map's keys are shape mode's in the core itself."""
+        view = self.session.shape_view()
+        self._fill_screen(view is not None)
+        title = self.words["window_title"] if view is None else view["title"]
+        if self.windowTitle() != title:
+            self.setWindowTitle(title)
+        hide = view is not None and not view["panel"]
+        if hide and self.tree.hasFocus():
+            self.map.setFocus()
+        self.side.setVisible(not hide)   # so the map fills the window (P6-T34)
         # A click every second while the shape is worked out (P6-T36): the core says which and how often.
         busy = view["busy"] if view is not None else None
         if busy is None:
@@ -968,7 +1007,7 @@ class MainWindow(QMainWindow):
     def _refresh_controls(self) -> None:
         """The status line says what C and H say, after every move; a setting hides it and the buttons (P3-T18)."""
         c = self.session.controls()
-        self.controls.setVisible(c["show"])
+        self.controls.setVisible(c["show"] and not self._shape_full)   # not as shape mode is entered (P6-T67)
         self.status_line.setText(c["status"])
         self.status_line.setAccessibleName(c["status_name"])
         for b in c["buttons"]:   # named for what the key does now: North or Forward or Up (P3-T18b)

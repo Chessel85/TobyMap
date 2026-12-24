@@ -13,6 +13,7 @@ from mapcore.describe import describer, say, words
 from mapcore.describe.describer import HERE_M, ON_LINE_M
 from mapcore.geo import geodesy
 from mapcore.parts.base import ASSERTIVE, Response, _unparished, centre_of
+from mapcore.shape.commands import SHAPE_GROUPS
 
 
 class PanelCommands:
@@ -253,7 +254,7 @@ class PanelCommands:
         """Ctrl+Down and Ctrl+Up in the Information panel: the next or previous group's heading, from an item or
         a heading (P4-T17ak). At the last or first group the focus stays on that heading and it is said, as the
         focus would not move to make the screen reader say it."""
-        ids = registry.panel_groups()
+        ids = registry.panel_groups() if self.shape is None else list(SHAPE_GROUPS)   # P6-T66
         here = self.panel_at_group if self.panel_at_group in ids else ids[0]
         there = ids.index(here) + step
         if not 0 <= there < len(ids):

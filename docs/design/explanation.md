@@ -1252,6 +1252,27 @@ The next junction each way is the one network mode's Up would stop at: the next 
 
 Junctions are named as network mode names them: "Junction 5, exit to Eastleigh and Southampton Airport", "Junction of Spring Road and Catherines Close", "Roundabout, 4 exits".
 
+## Shape mode and the main map: what is shared and what is not
+
+Shape mode is the same TobyMap window with nearly everything exchanged, so it behaves as a separate program would (P6-T67, DP339).
+
+### What you have in shape mode
+
+* The map: the current area alone, yellow on black at first, filling the screen, over the taskbar. There are no names, bookmarks or other areas.
+* The Information panel: four groups, Show, Listen, Measures and View. H hides it.
+* Shape mode's own keys, with F1, Shift+F1, F2, Shift+Space and Ctrl+I. The same key can mean something else on the main map: P says the grid position here, and where you are there.
+
+### What is gone while you are in it
+
+* The title bar, the menu bar, the status line, the buttons under the map, and Details.
+* Every other key. One that works on the main map says "Not in shape mode. Press Ctrl+I to leave it."
+
+### What the two share
+
+* Your place. It does not move while you are in shape mode, and leaving brings you back to it.
+* The settings. Shape mode's own, such as the number of scan rows, are changed in Settings before you enter. Mute, too, is set before you enter.
+* The same drawing, sound and speech behind the scenes, which is why it is one window and not two.
+
 ## How TobyMap describes a shape
 
 Shape mode (Ctrl+I) says how long an area is, how compact, where it is widest and so on. This section says how those words are found.

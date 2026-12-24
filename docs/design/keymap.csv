@@ -74,7 +74,7 @@ Say the measure Balance,anywhere,4,4,4,4,None known,No problem known.
 Say the measure Parts,anywhere,5,5,5,5,None known,No problem known.
 Say the measure Coast and border,anywhere,6,6,6,6,None known,No problem known.
 Say the measure Widest point,anywhere,7,7,7,7,None known,No problem known.
-Hide or show the Information panel and Details in shape mode,anywhere,H,H,H,H,None known,No problem known.
+Hide or show the Information panel in shape mode,anywhere,H,H,H,H,None known,No problem known.
 Scan the row above,anywhere,Up,Up,Up,Up,None known,No problem known.
 Scan the row below,anywhere,Down,Down,Down,Down,None known,No problem known.
 "To the top of the scan, 12 o'clock when driving round or tracing the edge, or the top left when roaming",anywhere,Ctrl+Home,Cmd+Home,Ctrl+Home,Cmd+Home,None known,No problem known.

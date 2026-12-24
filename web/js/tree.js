@@ -176,6 +176,11 @@ export class Tree {
     item.focus();
   }
 
+  toFirst() {   // the first group is where Tab comes to, without telling the core (P6-T67)
+    const first = this.el.querySelector('[role="treeitem"]');
+    if (first) this._setCurrent(first, false, true);
+  }
+
   focusCurrent() {
     if (this.current) this.current.focus();
   }

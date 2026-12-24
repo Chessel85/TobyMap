@@ -533,7 +533,7 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
         if self.shape is not None:   # shape mode (P6-T26): the map's commands do not work in it
             if name in SHAPE_INSTEAD:
                 name = SHAPE_INSTEAD[name]
-            elif _region_of(name) == "map" and (not registry.by_name(name).pointer or name.startswith("map.")):
+            elif not self._shape_has(registry.by_name(name)):   # only its own work in it (P6-T67)
                 # A box's answer, such as Go to's, still works, and leaves shape mode as a jump does.
                 return self._record(name, Response().speak(
                     say("shape_mode.not_here", key=self._key_said("shape.toggle")), ASSERTIVE))
@@ -685,14 +685,16 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
             shown = "shape"
         hidden = {"map", "shape", "shape_roam"} - {shown}
         commands = [c for c in commands if c.region not in hidden] or commands
+        if self.shape is not None:   # only its own keys work in it (P6-T67)
+            commands = [c for c in commands if self._shape_has(c)]
         key = self.key_text(key)
         if not commands:
             return say("describer.unassigned", key=key)
         if len(commands) == 1:
-            return say("describer.key", key=key, label=commands[0].label)
+            return say("describer.key", key=key, label=self._shape_label(commands[0]))
         regions = templates()["describer"]["regions"]
         return say("describer.several", key=key, list=" ".join(
-            say("describer.in_region", label=c.label, region=regions.get(c.region, c.region)) for c in commands))
+            say("describer.in_region", label=self._shape_label(c), region=regions.get(c.region, c.region)) for c in commands))
 
     def release(self) -> Response:
         """The held movement key was let go: describe the place it ended at,
@@ -1159,7 +1161,8 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
         and each button's command and label. The buttons send the commands the keys send (AD-3)."""
         c = say("controls")
         state = {"cardinal": "facing", "free": "facing"}.get(self.moving_state(), self.moving_state())
-        return {"show": bool(self.settings["show_controls"]), "status": self.status_text(), "group": c["group"],
+        return {"show": bool(self.settings["show_controls"]) and self.shape is None,   # none in shape mode (P6-T67)
+                 "status": self.status_text(), "group": c["group"],
                 "status_name": c["status"], "buttons": [{"name": n, "label": t, "tooltip": self._button_tooltip(n, t, c)}
                             for n, t in c["labels"][state].items()]}
 

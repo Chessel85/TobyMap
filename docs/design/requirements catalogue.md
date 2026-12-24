@@ -1182,8 +1182,11 @@ The high level requirements document stays the product owner's own statement of 
 * Priority: Should. Status: Agreed (19 December 2026).
 * Built: Phase 6, batch 3 (P6-T25 to P6-T28).
 * Acceptance criteria:
-  * Ctrl+I (Cmd+I on a Mac) enters shape mode on the current area and says so; Ctrl+I again, or the Close button, leaves it, back where you were. Escape is never needed (ACC-7). With no area here, it says so (DP334).
+  * Ctrl+I (Cmd+I on a Mac) enters shape mode on the current area and says so; Ctrl+I again leaves it, back where you were. Escape is never needed (ACC-7); at the PO's choice there is no Close button (DP339). With no area here, it says so (DP334).
   * Shape mode starts on the whole area, at the scale that shows all of it, north at the top (DP331, DP332). Zoom and move work within it.
+  * Shape mode fills the screen, over the taskbar, with the map and the Information panel alone: no title bar, menu bar, status line, buttons or Details. In a browser, the browser's full screen is used where it allows it (P6-T67, DP339).
+  * Only shape mode's own keys work, with F1, the key describer, F2, Repeat and Ctrl+I, and F1 lists only those. The Information panel starts with the Show group, which names the area (P6-T67).
+  * The Information panel's groups are gone between with Ctrl+Down and Ctrl+Up, as in the usual panel (P6-T66).
   * Seven measures are said in words, with their numbers in the Information panel: long or round (the rotated rectangle's sides and the long side's direction), compact, solid and smooth, tapering (10 slices across the long side), balance, parts, the coast and the land border's wiggliness apart, and the widest point (the largest circle that fits inside).
   * Shape mode shows the whole area, the largest part, or one part chosen from a list, largest first. The parts chosen are drawn, scanned and measured alone, and the view is fitted to them (P6-T30).
   * Each shape is measured in an equal-area projection centred on itself, so an area across the 180 degree line, such as Fiji, is one shape. The measures that use the outline's length use a copy simplified to one two-hundredth of the long side, so a small and a large area are judged alike.

@@ -566,6 +566,8 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T59: from your answer to DP338, each subgroup of the Information panel is sorted by itself, areas largest first and lines longest first too; and Contained by's subgroup headings say how many there are in all. Requirements: INF-4, INF-10, SRB-4. Opus.
 * [ ] P6-T60 to P6-T64: making changes faster, at your request: kept test packs, testing only the area, the two unreliable browser tests, and splitting session.py. The tasks and their tick boxes are in docs/plan/faster-changes.md. Opus.
 * [x] P6-T65: at your request, the Run report can be put largest first when it holds only areas, and longest first when it holds only lines. Requirement: INF-10. Opus.
+* [x] P6-T66: from your notes, Ctrl+Up and Ctrl+Down go between the groups of shape mode's Information panel, and shape mode has no Details. Requirements: TCH-5, INF-10. Opus.
+* [x] P6-T67: from your answer to DP339, shape mode fills the screen with the map and the Information panel alone, only its own keys work, and its panel starts with the Show group, naming the area. Requirements: TCH-5, VIS-2, ACC-7. Opus.
 
 Done when: the Python tests and continuous integration pass.
 
@@ -777,6 +779,16 @@ A pack built from uncommitted code is marked as a trial pack.
 * **A newer pack that this TobyMap cannot read.** TobyMap says so once, instead of staying silent: "A newer England pack is available. It needs TobyMap 2026.2 or later."
 * **A new TobyMap** (DP309). At start-up, TobyMap reads the latest release on GitHub and says if a newer TobyMap is out. It never downloads anything without asking, it can be turned off, and it is skipped when offline. The Help menu gains "Check for TobyMap updates", to check at any time.
 * **People on an older TobyMap.** They keep the packs they have installed. The catalogue does not keep older packs for them: that is a general rule (DP308).
+
+### For a future format 7
+
+A list only, begun on 24 December 2026 at your request. Nothing here is built, and format 6 stays the format written, until you say so. More may be added.
+
+1. **The length of every line**, such as a river, road, railway, street or path, worked out by the writing stage and kept in the pack. Requirements: INF-10, PCK-5.
+   * Why: "Longest first" would come at once, with every line in its true place. Now TobyMap measures lines when you ask, and in a list of more than 1,000 measures only the 1,000 that reach farthest (P6-T65).
+   * Time to build: about 3 minutes of processor time for England's 2.7 million lines, shared among the workers, and about 10 seconds for the World pack. Estimated from timing the sum alone, not from a build.
+   * Size: about 4 bytes for each feature before compression.
+   * It could later serve Details and the order of search results.
 
 ## Related things
 

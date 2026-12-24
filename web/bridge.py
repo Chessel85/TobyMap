@@ -140,7 +140,7 @@ def _extras(response, out: dict, width: int, height: int) -> dict:
     due = _session.drive_due()
     out["drive_ms"] = -1 if due is None else due * 1000
     out["toggles"] = _session.toggles()   # the ticks of the menu items
-    out["shape"] = _session.shape_view()   # shape mode (P6-T26): its Close button, its keys, the panel hidden or shown
+    out["shape"] = _session.shape_view()   # shape mode (P6-T26): its title, its keys, the panel hidden or shown
     out["save"] = json.dumps(_session.save())
     out["langs"] = _session.name_languages()   # last, after everything that says a name (P3-T12b)
     return out

@@ -395,7 +395,8 @@ mapEl.addEventListener("blur", () => { if (mapLabel) mapEl.setAttribute("aria-la
 function runFromMenu(name) {
   const { width, height } = mapSize();
   const args = name === "help.keys" ? { region: "map" } : {};
-  return client.send({ type: "run", commands: [[name, args]], width, height }).then((result) => {
+  const sent = entersShape(name) ? enterShape(args) : client.send({ type: "run", commands: [[name, args]], width, height });
+  return sent.then((result) => {
     const waiting = menubar.contains(document.activeElement) || document.activeElement === document.body;
     menubar.closeAll(false);
     const r = result && result.response;
@@ -415,6 +416,7 @@ function runFromMenu(name) {
 
 function run(name, args = {}, keyAt) {
   const { width, height } = mapSize();
+  if (entersShape(name)) return enterShape(args).then((r) => handle(r, keyAt)).catch(showError);
   return client.send({ type: "run", commands: [[name, args]], width, height }).then((r) => handle(r, keyAt)).catch(showError);
 }
 
@@ -524,8 +526,11 @@ function focusRegion(region) {
 
 function moveRegion(step) {
   const here = regionOf(document.activeElement) || "map";
-  if (here === "menu") return focusRegion(step > 0 ? "map" : "details");
-  focusRegion(REGIONS[(REGIONS.indexOf(here) + step + REGIONS.length) % REGIONS.length]);
+  // Past a region that is hidden, as Details is in shape mode (P6-T66).
+  const hidden = (r) => (r !== "map" && $("side").hidden) || (r === "details" && Boolean(shapeView));
+  let i = here === "menu" ? (step > 0 ? REGIONS.length - 1 : 0) : REGIONS.indexOf(here);
+  do i = (i + step + REGIONS.length) % REGIONS.length; while (hidden(REGIONS[i]));
+  focusRegion(REGIONS[i]);
 }
 
 function openModal() {
@@ -2939,17 +2944,47 @@ function showControls(c) {
   }
 }
 
-// Shape mode (P6-T26): its Close button, and the Information panel hidden when its key hides it.
-$("shape-close").addEventListener("click", () => { run("shape.toggle"); mapEl.focus(); });
+// Shape mode fills the screen with the map and the Information panel alone (P6-T67): no menu bar, status line,
+// buttons or Details, and the browser's own full screen where it allows it. That is done before the core is asked, so
+// it fits the view, and says its scale, at the full size. Escape leaves the browser's full screen, which no page can
+// stop; shape mode goes on. With no area here, the answer has no shape mode, and the page goes back as it was.
+let shapeEntering = false;
+function entersShape(name) { return name === "shape.toggle" && !shapeView && !shapeEntering; }
+async function enterShape(args) {
+  shapeEntering = true;
+  try {
+    await fillScreen(true);
+    return await client.send({ type: "run", commands: [["shape.toggle", args]], ...mapSize() });
+  } finally {
+    shapeEntering = false;
+  }
+}
+
+async function fillScreen(on) {
+  const page = document.documentElement;
+  if (page.classList.contains("shape-full") === on) return;
+  page.classList.toggle("shape-full", on);
+  if (on) {
+    if (document.activeElement === details) mapEl.focus();
+    tree.toFirst();   // the panel starts at its first group
+  }
+  try {
+    const asked = on ? page.requestFullscreen?.() : (document.fullscreenElement ? document.exitFullscreen() : null);
+    if (asked) await Promise.race([asked, new Promise((done) => setTimeout(done, 1000))]);
+  } catch (e) { /* the browser does not allow it: shape mode fills the page */ }
+  await new Promise((done) => setTimeout(done, 50));   // the page laid out at its new size
+}
+
+// Shape mode (P6-T26): the page filled, and the Information panel hidden when its key hides it.
 
 function applyShape(view) {
   shapeView = view || null;
-  const close = $("shape-close");
-  close.hidden = !shapeView;
+  if (!shapeEntering) fillScreen(Boolean(shapeView));
+  document.title = shapeView ? shapeView.title : words.window_title;
   const hide = Boolean(shapeView && !shapeView.panel);
   const side = $("side");
   if (hide && side.contains(document.activeElement)) mapEl.focus();
-  // The panel and Details both, so the map fills the window (P6-T34). Only what shape mode hid is shown again.
+  // So the map fills the window (P6-T34). Only what shape mode hid is shown again.
   if (hide !== sideHiddenByShape) { side.hidden = hide; sideHiddenByShape = hide; }
   // A click every second while the shape is worked out (P6-T36): the core says which and how often.
   const busy = shapeView && shapeView.busy;
@@ -2960,7 +2995,6 @@ let busyTimer = null;
 
 function applyWords() {
   document.title = words.window_title;
-  $("shape-close").textContent = words.shape_close;
   treeEl.setAttribute("aria-label", words.panel);
   details.setAttribute("aria-label", words.details);
   $("menubar").setAttribute("aria-label", words.menu_bar);

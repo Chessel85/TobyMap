@@ -60,10 +60,9 @@ ui:
   sound_files: "Sound files (*.wav)"
   file_unreadable: "{file} could not be read as a WAV sound file, so the sound is not changed."
   loading: "Loading TobyMap. This can take a few seconds the first time."
-  # Shape mode (P6-T26): its region's name in F1 help, and its Close button (ACC-7).
+  # Shape mode (P6-T26): its region's name in F1 help.
   shape: Shape mode
   shape_roam: Shape mode, roaming
-  shape_close: Close shape mode
 
 panel:
   within: Within
@@ -446,6 +445,11 @@ dialogs:
     - "These are the commands that work when the {region} has focus."
     - "Tab and Shift+Tab move between the regions."
     - "F2 goes to the map, F3 to the Information panel and F4 to Details."
+  # In shape mode, which has only its own keys (P6-T67).
+  keys_intro_shape:
+    - "These are the commands that work in shape mode, {where}."
+    - "Tab and Shift+Tab move between the map and the Information panel."
+  keys_intro_where: {map: "on the map", panel: "in the Information panel"}
   keys_line: "{label}: {key}"
   keys_menu_only: "{label}: in the {menu} menu"
   about_title: About TobyMap
@@ -1980,13 +1984,16 @@ shape_mode:
   share_small: "under {below} percent"
   # What is shown, in the Show group (P6-T35): said first, and drawn bold.
   chosen: "Selected, {what}"
-  panel_hidden: "Information panel and Details hidden."
-  panel_shown: "Information panel and Details shown."
+  panel_hidden: "Information panel hidden."
+  panel_shown: "Information panel shown."
   groups:
     listen: "Listen"
     measures: "Measures of {name}"
-    choice: "Show"
+    choice: "Show: {name}"   # the area shape mode was entered on (P6-T67)
     view: "View"
+  # Shift and a number, in F1 help and the key describer: the groups in order (P6-T67).
+  group_keys: ["Go to Show", "Go to Listen", "Go to Measures", "Go to View"]
+  leave_label: "Leave shape mode"
   measure_item: "{title}: {words} {numbers}"
   part_item: "{name}, {share}"
   # A group of islands in the Show group's tree (P6-T33): "Inner Hebrides, 12 parts, 1.4 percent".

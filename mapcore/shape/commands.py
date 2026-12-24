@@ -29,7 +29,7 @@ LISTEN = ("scan", "roam", "trace", "drive", "follow")   # the choices of the Lis
 LISTEN_SET = {"scan": (), "drive": ("time", "bearing"), "follow": ("time", "gap", "bearing"),
               "roam": ("heard", "sound"), "trace": ("time",)}
 LISTEN_CHOICES = {"bearing": "shape_bearing", "heard": "shape_roam_heard", "sound": "shape_roam_sound"}
-SHAPE_GROUPS = ("shape_listen", "shape_measures", "shape_choice", "shape_view")
+SHAPE_GROUPS = ("shape_choice", "shape_listen", "shape_measures", "shape_view")   # the PO's order (P6-T67)
 # Shape mode's colours, in their dialog with OK and Cancel (P6-T28), and its three choices, in the panel.
 COLOUR_FIELDS = ("shape_colour", "shape_brightness", "shape_background", "shape_background_brightness")
 VIEW_CHOICES = {"turn": "shape_turned", "thick": "shape_thick", "slices": "shape_slices"}
@@ -38,6 +38,10 @@ THICK = 3                     # the thicker outline is this many times the theme
 # The shells' driving clock sends drive.step for shape mode's drive too (P6-T37).
 SHAPE_INSTEAD = {"zoom.in": "shape.zoom_in", "zoom.out": "shape.zoom_out", "drive.step": "shape.drive_step",
                  "where.position": "shape.position"}
+# The only commands that work in shape mode besides its own, as the PO chose on 24 December 2026 (P6-T67). Shift and
+# a number, one for each of its groups, and what the shells send themselves, are allowed in _shape_has.
+SHAPE_KEEPS = ("help.keys", "help.describer", "focus.map", "speech.repeat", "panel.go", "panel.hear",
+               "panel.next_group", "panel.previous_group")
 # These do not stop the spatial voice, which says the borders and the hours on a drive (P6-T41).
 SHAPE_TALKS_ON = ("shape.drive_step", "shape.steer_left", "shape.steer_right", "shape.steer_straight")
 # Shift and an arrow move one grid position across or down the screen (P6-T32).
@@ -90,11 +94,42 @@ class ShapeCommands(RoamCommands, TraceCommands):
             h[f"shape.measure_{n}"] = (lambda n=n, **a: self._shape_say_measures(number=n))
         return h
 
+    # Shape mode's own keys (P6-T67) ---------------------------------------------------------------------------
+
+    def _shape_has(self, command) -> bool:
+        """Whether a command works in shape mode. A pointer command, such as an answer from a dialog, does; Go to's
+        leaves shape mode, as a jump does. The mouse on the map does not, as it is the main map's."""
+        if command.name.startswith("shape.") or command.name in SHAPE_KEEPS or command.name in SHAPE_INSTEAD:
+            return True
+        if self._shape_group_key(command) is not None:
+            return True
+        return command.pointer and not command.name.startswith("map.")
+
+    @staticmethod
+    def _shape_group_key(command) -> int | None:
+        """Which of shape mode's groups a main map's group command, on Shift and a number, goes to; None for none."""
+        ids = [f"panel.{gid}" for gid in registry.panel_groups()[:len(SHAPE_GROUPS)]]
+        return ids.index(command.name) if command.name in ids else None
+
+    def _shape_label(self, command) -> str:
+        """A command's words in F1 help and the key describer: in shape mode, some mean something else."""
+        if self.shape is None:
+            return command.label
+        if command.name == "shape.toggle":
+            return say("shape_mode.leave_label")
+        number = self._shape_group_key(command)
+        return command.label if number is None else templates()["shape_mode"]["group_keys"][number]
+
+    def shape_here(self) -> bool:
+        """Whether Ctrl+I would enter shape mode: a shell that is to fill the screen does so first, so the view is
+        fitted, and its scale said, at the full size (P6-T67)."""
+        return self.shape is None and self._shape_area() is not None
+
     # What the shells need ------------------------------------------------------------------------------------
 
     def shape_view(self) -> dict | None:
-        """For the shells, after every response: None outside shape mode; else {"panel": shown or hidden, "close":
-        the Close button's words, "keys": the region whose keys the map has}. The web page looks the keys up there while
+        """For the shells, after every response: None outside shape mode; else {"panel": shown or hidden, "title":
+        the window's title, "keys": the region whose keys the map has}. The web page looks the keys up there while
         the map has focus."""
         if self.shape is None:
             return None
@@ -103,7 +138,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
         busy = None
         if self.shape.working and self.earcon_on(BUSY_EARCON):
             busy = {"every_ms": BUSY_EVERY_S * 1000, "earcon": self.earcon_file(BUSY_EARCON)}
-        return {"panel": self.shape.panel_shown, "close": say("ui.shape_close"), "name": self.shape.area.name,
+        return {"panel": self.shape.panel_shown, "title": self.map_label(), "name": self.shape.area.name,
                 "busy": busy, "keys": self._map_region()}
 
     def _shape_scale(self) -> str:
@@ -149,7 +184,8 @@ class ShapeCommands(RoamCommands, TraceCommands):
         self.shape = ShapeMode(area=area, gen=self._shape_gen)
         self._shape_fit_view()
         self.selected = None
-        r = self.Response(redraw=True, panel_stale=True, menus_changed=True)
+        self.panel_on_item, self.panel_at_group = False, SHAPE_GROUPS[0]   # the panel starts with Show (P6-T67)
+        r = self.Response(redraw=True, panel_stale=True, menus_changed=True, focus={"region": "map"})
         done = self._shape_work(r)
         entered = "shape_mode.entered_turned" if self.settings["shape_turned"] else "shape_mode.entered"
         text = say(entered, name=area.name, scale=self._shape_scale())
@@ -163,6 +199,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
 
     def _shape_leave(self, said: bool = True):
         self.shape = None
+        self.selected = None   # an item of shape mode's panel, which Details knows nothing of (P6-T66)
         self._shape_job = None
         self._shape_gen += 1
         r = self.Response(redraw=True, panel_stale=True, details_stale=True, menus_changed=True)
@@ -1260,8 +1297,8 @@ class ShapeCommands(RoamCommands, TraceCommands):
     # The Information panel --------------------------------------------------------------------------------------
 
     def _shape_groups(self) -> list[dict]:
-        """The Information panel in shape mode: how to listen to the shape, the raster scan or driving (P6-T37), the
-        measures, what is shown, as a tree of the parts, and the view.
+        """The Information panel in shape mode: what is shown, as a tree of the parts, first (P6-T67); how to listen to
+        the shape, the raster scan or driving (P6-T37); the measures; and the view.
         The Parts group went, as the Show group's tree holds every part (P6-T35)."""
         s = self.shape
         t = templates()["shape_mode"]
@@ -1269,14 +1306,13 @@ class ShapeCommands(RoamCommands, TraceCommands):
         measures = [{"id": f"shape:measure:{d['key']}", "label": t["measure_item"].format(**d), "level": 1,
                      "name": d["title"], "distance_m": 0.0, "bearing_deg": 0.0} for d in s.described]
         empty = t["empty_working"] if s.working else say("shape_mode.none")
-        groups = [{"id": "shape_listen", "label": t["groups"]["listen"], "items": self._shape_listen_items(),
+        groups = [{"id": "shape_choice", "label": t["groups"]["choice"].format(name=name),
+                   "items": self._shape_show_tree(), "empty": None, "filled": True},
+                  {"id": "shape_listen", "label": t["groups"]["listen"], "items": self._shape_listen_items(),
                    "empty": None, "filled": True},
                   {"id": "shape_measures", "label": self._count_label(t["groups"]["measures"].format(name=name),
                                                                        measures),
                    "items": measures, "empty": empty, "filled": True}]
-        groups.append({"id": "shape_choice", "label": t["groups"]["choice"], "items": self._shape_show_tree(),
-                       "empty": None,
-                       "filled": True})
         view = []
         for key, setting in VIEW_CHOICES.items():
             label = t["view_items"][key].format(state=t["on"] if self.settings[setting] else t["off"])
@@ -1373,12 +1409,10 @@ class ShapeCommands(RoamCommands, TraceCommands):
         return self.Response()
 
     def _shape_go_to_group(self, group: str):
-        """Shift and a number in shape mode: the shape groups in order, the first four numbers."""
-        ids = list(SHAPE_GROUPS)
-        try:
-            index = registry.panel_groups().index(group)
-        except ValueError:
-            index = 0
+        """To one of shape mode's groups, by its own name (P6-T66), or by Shift and a number, whose command names the
+        main map's group of that number: the shape groups in order, the first four numbers."""
+        ids, usual = list(SHAPE_GROUPS), registry.panel_groups()
+        index = ids.index(group) if group in ids else usual.index(group) if group in usual else 0
         gid = ids[min(index, len(ids) - 1)]
         self.panel_at_group = gid
         return self.Response(focus={"region": "panel", "group": gid, "heading": True}, panel_stale=True)

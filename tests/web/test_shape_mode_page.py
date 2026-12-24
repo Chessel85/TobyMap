@@ -1,6 +1,6 @@
 """Shape mode in the browser, in Chromium and Firefox (P6-T26c; TCH-5, ACC-7): Ctrl+I enters it, its keys reach
 the core in place of the map's, the Information panel shows its groups and hides with H, the scan's sweep reaches
-the player (P6-T27c), and the Close button leaves it."""
+the player (P6-T27c), it fills the screen (P6-T67), and Ctrl+I leaves it."""
 import pytest
 
 from tests.web.test_shell_page import open_app, region, said
@@ -23,32 +23,44 @@ def wait_for_part(app, text, timeout=60_000):
 def test_shape_mode_in_the_browser(page, site_url):
     app = open_app(page, site_url, state=KENT)
     app.focus("#map")
-    assert app.evaluate("document.getElementById('shape-close').hidden")
+    shown = "getComputedStyle(document.getElementById('%s')).display !== 'none'"
+    assert app.evaluate(shown % "menubar") and app.evaluate(shown % "controls")
     app.keyboard.press("Control+i")
     wait_for(app, "Shape mode: ")
-    assert app.evaluate("!document.getElementById('shape-close').hidden")
-    assert app.evaluate("document.getElementById('shape-close').textContent") == "Close shape mode"
+    # No menu bar, status line or buttons, and the browser asked to fill the screen (P6-T67).
+    assert not app.evaluate(shown % "menubar") and not app.evaluate(shown % "controls")
+    assert app.evaluate("document.title").startswith("Shape mode: ")
+    assert app.evaluate("document.fullscreenElement === document.documentElement")
     # The panel shows shape mode's groups once the measures are worked out.
     app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
                           ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
+    # No Details in shape mode (P6-T66): Tab goes between the map and the panel alone.
+    assert app.evaluate("getComputedStyle(document.getElementById('details')).display") == "none"
+    app.keyboard.press("Tab")
+    assert region(app) == "panel"
+    assert app.evaluate("document.activeElement.textContent").startswith("Show: ")
+    app.keyboard.press("Tab")
+    assert region(app) == "map"
     app.keyboard.press("PageDown")   # shape mode's zoom, not the map's
     wait_for_part(app, "Position 2 across and 2 down in grid 3 by 3.")   # after the scale
     app.keyboard.press("h")
-    wait_for(app, "Information panel and Details hidden.")
+    wait_for(app, "Information panel hidden.")
     assert app.evaluate("document.getElementById('side').hidden")
     app.keyboard.press("h")
-    wait_for(app, "Information panel and Details shown.")
+    wait_for(app, "Information panel shown.")
     assert not app.evaluate("document.getElementById('side').hidden")
     # The scan (P6-T27): Down plays the top row's sweep; another key stops it.
     app.keyboard.press("ArrowDown")
     app.wait_for_function("window.tobymap.sweeps.length && window.tobymap.sweeps.at(-1) >= 32")
     app.keyboard.press("1")
     app.wait_for_function("window.tobymap.sweeps.at(-1) === 0")
-    app.click("#shape-close")
+    app.keyboard.press("Control+i")
     wait_for(app, "Left shape mode.")
-    app.wait_for_function("document.getElementById('shape-close').hidden")
+    app.wait_for_function("!document.fullscreenElement && document.title === 'TobyMap'")
+    assert app.evaluate(shown % "menubar") and app.evaluate(shown % "controls")
     assert region(app) == "map"
     assert "Left shape mode." in said(app)
+    assert app.evaluate("getComputedStyle(document.getElementById('details')).display") != "none"
 
 
 def test_the_colours_dialog_in_the_browser(page, site_url):
@@ -84,7 +96,7 @@ def test_a_drive_in_the_browser(page, site_url):
     app.keyboard.press("Control+i")
     app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
                           ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
-    app.keyboard.press("Shift+1")
+    app.keyboard.press("Shift+2")
     app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
     for _ in range(4):
         app.keyboard.press("ArrowDown")
@@ -109,7 +121,7 @@ def test_tracing_the_edge_in_the_browser(page, site_url):
     app.keyboard.press("Control+i")
     app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
                           ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
-    app.keyboard.press("Shift+1")
+    app.keyboard.press("Shift+2")
     app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
     for _ in range(3):
         app.keyboard.press("ArrowDown")
@@ -144,7 +156,7 @@ def test_steering_after_a_beacon_in_the_browser(page, site_url):
     app.keyboard.press("Control+i")
     app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
                           ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
-    app.keyboard.press("Shift+1")
+    app.keyboard.press("Shift+2")
     app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
     for _ in range(5):
         app.keyboard.press("ArrowDown")
@@ -185,7 +197,7 @@ def test_roaming_in_the_browser(page, site_url):
     app.keyboard.press("Control+i")
     app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
                           ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
-    app.keyboard.press("Shift+1")
+    app.keyboard.press("Shift+2")
     app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
     for _ in range(2):
         app.keyboard.press("ArrowDown")
@@ -212,7 +224,7 @@ def test_roaming_in_the_browser(page, site_url):
     # P6-T46: P says the grid position; and the pulsing sound, chosen in the group, goes on by itself until Space.
     app.keyboard.press("p")
     wait_for(app, "1 across, 1 down in grid 1 by 1.")
-    app.keyboard.press("Shift+1")
+    app.keyboard.press("Shift+2")
     app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
     for _ in range(7):
         app.keyboard.press("ArrowDown")
@@ -259,7 +271,7 @@ def test_going_to_the_map_as_a_box_closes_is_not_undone(page, site_url):
     app.keyboard.press("Control+i")
     app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
                           ".some(e => e.textContent.startsWith('Measures of '))", timeout=60_000)
-    app.keyboard.press("Shift+1")
+    app.keyboard.press("Shift+2")
     app.wait_for_function("document.activeElement.textContent.startsWith('Listen')")
     for _ in range(2):
         app.keyboard.press("ArrowDown")
@@ -277,4 +289,5 @@ def test_going_to_the_map_as_a_box_closes_is_not_undone(page, site_url):
             app.focus("#map")
         app.wait_for_function(f"window.lateCloses === {closes}")
         assert region(app) == ("map" if moved else "panel")
-        app.keyboard.press("F3")   # back to the item
+        if moved:
+            app.keyboard.press("Tab")   # back to the item: F3 is not a key of shape mode (P6-T67)

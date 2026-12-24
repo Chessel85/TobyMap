@@ -190,6 +190,13 @@ class Settings:
             old = values.pop("draw_map")
             if "map_curtain" not in values and isinstance(old, bool):
                 values["map_curtain"] = not old
+        # Shape mode's thicker outline, three times as thick, became an edge thickness from 0 to 5 (P6-T76).
+        if values.pop("shape_thick", None) is True:
+            values.setdefault("shape_edge_thickness", "3")
+        # Its edge was always the shape's own colour, so colours saved before keep looking as they did.
+        for shape, edge in (("shape_colour", "shape_edge_colour"), ("shape_brightness", "shape_edge_brightness")):
+            if shape in values:
+                values.setdefault(edge, values[shape])
         for k, v in values.items():
             if k in RENAMED and RENAMED[k] not in values:
                 k = RENAMED[k]

@@ -185,10 +185,9 @@ commands:
   - {name: shape.row_words, label: "Say the scan row in words", region: shape}
   # The view (P6-T28; VIS-2, DP332): also choices in shape mode's panel. Changes to the colours are held until OK.
   - {name: shape.turn, label: "Turn the view so the long side lies across, or north at the top again", region: shape}
-  - {name: shape.thick, label: "Thicker outline in shape mode, on or off", region: shape}
-  - {name: shape.slices, label: "Slice lines in shape mode, shown or hidden", region: shape}
+  - {name: shape.edge, label: "Edge thickness in shape mode, from 0 to 5", region: shape}
   - {name: shape.colours, label: "Shape mode colours and brightness", region: shape}
-  - {name: shape.colours_apply, label: Keep the shape mode colours, region: global, pointer: true}
+  - {name: shape.view_apply, label: Keep what the view in shape mode was set to, region: global, pointer: true}
   # The drive round the edge (P6-T37): each beat, in place of drive.step, and OK in its dialogs.
   - {name: shape.drive_step, label: The next beat of a drive in shape mode, region: shape, pointer: true}
   # Following a beacon (P6-T40): held, the wheel turns to full lock; let go, the shell's release sends steer_straight.

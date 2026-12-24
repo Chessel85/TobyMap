@@ -8,7 +8,7 @@ the Information panel:
 
 There were seven; the PO kept these, as hearing the shape tells more than the others did (P6-T72, P6-T73).
 
-The view can be turned to the long side of the optimised bounding box, and the slice lines are drawn across it.
+The view can be turned to the long side of the optimised bounding box.
 
 Measuring fairly:
 
@@ -35,7 +35,6 @@ from mapcore.geo import formats
 
 EARTH_R = 6_371_008.8          # the mean radius, metres
 SIMPLIFY_SHARE = 1 / 200       # the simplified copy's tolerance and spacing, as a share of the long side (P6-T25c)
-SLICES = 10                    # the slice lines cut the long side into this many
 GRID_M = 1.0                   # the pack tiles' cuts are joined on a 1 metre grid
 SLIT_M = 20.0                  # a hole whose mean width is under this is a slit left along a pack tile's cut
 DENSIFY_DEG = 0.1              # points added along longer edges before projecting, as a long straight edge bows
@@ -326,21 +325,6 @@ class Measures:
     centre_lon: float = 0.0
     width_m: float = 0.0           # east to west, and north to south, of the box with north at the top (P6-T68)
     height_m: float = 0.0
-    slice_lines: list = field(default_factory=list)   # SLICES + 1 lines across it, each (lat, lon) points
-
-
-def _slice_lines(corners, k: int, proj: "Projection", points: int = 9) -> list:
-    """The lines that cut the rotated rectangle across its long side into SLICES, both ends with them
-    (P6-T28). corners are its four corners, projected; the side from
-    corner k to corner k + 1 is a long side. Each line has points along it, as a long line bows on the globe."""
-    a, b = corners[k], corners[(k + 1) % 4]
-    d, c = corners[(k + 3) % 4], corners[(k + 2) % 4]
-    out = []
-    for i in range(SLICES + 1):
-        t = i / SLICES
-        p, q = a + t * (b - a), d + t * (c - d)
-        out.append([proj.inverse(*(p + u * (q - p))) for u in np.linspace(0.0, 1.0, points)])
-    return out
 
 
 MANY_PARTS = 200   # more parts than this are simplified each alone (P6-T34)
@@ -460,8 +444,7 @@ def measure(shape: Shape, choice: str = "whole", part: int | None = None) -> Mea
                     parts_total=len(shape.parts), parts=len(chosen), area_km2=area / 1e6, tolerance_m=tolerance,
                     long_m=long_m, short_m=short_m, ratio=ratio, long_bearing=long_bearing, compact=compact,
                     solid=solid, convex=convex, centre_lat=centre_lat, centre_lon=centre_lon,
-                    width_m=float(bx1 - bx0), height_m=float(by1 - by0),
-                    slice_lines=_slice_lines(corners, k, shape.projection))
+                    width_m=float(bx1 - bx0), height_m=float(by1 - by0))
 
 
 # The words ---------------------------------------------------------------------------------------------------

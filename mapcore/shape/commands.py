@@ -31,10 +31,10 @@ LISTEN_SET = {"scan": ("rows", "columns"), "drive": ("time", "bearing"), "follow
 LISTEN_CHOICES = {"bearing": "shape_bearing", "heard": "shape_roam_heard", "sound": "shape_roam_sound"}
 LISTEN_CELLS = {"rows": "shape_scan_rows", "columns": "shape_scan_columns"}   # multiples of 3 (P6-T68)
 SHAPE_GROUPS = ("shape_choice", "shape_listen", "shape_measures", "shape_view")   # the PO's order (P6-T67)
-# Shape mode's colours, in their dialog with OK and Cancel (P6-T28), and its three choices, in the panel.
-COLOUR_FIELDS = ("shape_colour", "shape_brightness", "shape_background", "shape_background_brightness")
-VIEW_CHOICES = {"turn": "shape_turned", "thick": "shape_thick", "slices": "shape_slices"}
-THICK = 3                     # the thicker outline is this many times the theme's
+# Shape mode's colours, all in one dialog with OK and Cancel (P6-T28), and one by one in the panel (P6-T76).
+COLOUR_FIELDS = ("shape_colour", "shape_brightness", "shape_edge_colour", "shape_edge_brightness",
+                 "shape_background", "shape_background_brightness")
+EDGE = "shape_edge_thickness"   # 0, no edge, to 5: this many times the theme's width of an outline (P6-T76)
 # Commands of the map that mean the same in shape mode, from a menu: the zoom keys zoom the view.
 # The shells' driving clock sends drive.step for shape mode's drive too (P6-T37).
 SHAPE_INSTEAD = {"zoom.in": "shape.zoom_in", "zoom.out": "shape.zoom_out", "drive.step": "shape.drive_step",
@@ -77,10 +77,9 @@ class ShapeCommands(RoamCommands, TraceCommands):
             "shape.scan_all": self._shape_scan_all,
             "shape.row_words": self._shape_row_words,
             "shape.turn": self._shape_turn,
-            "shape.thick": lambda **a: self._shape_switch("shape_thick", "thick"),
-            "shape.slices": lambda **a: self._shape_switch("shape_slices", "slices"),
+            "shape.edge": lambda **a: self._shape_view_box_open(EDGE),
             "shape.colours": self._shape_colours,
-            "shape.colours_apply": self._shape_colours_apply,
+            "shape.view_apply": self._shape_view_apply,
             "shape.drive_step": self._shape_drive_step,
             "shape.steer_left": lambda **a: self._shape_steer(-1),
             "shape.steer_right": lambda **a: self._shape_steer(1),
@@ -589,7 +588,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
             return self.Response().speak(say("shape_mode.none"), ASSERTIVE)
         return self.Response().speak(s.described[number - 1]["words"], ASSERTIVE)
 
-    # The view: turning it, the outline, the slice lines and the colours (P6-T28) ------------------------------
+    # The view: turning it, the edge's thickness and the colours (P6-T28, P6-T76) ------------------------------
 
     def _shape_set_heading(self) -> None:
         """Turned when the setting says so and the measures are known: the long side across, the turn the smaller
@@ -617,21 +616,31 @@ class ShapeCommands(RoamCommands, TraceCommands):
             return r.speak(say("shape_mode.north_up"), ASSERTIVE)
         return r.speak(say("shape_mode.turned", right=M._point(s.heading + 90.0), up=M._point(s.heading)), ASSERTIVE)
 
-    def _shape_switch(self, setting: str, word: str):
-        on = not self.settings[setting]
-        self.settings.set(setting, on)
-        r = self.Response(redraw=True, settings_changed=True, panel_stale=True)
-        return r.speak(say(f"shape_mode.{word}_{'on' if on else 'off'}"), ASSERTIVE)
+    def _shape_view_words(self, setting: str) -> str:
+        """ "Edge thickness: 1", "Foreground colour: yellow" or "Foreground brightness: 100 percent" (P6-T76)."""
+        from mapcore import settings as settings_mod
 
-    def _shape_colours(self, **_a):
-        """The colours dialog: its fields as the Settings dialog's, with their values; changes held until OK."""
+        field, value = settings_mod.fields()[setting], self.settings[setting]
+        if field["kind"] == "choice":
+            value = dict(map(tuple, field["choices"]))[value].lower()
+        return say(f"shape_mode.view_items.{setting}", value=value)
+
+    def _shape_view_box_open(self, setting: str):
+        """One thing set in the View group, in a box of its own; held until OK (P6-T76)."""
+        return self._shape_view_fields(say(f"shape_mode.view_titles.{setting}"), (setting,))
+
+    def _shape_view_fields(self, title: str, ids):
         from mapcore import settings as settings_mod
 
         fields = settings_mod.fields()
         return self.Response(dialog={
-            "kind": "fields", "title": say("shape_mode.colours_title"), "submit": "shape.colours_apply",
+            "kind": "fields", "title": title, "submit": "shape.view_apply",
             "ok": say("ui.ok"), "cancel": say("ui.cancel"),
-            "fields": [dict(fields[f], value=self.settings[f]) for f in COLOUR_FIELDS]})
+            "fields": [dict(fields[f], value=self.settings[f]) for f in ids]})
+
+    def _shape_colours(self, **_a):
+        """Every colour and brightness in one dialog, to change several with one OK."""
+        return self._shape_view_fields(say("shape_mode.colours_title"), COLOUR_FIELDS)
 
     @staticmethod
     def _shape_colour_pair(values: dict) -> tuple[str, str]:
@@ -641,38 +650,27 @@ class ShapeCommands(RoamCommands, TraceCommands):
         return (themes.dimmed(palette[values["shape_colour"]], values["shape_brightness"]),
                 themes.dimmed(palette[values["shape_background"]], values["shape_background_brightness"]))
 
-    def _shape_colours_apply(self, values: dict | None = None, **_a):
-        """OK in the colours dialog: kept, unless the shape and the background are below 7 to 1 (VIS-2), when the
-        dialog stays open and says so, and nothing changes."""
+    def _shape_view_apply(self, values: dict | None = None, **_a):
+        """OK in the colours dialog or in the box of one thing in the View group. Any colours may be chosen, however
+        close together: the PO leaves that to the user (P6-T77)."""
         from mapcore import settings as settings_mod
-        from mapcore.render import themes
 
         values = values or {}
         try:
-            chosen = {f: settings_mod.checked(f, values.get(f, self.settings[f])) for f in COLOUR_FIELDS}
+            chosen = {f: settings_mod.checked(f, values[f]) for f in (*COLOUR_FIELDS, EDGE) if f in values}
         except (ValueError, TypeError) as e:
             return self.Response(error=str(e))
-        ratio = themes.contrast(*self._shape_colour_pair(chosen))
-        if ratio < themes.HIGH_CONTRAST:
-            return self.Response(error=say("shape_mode.colours_close", ratio=f"{ratio:.1f}"))
+        if not chosen:
+            return self.Response()
         for f, v in chosen.items():
             self.settings.set(f, v)
-        return self.Response(redraw=True, settings_changed=True).speak(say("shape_mode.colours_kept"), ASSERTIVE)
+        said = self._shape_view_words(next(iter(chosen))) + "." if len(chosen) == 1 else say("shape_mode.colours_kept")
+        return self.Response(redraw=True, settings_changed=True, panel_stale=True).speak(said, ASSERTIVE)
 
-    def _shape_slice_marks(self) -> dict | None:
-        """The slice lines, drawn as network mode's marks are: one run of (lat, lon) points for each line, NaN
-        between them (P6-T28), and the roaming cursor (P6-T45). None when there is neither."""
-        import numpy as np
-
-        s = self.shape
-        cursor = self._shape_roam_mark()   # drawn as a ring, as network mode's junction is (P6-T45)
-        if not self.settings["shape_slices"] or s.measures is None or not s.measures.slice_lines:
-            return None if cursor is None else {"junction": cursor, "link": None}
-        rows = []
-        for line in s.measures.slice_lines:
-            rows.extend(line)
-            rows.append((np.nan, np.nan))
-        return {"junction": cursor, "link": np.array(rows[:-1], dtype=float)}
+    def _shape_marks(self) -> dict | None:
+        """The roaming cursor, drawn as a ring, as network mode's junction is (P6-T45); None when not roaming."""
+        cursor = self._shape_roam_mark()
+        return None if cursor is None else {"junction": cursor, "link": None}
 
     # The scan (P6-T27) ------------------------------------------------------------------------------------------
 
@@ -1324,13 +1322,16 @@ class ShapeCommands(RoamCommands, TraceCommands):
                   {"id": "shape_measures", "label": self._count_label(t["groups"]["measures"].format(name=name),
                                                                        measures),
                    "items": measures, "empty": empty, "filled": True}]
-        view = []
-        for key, setting in VIEW_CHOICES.items():
-            label = t["view_items"][key].format(state=t["on"] if self.settings[setting] else t["off"])
-            view.append({"id": f"shape:view:{key}", "label": label, "level": 1, "name": label, "distance_m": 0.0,
-                         "bearing_deg": 0.0})
-        view.append({"id": "shape:view:colours", "label": t["view_items"]["colours"], "level": 1,
-                     "name": t["view_items"]["colours"], "distance_m": 0.0, "bearing_deg": 0.0})
+        def view_item(key, label, level=1, **more):
+            return {"id": f"shape:view:{key}", "label": label, "level": level, "name": label, "distance_m": 0.0,
+                    "bearing_deg": 0.0, **more}
+
+        # The colours are under a heading of their own, closed at first (P6-T76).
+        view = [view_item("turn", t["view_items"]["turn"].format(state=t["on"] if self.settings["shape_turned"]
+                                                                 else t["off"])),
+                view_item(EDGE, self._shape_view_words(EDGE)),
+                view_item("colours", t["view_items"]["colours"], expandable=True,
+                          children=[view_item(f, self._shape_view_words(f), 2) for f in COLOUR_FIELDS])]
         groups.append({"id": "shape_view", "label": t["groups"]["view"], "items": view, "empty": None,
                        "filled": True})
         return groups
@@ -1417,8 +1418,8 @@ class ShapeCommands(RoamCommands, TraceCommands):
         if kind == "view":
             if value == "turn":
                 return self._shape_turn()
-            if value in VIEW_CHOICES:
-                return self._shape_switch(VIEW_CHOICES[value], value)
+            if value == EDGE or value in COLOUR_FIELDS:
+                return self._shape_view_box_open(value)
             if value == "colours":
                 return self._shape_colours()
         return self.Response()
@@ -1435,17 +1436,19 @@ class ShapeCommands(RoamCommands, TraceCommands):
     # The drawing ----------------------------------------------------------------------------------------------
 
     def _shape_theme(self) -> dict:
-        """The colours shape mode draws with: the area in one colour on a plain background, its outline in the
-        same colour, high contrast (VIS-2). The colours and their brightness are settings (P6-T28), yellow on
-        black at first; the outline can be thicker, and the slice lines are drawn in the background colour with
-        the shape's round them, so they show both on the shape and off it."""
+        """The colours shape mode draws with: the area in one colour, the foreground, on a plain background, its edge in a colour and a thickness of its own (P6-T76). All are settings (P6-T28), the
+        foreground and the edge yellow and the background black at first."""
         from mapcore.render import themes
 
         t = dict(themes.theme("high_contrast_dark"))
         fg, bg = self._shape_colour_pair(self.settings)
-        t["current_outline"] = fg
-        if self.settings["shape_thick"]:
-            t["current_width"] = THICK * t.get("current_width", 3)
+        times = int(self.settings[EDGE])
+        if times:
+            t["current_outline"] = themes.dimmed(themes.palette()[self.settings["shape_edge_colour"]],
+                                                 self.settings["shape_edge_brightness"])
+            t["current_width"] = times * t.get("current_width", 3)
+        else:   # no edge: a hair line in the foreground's colour, so a speck of an island still shows
+            t["current_outline"], t["current_width"] = fg, 1
         t["highlight_outline"], t["highlight_fill"] = bg, fg
         t["land"] = [fg] * len(t["land"])
         t["plain_land"] = fg

@@ -1806,7 +1806,7 @@ function openInput(d) {
 
 // A few settings in a box of their own, with OK and Cancel (ACC-7), such as shape mode's colours (P6-T28). Each
 // field as the Settings dialog shows it, from the core. Nothing changes until OK, which sends every value to the
-// core's submit command; a refusal, such as colours too close together, opens a message box with the core's words,
+// core's submit command; a refusal, such as rows that are not a multiple of 3, opens a message box with the core's words,
 // and after its OK you are back in the first field, as in the typing box above.
 function openFields(d) {
   const box = inputDialog;

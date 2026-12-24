@@ -274,7 +274,8 @@ Older documents written before this glossary, such as architecture section 6 and
 * Compact: how near a shape is to a circle, as the Polsby-Popper score: its area against the area of a circle with the same outline length, 1 for a circle and near 0 for a long thin or very ragged shape. Said in words, such as "compact and blocky".
 * Solid: how much of the area inside a rubber band stretched round a shape (its convex hull) the shape fills, 1 for a shape with no bays or notches. A shape that fills much less is said to have deep bays or a broken outline.
 * Indented: how much longer an outline is than the outline of a rubber band stretched round the shape. A heavily indented coast, such as Norway's fjords, is much longer; a straight border is not.
-* Slice line: in shape mode, one of the lines drawn across the long side that cut a shape into 10 equal slices, both ends with them (P6-T28). Not the slice of time stretching.
+* Foreground: in shape mode, the shape itself, filled in one colour. The background is everything round it (P6-T76).
+* Edge thickness: in shape mode, how thick the line round the shape is drawn, from 0, no edge, to 5. The edge has a colour and a brightness of its own (P6-T76).
 * Drive round the edge: in shape mode, a drive along the outer edge of one part of an area, clockwise from 12 o'clock, heard as shape beacons (P6-T37, P6-T38). Not driving on the map, which moves you.
 * Tracing the edge: in shape mode, hearing the edge of one part once round, clockwise from 12 o'clock, as the raster scan is heard: from the left or right for where the edge is across, and higher for further up. Nothing is steered and there are no beacons (P6-T51). Closer in, only the edge in the grid cell in view is traced (P6-T54).
 * Stretch of edge: when tracing the edge closer in, a part of the edge between where it comes into the grid cell in view and where it leaves it. One grid cell can have several (P6-T54).

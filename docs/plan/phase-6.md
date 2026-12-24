@@ -576,6 +576,8 @@ Agreed with you on 21 December 2026, in docs/design/areaSonification.md, section
 * [x] P6-T73: as you meant only the measures below Shape and outline to go, Tall or wide is back on 1, with its optimised bounding box, and Shape and outline is on 2. Requirements: TCH-5. Opus.
 * [x] P6-T74: at your request, the optimised bounding box is tall or wide as the box with north at the top is, so Micronesia's angle is 10 degrees, not 80. Requirements: TCH-5. Opus.
 * [x] P6-T75: at your request, the optimised bounding box's ratio is width to height for a wide area and height to width for a tall one. Requirements: TCH-5. Opus.
+* [x] P6-T76: at your request, shape mode's edge has a thickness from 0, no edge, to 5, and a colour and brightness of its own; the six colours and brightnesses are items under Colours and brightness in the View group; the slice lines are gone. Requirements: TCH-5, VIS-2. Opus.
+* [x] P6-T77: at your request, shape mode no longer refuses colours that are close together. Requirements: TCH-5, VIS-2. Opus.
 
 Done when: the Python tests and continuous integration pass.
 

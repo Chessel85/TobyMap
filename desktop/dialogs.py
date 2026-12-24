@@ -539,7 +539,7 @@ class InputDialog(QDialog):
 class FieldsDialog(InputDialog):
     """A few settings in a box of their own, with OK and Cancel (ACC-7), such as shape mode's colours (P6-T28):
     each field as the Settings dialog shows it, from the core. Nothing changes until OK, which runs the core's
-    submit command with every value; a refusal, such as colours too close together, opens in a message box with an
+    submit command with every value; a refusal, such as rows that are not a multiple of 3, opens in a message box with an
     OK button, as InputDialog's does, and after it you are back in the first field."""
 
     def __init__(self, parent, dialog: dict, run):

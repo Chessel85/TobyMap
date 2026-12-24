@@ -78,10 +78,10 @@ Built in TobyMap as P6-T27, and changed as P6-T31 and P6-T33 to P6-T36 after the
 
 Built in TobyMap as P6-T26 and P6-T28.
 
-* The shape fills the window, yellow on black at first. T opens the colours and their brightness. Colours too close together are refused, below a contrast of 7 to 1.
+* The shape fills the window, yellow on black at first. The foreground, the edge and the background each have a colour and a brightness, under "Colours and brightness" in the View group, or all together on T (P6-T76). Any colours may be chosen, however close together (P6-T77).
 * H hides the Information panel, so the shape has the whole window.
 * V turns the view so the long side lies across the screen, and the scan follows it.
-* O switches a thicker outline. S switches the slice lines, which cut the long side into 10 equal slices.
+* O sets the edge's thickness, from 0, no edge, to 5. It is in the View group too. The slice lines, on S, went at your request (P6-T76).
 
 ## Built, to be reviewed: the measures (21 December 2026)
 

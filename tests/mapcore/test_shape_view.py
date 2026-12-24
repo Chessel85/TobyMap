@@ -1,6 +1,6 @@
 """Shape mode's view (P6-T28; TCH-5, VIS-2, DP332): its colours and brightness in a dialog with OK and Cancel,
-colours too close together refused (7 to 1), turning the view so the long side lies across and back, a thicker
-outline, and the 10 slice lines. All are settings, kept between visits."""
+turning the view so the long side lies across and back, and the edge's
+thickness and colour (P6-T76). All are settings, kept between visits."""
 import math
 
 import numpy as np
@@ -50,16 +50,23 @@ def in_shape_mode(s):
 
 def test_the_view_settings_are_kept_with_the_rest_but_not_in_the_settings_dialog():
     ids = ("shape_colour", "shape_brightness", "shape_background", "shape_background_brightness",
-           "shape_turned", "shape_thick", "shape_slices")
+           "shape_edge_colour", "shape_edge_brightness", "shape_edge_thickness", "shape_turned")
     d = Settings().to_dict()["values"]
     for i in ids:
         assert i in d
     assert (d["shape_colour"], d["shape_background"], d["shape_brightness"]) == ("yellow", "black", 100)
-    assert not (d["shape_turned"] or d["shape_thick"] or d["shape_slices"])
+    assert not d["shape_turned"] and (d["shape_edge_thickness"], d["shape_edge_colour"]) == ("1", "yellow")
     in_dialog = {f["id"] for tab in settings_mod.schema()["tabs"] for f in tab["fields"]}
     assert not in_dialog & set(ids)
     again = Settings.from_dict({"values": {"shape_colour": "cyan", "shape_turned": True}})
     assert again["shape_colour"] == "cyan" and again["shape_turned"]
+    assert again["shape_edge_colour"] == "cyan"   # saved before the edge had a colour of its own (P6-T76)
+    both = Settings.from_dict({"values": {"shape_colour": "cyan", "shape_edge_colour": "red"}})
+    assert both["shape_edge_colour"] == "red"
+    # Settings saved with the old thicker outline and slice lines (P6-T76): the first is an edge of 3.
+    old = Settings.from_dict({"values": {"shape_thick": True, "shape_slices": True}})
+    assert old["shape_edge_thickness"] == "3" and "shape_slices" not in old.values
+    assert Settings.from_dict({"values": {"shape_thick": False}})["shape_edge_thickness"] == "1"
 
 
 def test_brightness_dims_a_colour():
@@ -73,10 +80,14 @@ def test_brightness_dims_a_colour():
 def test_t_opens_the_colours_dialog_with_ok_and_cancel(make):
     s = in_shape_mode(make())
     d = s.press("T").dialog
-    assert d["kind"] == "fields" and d["submit"] == "shape.colours_apply"
+    assert d["kind"] == "fields" and d["submit"] == "shape.view_apply"
     assert d["ok"] == "OK" and d["cancel"] == "Cancel"
-    assert [f["id"] for f in d["fields"]] == ["shape_colour", "shape_brightness", "shape_background",
+    assert [f["id"] for f in d["fields"]] == ["shape_colour", "shape_brightness", "shape_edge_colour",
+                                              "shape_edge_brightness", "shape_background",
                                               "shape_background_brightness"]
+    assert [f["label"] for f in d["fields"]] == [
+        "Foreground colour", "Foreground brightness, in percent", "Edge colour", "Edge brightness, in percent",
+        "Background colour", "Background brightness, in percent"]
     assert d["fields"][0]["value"] == "yellow" and d["fields"][0]["kind"] == "choice"
     # Nothing changes until OK: opening it, or Cancel, which runs nothing, keeps the colours.
     assert s.settings["shape_colour"] == "yellow"
@@ -84,25 +95,24 @@ def test_t_opens_the_colours_dialog_with_ok_and_cancel(make):
 
 def test_ok_keeps_the_colours_and_redraws(make):
     s = in_shape_mode(make())
-    r = s.run("shape.colours_apply", values={"shape_colour": "white", "shape_brightness": 80,
+    r = s.run("shape.view_apply", values={"shape_colour": "white", "shape_brightness": 80,
+                                             "shape_edge_colour": "red", "shape_edge_brightness": 50,
                                              "shape_background": "dark_blue", "shape_background_brightness": 100})
     assert r.error is None and r.redraw and r.settings_changed
     assert spoken(r) == ["Colours kept."]
     assert s.settings["shape_colour"] == "white" and s.settings["shape_brightness"] == 80
     frame = s.scene(W, H)
-    assert frame["current_style"]["stroke"] == themes.dimmed("#ffffff", 80)
+    assert s._shape_theme()["plain_land"] == themes.dimmed("#ffffff", 80)
+    assert frame["current_style"]["stroke"] == themes.dimmed(themes.palette()["red"], 50)
     assert frame["background"] == "#00008b"
 
 
-def test_colours_too_close_together_are_refused_and_nothing_changes(make):
+def test_any_colours_may_be_chosen_however_close_together(make):
+    # The PO leaves it to the user (P6-T77): nothing is refused, even the same colour twice.
     s = in_shape_mode(make())
-    r = s.run("shape.colours_apply", values={"shape_colour": "yellow", "shape_brightness": 30,
-                                             "shape_background": "black", "shape_background_brightness": 100})
-    ratio = themes.contrast(themes.dimmed("#ffff00", 30), "#000000")
-    assert ratio < 7
-    assert r.error == (f"The shape and the background are too close together: {ratio:.1f} to 1. "
-                       "They need at least 7 to 1.")
-    assert s.settings["shape_brightness"] == 100 and not r.settings_changed
+    r = s.run("shape.view_apply", values={"shape_background": "yellow"})
+    assert r.error is None and spoken(r) == ["Background colour: yellow."]
+    assert s.settings["shape_background"] == s.settings["shape_colour"] == "yellow"
 
 
 # Turning the view (DP332) -------------------------------------------------------------------------------------
@@ -162,57 +172,59 @@ def test_the_scan_rows_follow_the_turned_view(make):
         assert north != turned
 
 
-# The thicker outline and the slice lines ----------------------------------------------------------------------
+# The edge (P6-T76) --------------------------------------------------------------------------------------------
 
-def test_the_thicker_outline(make):
+def test_the_edge_is_from_0_to_5_and_o_opens_its_box(make):
     s = in_shape_mode(make())
-    thin = s.scene(W, H)["current_style"]["width"]
-    r = s.press("O")
-    assert spoken(r) == ["Thicker outline on."] and s.settings["shape_thick"]
-    assert s.scene(W, H)["current_style"]["width"] == 3 * thin
-    assert spoken(s.press("O")) == ["Thicker outline off."]
+    one = s.scene(W, H)["current_style"]
+    d = s.press("O").dialog
+    assert d["title"] == "Edge thickness" and d["submit"] == "shape.view_apply"
+    [field] = d["fields"]
+    assert field["kind"] == "choice" and field["value"] == "1"
+    assert [c[1] for c in field["choices"]] == ["0, no edge", "1", "2", "3", "4", "5"]
+    r = s.run("shape.view_apply", values={"shape_edge_thickness": "5"})
+    assert spoken(r) == ["Edge thickness: 5."] and r.redraw and r.settings_changed and r.panel_stale
+    assert s.scene(W, H)["current_style"]["width"] == 5 * one["width"]
+    # None: a hair line in the foreground's colour, whatever the edge's, so a speck of an island still shows.
+    s.run("shape.view_apply", values={"shape_edge_colour": "red"})
+    r = s.run("shape.view_apply", values={"shape_edge_thickness": "0"})
+    assert spoken(r) == ["Edge thickness: 0, no edge."]
+    style = s.scene(W, H)["current_style"]
+    assert (style["stroke"], style["width"]) == ("#ffff00", 1)
 
 
-def test_the_slice_lines(make):
+def test_the_slice_lines_are_gone(make):
     s = in_shape_mode(make())
-    assert s.scene(W, H)["network"] is None
-    r = s.press("S")
-    assert spoken(r) == ["Slice lines shown."] and s.settings["shape_slices"]
-    net = s.scene(W, H)["network"]
-    assert net is not None and net["junction"] is None
-    assert len(net["runs"]) - 1 == 11   # the lines that cut it into 10 slices, both ends with them
-    m = s.shape.measures
-    assert len(m.slice_lines) == 11 and all(len(line) >= 2 for line in m.slice_lines)
-    # The lines are drawn in the background colour, with the shape's colour round them, so they show on both.
-    assert net["style"]["stroke"] == "#000000" and net["style"]["halo"] == "#ffff00"
-    assert spoken(s.press("S")) == ["Slice lines hidden."]
-    assert s.scene(W, H)["network"] is None
-
-
-def test_the_slice_lines_run_across_the_long_side():
-    from mapcore.shape import measures as M
-    import shapely
-    from shapely import affinity
-    rect = [affinity.rotate(shapely.box(-2, -0.5, 2, 0.5), 60, origin=(0, 0))]
-    m = M.measure(M.prepare(rect, []))
-    first, last = m.slice_lines[0], m.slice_lines[-1]
-    from mapcore.geo import geodesy
-    mid = lambda line: ((line[0][0] + line[-1][0]) / 2, (line[0][1] + line[-1][1]) / 2)
-    d, bearing, _b = geodesy.inverse(*mid(first), *mid(last))
-    assert d == pytest.approx(m.long_m, rel=0.02)
-    assert min(abs(bearing - 30.0), abs(bearing - 210.0)) < 2.0
-    assert (m.centre_lat, m.centre_lon) == pytest.approx((0.0, 0.0), abs=0.01)
+    s.press("S")   # no key of shape mode's now
+    assert s.scene(W, H)["network"] is None and "shape_slices" not in s.settings.values
 
 
 # The panel ---------------------------------------------------------------------------------------------------
 
+def view_group(s):
+    return next(g for g in s.panel() if g["id"] == "shape_view")
+
+
 def test_the_panel_has_the_view_choices(make):
     s = in_shape_mode(make())
-    group = next(g for g in s.panel() if g["id"] == "shape_view")
-    labels = [i["label"] for i in group["items"]]
-    assert labels == ["Turn the view so the long side lies across: off", "Thicker outline: off",
-                      "Slice lines: off", "Colours and brightness"]
-    s.run("panel.go", item="shape:view:slices")
-    assert s.settings["shape_slices"]
-    group = next(g for g in s.panel() if g["id"] == "shape_view")
-    assert group["items"][2]["label"] == "Slice lines: on"
+    items = view_group(s)["items"]
+    assert [i["label"] for i in items] == ["Turn the view so the long side lies across: off", "Edge thickness: 1",
+                                           "Colours and brightness"]
+    colours = items[2]
+    assert colours["expandable"]
+    assert [c["label"] for c in colours["children"]] == [
+        "Foreground colour: yellow", "Foreground brightness: 100 percent", "Edge colour: yellow",
+        "Edge brightness: 100 percent", "Background colour: black", "Background brightness: 100 percent"]
+    assert {c["level"] for c in colours["children"]} == {2}
+
+
+def test_each_item_of_the_view_opens_a_box_of_its_own(make):
+    s = in_shape_mode(make())
+    items = view_group(s)["items"]
+    for item in [items[1], *items[2]["children"]]:
+        d = s.run("panel.go", item=item["id"]).dialog
+        assert d["title"] == item["label"].split(":")[0] and len(d["fields"]) == 1
+    r = s.run("shape.view_apply", values={"shape_edge_colour": "dark_blue"})
+    assert spoken(r) == ["Edge colour: dark blue."]
+    assert view_group(s)["items"][2]["children"][2]["label"] == "Edge colour: dark blue"
+    assert s.settings["shape_colour"] == "yellow"

@@ -78,10 +78,9 @@ Scan the row below,anywhere,Down,Down,Down,Down,None known,No problem known.
 "Scan every row, top to bottom",anywhere,Enter,Enter,Enter,Enter,None known,No problem known.
 Say the scan row in words,anywhere,W,W,W,W,None known,No problem known.
 "Turn the view so the long side lies across, or north at the top again",anywhere,V,V,V,V,None known,No problem known.
-"Thicker outline in shape mode, on or off",anywhere,O,O,O,O,None known,No problem known.
-"Slice lines in shape mode, shown or hidden",anywhere,S,S,S,S,None known,No problem known.
+"Edge thickness in shape mode, from 0 to 5",anywhere,O,O,O,O,None known,No problem known.
 Shape mode colours and brightness,anywhere,T,T,T,T,None known,No problem known.
-Keep the shape mode colours,anywhere,No key,No key,No key,No key,None known,No problem known.
+Keep what the view in shape mode was set to,anywhere,No key,No key,No key,No key,None known,No problem known.
 The next beat of a drive in shape mode,anywhere,No key,No key,No key,No key,None known,No problem known.
 Steer left when following a beacon in shape mode,anywhere,Left,Left,Left,Left,None known,No problem known.
 Steer right when following a beacon in shape mode,anywhere,Right,Right,Right,Right,None known,No problem known.

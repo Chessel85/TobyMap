@@ -110,9 +110,9 @@ def test_the_scan_reaches_the_sound_player(qtbot, test_pack, tmp_path):
     assert w.spatial.sweeps[-1] == []
 
 
-def test_the_colours_dialog_holds_changes_until_ok_and_refuses_colours_too_close(qtbot, test_pack, tmp_path):
-    # P6-T28 (VIS-2): T opens shape mode's colours in a box with OK and Cancel; Cancel changes nothing, colours below
-    # 7 to 1 open a message box and the dialog stays, and OK keeps them.
+def test_the_colours_dialog_holds_changes_until_ok(qtbot, test_pack, tmp_path):
+    # P6-T28 (VIS-2): T opens shape mode's colours in a box with OK and Cancel; Cancel changes nothing, and OK
+    # keeps them, however close together (P6-T77).
     from desktop.dialogs import FieldsDialog
 
     w = make_window(qtbot, test_pack, tmp_path, state=KENT)
@@ -139,19 +139,22 @@ def test_the_colours_dialog_holds_changes_until_ok_and_refuses_colours_too_close
     assert w.session.settings["shape_colour"] == "yellow"
 
     box = open_box(by_key=False)
-    box.controls["shape_brightness"].setValue(30)
-    box.ok_button.click()
-    QApplication.processEvents()
-    assert box.isVisible() and box.error_box is not None and "too close together" in box.error_box.text()
-    box.error_box.done(0)
-    QApplication.processEvents()
-    assert w.session.settings["shape_brightness"] == 100
     box.controls["shape_brightness"].setValue(80)
     box.controls["shape_colour"].setCurrentIndex(box.controls["shape_colour"].findData("white"))
     box.ok_button.click()
     QApplication.processEvents()
     assert not box.isVisible()
     assert (w.session.settings["shape_colour"], w.session.settings["shape_brightness"]) == ("white", 80)
+
+    # P6-T76: Enter on one colour in the View group opens a box with that alone.
+    w.dispatch("panel.go", item="shape:view:shape_edge_colour", group="shape_view")
+    _settle(qtbot, w, lambda: w.findChildren(FieldsDialog)[-1].isVisible())
+    box = w.findChildren(FieldsDialog)[-1]
+    assert box.windowTitle() == "Edge colour" and list(box.controls) == ["shape_edge_colour"]
+    box.controls["shape_edge_colour"].setCurrentIndex(box.controls["shape_edge_colour"].findData("red"))
+    box.ok_button.click()
+    QApplication.processEvents()
+    assert w.session.settings["shape_edge_colour"] == "red"
 
 
 def test_a_drive_plays_its_beacons_on_the_driving_clock(qtbot, test_pack, tmp_path):

@@ -64,8 +64,7 @@ def test_shape_mode_in_the_browser(page, site_url):
 
 
 def test_the_colours_dialog_in_the_browser(page, site_url):
-    # P6-T28 (VIS-2): T opens shape mode's colours with OK and Cancel; colours too close together open a message box
-    # and the dialog stays; OK keeps them; V turns the view.
+    # P6-T28 (VIS-2): T opens shape mode's colours with OK and Cancel; OK keeps them; V turns the view.
     app = open_app(page, site_url, state=KENT)
     app.focus("#map")
     app.keyboard.press("Control+i")
@@ -74,19 +73,27 @@ def test_the_colours_dialog_in_the_browser(page, site_url):
     app.keyboard.press("t")
     app.wait_for_function("document.getElementById('inputdialog').open")
     assert app.evaluate("document.getElementById('fields-shape_colour').value") == "yellow"
-    app.fill("#fields-shape_brightness", "30")
-    app.click("#fields-ok")
-    app.wait_for_function("document.getElementById('messagebox').open")
-    assert "too close together" in app.evaluate("document.getElementById('messagebox').textContent")
-    app.keyboard.press("Enter")
-    app.wait_for_function("!document.getElementById('messagebox').open")
-    assert app.evaluate("document.getElementById('inputdialog').open")
     app.fill("#fields-shape_brightness", "80")
     app.click("#fields-ok")
     app.wait_for_function("!document.getElementById('inputdialog').open")
     app.focus("#map")
     app.keyboard.press("v")
     wait_for(app, "View turned so the long side lies across: ")
+    # P6-T76: O opens the edge's thickness, a choice from 0 to 5; the colours are under a heading in the View group.
+    app.keyboard.press("o")
+    app.wait_for_function("document.getElementById('inputdialog').open")
+    app.select_option("#fields-shape_edge_thickness", "4")
+    app.click("#fields-ok")
+    app.wait_for_function("document.getElementById('map').getAttribute('aria-label') === 'Edge thickness: 4.'",
+                          timeout=15_000)   # said as the map's name, as the focus comes back to it
+    app.keyboard.press("Shift+4")
+    app.wait_for_function("document.activeElement.textContent.startsWith('View')")
+    for _ in range(3):
+        app.keyboard.press("ArrowDown")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Colours and brightness')")
+    app.keyboard.press("ArrowRight")
+    app.keyboard.press("ArrowDown")
+    app.wait_for_function("document.activeElement.textContent.startsWith('Foreground colour: yellow')")
 
 
 def test_a_drive_in_the_browser(page, site_url):

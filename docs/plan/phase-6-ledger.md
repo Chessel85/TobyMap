@@ -4,6 +4,15 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+24 December 2026: P6-T77 done, at the PO's request (TCH-5, VIS-2): shape mode takes any colours, however close together, as the user can cope without a rule. T still opens all six together, to change several with one OK.
+
+24 December 2026: P6-T76 done, from the PO's notes on the View group (TCH-5, VIS-2).
+
+* shape_edge_thickness replaces shape_thick: each step is the theme's outline width again, so 1 is as before and 3 is the old thicker outline, which a saved shape_thick becomes. At 0 a line of 1 pixel in the foreground's colour stays, so that specks of islands show.
+* shape_edge_colour and shape_edge_brightness are new. Settings saved before take them from the foreground, so nothing looks different until changed.
+* shape.view_apply replaces shape.colours_apply, for one value or all.
+* The slice lines, S and Measures.slice_lines are gone.
+
 24 December 2026: P6-T75 done, at the PO's request (TCH-5): the optimised bounding box's ratio is the same way round as the words of Tall or wide, width to height for a wide area and height to width for a tall one, so it is never under 1. Continuous integration of P6-T71 passed on Windows and in both browsers; GitHub had no Mac free.
 
 24 December 2026: P6-T74 done, at the PO's request (TCH-5): the box with north at the top decides which side of the optimised bounding box is its height, so both are tall or both are wide. Checked on the World pack: Micronesia 10 degrees east of north, ratio 0.032; mainland Italy unchanged. A nearly round area can still have an angle over 45 degrees, as Micronesia's largest part does, at 61.

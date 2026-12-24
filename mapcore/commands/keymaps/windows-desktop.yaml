@@ -91,8 +91,7 @@ keys:
   shape.scan_all: Enter
   shape.row_words: W
   shape.turn: V
-  shape.thick: O
-  shape.slices: S
+  shape.edge: O
   shape.colours: T
   # Roaming (P6-T45): the arrows, and the number pad's digits with Num Lock on.
   shape.roam_up: Up

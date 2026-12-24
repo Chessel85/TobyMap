@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+**Next: docs/plan/faster-changes.md, tasks P6-T60 to P6-T64**, agreed with the PO on 24 December 2026: keep the test packs between runs, test only the area, fix the two unreliable browser tests, then plan and do the splitting of session.py. Do the first task not ticked there. Look first at the continuous integration result of P6-T59 (run 51599572962), still running when this was written.
+
 24 December 2026: P6-T59 done, from the PO's answer to DP338 (sorting by subgroup and by size, and totals in Contained by's headings; INF-4, INF-10, SRB-4). No pack change: a line's length is measured from its shapes when it is asked for (Store.length_km), an area's is in its record. The Run report's own orders do not have size yet. panel_sorts holds a subgroup's order under "group/heading id".
 
 23 December 2026, night: pack format 6 done (P6-T14 to P6-T18), at the PO's request, before the World build, so the World comes out in it. TobyMap reads formats 5 and 6; version.txt is 2026.2.0, the first to read format 6. World stages 1 to 4 are still finished and are skipped. Next: the PO starts `.\buildWorld.bat` (P6-T58b), then P6-T58c. "About this pack" (P6-T19), `mapdata publish` and section 6 are still to do. Do not change mapcore/packs, mapcore/search.py, mapcore/store/contents.py or any stage's code while the build runs, or its later stages start again.

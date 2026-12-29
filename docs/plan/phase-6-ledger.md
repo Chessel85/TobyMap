@@ -4,6 +4,13 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+29 December 2026: P6-T58b and P6-T58c done (DP335; LOC-6, DAT-10). The World pack 2026.6.1, format 6, was built on 24 December, with San Diego, Louisville and England after it.
+
+* The quality report was read: 280 countries for 288 before, both correction rules applied, no feature without a name. The 14 parts left out of Countries are parts that the rule puts inside their country, such as Hawaii, Madeira and the Canary Islands.
+* 18 places of the review were looked up in the pack, and each is where the PO's answers put it.
+* The World and Louisville packs in the desktop packs folder are now format 6, their checksums checked. The PO wants no pack older than format 6 kept, so the four older files there were removed.
+* Not published: TobyMap 2026.2.0 is released first.
+
 24 December 2026: P6-T77 done, at the PO's request (TCH-5, VIS-2): shape mode takes any colours, however close together, as the user can cope without a rule. T still opens all six together, to change several with one OK.
 
 24 December 2026: P6-T76 done, from the PO's notes on the View group (TCH-5, VIS-2).

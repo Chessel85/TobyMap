@@ -901,8 +901,8 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 # DP335: which land belongs inside its country
 
 * [x] P6-T58a: the build's rule, its named exceptions, main land, and going to a country by its main land, from your answers in docs/plan/dp335-country-land-review.md. Requirements: LOC-6, DAT-10, NAV-4, INF-1. Opus.
-* [ ] P6-T58b: build the World pack from stage 5, about 8 hours, with `.\buildWorld.bat`. You start it.
-* [ ] P6-T58c: read the World pack's quality report, check the places in the review, and put the pack in your desktop packs folder. Not published: a TobyMap released before P6-T58a does not know the two new statuses, so TobyMap is released first. Opus.
+* [x] P6-T58b: build the World pack from stage 5, about 8 hours, with `.\buildWorld.bat`. You start it.
+* [x] P6-T58c: read the World pack's quality report, check the places in the review, and put the pack in your desktop packs folder. Not published: a TobyMap released before P6-T58a does not know the two new statuses, so TobyMap is released first. Opus.
 
 The build is in pack format 6 (Part 2, P6-T14 to P6-T18, done first at your request), as pack version 2026.6.1, or 2027.6.1 if it is written after New Year. England, San Diego and Louisville are built again in format 6 after the World, from their writing stages or a little before.
 

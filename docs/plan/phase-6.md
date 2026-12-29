@@ -592,6 +592,7 @@ The tasks for this part, begun on 23 December 2026 at your request, so that the 
 * [x] P6-T16: the pack version worked out by the build, and the title and versions out of the fingerprints of the stages before the writing. Requirements: PCK-4, DMT-1. Opus.
 * [x] P6-T17: the build record, in `mapdata inspect` and the build log. Requirements: PCK-5, DMT-1. Opus.
 * [x] P6-T18: format 6 and its samples, and the builder's check that every part is there. Requirements: PCK-4, PCK-5, NFR-4. Opus.
+* [x] P6-T78: format 5 is no longer read, and its code, sample packs and old packs are gone, at your word of 29 December 2026; TobyMap 2026.2.0 and the format 6 packs are released together. Requirements: PCK-5. Opus.
 * [ ] P6-T19: "About this pack" in the pack manager, from section 3.
 
 One change from the plan: format 6 leaves out the search records kept by prefix, which only TobyMap 2026.1.0 used, and it cannot read format 6. That takes about 36 MB off the World pack and 166 MB off England.
@@ -607,7 +608,7 @@ These were agreed with you, or left to Claude Code as lead developer:
   * the World pack has no word list, and the England pack has one
 
   A format number must name one fixed set of what a pack holds, so a sample can stand for it. Format 6 is format 5 with every part added since, all required, plus the build record from section 3 and the area centres from P6-T13. All four packs are written again in format 6 in any case, for their new versions.
-* **Format 5 is still read, for now.** The packs installed on 17 and 18 December keep working after TobyMap is updated. Format 5 is dropped in a later release, once the format 6 packs are published and installed. Its sample is kept until then.
+* **Format 5 is still read, for now.** (Changed on 29 December 2026: dropped in 2026.2.0, P6-T78.) The packs installed on 17 and 18 December keep working after TobyMap is updated. Format 5 is dropped in a later release, once the format 6 packs are published and installed. Its sample is kept until then.
 * **One number, the format number, says what a pack holds.** Any change to what a pack holds, or to what any part of it means, raises the format number. The earlier idea of a version number for each part is dropped: it is more to get wrong, and one number with a sample for each is easier to test.
 
   The cost is that a TobyMap refuses any pack newer than it knows, even if only a small part was added. The person updates TobyMap, which is free, and TobyMap tells them (section 6).

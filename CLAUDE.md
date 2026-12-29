@@ -82,7 +82,7 @@ Windows, Python 3.14 (the version the current Pyodide runs), in `.venv`:
 .venv\Scripts\python.exe tools\record_drive.py <pack>                     # a drive's sound through a virtual sound cable, nothing to the speakers: dropouts and samples at full loudness (P5-T13v; --cable, --latency, --out)
 .venv\Scripts\python.exe tools\time_drive.py <pack>...                # a drive through the desktop window with the beacon and the hum on: does it fall behind (P5-T6f; --at lat,lon, --speed, --stepping, --quiet, --no-beacon)
 .venv\Scripts\python.exe tools\check_release.py                       # which pack formats this TobyMap reads and uses rightly, in plain lines; build.ps1 refuses to build unless it passes (P6-T14)
-.venv\Scripts\python.exe tools\make_pack_samples.py                   # the sample packs of a new pack format, and their answers (P6-T14; --answers 5 6: the answers again)
+.venv\Scripts\python.exe tools\make_pack_samples.py                   # the sample packs of a new pack format, and their answers (P6-T14; --answers 6: the answers again)
 .venv\Scripts\python.exe -m desktop                                    # run the desktop application
 .venv\Scripts\python.exe tools\serve_web.py                            # stage the core and serve the web version locally (--pack <file>, twice for two packs together)
 .\packaging\build.ps1                                                  # Windows installer and portable zip, into dist_installer

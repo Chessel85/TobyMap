@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import io
-from pathlib import Path
 import time
 
 import pytest
@@ -52,7 +51,6 @@ def test_the_rarest_word_is_read_and_the_rarest_of_each_name_before_a_place():
 
 # The same results on the test pack ----------------------------------------------------------------------------
 
-FORMAT_5 = Path(__file__).resolve().parents[1] / "samples" / "packs" / "format-5-world.pack"
 QUERIES = ["Paris", "Pariss", "paris france", "London", "londn", "isle of wight", "river thames", "thames",
            "new york", "new yrok", "winchester", "winch", "southampton", "itchen", "hampshire", "m3", "a33",
            "edinburgh scotland", "muenchen", "sao paulo", "st", "lake michigan", "the hague", "high street",
@@ -67,22 +65,21 @@ def test_the_test_pack_has_a_word_list(test_pack):
 
 
 @pytest.mark.parametrize("text", QUERIES)
-def test_the_word_list_gives_the_same_results_as_the_prefix_records(text):
+def test_the_word_list_gives_the_same_results_as_looking_at_every_name(text, test_pack, monkeypatch):
     """Every name that matches as well as by its words is found, in the same order. A name only close to all that
-    was typed, through a word that is not the rarest, may be left out: for "paris france", France the country,
-    close to it in groups of three letters, which the prefix records find under "fra". On the format 5 sample, as
-    format 6 has no prefix records."""
-    store = Store([FORMAT_5])
+    was typed, through a word that is not the rarest, may be left out: for "paris france", France the country."""
+    store = Store([test_pack])
     try:
         here = (51.06, -1.31)
         by_words = [(f.id, f.level) for f in store.search(text, limit=1000, here=here)]
-        store.use_word_lists = False
-        by_prefix = [(f.id, f.level) for f in store.search(text, limit=1000, here=here)]
+        monkeypatch.setattr(store, "_search_candidates", lambda pack, query: (
+            row for g in range(pack.search_words["groups"]) for row in pack.search_group(g)))
+        by_every = [(f.id, f.level) for f in store.search(text, limit=1000, here=here)]
     finally:
         store.close()
-    left_out = [r for r in by_prefix if r not in by_words]
+    left_out = [r for r in by_every if r not in by_words]
     assert all(level == search.CLOSE for _id, level in left_out), left_out
-    assert by_words == [r for r in by_prefix if r not in left_out]
+    assert by_words == [r for r in by_every if r not in left_out]
 
 
 def test_paris_france_still_finds_paris_first(test_pack):

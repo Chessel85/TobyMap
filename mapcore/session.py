@@ -450,7 +450,7 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
         for England's, most of it reading and unpacking that leaves Python free. Each job is safe on any thread and
         does its work once; what is not done when start() needs it is done then, or waited for, under the pack's
         own lock, so start() says the same either way. A shell without threads leaves them to start()."""
-        return [pack.table for pack in self.store.packs if pack.has_table]
+        return [pack.table for pack in self.store.packs]
 
     def start(self) -> Response:
         """The first announcement: the place the application starts at."""

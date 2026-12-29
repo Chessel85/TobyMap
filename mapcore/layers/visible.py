@@ -256,7 +256,7 @@ class VisibleRule:
         layer_of = self._table(p)[3]
         got = codes.get(p)
         if got is None or got[0] is not layer_of:
-            names, inverse = self.store._indexes[p].layer_codes()   # stored in a format 5 pack (P4-T3f)
+            names, inverse = self.store._indexes[p].layer_codes()   # stored in the pack (P4-T3f)
             got = codes[p] = (layer_of, names, inverse)
         return got[1], got[2]
 

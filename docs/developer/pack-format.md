@@ -8,8 +8,8 @@ Words follow the glossary: pack, record, directory, manifest, feature record, pa
 
 Every pack's header holds a format number. One number says all that a pack holds and what it means.
 
-* TobyMap writes format 6, and reads formats 5 and 6. "How format 5 differs" is after the records.
-* A pack in a newer format is refused with packs.newer_format. A pack in format 1 to 4 is refused as not a TobyMap pack.
+* TobyMap writes format 6, and reads only format 6.
+* A pack in a newer format is refused with packs.newer_format. A pack in format 1 to 5 is refused with packs.older_format. Its file is left where it is, and installing the pack from the pack manager replaces it.
 * **Every part is always there, even when it is empty.** A pack of an area with no roads has a network record that names no network types. So a part that is missing always means a damaged pack or a wrong build, never "this area has none". The one exception is the coverage of a regional pack, which a world pack does not have.
 * Fields of a feature record or of its relationships are left out when the feature has nothing to say in them. Those are marked optional below.
 * `formats.FIRST_READ` says which TobyMap version first read each format. A pack's app_versions come from it, and nobody types them.
@@ -110,7 +110,7 @@ The writer adds, and refuses a builder that sets them itself:
 
 * format: 6.
 * app_versions: the TobyMap versions the pack works with, `{"from": "2026.2.0"}`, from `formats.FIRST_READ`, and optionally `"before"`. TobyMap opens the pack if its own version is at least "from" and less than "before". Versions are dotted numbers, compared number by number, with missing numbers counted as 0.
-* data_date: the latest of the sources' dates. Format 5 called it built. TobyMap does not say this date to people: it says the map date, the newest date among the sources whose name starts with OpenStreetMap (mapcore/packs/map_date.py), so those names must keep that start.
+* data_date: the latest of the sources' dates. TobyMap does not say this date to people: it says the map date, the newest date among the sources whose name starts with OpenStreetMap (mapcore/packs/map_date.py), so those names must keep that start.
 * layers: the layers' identifiers, in order.
 * tile_levels: the tile levels at which pack tiles of exact shapes are stored, ascending.
 * coordinates: `{"encoding": "compact", "scale": 10000000}`.
@@ -278,7 +278,7 @@ A feature the network stage named that is not in the pack is stored as none.
 
 ### table and table/...
 
-The compact feature table (P4-T3f, DP225). The store needs every feature's identifier, layer, width and bounding box, for the drawing's visible rule, the places under a point and the merging of records across packs. Before format 5 it read every feature record to make them, which for the England pack took 10.4 GB and 37 seconds. Eight records, all in feature number order:
+The compact feature table (P4-T3f, DP225). The store needs every feature's identifier, layer, width and bounding box, for the drawing's visible rule, the places under a point and the merging of records across packs. Before the table it read every feature record to make them, which for the England pack took 10.4 GB and 37 seconds. Eight records, all in feature number order:
 
 * table: JSON, `{"count": N, "layers": [layer ids, in the order first met], "aliases": {alias: identifier}, "boxes": how table/boxes is stored, "widths": how table/widths is stored}`. The aliases are those of the feature records (P4-T1h), the first feature's where two give the same alias.
 * table/boxes: each feature's bbox. Stored as "i4e7" when every value is a whole number of ten-millionths of a degree, as the pipeline gives them: four columns one after another, west, south, east minus west and north minus south, each a 4-byte whole number in ten-millionths of a degree. The two differences wrap round at 2^32, so a box across the 180 degree line, with east less than west, comes back exactly. Otherwise stored as "f8": west, south, east, north of each feature as 8-byte floats.
@@ -338,15 +338,6 @@ A point here is a stored point, not counting the closing point of each ring. A l
 
 A drawing tile for drawing level D: the simplified shapes of that level (architecture 6.9), in the grid of the tile level that the manifest gives for D. The same tile entries as a pack tile, with no point limits. Lookups and distances never use drawing tiles.
 
-## How format 5 differs
-
-TobyMap still reads format 5, for the packs published in December 2026, and will stop in a later release. A format 5 pack is as described above, but:
-
-* Some parts may be missing, which then means that the pack was written before them: the tree, holds, crossings, network, table/points and table/shown_from records, and the manifest's search, network, tiers and islands_in_water.
-* The manifest has no title for some packs, and no description, whats_new, build or records. Its data_date is called built. Its version and app_versions were typed by hand.
-* The network record and the manifest's network have a version, always 1, and the manifest's network does not name the network types.
-* The search index is also kept by prefix. The manifest's search is `{"buckets": N, "rows": R}`, with `"words": {"lists": L, "groups": G}` only if the pack has the word list. Record search/B holds the rows filed under the prefixes, the first three letters of each word, whose CRC-32 modulo N is B. TobyMap reads these only in a pack without the word list. Format 6 leaves them out, as only TobyMap 2026.1.0 needed them: 166 MB of the England pack.
-
 ## Compact coordinates
 
 One shape, all varints (7 bits to a byte, low bits first, the top bit set on every byte but the last):
@@ -373,9 +364,9 @@ The writer writes `<pack name>.sha256` beside the pack: the SHA-256 of the whole
 
 On opening, in this order:
 
-1. Not TOBYPACK at the start, shorter than a header, or a format below 5: packs.not_a_pack.
-2. A format above 6: packs.newer_format. Formats 5 and 6 are read.
-3. A damaged header, directory, manifest or layer definitions, or, in format 6, a single record or a member of the manifest that is not there: packs.damaged_pack.
+1. Not TOBYPACK at the start, or shorter than a header: packs.not_a_pack.
+2. A format below 6: packs.older_format. A format above 6: packs.newer_format.
+3. A damaged header, directory, manifest or layer definitions, or a single record or a member of the manifest that is not there: packs.damaged_pack.
 4. The application's version below app_versions.from: packs.app_too_old. At or above app_versions.before: packs.app_too_new.
 
 The application's version comes from version.txt. A version that is not dotted numbers, such as "unknown" in a copy that cannot find version.txt, is not checked. mapdata opens packs with the check turned off.
@@ -415,3 +406,4 @@ The same calls in the same order always give the same bytes (DMT-1). Cutting sha
 * Format 5, 8 December 2026: P5-T1i. The network records, network and network/T/X/Y, and the manifest's network. Optional, so the number did not change: an older application ignores them.
 * Format 4, 21 November 2026: P4-T1a. The manifest's coverage member has its regional form (tile_level, tiles, layers, draw_below_km), and feature records may have partial and aliases. All optional, so the number did not change: no regional pack had been published. An older application would read a regional pack as a world pack, so a regional pack's app_versions keeps older applications from opening it (P4-T3a).
 * Format 6, 23 December 2026: Phase 6, Part 2 (P6-T14 to P6-T18). Format 5 had come to mean different things in different packs, as the network, the crossings and the word list were each added without a new number. In format 6 every part is always there. New: the build record, the description and "What's new", the counts of records, and the pack version worked out by the build. Named and admin centres (P6-T13), main_box and the statuses of P6-T58a are part of it. built is now data_date; the network's own version is gone; the prefix search records are gone. The reader stops reading formats 2 to 4.
+* 29 December 2026: P6-T78. The reader stops reading format 5, at the product owner's word, as the packs were published in format 6. What a format 6 pack holds has not changed. What format 5 held is in this document's history in git.

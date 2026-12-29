@@ -122,10 +122,11 @@ def test_settings_that_still_give_the_versions_are_refused(tmp_path):
         load_pack("test", config)
 
 
-def test_an_older_world_pack_to_match_with_is_warned_of(test_pack):
-    from pathlib import Path
-
-    sample = Path(__file__).resolve().parents[1] / "samples" / "packs" / "format-5-world.pack"
+def test_an_older_world_pack_to_match_with_is_warned_of(test_pack, tmp_path):
+    data = bytearray(test_pack.read_bytes())
+    data[8:10] = (5).to_bytes(2, "little")   # only the format number in its header is read
+    sample = tmp_path / "world.pack"
+    sample.write_bytes(bytes(data))
     assert "is in format 5, and packs are now written in format 6" in record.older_world({"world-pack": sample})
     assert record.older_world({"world-pack": test_pack}) is None and record.older_world({}) is None
 

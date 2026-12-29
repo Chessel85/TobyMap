@@ -1,6 +1,6 @@
-"""The compact feature table, pack format 5 (P4-T3f, DP225; NFR-3, NFR-4, DMT-1, PLT-4).
+"""The compact feature table, (P4-T3f, DP225; NFR-3, NFR-4, DMT-1, PLT-4).
 
-A format 5 pack stores each feature's identifier, layer, width and bounding box as a few records, which the store
+A pack stores each feature's identifier, layer, width and bounding box as a few records, which the store
 reads in place of every feature record. Feature records are then read a group at a time, the last GROUPS_KEPT
 kept. A format 4 pack has no table and is read as before. Both give the same answers.
 """
@@ -45,7 +45,7 @@ def store_of(*paths):
 
 def test_the_selfcheck_pack_has_the_table_and_it_matches_the_records():
     p = pack.Pack(MemorySource(selfcheck.build(), "t.pack"), check_app=False)
-    assert p.format == pack.FORMAT and p.has_table
+    assert p.format == pack.FORMAT
     t = p.table()
     assert t.count == p.feature_count == 600
     assert set(t.layer_names) == {"countries", "regions"}
@@ -103,11 +103,12 @@ def test_a_record_with_no_point_has_its_boxs_centre_in_the_table():
     assert t.points.tolist() == [[-180.0, -17.0]]
 
 
-def test_a_table_written_before_points_gives_none_and_the_store_uses_the_box_centre():
+@pytest.mark.parametrize("gone", ["table/points", "table/shown_from"])
+def test_a_table_lacking_a_record_is_refused(gone):
     builder = table.TableBuilder()
     builder.add(0, {"id": "a", "layer": "x", "bbox": [0.0, 50.0, 2.0, 52.0], "point": [0.5, 50.5]})
-    records = {k: v for k, v in builder.records() if k != "table/points"}
-    assert table.FeatureTable(records).points is None
+    with pytest.raises(KeyError):
+        table.FeatureTable({k: v for k, v in builder.records() if k != gone})
 
 
 def test_the_store_gives_each_features_centre_from_the_table(test_pack, old_packs):
@@ -170,7 +171,7 @@ def test_with_a_table_a_feature_record_is_read_alone_and_is_the_groups_own(test_
     """P4-T3g: a view's features are in many feature groups, so each is read without the rest of its group."""
     for source in (selfcheck.build(), test_pack.read_bytes(), test_region_pack.read_bytes()):
         p = pack.Pack(MemorySource(source, "t.pack"), check_app=False)
-        assert p.has_table and p.table() is not None
+        assert p.table() is not None
         whole = [r for g in range(len(p.group_starts)) for r in json.loads(p.get(f"features/{g}"))]
         reads = p.reads
         for n in range(p.feature_count):
@@ -183,7 +184,7 @@ def test_many_records_are_read_at_once_each_group_once_and_are_the_groups_own(te
     """P4-T17ba: a report of thousands reads each group once and each record in it alone."""
     for source in (selfcheck.build(), test_pack.read_bytes(), test_region_pack.read_bytes()):
         p = pack.Pack(MemorySource(source, "t.pack"), check_app=False)
-        assert p.has_table and p.table() is not None
+        assert p.table() is not None
         whole = [r for g in range(len(p.group_starts)) for r in json.loads(p.get(f"features/{g}"))]
         reads = p.reads
         numbers = list(range(p.feature_count))[::-1]

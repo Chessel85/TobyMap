@@ -63,7 +63,8 @@ def test_a_pack_one_format_above_the_newest_is_refused_as_needing_a_newer_tobyma
                                     "Update TobyMap to use it.")
 
 
-def test_a_pack_below_the_oldest_format_is_refused_as_not_a_pack():
-    with pytest.raises(pack.NotAPack) as caught:
+def test_a_pack_below_the_oldest_format_is_refused_as_older():
+    with pytest.raises(pack.OlderFormat) as caught:
         pack.Pack(renumbered(pack.OLDEST_FORMAT - 1), check_app=False)
-    assert caught.value.message == "england.pack is not a TobyMap pack, so it was not opened."
+    assert caught.value.message == ("england.pack is in an older pack format that this TobyMap no longer reads, "
+                                    "so it was not opened. Install it again from the pack manager.")

@@ -11,9 +11,9 @@ A sample is never made again: its point is to be exactly what that format's writ
 that has its samples. While a new format is still being made, and nothing has been published in it, delete its samples
 by hand first.
 
-    .venv\\Scripts\\python.exe tools\\make_pack_samples.py --answers 5 6
+    .venv\\Scripts\\python.exe tools\\make_pack_samples.py --answers 6
 
-writes the answers of formats 5 and 6 again from the samples as they are, for when TobyMap's words change on purpose.
+writes the answers of format 6 again from the samples as they are, for when TobyMap's words change on purpose.
 Read what git shows as changed before keeping it.
 """
 from __future__ import annotations

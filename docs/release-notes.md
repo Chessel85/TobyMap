@@ -1,7 +1,10 @@
 # TobyMap release notes
 
-## Next version (not yet released)
+## Version 2026.2.0, shape mode and new packs (29 December 2026)
 
+* TobyMap 2026.2.0 reads pack format 6 only. Packs installed with version 2026.1.1 or earlier must be installed again: TobyMap says so, and offers the World pack as it starts. Install the others from the pack manager, on Ctrl+Shift+P. Each new pack takes the place of the old one (P6-T78).
+* All four packs, World, England, Louisville and San Diego, are new, as pack version 2026.6.1. The map is still from OpenStreetMap data of 26 October 2026.
+* Land belongs inside its country. Hawaii, Madeira and the Canary Islands are inside the United States, Portugal and Spain, and going to a country goes to its main land. Greenland, Norfolk Island, Hong Kong and others stay places of their own, and Details says whose they are (P6-T58, DP335).
 * Shape mode has two measures. Tall or wide, on 1, says how tall or wide an area is, "About 1.6 times as tall as it is wide." It opens to its width and height, then the angle, width, height and ratio of the optimised bounding box, the smallest rectangle round it (P6-T70). That box is wide when the area is wide, and tall when it is tall, so Micronesia's angle is 10 degrees, not 80 (P6-T74), and its ratio is width to height when it is wide and height to width when it is tall (P6-T75). Shape and outline, on 2, says whether an area is compact, long and narrow or sprawling, and how smooth or indented its edge is. Each is closed at first and opens to its numbers, one a line. The other five measures, and M, which said them all, are gone (P6-T72, P6-T73). The rows and columns of the raster scan and Roaming are set in the Listen group, each a multiple of 3 (P6-T68), and so is Roaming's speed (P6-T69).
 * Shape mode now fills the screen, over the taskbar, with nothing but the shape and the Information panel: no title bar, menu bar, status line or buttons. H hides the panel. Only shape mode's own keys work, with F1, Shift+F1, F2, Shift+Space and Ctrl+I, and F1 lists only those. The panel starts with the Show group, which names the area. Ctrl+I leaves; the Close button is gone (P6-T67).
 * In shape mode, Ctrl+Down and Ctrl+Up go to the next and previous group of the Information panel, as they do outside it. Details is gone from shape mode, as it held nothing about the shape (P6-T66).
@@ -28,7 +31,7 @@
 * The Information panel's Nearby group is quicker in a pack with street detail (P6-T21d).
 * P says where you are within an area: "3.2 kilometres north-west of the centre of Jefferson County. Nearest edge 80 metres north." Near the centre it says "At the centre of", and outside the area, "Outside" (P6-T10, DP314).
 * Reference areas: Shift+R adds the area you are in to a list of areas you know, and Details then compares the size of each area with the nearest of them: "About a quarter of Hampshire." Ctrl+Shift+R opens the list, where you can remove them; Alt+Shift+R in a browser on Windows (P6-T12, DP311).
-* Details says an area's named centre and admin centre, from OpenStreetMap, with how far and which way each is: "Admin centre: Winchester, 400 metres north-west." Only packs built again have them: for now, the Louisville trial pack (P6-T13, DP313).
+* Details says an area's named centre and admin centre, from OpenStreetMap, with how far and which way each is: "Admin centre: Winchester, 400 metres north-west." The new packs all have them (P6-T13, DP313).
 * An area's centre follows one rule everywhere: the middle of its largest part, or where that is outside the area its named or admin centre. An area with neither inside it keeps its middle, so Enter can take you just outside it (P6-T13, DP313).
 * Details gives an area's width and height after its size: "About 86 kilometres east to west and 75 kilometres north to south." (P6-T11, DP312).
 * The pack manager is now on Ctrl+Shift+P, as P is taken. In a browser on Windows it is Alt+Shift+P, as Firefox keeps Ctrl+Shift+P for a private window.

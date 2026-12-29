@@ -20,7 +20,7 @@ The TobyMap version is held in version.txt in the repository's top folder, such 
 
 * **A TobyMap that reads a new pack format, or stops reading an old one, is always a new release number, never a fix.**
 * So a fix release never changes which packs can be read, and installing a fix is always safe for the packs you have.
-* The release notes say which pack formats each release reads, such as "TobyMap 2026.2.0 reads pack formats 5 and 6", taken from the release tests' report.
+* The release notes say which pack formats each release reads, such as "TobyMap 2026.2.0 reads pack format 6", taken from the release tests' report.
 
 2026.1.1 was numbered before this rule. By the rule it would have been 2026.2.0, as it read the new word list. It is not renumbered; the rule applies from the next release.
 

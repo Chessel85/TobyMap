@@ -11,7 +11,7 @@ from mapcore.session import MapSession
 SAMPLES = Path(__file__).resolve().parents[1] / "samples" / "packs"
 
 
-@pytest.mark.parametrize("number", [5, 6])
+@pytest.mark.parametrize("number", [6])
 def test_the_map_date_is_openstreetmaps_not_wikidatas(number):
     with Pack(SAMPLES / f"format-{number}-network.pack", check_app=False) as p:
         assert p.data_date == "2026-12-07"

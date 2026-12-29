@@ -5,9 +5,9 @@ stop points, and the shapes. The writing stage cuts each network type into netwo
 at the network's tile level (13, about 3 by 2.4 kilometres in England; 10 in the world pack) that has anything of
 it, with split(); the reader gives one back as a NetworkTile.
 
-Records (all optional, so the format number stays 5; a pack without them opens, with no network):
+Records:
 
-* network: JSON. Its version, the tile level, and for each network type its counts and the word lists its records
+* network: JSON. The tile level, and for each network type its counts and the word lists its records
   use (kinds, classes, junction kinds, stop categories, flags).
 * network/T/X/Y: one network type T's junctions, links and stop points in pack tile X, Y. Which exist is read from
   the directory.
@@ -21,8 +21,7 @@ identifiers used in this record (names, numbers and stop words are indexes into 
 * Junctions whose position is in this pack tile: number, position, kind, their links in order (each junction's
   count, then all the signed link numbers: + where the link starts there, - where it ends), a confluence's main
   river (a link number, 0 for none), the water of a mouth (a feature, -1 for none), and a motorway junction's
-  number and name (names, -1 for none; P5-T13e). A pack built before P5-T13e has no number or name column, read as
-  none.
+  number and name (names, -1 for none; P5-T13e).
 * Links with an end in this pack tile; a link whose ends are in two pack tiles is in both, with the same number:
   number, start and end junctions, name and number (-1 for none), kind, class, flags, partner (0 for none),
   feature, length in decimetres, leaving and arriving bearings in tenths of a degree, the areas on the left and
@@ -344,10 +343,6 @@ class NetworkTile:
             at += width
         if at != len(data):
             raise NetworkError("a network record is longer than its columns")
-        for key, size in (("junction_ref", "junction_number"), ("junction_name", "junction_number"),
-                          ("link_to", "link_number")):
-            if key not in self.columns:   # a pack built before P5-T13e
-                self.columns[key] = np.full(len(self.columns[size]), -1, dtype=np.int32)
         self.junction_offsets = _offsets(self.columns["junction_count"])
         self._lines = None
 

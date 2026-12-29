@@ -6,7 +6,7 @@ from __future__ import annotations
 
 # The TobyMap version that first read each format. A pack's "from" version, in its manifest and in the catalogue, is
 # worked out from this table; nobody types it.
-FIRST_READ = {5: "2026.1.0", 6: "2026.2.0"}
+FIRST_READ = {6: "2026.2.0"}
 
 
 def app_versions(number: int) -> dict:

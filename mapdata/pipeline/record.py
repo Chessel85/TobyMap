@@ -121,8 +121,6 @@ def build_record(settings_text: str, world: Path | None) -> dict:
 def record_lines(pack) -> list[str]:
     """A pack's build record in plain lines, for mapdata inspect and the build log."""
     m, b = pack.manifest, pack.build_record
-    if b is None:
-        return [f"Format {pack.format} does not say how the pack was made."]
     code = f"commit {b['commit'][:12]}" if b["commit"] else "code whose commit is not known"
     lines = [f"Written {b['written'].replace('T', ' at ').rstrip('Z')} UTC by TobyMap version {b['tobymap_version']}, "
              f"{code}{', with changes not committed' if b['uncommitted'] else ''}.",

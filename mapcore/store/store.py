@@ -657,7 +657,7 @@ class _PackIndex:
     @property
     def points(self):
         """Each feature's point (lon, lat) from the feature table, in the order of `boxes`; None for a pack whose
-        table holds no points, written before P4-T17ad, or that has no table."""
+        table is damaged."""
         if self._boxes is None:
             self._read_table()
         return None if self._table is None else self._table.points
@@ -728,7 +728,7 @@ class _PackIndex:
         return self._layer_by_number.get(number, "")
 
     def _read_table(self) -> None:
-        found = self.pack.table()   # format 5: the compact feature table, read as a few records (P4-T3f)
+        found = self.pack.table()   # the compact feature table, read as a few records (P4-T3f)
         if self.pack.table_problem is not None and self.pack.table_problem.message not in self.problems:
             self.problems.append(self.pack.table_problem.message)
         if found is not None:
@@ -738,7 +738,7 @@ class _PackIndex:
             self._sizes = (found.widths, found.layer_column())
             self._boxes = (found.numbers, found.boxes)
             return
-        # A pack of format 4 or before, or with its table damaged: made from every feature record, which are not kept.
+        # A pack with its table damaged: made from every feature record, which are not kept.
         # The records read are let go at once, so the garbage collector is paused meanwhile: with them no longer
         # kept out of its full collections (P3-T24a), those collections took the reading from 4 to 9 seconds.
         numbers, box, widths, layer_of, ids = [], [], [], [], []
@@ -1053,7 +1053,7 @@ class Store:
         """A feature's stored relationships (P3-T3e, architecture 6.5): in, same, overlaps, partly, next, near,
         crosses, crossed_by, along, water_in and counts, by the other features' identifiers.
         docs/developer/pack-format.md, relations/G, says what each holds. Empty for a feature with none, one not
-        found, or a pack written before format 4.
+        found.
 
         A feature several packs hold has their relationships merged (P4-T3b, packs_combined.merge_relationships):
         the whole record's pack answers for the layers it is the authority on, and the others add what concerns
@@ -1693,20 +1693,11 @@ class Store:
             return list(itertools.islice(ranked, limit))
         return self._inside(ranked, inside, limit)
 
-    # Set False to search a format 5 pack by its prefix records, as those without a word list are (tests compare them).
-    use_word_lists = True
-
     def _search_candidates(self, pack, query):
         """The rows of a pack a search looks at. By its word list (P5-T13aw), only the names of the rarest words
         typed (mapcore.search.words_to_read), so "spring road" reads the names with "spring" or a word close to
-        it, not the million with "road". A format 5 pack may have no word list: then the rows filed under each prefix
-        typed. A row may come twice;
-        search keeps the better match of each feature."""
-        words = pack.search_words if self.use_word_lists else None
-        if words is None:
-            if pack.search_buckets:
-                yield from self._prefix_rows(pack, query, pack.search_buckets)
-            return
+        it, not the million with "road". A row may come twice; search keeps the better match of each feature."""
+        words = pack.search_words
         found: dict[str, list] = {}
 
         def candidates(typed: str) -> list:
@@ -1727,22 +1718,6 @@ class Store:
                     self._note(exc)
                     continue
                 yield from rows[start:start + count]
-
-    def _prefix_rows(self, pack, query, n: int):
-        """The rows filed under each prefix typed (P3-T8b), each prefix's only."""
-        for pref in query.prefixes:
-            try:
-                rows = pack.search_rows(search.bucket(pref, n))
-            except DamagedRecord as exc:
-                self._note(exc)
-                continue
-            lead = " " + pref
-            for row in rows:
-                key = row[search.KEY]
-                # A record holds the rows of several prefixes; only this prefix's are looked at, so what is found
-                # never depends on which prefixes share a record.
-                if key.startswith(pref) or lead in key:
-                    yield row
 
     def _ranked(self, best: dict):
         """The results, best first, from each feature's rows by pack, {id: {pack: (order, Found, metres from here)}}
@@ -2364,7 +2339,7 @@ class Store:
     def centres_of(self, identifiers) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Each feature's centre as (lats, lons, found), from its pack's feature table, with no record read: what a
         report's distances and bearings are measured to (P4-T17ad). An area's centre is the point the build stored,
-        where Within and Enter go too; a pack written before the table held points gives its box's centre. found is
+        where Within and Enter go too; a pack whose table is damaged gives its box's centre. found is
         False for a feature no pack holds."""
         identifiers = list(identifiers)
         lats, lons = np.zeros(len(identifiers)), np.zeros(len(identifiers))

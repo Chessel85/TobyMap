@@ -1597,6 +1597,7 @@ packs:
   download_done: "The map is downloaded."
   none_installed: "No map pack is installed, so TobyMap has no map to show. Open Help, then About the data, for how to get one."
   not_a_pack: "{name} is not a TobyMap pack, so it was not opened."
+  older_format: "{name} is in an older pack format that this TobyMap no longer reads, so it was not opened. Install it again from the pack manager."
   newer_format: "{name} needs a newer version of TobyMap, so it was not opened. Update TobyMap to use it."
   app_too_old: "{name} needs TobyMap {need} or later, and this is TobyMap {have}, so it was not opened. Update TobyMap to use it."
   app_too_new: "{name} was made for versions of TobyMap before {before}, and this is TobyMap {have}, so it was not opened. Download the current pack instead."

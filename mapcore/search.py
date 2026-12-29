@@ -5,11 +5,9 @@ and the store reads and matches with them (Store.search). Pure Python, so it run
 
 * A name is made plain to compare: accents taken off, special letters such as ß and ø spelt out, upper case
   made lower, and anything but letters and digits made a space (normalise). "São Paulo" becomes "sao paulo".
-* Each name is filed under the first three letters of its words (prefixes): the first word always, and each
-  later word of three letters or more that is not a small word such as "of" or "de". So "york" finds New York.
-* The prefixes are spread over the search records by a check number (bucket), so the pack's directory stays
-  small however many scripts the names are in. A search reads only the records of its own words' prefixes,
-  never the whole index.
+* Each name is filed under its words in the word list (words_filed): the first word always, and each later word of
+  three letters or more that is not a small word such as "of" or "de". So "york" finds New York. A search reads
+  only the names of the rarest word typed (words_to_read), never the whole index.
 * A row matches as well as one of these, best first (match): the same name; a name starting with what was
   typed; every word typed starting a word of the name, in any order; or a name close to it in groups of three
   letters (similarity), which finds small misspellings such as "Pariss" and "londn". A word for the kind of
@@ -37,7 +35,7 @@ import zlib
 ROW = ("key", "name", "id", "layer", "importance", "lon", "lat", "description", "via")
 KEY, NAME, ID, LAYER, IMPORTANCE, LON, LAT, DESCRIPTION, VIA = range(len(ROW))
 
-PREFIX = 3
+LONG_WORD = 3   # a later word of a name is filed on its own only with at least this many letters
 # Small words that are not filed on their own when they are not the first word of a name. They still count in
 # matching, so "isle of wight" finds the Isle of Wight.
 SMALL_WORDS = frozenset({
@@ -79,46 +77,9 @@ def normalise(text: str) -> str:
     return " ".join("".join(c if c.isalnum() else " " for c in text).split())
 
 
-def prefix(word: str) -> str:
-    return word[:PREFIX]
-
-
-def filed_under(key: str) -> list[str]:
-    """The prefixes a plain name is filed under: its first word's, and each later word's of three letters or
-    more that is not a small word. In order, each once."""
-    words = key.split()
-    if not words:
-        return []
-    out = [prefix(words[0])]
-    for w in words[1:]:
-        if len(w) >= PREFIX and w not in SMALL_WORDS and prefix(w) not in out:
-            out.append(prefix(w))
-    return out
-
-
-def looked_up(key: str, most: int = 3) -> list[str]:
-    """The prefixes a search reads for what was typed, made plain: those of its words of three letters or more
-    that are not small words, at most `most`, else its first word's. Each is a word a matching name is filed
-    under, so the records read always hold every name that can match by word."""
-    words = key.split()
-    out = []
-    for w in words:
-        if len(w) >= PREFIX and w not in SMALL_WORDS and prefix(w) not in out:
-            out.append(prefix(w))
-    if not out and words:
-        out = [prefix(words[0])]
-    return out[:most]
-
-
-def bucket(pref: str, buckets: int) -> int:
-    """The search record a prefix is in."""
-    return (zlib.crc32(pref.encode("utf-8")) & 0xFFFFFFFF) % max(1, buckets)
-
-
 # The word list (P5-T13aw) ------------------------------------------------------------------------------------------
 #
-# A pack with every street has nearly a million names filed under "roa", so reading the rows of each prefix typed
-# took seconds. The word list holds every word a name is filed under (words_filed), with how many names have it
+# A pack with every street has nearly a million names with "road", so reading them all took seconds. The word list holds every word a name is filed under (words_filed), with how many names have it
 # and where they are kept: each word's names are kept together, in a group of rows. A search reads the word list
 # of each word typed (by its first letter, word_list_record), works out how many names each word typed could
 # match (its own and the words it starts, and words close to it, close_words), and reads only the names of the
@@ -131,13 +92,13 @@ CLOSE_WORD_LENGTH = 2   # and the most letters longer or shorter
 
 def words_filed(key: str) -> list[str]:
     """The words a plain name is filed under in the word list: its first word, and each later word of three
-    letters or more that is not a small word, as filed_under files their prefixes. In order, each once."""
+    letters or more that is not a small word. In order, each once."""
     words = key.split()
     if not words:
         return []
     out = [words[0]]
     for w in words[1:]:
-        if len(w) >= PREFIX and w not in SMALL_WORDS and w not in out:
+        if len(w) >= LONG_WORD and w not in SMALL_WORDS and w not in out:
             out.append(w)
     return out
 
@@ -159,7 +120,7 @@ def close_words(typed: str, entries) -> list:
     while i < len(entries) and entries[i][0].startswith(typed):
         out.append(entries[i])
         i += 1
-    if len(typed) < PREFIX:
+    if len(typed) < LONG_WORD:
         return out
     seen = {e[0] for e in out}
     grams = trigrams(typed)
@@ -179,7 +140,7 @@ def words_to_read(words: list[str], cost) -> list[str]:
     for each way of parting what was typed into a name and a place, the rarest word of the name is read too. A word
     no name could match is passed over, as a name close to all that was typed is found by the others."""
     def ready(w: str) -> bool:
-        return len(w) >= PREFIX and w not in SMALL_WORDS
+        return len(w) >= LONG_WORD and w not in SMALL_WORDS
 
     eligible = [w for w in words if ready(w)] or words[:1]
     plain = [w for w in eligible if w not in KIND_WORDS] or eligible
@@ -257,7 +218,6 @@ class Query:
         self.key = normalise(text)
         self.words = self.key.split()
         self.grams = trigrams(self.key)
-        self.prefixes = looked_up(self.key)
         self.core = without_kind(self.key)
         self._core_words = self.core.split()
         # The name typed with where it is after it, "Edinburgh, Scotland" (P4-T17l): the first words as the name,
@@ -278,8 +238,8 @@ class Query:
         if (got is not None and got[0] >= WORDS) or not where or len(self.words) < 2:
             return got
         # The head's match first: it is quick, and few rows pass it, so the description is made plain only for
-        # those. A search with a common word, such as "spring road", looks at nearly a million rows filed under
-        # "roa", and making each description plain took seconds (P5-T13aw).
+        # those. A search with a common word, such as "spring road", may look at a great many rows,
+        # and making each description plain took seconds (P5-T13aw).
         places = None
         for head, tail in self.heads():
             found = head._match(key)
@@ -294,8 +254,7 @@ class Query:
     def _match(self, key: str) -> tuple[int, float] | None:
         # Each test after the first is tried only when a quick one shows it can pass (P5-T13aw): a name is the
         # same without its kind words only if every word of the core is in it, and every word typed starts a word
-        # of it only if each is in it. So a row of a common word's prefix, such as the million under "roa", is
-        # seldom split into words.
+        # of it only if each is in it. So a row of a common word is seldom split into words.
         q = self.key
         if not q:
             return None

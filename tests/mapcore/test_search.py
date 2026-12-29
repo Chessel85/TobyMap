@@ -42,14 +42,6 @@ def test_names_are_made_plain_without_accents_or_case():
     assert search.normalise("Москва") == "москва"   # a script without accents is kept, in lower case
 
 
-def test_a_name_is_filed_under_its_words_but_not_small_ones():
-    assert search.filed_under("isle of wight") == ["isl", "wig"]
-    assert search.filed_under("new york") == ["new", "yor"]
-    assert search.filed_under("st albans") == ["st", "alb"]
-    assert search.looked_up("isle of wight") == ["isl", "wig"]
-    assert search.looked_up("st") == ["st"]
-
-
 def test_matching_levels_best_first():
     q = search.Query("Paris")
     assert q.match("paris") == (search.SAME, 1.0)
@@ -73,7 +65,6 @@ def test_the_pack_has_search_records_and_a_search_never_reads_the_whole_index(pa
     info = pack.manifest["search"]
     assert info["groups"] >= 1 and info["lists"] >= 1 and info["rows"] > 100
     assert len([k for k in pack.keys() if k.startswith("searchw/")]) == info["groups"]
-    assert not any(k.startswith("search/") for k in pack.keys())   # the prefix records went with format 5
     from mapcore.store.store import Store
 
     store = Store([test_pack])

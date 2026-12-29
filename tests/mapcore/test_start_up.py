@@ -21,7 +21,7 @@ def test_the_warm_up_jobs_read_each_packs_feature_table_once(test_pack):
     session = MapSession(packs=[test_pack], saved_state=dict(HAMPSHIRE))
     jobs = session.warm_up_jobs()
     [pack] = session.store.packs
-    assert pack.has_table and len(jobs) == 1 and not pack._table_tried
+    assert len(jobs) == 1 and not pack._table_tried
     jobs[0]()
     reads = pack.reads
     assert pack._table_tried and pack.table() is not None
@@ -66,11 +66,16 @@ def test_search_straight_after_start_finds_the_same_while_the_jobs_still_run(tes
         t.join()
 
 
-def test_a_pack_with_no_feature_table_has_no_job(test_pack):
-    session = MapSession(packs=[test_pack], saved_state=dict(HAMPSHIRE))
-    [pack] = session.store.packs
-    del pack.directory["table"]   # as a damaged pack may be
-    assert session.warm_up_jobs() == []
+def test_an_old_world_pack_is_said_and_left_and_the_new_one_offered(test_pack, tmp_path):
+    """P6-T78: someone coming from 2026.1.1 has packs in format 5. They are left for the new ones to replace."""
+    data = bytearray(test_pack.read_bytes())
+    data[8:10] = (5).to_bytes(2, "little")
+    old = tmp_path / "world.pack"
+    old.write_bytes(bytes(data))
+    session = MapSession(packs=[old], saved_state=dict(HAMPSHIRE))
+    r = session.start()
+    assert r.packs_damaged == [] and r.world_offer
+    assert "world.pack is in an older pack format" in " ".join(said(r))
 
 
 def test_load_yaml_gives_the_same_values_as_the_safe_loader_for_every_core_file():

@@ -97,9 +97,6 @@ def test_shown_from_comes_back_exactly_and_is_there_when_no_feature_has_one():
     plain.add(0, {"id": "a", "layer": "x", "bbox": [0.0, 50.0, 0.0, 50.0]})
     records = dict(plain.records())
     assert table.FeatureTable(records).shown_from.tolist() == [math.inf]
-    del records["table/shown_from"]   # as in a format 5 pack
-    records["table"] = records["table"].replace(b',"shown_from":"i4e3"', b"")
-    assert table.FeatureTable(records).shown_from is None
 
 
 # The visible rule -------------------------------------------------------------------------------------------------

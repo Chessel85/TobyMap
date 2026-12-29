@@ -1,8 +1,8 @@
-"""The compact feature table, from pack format 5 (P4-T3f, DP225, architecture 6.2).
+"""The compact feature table (P4-T3f, DP225, architecture 6.2).
 
 The store needs, for every feature, its identifier, layer, width and bounding box: the drawing's visible rule,
-the places under a point and the merging of records across packs all use them. Before format 5 it read every
-feature record to make them, and kept the records: 10.4 GB and 37 seconds for the England pack. A format 5 pack
+the places under a point and the merging of records across packs all use them. Before the
+table it read every feature record to make them, and kept them: 10.4 GB and 37 seconds for the England pack. A pack
 stores them as a few records of whole numbers, read in one go, all in feature number order:
 
 * table: JSON, {"count": features, "layers": [layer ids, in the order first met], "aliases": {alias: id},
@@ -18,13 +18,12 @@ stores them as a few records of whole numbers, read in one go, all in feature nu
 * table/ids: the identifiers, UTF-8, one after another.
 * table/id_lengths: each identifier's length in bytes, 2 bytes.
 * table/points: each feature's point, its centre for an area (P4-T17ad), which a report measures to with no record
-  read. Optional: a pack written before it has none, and the reader then gives None. "i4e7": longitude, then
+  read. "i4e7": longitude, then
   latitude, in ten-millionths of a degree, as 4-byte whole numbers, the two columns one after another; "f8"
   otherwise, longitude and latitude of each feature as 8-byte floats. A record with no point has its box's centre.
 * table/shown_from: each feature's shown from scale, its shown_from_km (P4-T17bh, DP237): the widest scale at which
   the feature is shown. Stored as table/widths is ("i4e3" or "f8"), infinity where the record has none, which is
-  shown at every scale. Optional: written only when some record has one, and "shown_from" in "table" says how; a
-  pack without it gives None, and every feature is shown, as before.
+  shown at every scale. "shown_from" in "table" says how.
 
 Every number is little-endian, and each record of numbers of more than one byte is stored byte-shuffled: the first
 byte of every number, then the second byte of every number, and so on, which zlib compresses far better.
@@ -42,9 +41,8 @@ from array import array
 
 import numpy as np
 
-KEYS = ("table", "table/boxes", "table/widths", "table/layers", "table/ids", "table/id_lengths")
-OPTIONAL_KEYS = ("table/points", "table/shown_from")   # always written; a format 5 pack may lack them, as they were
-# added after it was first written (P4-T17ad, P4-T17bh)
+KEYS = ("table", "table/boxes", "table/widths", "table/layers", "table/ids", "table/id_lengths", "table/points",
+        "table/shown_from")
 MAX_ID_BYTES = 2 ** 31 - 1   # all the identifiers' bytes, so an offset fits Pyodide's 32-bit np.intp
 MAX_ID_LENGTH = 65_535       # one identifier's bytes
 DEGREE = 10_000_000          # "i4e7": ten-millionths of a degree, as compact coordinates (coords.SCALE)
@@ -288,13 +286,10 @@ class FeatureTable:
         if n and (int(ends[-1]) != len(records["table/ids"]) or int(self.layer_codes.max()) >= len(self.layer_names)):
             raise ValueError("the feature table's identifiers or layers are not whole")
         self.numbers = np.arange(n, dtype=np.intp)
-        # Each feature's point (lon, lat), or None for a pack written before table/points (P4-T17ad).
-        self.points = (_read_points(head.get("points", "f8"), records["table/points"], n)
-                       if "table/points" in records else None)
-        # Each feature's shown from scale in km, infinity where it has none; None for a pack without them (P4-T17bh).
-        self.shown_from = (_read_widths(head.get("shown_from", "f8"), records["table/shown_from"])
-                           if "table/shown_from" in records else None)
-        if self.shown_from is not None and len(self.shown_from) != n:
+        self.points = _read_points(head.get("points", "f8"), records["table/points"], n)   # each feature's (lon, lat)
+        # Each feature's shown from scale in km, infinity where it has none (P4-T17bh).
+        self.shown_from = _read_widths(head.get("shown_from", "f8"), records["table/shown_from"])
+        if len(self.shown_from) != n:
             raise ValueError("the feature table's records do not agree on how many features there are")
 
     def layer_of(self, number: int) -> str:

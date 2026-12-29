@@ -4,6 +4,14 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+29 December 2026: P6-T78 done, at the PO's word (PCK-5): format 5 is gone. Only format 6 is read; the prefix search records' code, the format 5 samples and answers, and 18 old packs on drive E (15 GB) are removed.
+
+* A pack in an older format is refused with packs.older_format. It is not set aside as damaged: its file stays until the new pack takes its place, so no one upgrading keeps gigabytes of .damaged files. The World pack is offered as TobyMap starts, as when there is none.
+* pack.py and mapcore/search.py changed, so the next build from the same planet file runs again from match in a regional pack, and from official-names in the World.
+* Kept: the lookups of fields that a format 6 record leaves out when a feature has nothing to say in them.
+* The PO's problems log of 24 December: the slow searches (over 5 seconds) were on the old World pack, which had no word list; the errors on Ctrl+Up in shape mode were cured by P6-T66.
+* Seen, not cured: a search for Norfolk Island gives Norfolk in England and in Virginia first, as island is a word for the kind of feature.
+
 29 December 2026: P6-T58b and P6-T58c done (DP335; LOC-6, DAT-10). The World pack 2026.6.1, format 6, was built on 24 December, with San Diego, Louisville and England after it.
 
 * The quality report was read: 280 countries for 288 before, both correction rules applied, no feature without a name. The 14 parts left out of Countries are parts that the rule puts inside their country, such as Hawaii, Madeira and the Canary Islands.

@@ -1,4 +1,4 @@
-"""Pack format 5 (and reading formats 2 to 4): the writer and the reader (AD-5, architecture 6.2, PCK-5, DAT-9, NFR-4).
+"""Pack format 6: the writer and the reader (AD-5, architecture 6.2, PCK-5, DAT-9, NFR-4).
 
 The specification is docs/developer/pack-format.md. In short:
 
@@ -14,13 +14,12 @@ is found when it is read, and the rest of the pack can still be used (NFR-4).
 The checksum of the whole file is SHA-256, kept beside it in a .sha256 file
 and later in the catalogue (PCK-5).
 
-Format 5 adds the compact feature table (table.py, P4-T3f, DP225): the store reads it as a few records in place
-of every feature record, and feature records are then read a group at a time as needed, the last GROUPS_KEPT
-groups and the last FEATURES_KEPT records asked for kept. A pack of format 4 or before has no table, and the store
-makes it from the feature records as before, without keeping them.
+The compact feature table (table.py, P4-T3f, DP225) is read by the store as a few records in place of every
+feature record, and feature records are then read a group at a time as needed, the last GROUPS_KEPT groups and the
+last FEATURES_KEPT records asked for kept. When the table is damaged, the store makes it from the feature records,
+without keeping them.
 
-Format 1 was the spike S2 pack. It is no longer read: a file with that
-number is not a TobyMap pack.
+Formats 1 to 5 are no longer read: a pack in one is refused with OlderFormat.
 
 The reader needs only the Python standard library and a byte source
 (source.py), so it runs unchanged in the browser.
@@ -47,7 +46,7 @@ from mapcore.packs.source import FileSource
 
 MAGIC = b"TOBYPACK"
 FORMAT = 6          # written: every part always there, with the build record (Phase 6, Part 2; pack-format.md)
-OLDEST_FORMAT = 5   # read: format 5 may lack the network, the crossings, the word list and the scales shown from
+OLDEST_FORMAT = 6   # read: no older format is (P6-T78)
 _HEADER = struct.Struct("<8sHHIQQII")
 HEADER_SIZE = _HEADER.size  # 40
 GROUP_SIZE = 256  # feature records per group, on average
@@ -93,6 +92,11 @@ class PackError(Exception):
 
 class NotAPack(PackError):
     template = "packs.not_a_pack"
+
+
+class OlderFormat(PackError):
+    """A pack in a format no longer read. It is not damage: the file stays, and installing the pack replaces it."""
+    template = "packs.older_format"
 
 
 class NewerFormat(PackError):
@@ -609,11 +613,11 @@ def read_format(source) -> int | None:
 
 
 class Pack:
-    """Reads records on demand from a pack in format 6 or 5.
+    """Reads records on demand from a pack in format 6.
 
     `source` is a path or a byte source (source.py). The pack is refused,
     with a PackError whose message comes from the templates, when it is not a
-    pack, is in a newer format, is damaged in its header,
+    pack, is in an older or newer format, is damaged in its header,
     directory or manifest, or was made for other application versions
     (PCK-5). `app_version` is the application's version; None means this
     one. A version that is not a number, as in a development copy that
@@ -660,7 +664,7 @@ class Pack:
         if magic != MAGIC:
             raise NotAPack(self.name)
         if fmt < OLDEST_FORMAT:
-            raise NotAPack(self.name)
+            raise OlderFormat(self.name)
         if fmt > FORMAT:
             raise NewerFormat(self.name)
         self.format = fmt
@@ -690,10 +694,9 @@ class Pack:
         except (KeyError, TypeError, ValueError):
             # Its check number was right, so it was written wrongly, not damaged later.
             raise DamagedPack(self.name, record="manifest") from None
-        if self.format >= 6:   # every part is always there, so one missing is a fault, never "there is none"
-            gone = formats.missing_single(self.manifest, self.directory)
-            if gone:
-                raise DamagedPack(self.name, record=gone[0])
+        gone = formats.missing_single(self.manifest, self.directory)
+        if gone:   # every part is always there, so one missing is a fault, never "there is none"
+            raise DamagedPack(self.name, record=gone[0])
         if check_app:
             self._check_app(app_version)
 
@@ -775,28 +778,23 @@ class Pack:
 
     @property
     def data_date(self) -> str:
-        """The date of the newest of the sources the pack was made from; format 5 called it "built"."""
-        return str(self.manifest.get("data_date") or self.manifest.get("built") or "")
+        """The date of the newest of the sources the pack was made from."""
+        return str(self.manifest["data_date"] or "")
 
     @property
-    def build_record(self) -> dict | None:
-        """How the pack was made (Phase 6, Part 2, section 3); None for a format 5 pack, which does not say."""
-        return self.manifest.get("build")
+    def build_record(self) -> dict:
+        """How the pack was made (Phase 6, Part 2, section 3)."""
+        return self.manifest["build"]
 
     @property
     def trial(self) -> bool:
         """Whether the pack was made by code with changes not committed, or not known, so it is never published."""
         build = self.build_record
-        return build is not None and bool(build["uncommitted"] or not build["commit"])
+        return bool(build["uncommitted"] or not build["commit"])
 
     def missing_parts(self) -> list[str]:
         """What a format 6 pack ought to hold and does not (formats.missing), for the check after writing."""
-        return formats.missing(self.manifest, self.directory) if self.format >= 6 else []
-
-    @property
-    def has_table(self) -> bool:
-        """Whether the compact feature table's records are there (P4-T3f), as they are in every pack undamaged."""
-        return all(k in self.directory for k in table.KEYS)
+        return formats.missing(self.manifest, self.directory)
 
     def table(self) -> table.FeatureTable | None:
         """The compact feature table, read once and kept; None for a pack whose table is damaged (then
@@ -805,23 +803,17 @@ class Pack:
             return self._table
         with self._table_lock:
             if not self._table_tried:
-                if self.has_table:
+                try:
+                    got = {key: self.get(key) for key in table.KEYS}
                     try:
-                        got = {}
-                        for key in table.KEYS:
-                            got[key] = self.get(key)
-                        for key in table.OPTIONAL_KEYS:   # a format 5 pack may lack them (P4-T17ad)
-                            if key in self.directory:
-                                got[key] = self.get(key)
-                        try:
-                            self._table = table.FeatureTable(got)
-                        except (ValueError, KeyError, TypeError):
-                            raise DamagedRecord(self.name, "table") from None
-                        if self._table.count != self.feature_count:
-                            self._table = None
-                            raise DamagedRecord(self.name, "table")
-                    except DamagedRecord as exc:
-                        self.table_problem = exc
+                        self._table = table.FeatureTable(got)
+                    except (ValueError, KeyError, TypeError):
+                        raise DamagedRecord(self.name, "table") from None
+                    if self._table.count != self.feature_count:
+                        self._table = None
+                        raise DamagedRecord(self.name, "table")
+                except DamagedRecord as exc:
+                    self.table_problem = exc
                 self._table_tried = True
         return self._table
 
@@ -1005,9 +997,7 @@ class Pack:
     def has_contents(self) -> bool:
         """Whether the pack stores the world tree and what is inside each area (P3-T20c, DP194). A small pack made by
         a test may store them empty: then the store works them out from the feature records."""
-        if self.format >= 6:
-            return bool((self.manifest["records"] or {}).get("holds"))
-        return "tree" in self.directory
+        return bool((self.manifest["records"] or {}).get("holds"))
 
     def tree(self) -> dict | None:
         """The stored world tree, {"children": {parent: [ids]}, "names": {id: {...}}}, or None for a pack with none.
@@ -1049,8 +1039,7 @@ class Pack:
         return self._relations[g].get(identifier, {})
 
     def crossings(self, identifier: str) -> list[list]:
-        """The lines crossing a line, as add_crossing_groups wrote them (P4-T17au); empty for a feature with none,
-        and for a format 5 pack written before them."""
+        """The lines crossing a line, as add_crossing_groups wrote them (P4-T17au); empty for a feature with none."""
         g = feature_group(identifier, len(self.group_starts))
         return (self.get_json(f"crossings/{g}") or {}).get(identifier, [])
 
@@ -1073,24 +1062,12 @@ class Pack:
     @property
     def has_search(self) -> bool:
         """Whether the pack has names to search."""
-        return bool(self.search_words or self.search_buckets)
-
-    @property
-    def search_buckets(self) -> int:
-        """How many prefix records a format 5 pack has (P3-T8a); 0 in format 6, which is searched by its word list."""
-        return int((self.manifest.get("search") or {}).get("buckets") or 0)
-
-    def search_rows(self, b: int) -> list[list]:
-        """The rows of prefix record b of a format 5 pack (mapcore.search.ROW). The last SEARCH_KEPT records read are
-        kept, so typing on reads each record once, and the memory they take stays small."""
-        return self._search_record(f"search/{b}", rows=True)
+        return self.search_words is not None
 
     @property
     def search_words(self) -> dict | None:
-        """The word list's size, {"lists", "groups"} (P5-T13aw); None for a pack with no names, and for a format 5
-        pack written without it, which is searched by its prefix records."""
-        about = self.manifest.get("search") or {}
-        words = about if self.format >= 6 else about.get("words")
+        """The word list's size, {"lists", "groups"} (P5-T13aw); None for a pack with no names."""
+        words = self.manifest["search"]
         return words if isinstance(words, dict) and words.get("lists") and words.get("groups") else None
 
     def search_word_list(self, k: int) -> list[list]:
@@ -1129,12 +1106,9 @@ class Pack:
 
     @property
     def has_network(self) -> bool:
-        """Whether the pack holds a network: its manifest names some network types. A format 5 pack may have no
-        network record at all, and its manifest gives the network's own version, always 1, in their place."""
-        about = self.manifest.get("network")
-        if not isinstance(about, dict) or network.KEY not in self.directory:
-            return False
-        return bool(about.get("types")) if self.format >= 6 else about.get("version") == 1
+        """Whether the pack holds a network: its manifest names some network types."""
+        about = self.manifest["network"]
+        return isinstance(about, dict) and bool(about.get("types"))
 
     def network(self) -> dict | None:
         """The network record: its tile level and each network type's counts and word lists; None for a

@@ -58,7 +58,7 @@ def test_every_kind_of_record_comes_back(data):
     # P5-T1i: the network record, and a network record for each pack tile with anything of the sample network
     assert p.manifest["network"] == {"types": ["roads"]}
     assert len([k for k in p.keys() if k.startswith("network/roads/")]) == 5 and "network" in p.keys()
-    assert sorted(k for k in p.keys() if k.startswith("table")) == sorted(table.KEYS + table.OPTIONAL_KEYS)
+    assert sorted(k for k in p.keys() if k.startswith("table")) == sorted(table.KEYS)
     assert p.missing_parts() == []
 
 
@@ -159,15 +159,18 @@ def test_a_newer_format_is_refused(data):
                                     "Update TobyMap to use it.")
 
 
-@pytest.mark.parametrize("number", [1, 2, 3, 4])
-def test_formats_1_to_4_are_not_read(data, number):
-    """Formats 2 to 4 were dropped in Phase 6 (Part 2), and format 1, spike S2's, before: not TobyMap packs."""
+@pytest.mark.parametrize("number", [1, 2, 3, 4, 5])
+def test_formats_1_to_5_are_not_read(data, number):
+    """Format 5 was dropped by P6-T78 and the others before. The file is left for the pack manager to replace, not set
+    aside as damaged, so nobody upgrading is left with gigabytes of old packs."""
     older = bytearray(data)
     older[8:10] = number.to_bytes(2, "little")
     older[36:40] = pack.check_number(bytes(older[:36])).to_bytes(4, "little")
-    with pytest.raises(pack.NotAPack) as caught:
+    with pytest.raises(pack.OlderFormat) as caught:
         open_bytes(bytes(older), "old.pack")
-    assert caught.value.message == "old.pack is not a TobyMap pack, so it was not opened."
+    assert caught.value.message == ("old.pack is in an older pack format that this TobyMap no longer reads, so it was "
+                                    "not opened. Install it again from the pack manager.")
+    assert not pack.is_damage(caught.value)
 
 
 def test_a_pack_works_with_the_first_tobymap_that_read_its_format():
@@ -221,7 +224,7 @@ def test_reading_uses_only_the_byte_source(data):
     p.feature(0)
     p.feature(1)  # each record read alone, from its group's record (P4-T3g)
     p.feature(0)  # kept: no second read
-    assert source.calls == opened + 1 + len(table.KEYS + table.OPTIONAL_KEYS) + 2 == p.reads + 2
+    assert source.calls == opened + 1 + len(table.KEYS) + 2 == p.reads + 2
 
 
 def test_written_to_a_file_with_its_checksum_beside_it(tmp_path, data):

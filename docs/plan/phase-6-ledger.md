@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+29 December 2026: TobyMap 2026.2.0 is released, from commit aa2a00e, with continuous integration green on every job, the Mac too. The World, England, Louisville and San Diego packs, pack version 2026.6.1, took the place of the format 5 ones in their releases, and catalogue.json was made from their manifests. `mapdata publish` (Part 2, section 5) is still to do: this was done by hand, each pack uploaded under a temporary name, then renamed as the old one was deleted, so the packs and the list changed within 9 seconds.
+
 29 December 2026: P6-T78 done, at the PO's word (PCK-5): format 5 is gone. Only format 6 is read; the prefix search records' code, the format 5 samples and answers, and 18 old packs on drive E (15 GB) are removed.
 
 * A pack in an older format is refused with packs.older_format. It is not set aside as damaged: its file stays until the new pack takes its place, so no one upgrading keeps gigabytes of .damaged files. The World pack is offered as TobyMap starts, as when there is none.
@@ -17,7 +19,6 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 * The quality report was read: 280 countries for 288 before, both correction rules applied, no feature without a name. The 14 parts left out of Countries are parts that the rule puts inside their country, such as Hawaii, Madeira and the Canary Islands.
 * 18 places of the review were looked up in the pack, and each is where the PO's answers put it.
 * The World and Louisville packs in the desktop packs folder are now format 6, their checksums checked. The PO wants no pack older than format 6 kept, so the four older files there were removed.
-* Not published: TobyMap 2026.2.0 is released first.
 
 24 December 2026: P6-T77 done, at the PO's request (TCH-5, VIS-2): shape mode takes any colours, however close together, as the user can cope without a rule. T still opens all six together, to change several with one OK.
 

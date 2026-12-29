@@ -78,7 +78,7 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ### To pick up next
 
-1. Ask the PO, asked again on 23 December 2026 and not answered yet: shall the raster scan get a softer click where a row crosses from one subdivision into the next, using the first level down only? It is proposed in docs/design/areaSonification.md, "Proposed next: subdivisions in the raster scan". Build nothing of it before the answer.
+1. Decided, do not ask again: the raster scan gets no softer click where a row crosses from one subdivision into the next. The PO answered no on 29 December 2026.
 2. Continuous integration: P6-T54, P6-T55 and P6-T56 passed on Windows and in both browsers. P6-T57 (run 51358835940) passed on Windows and in Firefox, and failed one test in Chromium, below. All four Mac jobs were cancelled, as GitHub had no Mac machine free, so P6-T54 to P6-T57 still need a pass on a Mac. The two unreliable browser tests, test_a_slow_move_never_piles_up_and_never_keeps_a_key_waiting and test_roaming_in_the_browser, are cured (P6-T62); the causes are in docs/plan/faster-changes.md.
 3. The Firefox browser tests have not been run on this laptop since they were set to no sound (tests/web/conftest.py). The PO heard them before that, so warn the PO before the first local run. Chromium is always silent.
 4. The PO has still to try P6-T53, Space and Ctrl+Space all through shape mode, and the quieter fanfare.

@@ -314,9 +314,9 @@ Two items under the Listen group's choices, while Roaming is chosen. Each opens 
 * It changes as the grid position or the scale changes. Enter shows that one alone, as in the Show group.
 * It would also help choose the one part to drive round.
 
-## Proposed next: subdivisions in the raster scan (22 December 2026)
+## Turned down: subdivisions in the raster scan (22 December 2026)
 
-Suggested by Claude Code as the next sonification feature, from "internal features" below. Waiting for the PO's answer; nothing is built.
+The PO answered no on 29 December 2026: the raster scan does not make a softer click when it crosses into another subdivision. Do not build it or ask again. Nothing was built. What was suggested is kept below as a record.
 
 * Every sound so far tells you about the outline. This one tells you how the inside is divided.
 * As a row sweeps across France, a new, softer click plays each time it crosses from one region into the next. The click at the country's own edge stays as it is. You would hear how many regions a row crosses, whether they are wide or narrow, and where they are crowded together.
@@ -329,7 +329,7 @@ Suggested by Claude Code as the next sonification feature, from "internal featur
 The idea: give some idea of how the current shape is divided up inside, or where features are within it. Ways it might be done, to look into one at a time:
 
 * **Subdivisions in the panel.** The areas one level down, such as England's counties or a country's regions, listed with their share of the shape. Each plays a tone from where it lies, as the Show group's items do. Enter shows one alone.
-* **Subdivisions in the scan.** A different click where a row crosses a line between subdivisions, so you hear how the land is cut up, as well as where its edge is.
+* **Subdivisions in the scan.** Turned down by the PO, 29 December 2026. A different click where a row crosses a line between subdivisions, so you hear how the land is cut up, as well as where its edge is.
 * **Names in the scan.** The spatial voice says each subdivision's name as the scan first enters it, from where it is across the row.
 * **Features as tones.** Towns, lakes, mountains and rivers inside the shape, each played as its layer's own sound from where it lies in the view, one after another, largest or most important first.
 * **A chosen layer.** You choose which layer to hear inside the shape (subdivisions, towns, water), so it is never too busy.
@@ -338,7 +338,7 @@ The idea: give some idea of how the current shape is divided up inside, or where
 
 Suggested by Claude Code when the PO asked what other sonification there is to add. Nothing here is agreed or built.
 
-1. Subdivisions in the raster scan, as proposed above.
+1. Subdivisions in the raster scan: turned down by the PO, 29 December 2026.
 2. A different sound where a scan cell holds many small islands. See "Coping With Clusters Of Small Islands".
 3. Features as tones: towns, lakes, mountains and rivers inside the shape, from "internal features" above.
 4. The current map view scanned, such as the whole Mediterranean. See "Current Map View".

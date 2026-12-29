@@ -242,7 +242,7 @@ def session(test_region_pack):
 
 
 def _details_type(session, item):
-    session.run("panel.select", item=item)
+    session.set_current_feature(item)
     return next(line for line in session.details().splitlines() if line.startswith("Type: "))
 
 

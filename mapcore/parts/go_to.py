@@ -32,12 +32,42 @@ class GoToCommands:
             lat, lon = point[1], point[2]
         return group, area, lat, lon, bool(point)
 
-    def _panel_go(self, item: str | None = None, group: str | None = None, **_a) -> Response:
+    def _panel_opener(self, item: str | None, group: str | None) -> dict | None:
+        """The item that opens, {"group", "item"}: what the focus is on, or the item given, when it is a group's
+        heading, a heading inside a group, or any other item that opens, such as a neighbour in Bordering (P6-T83).
+        None for an item that does not open. The same feature can open in one group and not in another, so it is
+        looked for in its own."""
+        if not item:
+            if not self.panel_on_item:
+                return {"group": self.panel_at_group, "item": None}
+            item, group = self.panel_item, self.panel_group
+        for g in self.panel():
+            if group is None or g["id"] == group:
+                found = next((i for i in panel_table.walk(g["items"]) if i["id"] == item), None)
+                if found is not None:
+                    return {"group": g["id"], "item": item} if panel_table.opens(found) else None
+        return None
+
+    def _only_opens(self, opener: dict) -> bool:
+        """Whether an item that opens has nothing for Enter to do: a heading, a measure, Colours and brightness. A
+        neighbour, a stretch of coast, a line in Overlapping, and in shape mode the area and a group of islands, are
+        also gone to or shown (P6-T83)."""
+        item = opener["item"]
+        if self.shape is not None:
+            return not str(item).startswith(("shape:choice:", "shape:group:"))
+        return (opener["group"], item) not in self._spots
+
+    def _panel_go(self, item: str | None = None, group: str | None = None, click: bool = False, **_a) -> Response:
         """Enter on an item of the Information panel: go there, as a jump, so Alt+comma comes back
         (P2-T17k, INF-10, DP155). A point goes to the point; an area to its centre (centre_of), the
         one Within's distance is measured to (P4-T17ad); a line to the place its item is about, the
         nearest point or where it was crossed. The focus stays in the panel, on the heading of the
-        group the item was in, as the group's items change with the place (P4-T14e)."""
+        group the item was in, as the group's items change with the place (P4-T14e). Right and Left open and
+        close items, never Enter, which does nothing on one that only opens. A double click or double tap (click) does
+        what Enter does, but opens or closes an item that only opens, as touch has no arrow keys (P6-T83)."""
+        opener = self._panel_opener(item, group)
+        if opener is not None and self._only_opens(opener):
+            return Response(toggle_items=[opener] if click else [])
         if self.shape is not None:   # shape mode's panel (P6-T26)
             chosen = item or (self.panel_item if self.panel_on_item else None) or ""
             if is_report_line(chosen):   # the rest of a level of the Show group's tree (P6-T35)
@@ -48,7 +78,7 @@ class GoToCommands:
         item_id = item or (self.panel_item if self.panel_on_item else None) or ""
         # A stretch of coast is gone to at its nearest point, on the coast, not half way along (P5-T2d).
         found = self._panel_spot(item, group, nearest=item_id.startswith("stretch:"))
-        if found is None:   # a group heading: nothing is said or done (the PO, 10 November 2026)
+        if found is None:   # an empty group's words, such as "Nothing nearby."
             return Response()
         group, area, lat, lon, point = found
         focus = self._heading_focus(group, item or self.panel_item)
@@ -133,7 +163,7 @@ class GoToCommands:
         """Where the focus goes after Enter on an item: the heading nearest above it, the subgroup's, such as Walks
         or a bookmark list's, or the group's own heading when the item is straight under the group (P4-T17u)."""
         focus = {"region": "panel", "group": group, "heading": True}
-        shown = next((g for g in self.panel(open={group}) if g["id"] == group), None)
+        shown = next((g for g in self.panel(open=self.panel_open | {group}) if g["id"] == group), None)
 
         def find(items, near):
             for i in items:

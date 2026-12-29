@@ -118,7 +118,7 @@ class DrawingSteps:
         yield
         blank = v["map_curtain"]   # the map curtain is closed (P4-T17ax, P5-T13aj): a plain background, no drawing work
         limit, trimmed = (None, False) if blank else self._limit(world, width, height, layers)
-        frame = yield from self._scene.steps(world, width, height, current=current, highlight=self.selected,
+        frame = yield from self._scene.steps(world, width, height, current=current,
                                   centre_cross=v["centre_cross"],
                                   layers=layers, limit=limit,
                                   min_widths=self.visible.min_widths(world.zoom_m),

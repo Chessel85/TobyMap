@@ -90,13 +90,6 @@ def test_the_special_lines_are_drawn_on_top_of_the_plain_lines(pack_path):
         assert np.ptp(seg[:, 0]) < np.ptp(seg[:, 1])   # each run is a meridian: tall, not wide
 
 
-def test_a_selected_special_line_is_drawn_highlighted(pack_path):
-    s = session(pack_path, 5.5)
-    s.selected = "bold:lon6e"
-    styles = runs_by_area(s.scene(800, 600))
-    assert styles["bold:lon6e"] == 1
-
-
 @pytest.mark.parametrize("theme", [n for n in themes.names() if themes.theme(n).get("high_contrast")])
 def test_the_special_line_keeps_7_to_1_in_the_high_contrast_themes(theme):
     t = themes.theme(theme)

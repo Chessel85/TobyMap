@@ -237,6 +237,7 @@ function handle(result, keyAt, held = false, named = false) {
   }
   else if (result.panel || result.details !== undefined) regionsDone();
   if (result.map_label !== undefined) { if (named) mapLabel = result.map_label; else setMapLabel(result.map_label); }
+  for (const o of r.toggle_items || []) tree.toggleItem(o);   // a double click on an item that only opens (P6-T83)
   if (r.focus && !focusFirst) applyFocus(r.focus);
   if (r.dialog) openDialog(r.dialog);
   if (r.report) reportUpdate(r.report);   // the report's list changed, as when its names arrive (P4-T17ba3)
@@ -3030,7 +3031,8 @@ async function boot() {
     const open = [...tree.openGroups(), ...[...tree.expanded].filter((id) => !id.startsWith("heading:"))];
     client.send({ type: "panel", open }).then((r) => { if (r) { learn(r.langs); refreshRegions(r); } }).catch(showError);
   };
-  tree = new Tree(treeEl, (id, group) => run("panel.select", { item: id, group }), null, sendOpen, sendOpen);
+  tree = new Tree(treeEl, (id, group) => run("panel.select", { item: id, group }), null, sendOpen, sendOpen,
+                  () => run("panel.go", { click: true }));
   menubar = new MenuBar($("menubar"), registry.menus, runFromMenu, moveRegion, () => mapEl.focus());
   $("loading").remove();
   $("app").removeAttribute("aria-busy");

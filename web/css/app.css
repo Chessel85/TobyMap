@@ -32,12 +32,12 @@ main { flex: 1; display: flex; min-height: 0; }
        outline: none; pointer-events: none; }
 #canvas { width: 100%; height: 100%; display: block; }
 #side { flex: 1; display: flex; flex-direction: column; min-width: 260px; max-width: 420px; background: #f5f5f5; color: #111; }
-#tree { flex: 1; overflow: auto; margin: 0; padding: 4px; list-style: none; border-bottom: 2px solid #999; }
+#tree { touch-action: manipulation; user-select: none; -webkit-user-select: none; flex: 1; overflow: auto; margin: 0; padding: 4px; list-style: none; border-bottom: 2px solid #999; }
 #tree ul { list-style: none; padding-left: 1.4em; margin: 0; }
 /* One line each, never wrapped: NVDA's say current line reads one line, so a wrapped item lost
    its direction (P2-T18d). The panel scrolls sideways instead. */
 #tree [role="treeitem"] { outline: none; padding: 2px 6px; white-space: nowrap; }
-/* What shape mode shows, in its Show group (P6-T35): bold, its own words only, not the items under it. */
+/* The active item, such as the current feature in Within or what shape mode shows (P6-T35, P6-T83): bold, its own words only, not the items under it. */
 #tree [role="treeitem"].bold { font-weight: bold; }
 #tree [role="treeitem"].bold > ul { font-weight: normal; }
 /* The layers list is the same kind of tree (P2-T18b). */
@@ -57,7 +57,13 @@ main { flex: 1; display: flex; min-height: 0; }
 /* A focused group is highlighted, but not the items inside it. */
 #tree [role="treeitem"] > ul { color: #111; background: #f5f5f5; font-weight: normal; }
 #tree [role="treeitem"]:focus { background: #0b57d0; color: #fff; }
-#tree [aria-selected="true"] { font-weight: bold; }
+/* The highlighted item stays marked, in a quieter colour, while the focus is elsewhere (P6-T83). */
+#tree [role="treeitem"][aria-selected="true"]:not(:focus) { background: #b8cdf0; color: #111; }
+/* A Windows contrast theme takes backgrounds away, so the highlight uses the theme's own colours. */
+@media (forced-colors: active) {
+  #tree [role="treeitem"][aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  #tree [role="treeitem"] > ul { forced-color-adjust: none; background: Canvas; color: CanvasText; }
+}
 #details { flex: 1; resize: none; border: 0; padding: 8px; font: inherit; background: #fff; color: #111; }
 #details:focus { box-shadow: inset 0 0 0 4px #0b57d0; outline: none; }
 dialog { width: min(40em, 90vw); border: 2px solid #444; }

@@ -21,7 +21,7 @@ def s(test_pack):
 
 
 def _details(s, identifier):
-    s.run("panel.select", item=identifier)
+    s.set_current_feature(identifier)
     return s.details().splitlines()
 
 

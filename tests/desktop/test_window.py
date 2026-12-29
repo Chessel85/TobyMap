@@ -134,7 +134,7 @@ def test_f2_f3_f4_go_where_they_should_from_each_region(window, qtbot):
 
 def test_f3_lands_on_within_first_and_then_on_the_item_last_focused(window, qtbot):
     qtbot.keyClick(window.map, Qt.Key.Key_F3)
-    assert window.tree.currentItem().text(0) == "Kent, centre 32 kilometres west"
+    assert window.tree.currentItem().text(0) == "Active, Kent, centre 32 kilometres west"
     assert window.details.toPlainText().splitlines()[0] == "Kent"
     window.tree.setCurrentItem(window.tree.topLevelItem(1).child(0))
     qtbot.keyClick(window.tree, Qt.Key.Key_F2)
@@ -1334,9 +1334,9 @@ def back_to_window(window, qtbot):
 
 def test_each_group_heading_has_its_count_and_within_its_distances(window):
     within = window.tree.topLevelItem(0)
-    assert within.text(0) == "Within, 3 items, smallest first"
+    assert within.text(0) == "Within: Kent, 3 items, smallest first"
     assert window.tree.topLevelItem(1).text(0) == "Nearby, 5 items, by distance"
-    assert within.child(0).text(0) == "Kent, centre 32 kilometres west"
+    assert within.child(0).text(0) == "Active, Kent, centre 32 kilometres west"
 
 
 def test_enter_on_a_within_item_goes_to_its_point_and_stays_in_the_panel(window, qtbot):

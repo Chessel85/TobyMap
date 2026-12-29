@@ -34,7 +34,7 @@ def test_ctrl_i_fills_the_screen_with_shape_mode_and_leaves_it(qtbot, test_pack,
     assert any(t.startswith("Shape mode: ") for t in w.announcer.texts)
     w.focus_region("panel")   # the panel starts with the Show group
     assert w.tree.currentItem() is w.tree.topLevelItem(0)
-    assert w.tree.currentItem().text(0) == "Show: " + w.session.shape.area.name
+    assert w.tree.currentItem().text(0) == "Showing " + w.session.shape.area.name
     w.dispatch("shape.toggle")
     QApplication.processEvents()
     assert w.session.shape is None and not w.isFullScreen() and w.windowTitle() == title

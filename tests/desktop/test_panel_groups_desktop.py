@@ -2,6 +2,7 @@
 and is filled when it is; Shift and a number fills its group; an item under a heading inside a group
 is level 3 to screen readers (INF-10, DP135, NFR-1)."""
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QAccessible
 from PySide6.QtWidgets import QApplication
 
@@ -82,8 +83,6 @@ def test_an_item_under_a_heading_is_level_3(window, monkeypatch):
     assert iface.parent() is tree.item_interface(heading) and tree.item_interface(heading).childCount() == 2
     window.tree.setCurrentItem(heading.child(1))
     assert window.session.panel_item == "osm:r2" and window.session.panel_group == "contains"
-    window.tree.setCurrentItem(heading)
-    assert window.session.selected is None    # a heading is not a feature
 
 
 def test_shift_8_shows_each_bookmark_list_as_a_heading_with_its_bookmarks(window):
@@ -98,3 +97,63 @@ def test_shift_8_shows_each_bookmark_list_as_a_heading_with_its_bookmarks(window
     heading = item.child(0)
     assert heading.text(0) == "Bookmarks, 1 item" and heading.childCount() == 1
     assert heading.child(0).text(0).startswith("Spot, ") and "north" in heading.child(0).text(0)
+
+
+def double_click(window, qtbot, item):
+    where = window.tree.visualItemRect(item).center()
+    qtbot.mouseClick(window.tree.viewport(), Qt.MouseButton.LeftButton, pos=where)
+    qtbot.mouseDClick(window.tree.viewport(), Qt.MouseButton.LeftButton, pos=where)
+    QApplication.processEvents()
+
+
+def test_enter_never_opens_a_group_and_a_double_click_does(window, qtbot):
+    """P6-T83: Right and Left open and close; Enter only activates. Touch has no arrow keys, so a double tap opens."""
+    bordering = top(window, "bordering")
+    window.tree.setCurrentItem(bordering)
+    at = (window.session.world.lat, window.session.world.lon)
+    window.handle(window.session.press("Enter", "panel"))
+    assert not bordering.isExpanded()
+    for is_open in (True, False):
+        double_click(window, qtbot, bordering)
+        assert bordering.isExpanded() is is_open and window.tree.currentItem() is bordering
+    assert bordering.childCount() == 5 and (window.session.world.lat, window.session.world.lon) == at
+
+
+def test_a_click_highlights_and_a_double_click_activates(window, qtbot):
+    """P6-T83: as in any Windows tree. A double click activates an item, and opens one that only opens."""
+    nearby = top(window, "nearby")
+    nearby.setExpanded(True)
+    item = nearby.child(0)
+    name, at = item.data(0, ITEM_ID), (window.session.world.lat, window.session.world.lon)
+    qtbot.mouseClick(window.tree.viewport(), Qt.MouseButton.LeftButton, pos=window.tree.visualItemRect(item).center())
+    assert window.tree.currentItem() is item and (window.session.world.lat, window.session.world.lon) == at
+    double_click(window, qtbot, item)
+    assert window.session.current_feature.id == name
+    was = nearby.isExpanded()
+    double_click(window, qtbot, nearby)
+    assert nearby.isExpanded() is not was
+
+
+def test_the_active_item_is_bold_and_the_highlight_is_not(window):
+    within = top(window, "within")
+    bold = [within.child(k).text(0) for k in range(within.childCount()) if within.child(k).font(0).bold()]
+    assert len(bold) == 1 and bold[0].startswith("Active, ")
+    window.tree.setCurrentItem(top(window, "nearby"))
+    assert not top(window, "nearby").font(0).bold()
+
+
+def test_the_highlight_is_plain_to_see_with_the_focus_and_without(window):
+    """P6-T83: Windows 11's own is a grey hardly darker than the background."""
+    from PySide6.QtGui import QPalette
+
+    tree = window.tree
+    window.show()
+    item = top(window, "nearby")
+    tree.setCurrentItem(item)
+    want = tree.palette().color(QPalette.ColorGroup.Active, QPalette.ColorRole.Highlight).name()
+    for focused in (True, False):
+        (tree if focused else window.map).setFocus()
+        QApplication.processEvents()
+        row, image = tree.visualItemRect(item), tree.viewport().grab().toImage()
+        assert image.pixelColor(row.left() + 1, row.center().y()).name() == want
+        assert (image.pixelColor(row.right() - 6, row.center().y()).name() == want) is focused   # filled, or only framed

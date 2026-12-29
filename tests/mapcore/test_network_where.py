@@ -148,11 +148,11 @@ def test_details_follow_turning_round(town):
                                               "Behind, 80 metres to Cedar Road and Ash Road."]
 
 
-def test_an_item_chosen_in_the_panel_still_has_its_own_details(town):
+def test_moving_to_an_item_of_the_panel_keeps_the_junctions_details(town):
+    """P6-T83: Details is about where you are, not the item the focus is on."""
     k = _enter(town, "Beech Road", 0)
     town.run("panel.select", item=k.feature, group="nearby")
-    assert town.details().split("\n")[0] == "Beech Road"
-    assert "Type:" in town.details().split("\n")[1] and "metres" not in town.details().split("\n")[1]
+    assert town.details().split("\n")[0] == BEECH_JUNCTION
 
 
 def test_leaving_network_mode_gives_the_feature_details_again(town):

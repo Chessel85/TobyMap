@@ -15,7 +15,6 @@ class TravelCommands:
     """Part of MapSession, which takes these methods in (P6-T64)."""
 
     def _moved(self, **extra) -> Response:
-        self.selected = None
         return Response(redraw=True, panel_stale=True, details_stale=True, panel_later=True, **extra)
 
     def _arrived(self, r: Response) -> Response:
@@ -27,7 +26,6 @@ class TravelCommands:
                                       self.settings["say_place_always"], old_near=old_near, new_near=self.near)
         self.areas = new
         r.panel_stale = r.details_stale = True
-        self.selected = None
         if text:
             r.speak(text, ASSERTIVE)
         else:
@@ -67,7 +65,6 @@ class TravelCommands:
             self._remember_place(before)
         if held:
             # The Information panel and Details wait for the release (ANN-3).
-            self.selected = None
             self.held_moves += 1
             r = Response(redraw=self._draw_due(now))
             if repeat:
@@ -283,7 +280,6 @@ class TravelCommands:
         if step_m is not None:
             w.step_index = nearest_index(w.step_list, step_m)
         self._settings_link_sync()
-        self.selected = None
 
     def _land(self, r: Response, near: bool = False) -> Response:
         """After a jump, say the whole place, as Where am I does. near is for Go to, which names a town you are

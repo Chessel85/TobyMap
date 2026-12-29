@@ -182,7 +182,6 @@ class ShapeCommands(RoamCommands, TraceCommands):
         self._shape_gen += 1
         self.shape = ShapeMode(area=area, gen=self._shape_gen)
         self._shape_fit_view()
-        self.selected = None
         self.panel_on_item, self.panel_at_group = False, SHAPE_GROUPS[0]   # the panel starts with Show (P6-T67)
         r = self.Response(redraw=True, panel_stale=True, menus_changed=True, focus={"region": "map"})
         done = self._shape_work(r)
@@ -197,7 +196,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
 
     def _shape_leave(self, said: bool = True):
         self.shape = None
-        self.selected = None   # an item of shape mode's panel, which Details knows nothing of (P6-T66)
+        self.panel_on_item = False   # not on an item of shape mode's panel
         self._shape_job = None
         self._shape_gen += 1
         r = self.Response(redraw=True, panel_stale=True, details_stale=True, menus_changed=True)
@@ -1284,14 +1283,14 @@ class ShapeCommands(RoamCommands, TraceCommands):
         return say(f"shape_mode.drive.{self._shape_drive_words_of(item)}_item", seconds=value)
 
     def _shape_listen_items(self) -> list[dict]:
-        """The Listen group: the ways to hear the shape, in the order of LISTEN, the one chosen said first as Selected and
+        """The Listen group: the ways to hear the shape, in the order of LISTEN, the one chosen said first as Active and
         bold; with driving chosen, its beacons; then what can be set for the one chosen."""
         t = templates()["shape_mode"]
         labels = []
         for value in LISTEN:
             chosen = self.settings["shape_listen"] == value
             label = t["drive"]["choices"][value]
-            labels.append((value, t["chosen"].format(what=label) if chosen else label, chosen))
+            labels.append((value, say("panel.active", what=label) if chosen else label, chosen))
         listen = self.settings["shape_listen"]
         if listen == "drive":
             labels += [(b, self._shape_beacon_words(b), False) for b in D.BEACONS]
@@ -1315,7 +1314,9 @@ class ShapeCommands(RoamCommands, TraceCommands):
                                    "distance_m": 0.0, "bearing_deg": 0.0} for i, line in enumerate(d["numbers"])]}
                     for d in s.described]
         empty = t["empty_working"] if s.working else say("shape_mode.none")
-        groups = [{"id": "shape_choice", "label": t["groups"]["choice"].format(name=name),
+        # What is shown can be in a closed group of islands, so the heading names it (P6-T83).
+        show = t["groups"]["choice"].format(what=name if s.choice == "whole" else self._shape_choice_words())
+        groups = [{"id": "shape_choice", "label": show,
                    "items": self._shape_show_tree(), "empty": None, "filled": True},
                   {"id": "shape_listen", "label": t["groups"]["listen"], "items": self._shape_listen_items(),
                    "empty": None, "filled": True},
@@ -1339,7 +1340,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
     def _shape_show_tree(self) -> list[dict]:
         """The Show group (P6-T33, P6-T35): the area, closed at first, opening to its groups of islands and its parts
         not in a group, largest first; each group opens to the groups and parts in it. Each level lists its largest
-        PANEL_FIRST, then Run report for every one of them. What is shown is "Selected, Great Britain", and bold.
+        PANEL_FIRST, then Run report for every one of them. What is shown is "Active, Great Britain", and bold.
         Enter shows any of them alone."""
         s = self.shape
         t = templates()["shape_mode"]
@@ -1349,7 +1350,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
             return s.tree[1]
 
         def item(id_, label, chosen, level, children=None):
-            label = words.sentence_start(t["chosen"].format(what=label) if chosen else label)
+            label = say("panel.active", what=label) if chosen else words.sentence_start(label)
             out = {"id": id_, "label": label, "level": level, "name": label, "distance_m": 0.0, "bearing_deg": 0.0}
             if chosen:
                 out["bold"] = True
@@ -1399,7 +1400,8 @@ class ShapeCommands(RoamCommands, TraceCommands):
         return tree
 
     def _shape_panel_go(self, item: str):
-        """Enter on an item of shape mode's panel: the area, a group or a part is shown alone; a measure is said."""
+        """Enter on an item of shape mode's panel: the area, a group or a part is shown alone; a measure's number is
+        said."""
         kind, _sep, value = item[len("shape:"):].partition(":")
         if kind == "choice" and value == "whole":
             return self._shape_choose("whole")
@@ -1407,8 +1409,6 @@ class ShapeCommands(RoamCommands, TraceCommands):
             return self._shape_choose("part", int(value))
         if kind == "group" and value.isdigit():
             return self._shape_choose("group", int(value))
-        if kind == "measure" and value in M.MEASURE_KEYS:
-            return self._shape_say_measure(M.MEASURE_KEYS.index(value) + 1)
         if kind == "measure":   # one of its numbers (P6-T68)
             line = next((i["label"] for g in self._shape_groups() for m in g["items"]
                          for i in m.get("children", ()) if i["id"] == item), "")
@@ -1420,8 +1420,6 @@ class ShapeCommands(RoamCommands, TraceCommands):
                 return self._shape_turn()
             if value == EDGE or value in COLOUR_FIELDS:
                 return self._shape_view_box_open(value)
-            if value == "colours":
-                return self._shape_colours()
         return self.Response()
 
     def _shape_go_to_group(self, group: str):

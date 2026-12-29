@@ -337,7 +337,7 @@ def test_the_panel_has_within_and_nearby_with_levels(test_pack):
     s = MapSession(packs=[test_pack], saved_state={"lat": 43.08, "lon": -79.08, "zoom_m": 5000, "step_m": 100})
     s.start()
     within, nearby, _crossed = s.panel()[:3]
-    assert [i["label"].split(",")[0] for i in within["items"]] == ["Niagara Region", "Ontario", "Canada"]
+    assert [i["name"] for i in within["items"]] == ["Niagara Region", "Ontario", "Canada"]
     assert all(", centre " in i["label"] for i in within["items"])   # its centre's distance and direction (P2-T17k)
     assert nearby["items"][0]["label"].startswith("United States, 410 metres east")
     assert all(i["level"] == 1 for g in (within, nearby) for i in g["items"])
@@ -454,12 +454,23 @@ def test_overlapping_says_areas_lines_crossing_and_along_and_a_lines_areas():
     assert say("overlapping.none", name="Brockenhurst") == "Nothing overlaps Brockenhurst."
 
 
-def test_selecting_an_item_shows_it_in_details_and_clears_on_a_move(session):
-    session.world.step_index = 0
-    session.run("panel.select", item=session.areas[-1].id)
-    assert session.details().splitlines()[0] == "United Kingdom"
-    session.run("move.north")
+def test_moving_through_the_panel_changes_neither_details_nor_the_map(session):
+    """P6-T83: only Enter activates an item, so Details stays with the current feature and nothing is drawn."""
+    r = session.run("panel.select", item=session.areas[-1].id, group="within")
+    assert not (r.redraw or r.details_stale or r.panel_stale or r.announcements or r.sounds)
     assert session.details().splitlines()[0] == "Kent"
+    assert not session.scene(400, 300)["highlight"]
+
+
+def test_the_current_feature_is_the_active_item_of_within(session):
+    """P6-T83: said first as Active, and bold; Enter on another makes that one active."""
+    def within():
+        return next(g for g in session.panel() if g["id"] == "within")["items"]
+    assert [i["name"] for i in within() if i.get("bold")] == ["Kent"] == [i["name"] for i in within() if i["label"].startswith("Active, ")]
+    session.run("panel.select", item=session.areas[-1].id, group="within")
+    assert [i["name"] for i in within() if i.get("bold")] == ["Kent"]   # moving to it is not choosing it
+    session.press("Enter", "panel")
+    assert [i["name"] for i in within() if i.get("bold")] == ["United Kingdom"]
 
 
 def test_details_name_type_parents_area_and_source(session):

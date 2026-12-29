@@ -4,6 +4,17 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+29 December 2026: P6-T83 done, from the PO's review of the Information panel (INF-10, TCH-5, VIS-1): highlight and activate are separate, as in a Windows tree.
+
+* Enter opened and closed items at first, with "Go to West Sussex" and "All of the Hebrides" as first items. The PO found that poor, so Enter now only activates; it is silent on an item that only opens.
+* A double click in either shell is panel.go with click=True, which also opens or closes an item that only opens: Response.toggle_items names each, so what a browser joins while busy does not open the wrong item.
+* By touch, a neighbour, a stretch of coast, a line in Overlapping, and a group of islands open only with the arrow drawn beside them, which a phone's screen reader may not reach.
+* MapSession.selected is gone. Details, W and the map are about the current feature. The renderer can still draw a highlight (scene.steps' highlight), but nothing asks for one.
+* Windows 11's own highlight is #f5f5f5 on white, so desktop/panel_tree.py draws its own, in the palette's colours. The Layers list and the World list use the same tree, so they have it too; their keys and clicks are as before.
+* The web's bold used to mark the highlighted item. It now marks only the active one, and the highlight keeps a pale blue when the focus is elsewhere.
+* The answers of the format 6 samples were made again for the word Active; the sample packs were not.
+* Not tried with NVDA or on a touch screen.
+
 29 December 2026: P6-T79 and P6-T80 done, at the PO's word (DP301; INF-1, NAV-5): each country's own words for its levels, and the territories that keep left. The packs are not built again yet (P6-T81), so nothing sounds different until they are.
 
 * The fallback words are given by the writing stage, not the application, so the installed England pack still says "county of England".

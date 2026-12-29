@@ -100,7 +100,6 @@ class DrivingCommands:
         self.driving = "network" if self.world.network is not None else "north" if facing else self._last_arrow
         self._drive_due = self.clock() + self._drive_interval()
         self._remember_place()   # a drive is one place to go back to, where it started (DP142)
-        self.selected = None
         self.held_moves = 0
         self._crossed_clear()   # the drive is the move Passed over is about (P5-T6c)
         self._drive_along = set()
@@ -123,7 +122,6 @@ class DrivingCommands:
         result = self.world.step(self.driving, turn_deg=self.settings["turn_deg"])
         if not result.moved:
             return self._drive_end(blocked=True)
-        self.selected = None
         self.held_moves += 1
         self._hold_path(result.path)
         r = Response(redraw=self._draw_due(now)).earcon("tick")

@@ -76,7 +76,7 @@ def labels(s):
 
 
 def test_it_is_in_the_listen_group_after_roaming_with_its_time(s):
-    assert labels(s) == ["Raster scan", "Roaming", "Selected, Tracing the edge", "Driving", "Following a beacon",
+    assert labels(s) == ["Raster scan", "Roaming", "Active, Tracing the edge", "Driving", "Following a beacon",
                          "Speed: 10 seconds for a circle filling the view"]
 
 

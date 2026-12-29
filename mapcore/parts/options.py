@@ -268,10 +268,6 @@ class OptionCommands:
             return Response().speak(say("settings.bad_value"), ASSERTIVE)
         self._panel_cache = None
         self.areas = self._here()
-        if self.selected and self.store.feature(self.selected) is not None                 and not self.layers.is_on(self.store.feature(self.selected).layer):
-            self.selected = None
-        if self._bookmark_of_id(self.selected) is not None and not self._bookmarks_layer_on():   # P4-T8f, SCP-6
-            self.selected = None
         return Response(settings_changed=True, redraw=True, panel_stale=True, details_stale=True)
 
     def _remap(self, command: str, key: str, **_a) -> Response:

@@ -35,7 +35,7 @@ def _add(s, identifier):
 
 
 def _details_line(s, identifier):
-    s.run("panel.select", item=identifier)
+    s.set_current_feature(identifier)
     return next((t for t in s.details().splitlines() if t.startswith("About ") and "north to south" not in t), None)
 
 
@@ -99,7 +99,7 @@ def test_details_says_nothing_with_an_empty_list(s):
 def test_details_compares_with_the_nearest_in_size_after_width_and_height(s):
     _add(s, ENGLAND)
     _add(s, UK)
-    s.run("panel.select", item=HAMPSHIRE)
+    s.set_current_feature(HAMPSHIRE)
     lines = s.details().splitlines()
     i = next(k for k, t in enumerate(lines) if t.endswith("north to south."))
     # 3,700 against 23,400 (6.3 times) and 249,000 (67 times): England is nearer; 1/6.3 is nearest a fifth

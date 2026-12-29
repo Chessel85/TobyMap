@@ -36,10 +36,40 @@ from __future__ import annotations
 import shiboken6
 from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import (QAccessible, QAccessibleAttributesInterface, QAccessibleEvent, QAccessibleInterface,
-                           QAccessibleStateChangeEvent)
-from PySide6.QtWidgets import QAccessibleWidget, QTreeWidget, QTreeWidgetItem
+                           QAccessibleStateChangeEvent, QPalette, QPen)
+from PySide6.QtWidgets import (QAccessibleWidget, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QTreeWidget,
+                               QTreeWidgetItem)
 
 NULL_POINTER = shiboken6.VoidPtr(0)
+
+
+class HighlightDelegate(QStyledItemDelegate):
+    """Draws the highlighted item (P6-T83). Windows 11's own style marks it with a grey hardly darker than the
+    background, too faint for a partially sighted user. Here it is filled with Windows' highlight colour while the tree
+    has the focus, and framed in it while the focus is elsewhere. The colours are the palette's, so a contrast theme's
+    are used in one."""
+
+    def paint(self, painter, option, index):
+        if index != self.parent().currentIndex():
+            super().paint(painter, option, index)
+            return
+        option = QStyleOptionViewItem(option)
+        colours, focused = option.palette, self.parent().hasFocus()
+        highlight = colours.color(QPalette.ColorGroup.Active, QPalette.ColorRole.Highlight)
+        painter.fillRect(option.rect, highlight if focused else colours.color(QPalette.ColorRole.Base))
+        if not focused:
+            painter.save()
+            painter.setPen(QPen(highlight, 2))
+            painter.drawRect(option.rect.adjusted(1, 1, -1, -1))
+            painter.restore()
+        # The words are then drawn as on any other item, in the colour that goes with the fill.
+        option.state &= ~(QStyle.StateFlag.State_Selected | QStyle.StateFlag.State_HasFocus | QStyle.StateFlag.State_MouseOver)
+        words = colours.color(QPalette.ColorGroup.Active,
+                              QPalette.ColorRole.HighlightedText if focused else QPalette.ColorRole.Text)
+        for role in (QPalette.ColorRole.Text, QPalette.ColorRole.WindowText):
+            colours.setColor(role, words)
+        option.palette = colours
+        super().paint(painter, option, index)
 
 
 class PanelTree(QTreeWidget):
@@ -48,6 +78,7 @@ class PanelTree(QTreeWidget):
     def __init__(self):
         install_accessible_factory()
         super().__init__()
+        self.setItemDelegate(HighlightDelegate(self))
         self.expanded.connect(self._expanded_or_collapsed)
         self.collapsed.connect(self._expanded_or_collapsed)
         self.itemChanged.connect(self._item_changed)

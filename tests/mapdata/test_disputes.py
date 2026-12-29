@@ -41,7 +41,7 @@ def test_in_crimea_where_am_i_says_crimea_disputed(test_pack):
 
 def test_crimeas_details_name_russia_and_ukraine_as_claimants_and_natural_earths_view(test_pack):
     s = session_at(test_pack, SIMFEROPOL)
-    s.run("panel.select", item=CRIMEA)
+    s.set_current_feature(CRIMEA)
     lines = s.details().splitlines()
     s.store.close()
     assert lines[:5] == ["Crimea", "Type: disputed land", "This land is disputed.", "Claimed by: Russia, Ukraine",

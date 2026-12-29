@@ -130,7 +130,9 @@ def test_enter_and_space_work_on_a_bordering_item(swiss):
     france = next(i for i in items if i["name"] == "France")
     assert swiss.run("panel.hear", item=france["id"], group="bordering").label.startswith("France, ")
     lat, lon = swiss._point_of(swiss.store.feature(france["id"]))   # its own point (P3-T19g)
+    assert france["expandable"]   # Enter goes there though it opens: only Right and Left open it (P6-T83)
     r = swiss.run("panel.go", item=france["id"], group="bordering")
+    assert not r.toggle_items
     assert (swiss.world.lat, swiss.world.lon) == pytest.approx((lat, lon))
     assert r.focus == {"region": "panel", "group": "bordering", "heading": True}
 
@@ -178,11 +180,6 @@ def test_a_heading_inside_a_group_is_not_selected():
     h = panel_table.heading("regions", "Regions, 2", [panel_table.item("a", "A", "A", 1.0, 10.0)])
     assert panel_table.is_heading(h["id"]) and h["children"][0]["level"] == 2
     assert [i["id"] for i in panel_table.walk([h])] == [h["id"], "a"]
-
-
-def test_selecting_a_heading_clears_the_selection(swiss):
-    swiss.run("panel.select", item="heading:regions", group="contains")
-    assert swiss.selected is None
 
 
 # Contains and Overlapping (P3-T4b, P3-T4c, P3-T29e; INF-1, INF-5, INF-6, DP70) --------------------
@@ -299,7 +296,7 @@ def test_a_group_whose_first_order_is_natural_has_it_in_its_cycle(hants):
 
 
 def test_headings_say_their_order_after_the_count_and_an_empty_one_says_none(swiss, hants):
-    assert group(hants.panel(), "within")["label"] == "Within, 3 items, smallest first"
+    assert group(hants.panel(), "within")["label"] == "Within: Hampshire, 3 items, smallest first"
     assert group(hants.panel(), "nearby")["label"].endswith(", by distance")
     swiss.set_current_feature("osm:r1155955")   # Liechtenstein
     empty = group(swiss.panel(open={"overlapping"}), "overlapping")
@@ -339,53 +336,6 @@ def test_ctrl_enter_on_an_item_opens_the_bookmark_dialog(swiss):
     assert registry.default_key("panel.bookmark") == "Ctrl+Enter"
 
 
-# The map's highlight for an item of each new group (P3-T4f, VIS-1) ------------------------------
-# The highlight colours keep 7 to 1 in the high contrast themes: tests/mapcore/test_themes_and_names.py
-# checks the highlight outline on its fill for every theme.
-
-def _highlighted(session, gid, item_id):
-    """Whether the frame marks the item: a shape, a line run or a marker is in the highlight style."""
-    from mapcore.render import scene as scene_mod
-    session.run("panel.select", item=item_id, group=gid)
-    f = session.scene(800, 600)
-    lines = any(a == item_id and st == scene_mod.HIGHLIGHT_LINE_STYLE
-                for a, st in zip(f["line_area"], f["line_style"].tolist()))
-    return bool(f["highlight"]) or lines, f
-
-
-def test_the_map_highlights_an_item_of_each_new_group(test_pack):
-    s = MapSession(packs=[test_pack], saved_state=dict(HAMPSHIRE))
-    s.start()
-    s.set_current_feature(s.areas[1].id)                                  # England holds the river and the county
-    listed = [c for h in group(s.panel(open={"contains"}), "contains")["items"] for c in h["children"]]
-    contains = next(c for c in listed if c["name"] == "River Itchen")     # a line
-    county = next(c for c in listed if c["name"] == "Hampshire")          # an area
-    for gid, item in (("contains", contains), ("contains", county)):
-        marked, _ = _highlighted(s, gid, item["id"])
-        assert marked, f"{item['name']} in {gid} is in view but not highlighted"
-    s.store.close()
-
-
-def test_a_bordering_item_is_highlighted_and_one_out_of_view_does_not_fail(test_pack):
-    """France at 1,000 km is in view; at 1 km it is not. Its large outer ring may still be kept for
-    its bounding box, so only that the frame builds and every highlight index is valid is checked."""
-    for zoom in (1_000_000, 1000):
-        s = MapSession(packs=[test_pack], saved_state=dict(SWITZERLAND, zoom_m=zoom))
-        s.start()
-        france = next(i for i in group(s.panel(open={"bordering"}), "bordering")["items"] if i["name"] == "France")
-        marked, frame = _highlighted(s, "bordering", france["id"])
-        assert all(0 <= i < len(frame["shape_area"]) for i in frame["highlight"])
-        if zoom == 1_000_000:
-            assert marked
-        s.store.close()
-
-
-def test_an_overlapping_item_of_an_unfilled_layer_is_highlighted(hants):
-    # The P3-T4f finding, fixed by P3-T23: a layer that is not filled is still outlined, so its shapes are drawn.
-    item = group(hants.panel(open={"overlapping"}), "overlapping")["items"][0]["children"][0]
-    assert _highlighted(hants, "overlapping", item["id"])[0]
-
-
 def test_within_lists_an_island_and_an_area_of_one_name_on_the_same_land_once(hants, monkeypatch):
     """P4-T14k, DP198: Space says Sark once, "Sark, Guernsey, Europe", as its county, region and island are the
     same land; Within listed "Sark" three times, the island after Guernsey."""
@@ -403,7 +353,7 @@ def test_within_lists_an_island_and_an_area_of_one_name_on_the_same_land_once(ha
     hants._panel_cache = None
     within = group(hants.panel(), "within")
     assert [i["id"] for i in within["items"]] == ["county", "gg", "eu"]
-    assert within["label"] == "Within, 3 items, smallest first"
+    assert within["label"] == "Within: Sark, 3 items, smallest first"
 
 
 def test_within_sorts_by_size_alone_so_territorial_waters_come_before_a_larger_ocean(hants, monkeypatch):

@@ -177,10 +177,7 @@ class BookmarkCommands:
         return near[np.argsort(distances[near], kind="stable")].tolist()
 
     def _details_bookmark(self):
-        """The bookmark Details is about (P4-T8d): the selected item, when it is a bookmark, or the current bookmark
-        when no item is selected. None when Details is about a feature."""
-        if self.selected:
-            return self._bookmark_of_id(self.selected)
+        """The bookmark Details is about (P4-T8d): the current one. None when Details is about a feature."""
         return self.current_bookmark
 
     def _bookmark_details(self, mark) -> str:

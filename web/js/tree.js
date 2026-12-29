@@ -5,8 +5,12 @@
 // Keys: Up and Down move through visible items, Right opens a group or goes to
 // its first item, Left closes a group or goes to its parent, Home and End go
 // to the first and last item. Typing a letter jumps to the next item starting
-// with it. Enter is the registry's Go there (P2-T17k), as on the desktop, so it does not
-// open or close a group.
+// with it. Enter is the registry's panel.go (P2-T17k), as on the desktop, and never opens or closes an item. A
+// double click on one that only opens does: the core says so, and the page calls toggleItem (P6-T83).
+//
+// With onActivate, as the Information panel has, a click only highlights an item, a click on its arrow opens or
+// closes it, and a double click calls onActivate, as in a Windows tree (P6-T83). Without it, as in the layers list
+// and the world tree, a click opens and closes a group.
 //
 // An item can hold items of its own, to any depth, such as a region under Contains' "Regions 13"
 // (P3-T4a): each has its aria-level. A group the core has not filled yet ("filled" false) can still be
@@ -48,8 +52,17 @@ function wholeLang(li, label) {
   else li.removeAttribute("lang");
 }
 
+// Whether a click was on an item's arrow, which its style draws before its words.
+function onArrow(item, e) {
+  const words = document.createRange();
+  words.selectNodeContents(item);
+  words.setEnd(item, [...item.childNodes].findIndex((n) => n.nodeType === Node.ELEMENT_NODE && n.getAttribute("role") === "group"));
+  const first = words.getClientRects()[0];
+  return Boolean(first) && e.clientX < first.left;
+}
+
 export class Tree {
-  constructor(element, onSelect, onToggle = null, onOpen = null, onItem = null) {
+  constructor(element, onSelect, onToggle = null, onOpen = null, onItem = null, onActivate = null) {
     this.el = element;
     this.onSelect = onSelect;
     this.onToggle = onToggle;
@@ -65,11 +78,19 @@ export class Tree {
     this.el.addEventListener("click", (e) => {
       const item = e.target.closest('[role="treeitem"]');
       if (!item) return;
-      if (item.hasAttribute("aria-expanded")) this._toggle(item);
+      if (onActivate) {
+        if (item.hasAttribute("aria-expanded") && onArrow(item, e)) this._toggle(item);
+      } else if (item.hasAttribute("aria-expanded")) this._toggle(item);
       else if (item.hasAttribute("aria-checked")) this._check(item);
       this._setCurrent(item, true);
       e.stopPropagation();
     });
+    if (onActivate) {
+      this.el.addEventListener("dblclick", (e) => {
+        const item = e.target.closest('[role="treeitem"]');
+        if (item && !(item.hasAttribute("aria-expanded") && onArrow(item, e))) onActivate();
+      });
+    }
   }
 
   // Bring the tree up to date in place: existing items keep their identity and only change their
@@ -262,6 +283,14 @@ export class Tree {
     if (open) this.expanded.add(gid); else this.expanded.delete(gid);
     if (top && was !== open && this.onOpen) this.onOpen(this.openGroups());
     if (!top && was !== open && this.onItem) this.onItem(item.dataset.id, open);
+  }
+
+  toggleItem({ group, item }) {   // a double click on an item that only opens (P6-T83)
+    const g = this._byId(`group:${group}`);
+    const li = item ? g && this._byId(item, g) : g;
+    // On the words of an empty group, which have no id, there is nothing to open or close.
+    if (!li || (!item && this.current !== g && g.contains(this.current) && !this.current.dataset.id)) return;
+    if (li.hasAttribute("aria-expanded")) this._toggle(li);
   }
 
   _toggle(item) {

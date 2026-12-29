@@ -56,16 +56,16 @@ def test_going_to_a_station_by_enter_puts_it_first_in_within(session):
     go_to(session, "Southampton Central")
     assert session.current_feature.name == "Southampton Central"
     got = labels(session)
-    assert got[0] == "Southampton Central, here", got
+    assert got[0] == "Active, Southampton Central, here", got
     assert all(", centre " in l for l in got[1:]) and len(got) > 1
-    assert within(session)["label"].startswith("Within, %d items" % len(got))
+    assert within(session)["label"].startswith("Within: Southampton Central, %d items" % len(got))
 
 
 def test_going_to_a_station_by_search_puts_it_first_in_within(session):
     found = next(f for f in session.store.search("Southampton Central") if f.name == "Southampton Central")
     session.search_go(found.id)
     assert session.current_feature.name == "Southampton Central"
-    assert labels(session)[0] == "Southampton Central, here"
+    assert labels(session)[0] == "Active, Southampton Central, here"
 
 
 def test_going_to_the_river_puts_it_first_then_the_areas_as_where_am_i_says(session):
@@ -73,7 +73,7 @@ def test_going_to_the_river_puts_it_first_then_the_areas_as_where_am_i_says(sess
     go_to(session, "River Itchen")
     assert session.current_feature.name == "River Itchen"
     got = labels(session)
-    assert got[0] == "River Itchen, here", got
+    assert got[0] == "Active, River Itchen, here", got
     assert [l.split(",")[0] for l in got[1:]] == [l.split(",")[0] for l in areas_only(session)]
     assert len(got) == len(areas_only(session)) + 1
 
@@ -81,11 +81,11 @@ def test_going_to_the_river_puts_it_first_then_the_areas_as_where_am_i_says(sess
 def test_one_step_away_the_current_feature_is_the_area_and_the_item_goes(session):
     place(session, 50.95, -1.40)
     go_to(session, "River Itchen")
-    assert labels(session)[0].startswith("River Itchen")
+    assert labels(session)[0].startswith("Active, River Itchen")
     session.run("move.north")
     session.release()
     assert session.current_feature.name != "River Itchen"
-    assert not any(l.startswith("River Itchen") for l in labels(session))
+    assert not any("River Itchen" in l for l in labels(session))
 
 
 def test_stepping_onto_a_place_does_not_make_it_the_current_feature(session):
@@ -108,7 +108,7 @@ def test_the_item_is_measured_to_the_lines_nearest_point_and_enter_goes_there(se
     session.set_current_feature(next(i["id"] for g in session.panel() if g["id"] == "nearby" for i in g["items"]
                                      if i["label"].startswith("River Itchen")))
     first = within(session)["items"][0]
-    assert first["label"].startswith("River Itchen, ") and not first["label"].endswith("here")
+    assert first["label"].startswith("Active, River Itchen, ") and not first["label"].endswith("here")
     spot = session._spots[("within", first["id"])]
     assert spot[0].name == "River Itchen" and spot[1:] != (session.world.lat, session.world.lon)
 

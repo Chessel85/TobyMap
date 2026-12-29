@@ -32,6 +32,9 @@ Each item is a dict the shells show as it is:
 * label: the words shown and said.
 * level: 1 for an item straight under the group, 2 for one under a heading, and so on.
 * children: for a heading, the items under it.
+* expandable: True for an item that can be opened before it has children. Right and Left open
+  and close it, never Enter (P6-T83).
+* bold: True for the active item, whose label starts "Active," too.
 * name, distance_m and bearing_deg: the sort keys. bearing_deg is clockwise from ahead, 0 to 360.
 """
 from __future__ import annotations
@@ -69,6 +72,11 @@ GROUPS: dict[str, Group] = {g.id: g for g in [
 def is_heading(item_id: str | None) -> bool:
     """A heading inside a group, such as Contains' "Regions 13": not a feature."""
     return bool(item_id) and str(item_id).startswith(HEADING_PREFIX)
+
+
+def opens(entry: dict) -> bool:
+    """Whether an item opens and closes (P6-T83)."""
+    return bool(entry.get("expandable") or entry.get("children"))
 
 
 def item(feature_id: str, label: str, name: str, distance_m: float, bearing_deg: float, level: int = 1) -> dict:

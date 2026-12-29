@@ -26,6 +26,10 @@ class Response:
     panel_stale: bool = False
     details_stale: bool = False
     focus: dict | None = None
+    # A double click on an item of the Information panel that only opens: the shell opens or closes each of these,
+    # {"group", "item"}, as Right and Left do; item is None for the group's own heading (P6-T83, INF-10). It is named, as
+    # the focus can have moved on before a browser has the answer.
+    toggle_items: list[dict] = field(default_factory=list)
     dialog: dict | None = None
     action: str | None = None
     settings_changed: bool = False

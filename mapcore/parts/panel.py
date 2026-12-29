@@ -58,7 +58,18 @@ class PanelCommands:
             if hit is None or hit[0] != mine:
                 hit = cached[gid] = (mine, self._fill_group(gid, current, base["heading"]))
             out.append(hit[1])
-        return [self._in_chosen_order(g) for g in out]
+        return [self._in_chosen_order(self._with_active(g)) for g in out]
+
+    def _with_active(self, g: dict) -> dict:
+        """Within with the current feature said first as Active, and bold, and its name in the
+        heading, "Within: England, 8 items" (P6-T83, INF-10, LOC-4), as a copy. None is marked at a current bookmark, or where the current feature is not in the list."""
+        current = self.current_feature if g["id"] == "within" and self.current_bookmark is None else None
+        active = next((i for i in g["items"] if current is not None and i["id"] == current.id), None)
+        if active is None:
+            return g
+        heading = say("panel.active_heading", group=say("panel.within"), name=active["name"])
+        return dict(g, label=self._count_label(heading, g["items"]), items=[dict(i, label=say("panel.active", what=i["label"]), bold=True) if i["id"] == current.id
+                              else i for i in g["items"]])
 
     def _subgroup_sorts(self, gid: str) -> tuple:
         """The orders chosen for a group's subgroups alone, as which items a long one shows can follow them: its
@@ -520,19 +531,17 @@ class PanelCommands:
         return Response(focus={"region": "panel", "group": group or "within", "item": item}, panel_stale=True)
 
     def _select(self, item: str | None = None, group: str | None = None, **_a) -> Response:
-        """The item focused in the Information panel, and its group (within, nearby or crossed).
+        """The item focused in the Information panel, and its group (within, nearby or crossed). Moving through the
+        list does nothing else, as it is only Enter that activates (P6-T83, INF-10): Details and the map stay with
+        the current feature. In shape mode's Show group a tone says where the item lies (P6-T30).
         A group heading comes with no item: F3 still goes back to the item last focused, but
         Hear its direction is then on the heading, not on that item (P2-T17f)."""
+        moved = not self.panel_on_item or item != self.panel_item
         self.panel_on_item = bool(item)
         self.panel_at_group = group or self.panel_at_group
         if item:
             self.panel_item, self.panel_group = item, group
-        if panel_table.is_heading(item):   # a heading inside a group, such as Contains' "Regions 13"
-            item = None
-        if item == self.selected:
-            return Response()
-        self.selected = item
-        r = Response(redraw=True, details_stale=True)
-        if self.shape is not None and item:
+        r = Response()
+        if self.shape is not None and item and moved:
             r.sweep = self._shape_item_beep(item)   # where the part or group lies (P6-T30, P6-T33)
         return r

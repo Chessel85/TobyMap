@@ -99,3 +99,32 @@ def test_an_island_group_is_an_item_though_its_id_starts_as_a_headings_does(page
     }""")
     assert chosen[0] == ["group:record:british-isles", "within"]   # an item, not a heading
     assert chosen[-1] == [None, "within"]   # the heading is still a heading
+
+
+def test_clicks_enter_and_the_active_item(page, site_url):
+    """P6-T83: a click highlights, a click on the arrow opens and closes, Enter never does; a double click activates, or
+    opens an item that only opens; bold is
+    the active item alone, and the highlight stays when the focus leaves the panel."""
+    app = open_app(page, site_url, state=SWITZERLAND)
+    app.keyboard.press("Shift+Digit3")
+    app.wait_for_function(f"{BORDERING}.querySelectorAll('[role=treeitem]').length === 5")
+    app.evaluate(f"{BORDERING}.focus()")
+    app.keyboard.press("Enter")
+    app.evaluate(f"{BORDERING}.id = 'bordering-group'")
+    for state in ("false", "true"):   # had Enter closed it, the first double click would open it
+        app.locator("#bordering-group").dblclick(position={"x": 60, "y": 10})
+        app.wait_for_function(f"{BORDERING}.getAttribute('aria-expanded') === '{state}'")
+    germany = f"[...{BORDERING}.querySelectorAll('[role=treeitem]')].find(i => i.dataset.id && i.textContent.startsWith('Germany'))"
+    app.evaluate(f"{germany}.id = 'germany'")
+    row = app.locator("#germany")
+    row.click(position={"x": 60, "y": 10})
+    assert row.get_attribute("aria-selected") == "true" and row.get_attribute("aria-expanded") == "false"
+    assert app.evaluate("getComputedStyle(document.getElementById('germany')).fontWeight") == "400"
+    row.click(position={"x": 10, "y": 10})   # its arrow
+    assert row.get_attribute("aria-expanded") == "true"
+    app.wait_for_function("document.querySelectorAll('#germany [role=treeitem]').length > 1")
+    app.keyboard.press("F2")
+    app.wait_for_function("document.activeElement.id === 'map'")
+    assert app.evaluate("getComputedStyle(document.getElementById('germany')).backgroundColor") == "rgb(184, 205, 240)"
+    row.dblclick(position={"x": 60, "y": 10})   # it opens, but is also a place to go
+    app.wait_for_function("[...document.querySelectorAll('#tree .bold')].some(i => i.textContent.startsWith('Active, Germany'))")

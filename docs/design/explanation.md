@@ -505,7 +505,7 @@ The map is drawn from the pack, not from a separate picture. The core chooses wh
 * Only the tiles that touch the view are read. Their shapes are then cut to the part of the world in view, so a country's whole outline never has to be drawn to show a corner of it.
 * Points less than about a pixel apart are joined into one, which is why a picture stays near 10,000 to 25,000 points.
 * The edges that exist only because a shape was cut along a pack tile, the 180 degree line or the South Pole are marked. They are filled in but never outlined, so Fiji and Russia look whole across the line.
-* Oceans are drawn first, then countries, then first-level divisions on top. The area you are in has a thicker outline, and the item chosen in the Information panel is highlighted.
+* Oceans are drawn first, then countries, then first-level divisions on top. The area you are in has a thicker outline.
 
 ## How several packs work together
 

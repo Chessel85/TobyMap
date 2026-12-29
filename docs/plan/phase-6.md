@@ -916,6 +916,12 @@ Agreed with you on 29 December 2026. US states were called regions because the t
 * [ ] P6-T81: build the World pack again from official-names, about 4 and a quarter hours by the last build's times, then Louisville and San Diego, a few minutes each. England does not need it for these names.
 * [ ] P6-T82: read the World's quality report, check places in the United States, Canada, Australia, France and Guam, and publish the three packs at your word.
 
+# The Information panel in the standard Windows way
+
+Agreed with you on 29 December 2026.
+
+* [x] P6-T83: moving through the Information panel, in normal and shape mode, only highlights; Enter or a double click activates an item; Right and Left open and close, never Enter, though a double click opens an item that only opens; the active item is said "Active," first, drawn bold, and named in the headings of Within and Show; Details and the map stay with the current feature. Desktop and web. Requirements: INF-10, TCH-5, VIS-1. Opus.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

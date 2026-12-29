@@ -19,7 +19,7 @@ def _details_of(pack, lat, lon, name):
     s.start()
     try:
         area = next(a for a in s.store.at(lat, lon) if a.name == name)
-        s.run("panel.select", item=area.id)
+        s.set_current_feature(area.id)
         return s.details().splitlines(), s
     finally:
         s.store.close()
@@ -86,7 +86,7 @@ def test_a_line_or_a_place_has_no_width_and_height(test_pack):
     try:
         near = s.store.nearby(s.world.lat, s.world.lon, 200_000, limit=50, exclude={a.id for a in s.areas})
         line = next(n.area for n in near if s._geometry(n.area) != "area")
-        s.run("panel.select", item=line.id)
+        s.set_current_feature(line.id)
         assert not any(t.endswith("north to south.") for t in s.details().splitlines())
     finally:
         s.store.close()

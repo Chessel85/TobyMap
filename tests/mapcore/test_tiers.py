@@ -28,7 +28,7 @@ def session(test_pack):
 
 
 def details_type(session, item):
-    session.run("panel.select", item=item)
+    session.set_current_feature(item)
     return next(line for line in session.details().splitlines() if line.startswith("Type: "))
 
 
@@ -40,7 +40,7 @@ def test_each_area_has_its_tier_and_the_pack_lists_the_tiers(session):
 
 def test_in_hampshire_within_lists_hampshire_england_and_the_united_kingdom_in_order(session):
     # The test pack has no continents layer; on the world pack Europe follows (mapdata inspect).
-    within = [i["label"].split(",")[0] for g in session.panel() if g["id"] == "within" for i in g["items"]]
+    within = [i["name"] for g in session.panel() if g["id"] == "within" for i in g["items"]]
     assert within == ["Hampshire", "England", "United Kingdom"]
     assert spoken(session.press("Space")) == ["Hampshire, England, United Kingdom"]
 

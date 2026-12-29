@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.27, 19 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.28, 29 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.28
+
+From your review of the Information panel, 29 December 2026 (task P6-T83).
+
+* INF-10: moving through the panel does nothing but highlight the item, and in shape mode play its position tone. Details and the map no longer follow it. Enter or a double click activates an item that does not open, and opens or closes one that does. The active item is said "Active," first and drawn bold.
 
 ## Changes in version 0.27
 
@@ -973,16 +979,19 @@ The high level requirements document stays the product owner's own statement of 
   * Search (SRB-1, INF-9), on Shift+7
   * Bookmarks (USR-3), on Shift+8
 * There is no menu of actions on an item (DP170). The keys on every item are:
-  * Enter: jump there
+  * Enter, or a double click: activate the item: jump there, whether or not it also opens. Right and Left open and close items; Enter never does, and does nothing on a heading or any other item that only opens. A double click or double tap opens or closes those, as a touch screen has no arrow keys (P6-T83)
   * Space: play its direction as sound
   * Ctrl+Enter: bookmark it (from Phase 4; until then it says "Bookmarks come in Phase 4.")
   * Ctrl+S and Ctrl+Shift+S: sort the group by name, distance or bearing
-  * Its details show in Details as the item is selected, and its own groups, such as Bordering or Contained by, are the groups of the current feature (LOC-4).
+  * Details, and the groups such as Bordering and Contained by, are about the current feature (LOC-4), not the item the focus is on (P6-T83).
 * Acceptance criteria:
   * The panel is an accessible tree view, with level and position announced.
   * F3 goes to the panel from any region, back to the item last focused there, or to the first item of Within the first time (DP106).
   * Groups are filled when opened, so movement is never slowed by them (NFR-1).
-  * The selected item is highlighted on the visual map.
+  * Moving through the panel, with the arrow keys or a single click, highlights the item in the panel and does nothing else: Details and the map do not change. In shape mode it also plays the item's position tone (P6-T83).
+  * The highlighted item is plain to see, with the focus in the panel and without.
+  * The active item is said "Active," first and drawn bold: in Within, the current feature; in shape mode, what is shown and the way of listening. In Within, none is active at a bookmark. The headings name it: "Within: England, 8 items" and, in shape mode, "Showing Anglesey" (P6-T83).
+  * On a touch screen, one tap highlights and a double tap activates.
   * Every list can be sorted by name, by distance, or by bearing clockwise from ahead. One key cycles the sort order and announces it. Within also offers its natural order, smallest to largest, which is its default. Nearby defaults to distance, Bordering to bearing, and the others to name.
   * A subgroup, such as Islands in Contained by, is sorted by itself with the same key, and its heading says its order. A subgroup of areas can also be sorted largest first, and one of lines longest first. On the group's heading the key sorts the whole group (DP338).
   * A subgroup's heading in Contained by says how many there are in all, whatever the scale and the map window: "Islands, 5 of 86 shown" (INF-4, DP338).

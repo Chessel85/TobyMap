@@ -38,7 +38,7 @@ def test_shape_mode_in_the_browser(page, site_url):
     assert app.evaluate("getComputedStyle(document.getElementById('details')).display") == "none"
     app.keyboard.press("Tab")
     assert region(app) == "panel"
-    assert app.evaluate("document.activeElement.textContent").startswith("Show: ")
+    assert app.evaluate("document.activeElement.textContent").startswith("Showing ")
     app.keyboard.press("Tab")
     assert region(app) == "map"
     app.keyboard.press("PageDown")   # shape mode's zoom, not the map's

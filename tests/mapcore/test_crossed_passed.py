@@ -245,7 +245,7 @@ def test_a_100_km_step_across_luxembourg_lists_it_passed_over_on_the_world_pack(
 
 
 def test_details_of_a_listed_river_or_station_give_its_type_and_no_area(session):
-    session.run("panel.select", item="osm:n638908005")
+    session.set_current_feature("osm:n638908005")
     lines = session.details().splitlines()
     assert lines[:2] == ["Southampton Central", "Type: railway station"]
     assert not any(l.startswith("Area:") for l in lines)

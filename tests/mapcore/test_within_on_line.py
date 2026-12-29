@@ -92,7 +92,7 @@ def test_the_current_line_is_listed_once_as_here(town):
     item = next(i for i in _group(town, "within")["items"] if i["label"] == "On Beech Road")
     town.run("panel.go", item=item["id"], group="within")
     got = _labels(town, "within")
-    assert got[0] == "Beech Road, here", got
+    assert got[0] == "Active, Beech Road, here", got
     assert "On Beech Road" not in got
 
 

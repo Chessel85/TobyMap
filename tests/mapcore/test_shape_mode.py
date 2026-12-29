@@ -368,10 +368,10 @@ def test_the_panel_lists_the_measures_the_show_tree_and_the_view(make):
         # Closed, opening to its numbers, a line each (P6-T68).
         assert item["expandable"] and [c["label"] for c in item["children"]] == d["numbers"]
         assert all(c["level"] == 2 for c in item["children"])
-    assert choice["label"] == f"Show: {name}"
-    # The area itself, selected and bold, opening to its parts, largest first (Fiji's test pack has no groups).
+    assert choice["label"] == f"Showing {name}"
+    # The area itself, active and bold (P6-T83), opening to its parts, largest first (Fiji's test pack has no groups).
     [area] = choice["items"]
-    assert area["label"] == f"Selected, {name}" and area["bold"] and area["expandable"]
+    assert area["label"] == f"Active, {name}" and area["bold"] and area["expandable"]
     assert area["id"] == "shape:choice:whole"
     kids = area["children"]
     parts = s.shape.shape.parts
@@ -422,8 +422,10 @@ def test_a_part_from_the_show_tree_is_shown_alone_and_c_is_gone(make):
     second = s._shape_part_words(s.shape.shape.parts[1])
     assert spoken(r)[0].startswith(f"Showing {second}. ")
     tree = s.panel()[0]["items"][0]
-    assert not tree["label"].startswith("Selected") and not tree.get("bold")
-    assert tree["children"][1]["label"].startswith(f"Selected, {second}") and tree["children"][1]["bold"]
+    assert not tree.get("bold") and [k["id"] for k in tree["children"] if k.get("bold")] == ["shape:tree:2"]
+    assert tree["children"][1]["label"].lower().startswith(f"active, {second}".lower())
+    # The active item can be in a closed branch, so the heading names it (P6-T83).
+    assert s.panel()[0]["label"] == f"Showing {second}"
     r = finish_background(s, s.run("panel.go", item="shape:choice:whole", group="shape_choice"))
     assert s.shape.choice == "whole" and s.shape.measures.parts == whole.parts
     assert spoken(r)[0].startswith("Showing the whole area. ")
@@ -473,10 +475,15 @@ def test_the_show_tree_puts_each_part_in_its_smallest_group(make):
     assert "shape:group:1" in ids and f"shape:tree:{numbers[0]}" in ids and f"shape:tree:{numbers[1]}" not in ids
     group = kids[ids.index("shape:group:1")]
     assert group["label"].startswith("Outer group, 3 parts, ")
-    assert [k["id"] for k in group["children"]][0] in ("shape:group:2", f"shape:tree:{numbers[1]}")
     assert {k["id"] for k in group["children"]} == {"shape:group:2", f"shape:tree:{numbers[1]}"}
     assert all(k["level"] == 3 for k in group["children"])
-    r = finish_background(s, s.run("panel.go", item="shape:group:2", group="shape_choice"))
+    # Enter on a group shows it, as a double click does; Right and Left open and close it (P6-T83).
+    assert s.run("panel.select", item="shape:group:2", group="shape_choice").sweep
+    r = finish_background(s, s.run("panel.go", item="shape:group:2", group="shape_choice", click=True))
+    assert not r.toggle_items and s.panel()[0]["label"] == "Showing Inner group"
+    inner_item = next(k for k in s.panel()[0]["items"][0]["children"] if k["id"] == "shape:group:1")["children"]
+    inner_item = next(k for k in inner_item if k["id"] == "shape:group:2")
+    assert inner_item["bold"] and inner_item["label"].startswith("Active, Inner group, 2 parts, ")
     assert s.shape.choice == "group" and s.shape.measures.parts == 2
     assert spoken(r)[0].startswith("Showing Inner group. ")
     assert spoken(s.press("Home"))[0].startswith("All of Inner group again. ")
@@ -562,17 +569,23 @@ def test_the_view_moves_only_within_the_chosen_part(make):
     assert south < s.shape.lat < north
 
 
-def test_enter_on_a_measure_says_it(make):
+def test_enter_does_nothing_on_an_item_that_only_opens_and_a_double_click_opens_it(make):
+    """P6-T83: a measure's words are its name already, and Colours and brightness holds what is set."""
     s = make()
     finish_background(s, s.press("Ctrl+I"))
-    r = s.run("panel.go", item="shape:measure:character", group="shape_measures")
-    assert spoken(r) == [s.shape.described[1]["words"]]
+    for item, group in (("shape:measure:character", "shape_measures"), ("shape:view:colours", "shape_view")):
+        r = s.run("panel.go", item=item, group=group)
+        assert not r.toggle_items and not spoken(r)
+        r = s.run("panel.go", item=item, group=group, click=True)
+        assert r.toggle_items == [{"group": group, "item": item}] and not spoken(r)
+    number = s.shape.described[1]["numbers"][0]
+    assert spoken(s.run("panel.go", item="shape:measure:character:0", group="shape_measures")) == [number]
 
 
 def test_shift_and_a_number_go_to_shape_modes_groups(make):
     s = make()
     s.press("Ctrl+I")
-    assert s.panel()[0]["label"] == f"Show: {s.shape.area.name}"   # the area Ctrl+I was pressed on (P6-T67)
+    assert s.panel()[0]["label"] == f"Showing {s.shape.area.name}"   # the area Ctrl+I was pressed on (P6-T67)
     assert s.press("Shift+1").focus == {"region": "panel", "group": "shape_choice", "heading": True}
     assert s.press("Shift+2").focus["group"] == "shape_listen"
     assert s.press("Shift+3").focus["group"] == "shape_measures"
@@ -597,7 +610,7 @@ def test_ctrl_down_and_ctrl_up_step_through_shape_modes_groups(make):
     for gid in ("shape_measures", "shape_listen", "shape_choice"):
         assert s.press("Ctrl+Up", "panel").focus["group"] == gid
     r = s.press("Ctrl+Up", "panel")
-    assert r.focus["group"] == "shape_choice" and spoken(r) == [f"Show: {s.shape.area.name}"]
+    assert r.focus["group"] == "shape_choice" and spoken(r) == [f"Showing {s.shape.area.name}"]
 
 
 def test_only_shape_modes_keys_work_in_it(make):

@@ -184,7 +184,6 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
             self.back_places = [p for p in jumps.get("back", []) if self._valid_place(p)][-PLACE_LIMIT:]
             self.forward_places = [p for p in jumps.get("forward", []) if self._valid_place(p)][-PLACE_LIMIT:]
         self.describing = False        # the key describer (Shift+F1)
-        self.selected: str | None = None   # the Information panel item chosen, an area id
         self.panel_item: str | None = None  # the item last focused there, for F3 (DP106)
         self.panel_group: str | None = None  # and its group, as an area can be in two groups
         self.panel_on_item = True            # False while a group heading has the focus (P2-T17f)
@@ -616,6 +615,7 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
             merged.panel_stale |= r.panel_stale
             merged.details_stale |= r.details_stale
             merged.focus = r.focus or merged.focus
+            merged.toggle_items += r.toggle_items
             merged.dialog = r.dialog or merged.dialog
             merged.action = r.action or merged.action
             merged.settings_changed |= r.settings_changed

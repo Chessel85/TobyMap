@@ -100,13 +100,6 @@ def test_names_are_left_out_when_names_on_the_map_are_off(s):
     assert marks(s, map_names=False)[0]["text"] == ""
 
 
-def test_a_selected_bookmark_is_drawn_highlighted(s):
-    stocked(s)
-    item = group(s)["items"][0]["children"][0]
-    s.selected = item["id"]
-    assert marks(s)[0]["selected"] is True
-
-
 # On or off, and zoom ranges -----------------------------------------------------------------------
 
 def test_a_bookmark_list_switched_off_is_gone_from_the_map_and_the_group(s):
@@ -170,15 +163,10 @@ def test_with_the_layer_off_a_bookmark_is_no_longer_the_current_feature(s):
     rome = group(s)["items"][1]["children"][0]
     s.run("panel.go", item=rome["id"], group="bookmarks")
     assert s.current_bookmark is not None
+    within = s.panel()[0]   # nothing in Within is active at a bookmark, so its heading names nothing (P6-T83)
+    assert within["label"].startswith("Within, ") and not any(i.get("bold") for i in within["items"])
     switch_layer(s, False)
     assert s.current_bookmark is None
-
-
-def test_with_the_layer_off_a_selected_bookmark_is_no_longer_selected(s):
-    stocked(s)
-    s.selected = group(s)["items"][0]["children"][0]["id"]
-    switch_layer(s, False)
-    assert s.selected is None
 
 
 # Themes ---------------------------------------------------------------------------------------------

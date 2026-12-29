@@ -135,16 +135,6 @@ def test_a_name_that_would_overlap_another_is_left_out(s):
     assert "Alone" in names and sum(n.startswith("Crowded") for n in names) == 1
 
 
-def test_the_selected_bookmark_keeps_its_name(s):
-    b = s.bookmarks
-    for k in range(5):
-        b.add(0, f"Crowded {k}", 51.06, -1.31 + 0.0001 * k)
-    s.bookmarks_changed(s.start())
-    s.selected = "bookmark:0:4"
-    marks = s.scene(W, H)["bookmarks"]
-    assert next(m for m in marks if m["selected"])["text"] == "Crowded 4"
-
-
 # Opening a large file ----------------------------------------------------------------------------------------
 
 def test_a_file_of_more_than_1000_bookmarks_says_how_many_and_suggests_a_scale_range(s):

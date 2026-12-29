@@ -40,7 +40,7 @@ from desktop.announcer import Announcer
 from desktop.dialogs import BookmarkDialog, BookmarkListDialog, BookmarkManagerDialog, ConfirmBox, FieldsDialog, HistoryDialog, InputDialog, LayersDialog, ListDialog, PackManagerDialog, QueryDialog, ReferenceAreasDialog, ReportDialog, save_text_file, SearchDialog, SettingsDialog, SoundsDialog, TextDialog, ViewsDialog, WorldTreeDialog
 from desktop.keys import key_name, system
 from desktop.map_widget import MapWidget
-from desktop.panel_tree import PanelTree
+from desktop.panel_tree import PanelTree, can_open
 from desktop.scan import ScanPlayer
 from desktop.sounds import SoundPlayer
 from mapcore.packs import install
@@ -352,6 +352,10 @@ class MainWindow(QMainWindow):
         self.tree.currentItemChanged.connect(self._tree_item_changed)
         # A group not yet filled is filled when it is opened (P3-T4a, NFR-1).
         self.tree.itemExpanded.connect(self._tree_item_expanded)
+        # A double click is Enter, but also opens or closes an item that only opens: the core says which (P6-T83). A
+        # click only highlights, and a click on an item's arrow opens or closes it, as in any Windows tree.
+        self.tree.setExpandsOnDoubleClick(False)
+        self.tree.itemDoubleClicked.connect(lambda _item, _column: self.dispatch("panel.go", click=True))
         self.details = QPlainTextEdit()
         self.details.setObjectName("details")
         self.details.setReadOnly(True)
@@ -915,6 +919,8 @@ class MainWindow(QMainWindow):
             self._build_menus()
         self._refresh_toggles()
         self._apply_shape()
+        for opener in response.toggle_items:
+            self._toggle_tree_item(opener)
         if response.focus and not focus_first:
             self._apply_focus(response.focus)
         if response.dialog:
@@ -1439,6 +1445,15 @@ class MainWindow(QMainWindow):
                                           if item.get("expandable") and not item.get("children")
                                           else QTreeWidgetItem.ChildIndicatorPolicy.DontShowIndicatorWhenChildless)
             self._fill_children(child, item.get("children") or [])
+
+    def _toggle_tree_item(self, opener: dict) -> None:
+        """A double click on an item that only opens: open or close it, as Right and Left do (P6-T83)."""
+        item = self._item_by_id(opener["item"], opener["group"]) if opener["item"] else self._group_item(opener["group"])
+        at = self.tree.currentItem()
+        if not opener["item"] and at is not None and at.parent() is item:
+            return   # on the words of an empty group, which have no id
+        if item is not None and can_open(item):
+            item.setExpanded(not item.isExpanded())
 
     def _tree_item_expanded(self, item) -> None:
         """A group opened: fill it if it was not. Its items appear under the focused heading. An item opened

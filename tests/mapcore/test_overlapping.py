@@ -358,7 +358,7 @@ def test_enter_on_a_crossing_point_makes_its_line_the_current_feature(test_pack)
     itchen = _heading(_group(s, ITCHEN), "Lines crossing its border ")["children"][0]
     r = s.run("panel.go", item=itchen["children"][1]["id"], group="overlapping")
     assert s.current_feature.id == ITCHEN
-    assert _within_labels(s)[0] == "River Itchen, here"
+    assert _within_labels(s)[0] == "Active, River Itchen, here"
     spoken = [a["text"] for a in r.announcements if a["channel"] == "speech"]
     assert spoken[0].startswith("River Itchen. ")
     s.store.close()
@@ -370,7 +370,7 @@ def test_enter_on_a_line_item_of_overlapping_makes_it_the_current_feature(test_p
     itchen = _heading(_group(s), "Lines crossing its border ")["children"][0]
     s.run("panel.go", item=itchen["id"], group="overlapping")
     assert s.current_feature.id == ITCHEN
-    assert _within_labels(s)[0] == "River Itchen, here"
+    assert _within_labels(s)[0] == "Active, River Itchen, here"
     s.store.close()
 
 

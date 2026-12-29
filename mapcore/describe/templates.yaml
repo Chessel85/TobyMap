@@ -85,6 +85,10 @@ panel:
   # A group with items says its order after its count: "Nearby, 8 items, by distance" (P3-T29g, INF-10).
   # Bearing is clockwise from ahead, or from north where no facing is set. Natural is per group.
   ordered: "{label}, {order}"
+  # The active item, said first and drawn bold (P6-T83): the current feature in Within, and what shape mode shows and
+  # how it is listened to.
+  active: "Active, {what}"
+  active_heading: "{group}: {name}"   # Within's heading names it: "Within: England, 8 items"
   order_name: "by name"
   order_distance: "by distance"
   order_area: "largest first"   # a subgroup of areas, and of lines (DP338)
@@ -1948,14 +1952,12 @@ shape_mode:
   mainland: "the mainland"
   share: "{share} percent"
   share_small: "under {below} percent"
-  # What is shown, in the Show group (P6-T35): said first, and drawn bold.
-  chosen: "Selected, {what}"
   panel_hidden: "Information panel hidden."
   panel_shown: "Information panel shown."
   groups:
     listen: "Listen"
     measures: "Measures of {name}"
-    choice: "Show: {name}"   # the area shape mode was entered on (P6-T67)
+    choice: "Showing {what}"   # the active item, as it can be in a closed group: "Showing Anglesey" (P6-T83)
     view: "View"
   # Shift and a number, in F1 help and the key describer: the groups in order (P6-T67).
   group_keys: ["Go to Show", "Go to Listen", "Go to Measures", "Go to View"]

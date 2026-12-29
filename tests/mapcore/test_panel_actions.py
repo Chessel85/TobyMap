@@ -38,7 +38,7 @@ def group(s, gid):
 def test_each_group_heading_says_how_many_items_it_holds(session):
     groups = {g["id"]: g for g in session.panel()}
     within, nearby, crossed = groups["within"], groups["nearby"], groups["crossed"]
-    assert within["label"] == "Within, 3 items, smallest first"
+    assert within["label"] == "Within: Kent, 3 items, smallest first"
     assert nearby["label"] == "Nearby, 8 items, by distance" and len(nearby["items"]) == 8
     assert crossed["label"] == "Passed over, no items"
 
@@ -64,9 +64,9 @@ def test_within_says_the_distance_and_direction_to_the_area_centre(session):
     england = next(a for a in session.areas if a.name == "England")
     lat, lon = centre_of(england.record)   # the centre the build stored (P4-T17ad)
     distance, _, _ = geodesy.inverse(session.world.lat, session.world.lon, lat, lon)
-    label = next(i["label"] for i in items if i["label"].startswith("England, "))
+    label = next(i["label"] for i in items if i["name"] == "England")
     assert label == f"England, centre {words.distance_text(distance, 'metric')} west"   # Kent is in its south-east
-    assert [i["label"].split(",")[0] for i in items] == ["Kent", "England", "United Kingdom"]
+    assert [i["name"] for i in items] == ["Kent", "England", "United Kingdom"]
 
 
 # Enter goes to the item (desktop 11.7, DP155) -------------------------------------------------
@@ -115,7 +115,7 @@ def test_enter_on_a_group_heading_says_and_does_nothing(session):
     session.run("panel.select", item=None, group="nearby")
     before = (session.world.lat, session.world.lon)
     r = session.press("Enter", "panel")
-    assert spoken(r) == [] and r.focus is None   # P2-T18a
+    assert spoken(r) == [] and r.focus is None and not r.toggle_items   # P2-T18a; Right and Left open and close it (P6-T83)
     assert (session.world.lat, session.world.lon) == before
 
 
@@ -173,3 +173,10 @@ def test_ctrl_b_from_the_panel_stays_on_the_same_item(session):
     assert r.focus == {"region": "panel", "group": "nearby", "item": nearby[1]["id"]}
     assert session.press("Ctrl+B", "details").dialog
     assert session.run("bearing.set", text="180").focus == {"region": "details"}
+
+
+def test_joined_double_clicks_each_name_the_item_they_open(session):
+    """P6-T83: a browser joins what is done while it is busy, so each item to open or close is named, and none is lost."""
+    r = session.run_many([("panel.select", {"group": "nearby"}), ("panel.go", {"click": True}),
+                          ("panel.select", {"group": "bordering"}), ("panel.go", {"click": True})])
+    assert r.toggle_items == [{"group": "nearby", "item": None}, {"group": "bordering", "item": None}]

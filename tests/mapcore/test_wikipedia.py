@@ -36,9 +36,9 @@ def test_with_no_article_it_says_so_and_opens_nothing(session, monkeypatch):
     assert r.announcements[0]["text"] == f"No Wikipedia article for {area.name}."
 
 
-def test_a_selected_item_is_the_feature_asked_about(session, monkeypatch):
+def test_the_current_feature_is_the_one_asked_about(session, monkeypatch):
     session.world.step_index = 0
-    session.run("panel.select", item=session.areas[-1].id)
+    session.set_current_feature(session.areas[-1].id)
     monkeypatch.setitem(session.areas[-1].record, "wikipedia", "United Kingdom")
     r = session.run("details.wikipedia")
     assert r.open_url == "https://en.wikipedia.org/wiki/United_Kingdom"
@@ -67,14 +67,6 @@ def test_details_says_location_and_the_openstreetmap_source(session):
     text = session.details()
     assert "Shape and name: OpenStreetMap, ODbL licence" in text
     assert "The location is" not in text
-
-
-def test_the_location_line_is_worded_location(test_pack):
-    s = MapSession(packs=[test_pack], saved_state=dict(KENT))
-    s.start()
-    s.run("panel.select", item=s.areas[-1].id)
-    assert any(line.startswith("Location: ") for line in s.details().split(chr(10)))
-    s.store.close()
 
 
 def test_elevation_is_said_for_places_only(session, monkeypatch):

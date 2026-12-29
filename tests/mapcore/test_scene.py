@@ -62,13 +62,6 @@ def test_the_centre_is_in_the_shape_of_the_current_area(test_pack):
     assert all(f["shape_area"][i] == s.areas[0].id for i in f["current"])
 
 
-def test_the_highlight_marks_the_selected_item(test_pack):
-    s = make(test_pack, lat=51.2, lon=1.2, zoom_m=250_000, step_m=25_000)
-    s.run("panel.select", item=s.areas[-1].id)
-    f = s.scene(800, 600)
-    assert f["highlight"] and all(f["shape_style"][i] == scene_mod.HIGHLIGHT_STYLE for i in f["highlight"])
-
-
 def test_the_centre_cross_can_be_switched_off(test_pack):
     s = make(test_pack, lat=51.2, lon=1.2, zoom_m=250_000, step_m=25_000)
     s.run("settings.set", field="centre_cross", value=False)

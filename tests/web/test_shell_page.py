@@ -213,7 +213,7 @@ def test_f2_f3_f4_and_ctrl_alt_m_go_where_they_should(app):
     app.wait_for_function("document.activeElement.id === 'details'")
     app.keyboard.press("F3")
     app.wait_for_function("document.activeElement.getAttribute('role') === 'treeitem'")
-    assert app.evaluate("document.activeElement.textContent") == "Kent, centre 32 kilometres west"
+    assert app.evaluate("document.activeElement.textContent") == "Active, Kent, centre 32 kilometres west"
     app.keyboard.press("F2")
     app.wait_for_function("document.activeElement.id === 'map'")
     go_to_menu_bar(app)
@@ -231,7 +231,7 @@ def test_the_tree_has_levels_and_real_focus_on_its_items(app):
     assert app.evaluate("document.activeElement.firstChild.nodeType") == 3
     assert app.locator("#tree [aria-labelledby]").count() == 0
     app.keyboard.press("ArrowLeft")
-    assert app.evaluate("document.activeElement.getAttribute('aria-label')") == "Within, 3 items, smallest first"
+    assert app.evaluate("document.activeElement.getAttribute('aria-label')") == "Within: Kent, 3 items, smallest first"
     assert app.evaluate("document.activeElement.getAttribute('aria-level')") == "1"
 
 
@@ -254,7 +254,7 @@ def test_f3_goes_back_to_the_item_last_focused(app):
     app.keyboard.press("F3")
     app.wait_for_function("document.activeElement.getAttribute('role') === 'treeitem'")
     assert app.evaluate("document.activeElement.textContent") == last
-    app.wait_for_function(f"document.getElementById('details').value.startsWith({json.dumps(last.split(',')[0])})")
+    assert app.evaluate("document.getElementById('details').value").startswith("Kent")   # the current feature, still (P6-T83)
 
 
 def test_map_name_changes_only_while_it_does_not_have_focus(app):
@@ -1051,7 +1051,7 @@ def focus_tree_item(app, text_start):
 
 
 def test_enter_on_a_within_item_goes_to_its_centre_and_stays_in_the_panel(app):
-    assert app.evaluate("document.querySelector('#tree [role=treeitem]').getAttribute('aria-label')") == "Within, 3 items, smallest first"
+    assert app.evaluate("document.querySelector('#tree [role=treeitem]').getAttribute('aria-label')") == "Within: Kent, 3 items, smallest first"
     focus_tree_item(app, "England, centre ")
     app.keyboard.press("Enter")
     wait_said(app, 1)

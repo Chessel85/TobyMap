@@ -17,9 +17,9 @@ class DetailsText:
     """Part of MapSession, which takes these methods in (P6-T64)."""
 
     def _details_feature(self):
-        """The feature Details is about: the selected item, or the current feature, the smallest area here or
-        the one hierarchy mode moved you to (DAT-9, DP170, LOC-4)."""
-        return self.store.feature(self.selected) if self.selected else self.current_feature
+        """The feature Details is about: the current feature, the smallest area here or the one hierarchy mode or
+        Enter moved you to (DAT-9, DP170, LOC-4), whatever item of the Information panel has the focus (P6-T83)."""
+        return self.current_feature
 
     def _wikipedia(self, **a) -> Response:
         """Open the article of the feature Details is about in the browser (P3-T5b, INF-1). Says which
@@ -54,14 +54,13 @@ class DetailsText:
         return self._wikipedia()
 
     def details(self) -> str:
-        """Details of the selected item, or of the smallest area here (DAT-9)."""
+        """Details of the current feature or bookmark, or of your place in network mode (DAT-9)."""
         mark = self._details_bookmark()
         if mark is not None:
             return self._bookmark_details(mark)
-        if not self.selected:   # in network mode, the junction or the link you are on (P5-T2o, NAV-11)
-            place = self._network_place()
-            if place is not None:
-                return self._network_details(place)
+        place = self._network_place()   # in network mode, the junction or the link you are on (P5-T2o, NAV-11)
+        if place is not None:
+            return self._network_details(place)
         area = self._details_feature()
         if area is None:
             return say("details.nothing")
@@ -126,10 +125,6 @@ class DetailsText:
                                  land=words.distance_text(land * 1000.0, units),
                                  coast=words.distance_text(coast * 1000.0, units)))
         lines += self._fact_lines(rec, places_only_elevation=layer is not None and layer.geometry == "point")
-        s = self.world
-        if self.selected and (not self.areas or self.areas[0].id != self.selected):
-            lines.append(say("details.centre", value=words.coordinates_text(s.lat, s.lon, self.settings["coordinates"],
-                                                                          self._coordinate_step())))
         lines.append(self._source_line(area))
         return "\n".join(lines)
 

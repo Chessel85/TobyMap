@@ -358,7 +358,7 @@ def test_every_bordering_item_is_measured_to_its_nearest_point_and_sorted_by_tha
     s.store.close()
 
 
-def test_enter_on_a_neighbour_still_goes_to_its_own_point(test_pack):
+def test_enter_on_a_neighbour_goes_to_its_own_point(test_pack):
     """As Enter on an Overlapping item does: the nearest point is for the words and Space only."""
     s = _session(test_pack, WINCHESTER)
     _group(s, "bordering")

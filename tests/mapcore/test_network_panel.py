@@ -156,6 +156,7 @@ def test_enter_on_a_stretch_of_coast_chooses_the_coast(test_pack, test_region_pa
                        for i in [i, *(i.get("children") or [])] if i["id"].startswith("stretch:"))
         _area, lat, lon, *_half = s._spots[("bordering", stretch["id"])]
         r = _enter(s, "bordering", stretch["id"])
+        assert not r.toggle_items
         assert spoken(r)[0].startswith("Coast. ")
         assert (s.world.lat, s.world.lon) == (round(lat, 6), round(lon, 6))
 

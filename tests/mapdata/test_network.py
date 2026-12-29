@@ -629,6 +629,20 @@ def test_a_mini_roundabout_keeps_left_in_a_country_whose_code_only_the_osm_areas
     assert after[:2] == (round(-1.3672 * nw.SCALE), round(50.9106 * nw.SCALE))
 
 
+def test_a_mini_roundabout_keeps_left_in_a_territory_with_no_country_code(tmp_path):
+    """P6-T80: Hong Kong, Norfolk Island and others are cut out of their country by the build, so no stage has a
+    code for them, and their mini roundabouts were taken to keep right. They are listed by identifier."""
+    from mapdata.pipeline import features
+
+    features.save(tmp_path, [{"id": "part:osm:r20044132", "layer": "countries", "name": "Hong Kong"},
+                             {"id": "part:osm:r306001", "layer": "countries", "name": "Guam"}],
+                  [shapely.box(113.0, 22.0, 115.0, 23.0), shapely.box(144.0, 13.0, 145.0, 14.0)])
+    points = [({"highway": "mini_roundabout"}, shapely.Point(114.1, 22.4)),
+              ({"highway": "mini_roundabout"}, shapely.Point(144.8, 13.4))]
+    hong_kong, guam = nw.mini_roundabouts(points, tmp_path, CFG)
+    assert hong_kong[2] is True and guam[2] is False
+
+
 def test_after_tidying_every_junction_is_of_its_kind_by_the_links_at_it(real_tidied):
     net, report = real_tidied
     count, kinds = net.junction_count, net.junction_kind

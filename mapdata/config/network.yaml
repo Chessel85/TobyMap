@@ -149,6 +149,17 @@ pair_share: 0.8
 roundabout_m: 120
 # A mini roundabout's links are clockwise where traffic keeps left, anticlockwise where it keeps right. The countries
 # that keep left, by their ISO 3166-1 code; a mini roundabout in no country of the pack keeps right.
-keep_left: [AG, AI, AU, BB, BD, BM, BN, BS, BT, BW, CC, CK, CX, CY, DM, FJ, FK, GB, GD, GG, GY, HK, ID, IE, IM, IN, JE,
+# Checked against Wikidata's driving side (P1622) for all 250 codes on 29 December 2026 (P6-T80). An ordinary
+# roundabout needs no list: its ring is drawn the way the traffic goes.
+keep_left: [AG, AI, AU, BB, BD, BM, BN, BS, BT, BW, CC, CK, CX, CY, DM, FJ, FK, GB, GD, GG, GS, GY, HK, ID, IE, IM, IN, JE,
             JM, JP, KE, KI, KN, KY, LC, LK, LS, MO, MS, MT, MU, MV, MW, MY, MZ, NA, NF, NP, NR, NU, NZ, PG, PK, PN, SB,
             SC, SG, SH, SR, SZ, TC, TH, TK, TL, TO, TT, TV, TZ, UG, VC, VG, VI, WS, ZA, ZM, ZW]
+# Countries and territories that keep left and have no code in the build, by OpenStreetMap identifier (P6-T80).
+keep_left_areas:
+  - osm:r3263728    # Akrotiri and Dhekelia
+  - osm:r2177207    # Christmas Island
+  - osm:r82636      # Cocos (Keeling) Islands
+  - osm:r20044132   # Hong Kong
+  - osm:r1867188    # Macau
+  - osm:r2574988    # Norfolk Island
+  - osm:r286898     # United States Virgin Islands

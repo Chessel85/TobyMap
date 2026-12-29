@@ -4,6 +4,12 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+29 December 2026: P6-T79 and P6-T80 done, at the PO's word (DP301; INF-1, NAV-5): each country's own words for its levels, and the territories that keep left. The packs are not built again yet (P6-T81), so nothing sounds different until they are.
+
+* The fallback words are given by the writing stage, not the application, so the installed England pack still says "county of England".
+* `mapdata tier-names world --again` makes the names section of tiers.yaml again; names put right by hand are in corrected_names, which it never writes.
+* The next build of any pack runs its network stage again, as network.yaml and network.py changed, and its writing stage, as tiers.yaml changed.
+
 29 December 2026: TobyMap 2026.2.0 is released, from commit aa2a00e, with continuous integration green on every job, the Mac too. The World, England, Louisville and San Diego packs, pack version 2026.6.1, took the place of the format 5 ones in their releases, and catalogue.json was made from their manifests. `mapdata publish` (Part 2, section 5) is still to do: this was done by hand, each pack uploaded under a temporary name, then renamed as the old one was deleted, so the packs and the list changed within 9 seconds. The GitHub releases of 2026.1.0 and 2026.1.1 were then removed, at the PO's word, as neither can read format 6 packs; their tags stay in git.
 
 29 December 2026: P6-T78 done, at the PO's word (PCK-5): format 5 is gone. Only format 6 is read; the prefix search records' code, the format 5 samples and answers, and 18 old packs on drive E (15 GB) are removed.

@@ -122,7 +122,23 @@ def load_tiers(path=None) -> dict:
                          f"tiers: {', '.join(order)}.")
     return {"tiers": order, "layers": dict(data.get("layers") or {}),
             "countries": dict(data.get("countries") or {}), "areas": dict(data.get("areas") or {}),
-            "names": {str(k): names_entry(v) for k, v in (data.get("names") or {}).items()}}
+            "names": corrected({str(k): names_entry(v) for k, v in (data.get("names") or {}).items()},
+                               data.get("corrected_names") or {})}
+
+
+def corrected(names: dict[str, dict], corrections: dict) -> dict[str, dict]:
+    """The tier names with those put right by hand over them (P6-T79): a layer's name, or named areas. "areas"
+    adds to the names its areas have one by one, and "areas_only" takes their place, so an empty one clears them."""
+    for country, given in corrections.items():
+        entry = names.setdefault(str(country), {})
+        entry.update({k: given[k] for k in ("regions", "counties") if given.get(k)})
+        if "areas_only" in given:
+            entry.pop("areas", None)
+        for key in ("areas_only", "areas"):
+            own = names_entry({"areas": given.get(key)}).get("areas")
+            if own:
+                entry["areas"] = {**entry.get("areas", {}), **own}
+    return names
 
 
 def names_entry(entry) -> dict:
@@ -136,6 +152,11 @@ def names_entry(entry) -> dict:
 def fingerprint_extra(stage: dict) -> dict:
     """The tiers record is part of what the writing stage reads, so changing it writes the pack again."""
     return {"tiers": tiers_path().read_text(encoding="utf-8")}
+
+
+# What a level is called where no name is known for it (P6-T79, DP301). Given by the build, not the application, so
+# a pack written before it still says its own words.
+NO_NAME = {"regions": "first-level division", "counties": "second-level division"}
 
 
 def give_tiers(records: list[dict], tiers: dict) -> dict[str, int]:
@@ -152,10 +173,24 @@ def give_tiers(records: list[dict], tiers: dict) -> dict[str, int]:
         # A country's distant part, such as Hawaii, keeps its country's tiers and their names (DP191).
         return (r.get("sovereign_id") or r["id"]) if r is not None and r["layer"] == "countries" else None
 
+    def names_of(r):
+        """The names of the levels where an area is: its country's own, or for a part of a country with none, the
+        country's. A territory never takes them: Guam is not a state of the United States (P6-T79)."""
+        for _ in range(4):
+            if r is None or r["layer"] == "countries":
+                break
+            r = by_id.get(r.get("parent"))
+        if r is None or r["layer"] != "countries":
+            return {}
+        names = tiers.get("names", {})
+        if r["id"] in names or r.get("status") not in (None, "integral part"):
+            return names.get(r["id"]) or {}
+        return names.get(r.get("sovereign_id")) or {}
+
     # Land in no county takes its country's word for its counties (P3-T28a): "Part of Scotland in no council area".
     for r in records:
         if r.get("type") == "land in no county" and r.get("name", "").endswith(" in no county"):
-            word = (tiers.get("names", {}).get(country_of(r)) or {}).get("counties")
+            word = names_of(r).get("counties")
             if word and word != "county":
                 r["name"] = r["name"].removesuffix("county") + word
 
@@ -174,8 +209,10 @@ def give_tiers(records: list[dict], tiers: dict) -> dict[str, int]:
         r["tier"] = tier
         counts[tier] = counts.get(tier, 0) + 1
         # The tier's name in its country, from Wikidata (DP181), such as "state" for Kansas.
-        named = tiers.get("names", {}).get(country_of(r)) or {}
+        named = names_of(r)
         word = (named.get("areas") or {}).get(r["id"]) or (named.get(r["layer"]) if not own else None)
+        if not word and not own and country_of(r) not in tiers["countries"]:
+            word = NO_NAME.get(r["layer"])
         if word and r.get("type") != "region used as county":
             r["tier_name"] = word
         elif r.get("type") == "region used as county" and by_id.get(r.get("parent"), {}).get("tier_name"):

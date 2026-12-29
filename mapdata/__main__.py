@@ -72,6 +72,8 @@ def build_parser() -> argparse.ArgumentParser:
     tn = sub.add_parser("tier-names", help="name each country's tiers from Wikidata's kinds, into the tiers record "
                                            "(DP181)")
     tn.add_argument("pack", help="a pack whose wikidata stage has run, such as world")
+    tn.add_argument("--again", action="store_true", help="make every country's names again; those under "
+                                                         "corrected_names always win")
     ins = sub.add_parser("inspect", help="ask a pack about itself: its manifest, one feature, or what is at a point",
                          description="Examples: inspect test manifest; inspect test feature osm:r62149; "
                                      "inspect test at 50.7 -1.3; inspect test 50.7 -1.3.")
@@ -477,7 +479,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "tier-names":
         from mapdata.stages import tier_names, write
         folders = _folders(args)
-        return 2 if folders is None else tier_names.run(args.pack, folders, write.tiers_path())
+        return 2 if folders is None else tier_names.run(args.pack, folders, write.tiers_path(), again=args.again)
     return 1
 
 

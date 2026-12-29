@@ -850,7 +850,7 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 * Wishlist: at the staggered crossroads of Peartree Avenue, Chessel Avenue and Little Lances Hill, every road was said in the junction's name and then again with its direction. A shorter way of saying a junction is wanted.
 * Wishlist: "Travelled 94 metres" as part of what a move says.
 * Wishlist: when you turn at a junction to go back the way you came, nothing is said about what lies that way.
-* Wishlist: US states are called "regions". DP301 (suggestion accepted): a record of each country's own words for its first and second levels, such as state and county in the United States, province in Canada, state in Australia and department in France, filled first for the countries with packs and the largest countries, falling back to "region" where none is known.
+* Wishlist: US states are called "regions". DP301 (suggestion accepted): a record of each country's own words for its first and second levels, such as state and county in the United States, province in Canada, state in Australia and department in France, filled first for the countries with packs and the largest countries, falling back to "region" where none is known. Done in P6-T79; the packs are to be built again in P6-T81.
 
 ## Driving (12.6 and 11.9)
 
@@ -906,6 +906,15 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 * [x] P6-T58c: read the World pack's quality report, check the places in the review, and put the pack in your desktop packs folder. Not published: a TobyMap released before P6-T58a does not know the two new statuses, so TobyMap is released first. Opus.
 
 The build is in pack format 6 (Part 2, P6-T14 to P6-T18, done first at your request), as pack version 2026.6.1, or 2027.6.1 if it is written after New Year. England, San Diego and Louisville are built again in format 6 after the World, from their writing stages or a little before.
+
+# Each country's own words for its levels (DP301)
+
+Agreed with you on 29 December 2026. US states were called regions because the tiers record had been filled only from the Western Europe trial, 32 countries.
+
+* [x] P6-T79: the tiers record names the levels of 232 countries from Wikidata, with 13 put right by hand; only levels of government are taken as names; a level with no known name is a "first-level division" or "second-level division", in place of DP301's "region"; territories such as Guam no longer take their country's names; the quality report lists the names and the gaps. No pack format change, and TobyMap 2026.2.0 reads the names. Requirements: INF-1, DMT-3. Opus.
+* [x] P6-T80: the side of the road is used only to order a roundabout's exits, and is never said, at your word. The list of countries that keep left was there already (P5-T1d) and agrees with Wikidata, but for South Georgia, now added. Seven territories with no country code in the build were taken to keep right, and are now listed: Hong Kong, Macau, Norfolk Island, Christmas Island, the Cocos (Keeling) Islands, the United States Virgin Islands, and Akrotiri and Dhekelia. Ordinary roundabouts take their direction from the way they are drawn. Requirements: NAV-5. Opus.
+* [ ] P6-T81: build the World pack again from official-names, about 4 and a quarter hours by the last build's times, then Louisville and San Diego, a few minutes each. England does not need it for these names.
+* [ ] P6-T82: read the World's quality report, check places in the United States, Canada, Australia, France and Guam, and publish the three packs at your word.
 
 # Part 4: after batch 1
 

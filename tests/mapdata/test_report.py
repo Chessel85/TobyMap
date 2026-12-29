@@ -75,6 +75,24 @@ def test_the_report_has_every_section_with_counts_first(two_builds):
     assert "|" not in text   # no tables
 
 
+def test_the_report_lists_the_names_of_each_countrys_levels(two_builds):
+    """P6-T79: what each country's levels are called, and where no name is known."""
+    _, out, _, _ = two_builds
+    text = (out / "test quality report.txt").read_text(encoding="utf-8")
+    assert "\nNames of each country's levels\n" in text and "Areas whose level has no known name: " in text
+    rows = read_csv(out / "test quality names of levels.csv")
+    assert any(r["country"] == "France" and r["level"] == "first" and r["name"] == "region" for r in rows)
+
+
+def test_a_country_with_no_name_for_a_level_is_listed_the_most_areas_first():
+    rows = report.level_rows([("regions", "governorate", ["e"]), ("counties", "second-level division", ["x", "e"]),
+                              ("counties", "second-level division", ["k"]),
+                              ("counties", "second-level division", ["k"])], {"e": "Egypt", "k": "Kuwait"})
+    line, lines = report.levels_section(rows, "names.csv")
+    assert line == "Areas whose level has no known name: 3 of 4."
+    assert lines[2:4] == ["Kuwait, second level: 2 areas with no name.", "Egypt, second level: 1 area with no name."]
+
+
 def test_the_csv_files_and_the_summary_are_beside_the_pack(two_builds):
     _, out, _, _ = two_builds
     for name in report.file_names("test").values():

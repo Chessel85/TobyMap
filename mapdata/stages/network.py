@@ -1613,14 +1613,16 @@ def mini_roundabouts(point_r: list, previous: Path, cfg: dict, areas: Path | Non
     """Each highway=mini_roundabout point read, as (x, y, keeps left): keeping left where it is in a country of the
     pack's countries layer whose code is in keep_left. The code is the record's own, or else the osm-areas stage's,
     in areas, as the countries layer after the join stage has none: before P5-T13a every mini roundabout was taken
-    to keep right, in Britain too."""
+    to keep right, in Britain too. A territory the build cuts out of its country, such as Hong Kong, has no code in
+    either, so those that keep left are in keep_left_areas by identifier (P6-T80)."""
     found = [g for r, g in point_r if r.get("highway") == "mini_roundabout" and g.geom_type == "Point"]
     if not found:
         return []
-    left = set(cfg.get("keep_left") or [])
+    left, left_areas = set(cfg.get("keep_left") or []), set(cfg.get("keep_left_areas") or [])
     codes = country_codes(areas)
     rec, geo = load_layers(Path(previous), {"countries"})
-    mine = [g for r, g in zip(rec, geo) if (r.get("iso") or codes.get(r.get("id")) or "") in left]
+    mine = [g for r, g in zip(rec, geo) if (r.get("iso") or codes.get(r.get("id")) or "") in left
+            or str(r.get("id")).removeprefix("part:") in left_areas]
     tree = shapely.STRtree(np.array(mine, dtype=object)) if mine else None
     out = []
     for g in found:

@@ -16,6 +16,7 @@ folder, and the pack itself:
 * shown from scale: the shown-from stage's "shown from.json" (P4-T17bh);
 * areas whose centroid is outside them: the pack's feature records, each marked by the writing stage with the rule
   that gave its centre, and its centroid (P6-T13d, P6-T13g, DP330);
+* names of each country's levels: the pack's feature records, each area's tier name (P6-T79);
 * the network: the network stage's network.json, its counts and the places it lists to check, and the checks stage's
   network check places (P5-T1k);
 * differences from the last build: a small summary of each build, kept beside the pack, compared with the one the
@@ -58,6 +59,7 @@ def file_names(pack: str) -> dict[str, str]:
         "filled": f"{base} gaps filled by the counties record.csv",
         "matches": f"{base} wikidata matches by name.csv",
         "rules": f"{base} correction rules.csv",
+        "levels": f"{base} names of levels.csv",
         "world matches": f"{base} matches with the world pack.csv",
         "size": f"{base} size by layer.csv",
         "centres": f"{base} areas whose centroid is outside them.csv",
@@ -229,7 +231,7 @@ def read_pack(target: Path) -> dict:
     with Pack(target, check_app=False) as p:
         layers = {layer["id"]: {"name": layer["name"], "geometry": layer.get("geometry", "area"), "features": {}}
                   for layer in p.layers}
-        nameless, outside = [], []
+        nameless, outside, levels, countries = [], [], [], {}
         for n in range(p.manifest["features"]["count"]):
             f = p.feature(n)
             layers.setdefault(f["layer"], {"name": f["layer"], "geometry": "area", "features": {}})
@@ -237,11 +239,53 @@ def read_pack(target: Path) -> dict:
             layers[f["layer"]]["features"][f["id"]] = name
             if not name or name == f["id"]:
                 nameless.append({"identifier": f["id"], "layer": layers[f["layer"]]["name"], "kind": f.get("type", "")})
+            if f["layer"] == "countries":
+                countries[f["id"]] = name
+            elif f["layer"] in LEVEL_LAYERS and f.get("tier"):
+                levels.append((f["layer"], f.get("tier_name") or f["tier"].replace("_", " "), f.get("parents") or []))
             if f.get("centre_from"):   # its centroid is outside it (P6-T13d, DP313)
                 outside.append({"identifier": f["id"], "name": name, "layer": layers[f["layer"]]["name"],
                                 "rule": f["centre_from"], "metres": _metres_apart(f.get("centroid"), f.get("point"))})
         built = p.data_date
-    return {"layers": layers, "nameless": nameless, "built": built, "outside": outside}
+    return {"layers": layers, "nameless": nameless, "built": built, "outside": outside,
+            "levels": level_rows(levels, countries)}
+
+
+# The names of each country's levels (P6-T79, DP301) -------------------------------------------------------
+
+LEVEL_LAYERS = {"regions": "first", "counties": "second"}
+LEVEL_COLUMNS = ["country", "level", "name", "areas"]
+NO_LEVEL_NAME = ("first-level division", "second-level division")   # the writing stage's words for no known name
+
+
+def level_rows(levels: list[tuple[str, str, list[str]]], countries: dict[str, str]) -> list[dict]:
+    """How many areas of each country have each name for their level, by country, then level, the most used first."""
+    counts: dict[tuple[str, str, str], int] = {}
+    for layer, word, parents in levels:
+        country = next((countries[p] for p in parents if p in countries), "in no country of this pack")
+        key = (country, LEVEL_LAYERS[layer], word)
+        counts[key] = counts.get(key, 0) + 1
+    return [{"country": c, "level": level, "name": word, "areas": n}
+            for (c, level, word), n in sorted(counts.items(), key=lambda kv: (kv[0][0], kv[0][1], -kv[1], kv[0][2]))]
+
+
+def levels_section(rows: list[dict], csv_name: str) -> tuple[str, list[str]]:
+    """The line for the top of the report, and the section: the countries with areas whose level has no known name."""
+    named = sum(r["areas"] for r in rows if r["name"] not in NO_LEVEL_NAME)
+    gaps = sorted((r for r in rows if r["name"] in NO_LEVEL_NAME), key=lambda r: (-r["areas"], r["country"], r["level"]))
+    without = sum(r["areas"] for r in gaps)
+    where = len({r["country"] for r in gaps})
+    short = f"Areas whose level has no known name: {without:,} of {named + without:,}."
+    lines = [f"{plural(named, 'area')} said in the country's own words, such as state or province. {without:,} said as a "
+             f"first-level or second-level division, in {plural(where, 'country', 'countries')}, as no name is known."]
+    if gaps:
+        lines.append("To name a level, add the country under corrected_names in mapdata/config/tiers.yaml. "
+                     "The most areas first:")
+    lines += examples([f"{r['country']}, {r['level']} level: {plural(r['areas'], 'area')} with no name."
+                       for r in gaps], csv_name)
+    if not gaps:
+        lines.append(f"Every name is in {csv_name}.")
+    return short, lines
 
 
 # What gave the centre of an area whose centroid is outside it (P6-T13d, P6-T13g): the writing stage's centre_from.
@@ -802,6 +846,12 @@ def make_report(pack_name: str, title: str, target: Path, stage_folders: list[tu
     short.append(line)
     write_csv(out_dir / names["centres"], CENTRE_COLUMNS, centre_rows(data.get("outside", [])), ledger)
     section("Areas whose centroid is outside them", lines)
+
+    # 6d Names of each country's levels (P6-T79, DP301)
+    line, lines = levels_section(data.get("levels", []), names["levels"])
+    short.append(line)
+    write_csv(out_dir / names["levels"], LEVEL_COLUMNS, data.get("levels", []), ledger)
+    section("Names of each country's levels", lines)
 
     # 7 Size by layer
     rows = sorted(({"layer": d["name"], "features": len(d["features"]), "megabytes": round(size["by layer"].get(k, 0) / 1e6, 3),

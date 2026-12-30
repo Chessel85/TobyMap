@@ -89,7 +89,7 @@ This version adds turning and facing, going to places and back, layers, the soun
 
 ### Differences between the desktop and the web version (PLT-3)
 
-* Spatial labels: on the desktop, each label goes to your Braille display without being spoken. A browser cannot do that, so in the web version a label reaches the screen reader, and Braille, only when "Also speak spatial labels through the screen reader" is on, in Settings, Sound. If you use Braille in the web version, switch it on (DP151).
+* Spatial labels: on the desktop, each label goes to your Braille display without being spoken. A browser cannot do that, so in the web version a label reaches the screen reader, and Braille, only when "Speak spatial labels through screen reader" is on, in Settings, Sound. If you use Braille in the web version, switch it on (DP151).
 * The spatial voice takes about 60 milliseconds to start a label on the desktop, and in the web version about a fifth of a second for a short name and half a second for a name with its distance (DP150).
 * The first visit to the web version reloads the page once, to let the voice use four threads.
 * Magnifiers: on the desktop, the map holds an invisible text cursor at its centre. In the web version, the map's focus point is at its centre; how far a magnifier follows it depends on the browser.

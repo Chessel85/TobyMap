@@ -1145,6 +1145,8 @@ def test_home_and_end_in_every_number_box_set_the_largest_and_smallest(app):
     app.wait_for_function("document.getElementById('settings').open")
     ids = app.evaluate("[...document.querySelectorAll('#settings input[type=number]')].map(el => el.dataset.field)")
     assert len(ids) > 5
+    # The beacon's number boxes are disabled until it is ticked (P6-T93)
+    app.evaluate("document.querySelector('#settings input[data-field=beacon_on]').click()")
     for field in ids:
         box = f"#settings input[data-field={field}]"
         app.evaluate(f"""(() => {{ const el = document.querySelector('{box}');

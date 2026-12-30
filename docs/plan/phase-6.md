@@ -980,6 +980,8 @@ From your request, 30 December 2026.
 
 * [x] P6-T94: a setting in the Sound tab, "Spatial voice: say each item in the Information panel", off at first, says each item from its direction as the arrow keys or a first letter move to it. Also, "Orientation beacon on" in Settings is now "Orientation beacon". Desktop and web. Requirements: SON-3, SON-10. Opus.
 
+* [x] P6-T95: "Also speak spatial labels through the screen reader" in the Sound tab is now "Speak spatial labels through screen reader". Desktop and web. Requirements: SON-3. Opus.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

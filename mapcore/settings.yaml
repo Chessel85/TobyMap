@@ -325,7 +325,7 @@ tabs:
         min: 50
         max: 500   # PO note on checklist 9.7
       - id: voice_also_speak
-        label: Also speak spatial labels through the screen reader
+        label: Speak spatial labels through screen reader
         kind: yes_no
         default: false
       # Each item said from its direction as the arrows or a letter move to it (P6-T94, SON-3). Space does it once.

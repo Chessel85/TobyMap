@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+30 December 2026: P6-T95 done, at the PO's request (SON-3): the setting voice_also_speak is now named "Speak spatial labels through screen reader". Also mended: the browser test of Home and End in every number box, which failed in continuous integration for P6-T93 and P6-T94, as the beacon's number boxes are disabled while it is off. The test now ticks the beacon first; TobyMap itself was right.
+
 30 December 2026: P6-T94 done, at the PO's request (SON-3, SON-10): the setting voice_panel, "Spatial voice: say each item in the Information panel", off at first. All in the core: panel.select gives Response.voice, which both shells already play.
 
 * The words are those of Space, without the item's sound before them, and nothing extra goes to the screen reader or Braille, which read the item themselves.

@@ -967,7 +967,6 @@ layers:
   layer_sound: "Sound of this layer's features in look around and Hear its direction"
   no_sound: "No sound"
   range_error: "The maximum scale must not be a larger distance than the minimum scale."
-  choose_layer: "Choose a layer first. The settings are for one layer."
   item_off: "{layer}, off"
   item_on: "{layer}, on"
   # Whether the layer's areas have their outlines drawn on the map (P3-T23, DP198).

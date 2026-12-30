@@ -696,6 +696,12 @@ def test_the_layers_dialog_lists_layers_in_groups_and_ok_switches_one(app):
     assert app.eval_on_selector_all("#layers-tree > [role=treeitem]", "els => els.map(e => e.getAttribute('aria-label'))")[:2] == \
         ["Boundaries", "Water"]
     assert app.evaluate("document.activeElement.dataset.layer") == "group:Boundaries"   # P6-T98
+    unavailable = lambda: app.get_attribute("#layers-settings", "aria-disabled")   # noqa: E731
+    assert unavailable() == "true"              # a group's heading has no settings (P6-T99)
+    app.focus("[data-layer=countries]")
+    assert unavailable() == "false"
+    app.focus("[data-layer=bookmarks]")         # but for Bookmarks, which has its layer's
+    assert unavailable() == "false"
     app.uncheck("[data-layer=regions]")
     app.click("#layers-ok")
     app.wait_for_function("!document.getElementById('layersdialog').open")

@@ -997,6 +997,7 @@ From your request, 30 December 2026.
 From your request, 30 December 2026.
 
 * [x] P6-T98: the Layers list opens on the heading of its first group, Boundaries, and no longer on Countries. Desktop and web. Requirements: SCP-6. Opus.
+* [x] P6-T99: in the Layers list, "Settings for this layer" is unavailable on a group's heading, except on Bookmarks, whose heading has the settings of all bookmarks. Desktop and web. Requirements: SCP-6, SCP-7. Opus.
 
 # Part 4: after batch 1
 

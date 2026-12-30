@@ -811,7 +811,7 @@ Everything about a layer is defined in one place (SCP-7, DP74):
 * its sounds: a crossing earcon, played when you cross one of its lines, or the border of one of its areas, the sound its features make in look around and "hear its direction", and the ding when one is passed while driving
 * whether it is a network type in network mode, and whether its points can be stop points
 
-The layers list is a tree, like the Information panel: each group, such as Boundaries, holds its layers, each a check box. Up and Down move, Left closes a group or goes up to it, Right opens it, Space ticks or clears a layer, and Enter presses OK (P2-T18b). It opens on the heading of the first group, Boundaries (P6-T98).
+The layers list is a tree, like the Information panel: each group, such as Boundaries, holds its layers, each a check box. Up and Down move, Left closes a group or goes up to it, Right opens it, Space ticks or clears a layer, and Enter presses OK (P2-T18b). It opens on the heading of the first group, Boundaries (P6-T98). On a group's heading, Settings for this layer is unavailable, except on Bookmarks (P6-T99).
 
 Each group has a check box too (P6-T84). Clearing it switches off every layer in the group. While it is clear, the layers in it are unavailable: the arrow keys still reach them, and you hear whether each is checked, but Space and Settings for this layer do nothing. Each keeps its own check box, so checking the group again brings the layers back as they were. A view of your own keeps which groups are off. Choosing a view uses the view's own groups, as it does its layers.
 

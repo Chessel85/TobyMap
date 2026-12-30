@@ -1525,10 +1525,15 @@ class LayersDialog(QDialog):
         self._settings_available()
 
     def _settings_available(self) -> None:
-        """The settings of a layer whose group is off cannot be changed either."""
+        """The settings of a layer whose group is off cannot be changed either, and a group's heading has none
+        (P6-T99), but for the Bookmarks one, which has the layer's."""
         item = self.tree.currentItem()
         group = item.parent() if item is not None else None
-        self.settings_button.set_available(group is None or group.checkState(0) == Qt.CheckState.Checked)
+        if group is not None:
+            available = group.checkState(0) == Qt.CheckState.Checked
+        else:
+            available = item is not None and self.groups[self.selected_layer()]["settings"]
+        self.settings_button.set_available(available)
 
     def selected_layer(self) -> str | None:
         item = self.tree.currentItem()
@@ -1536,11 +1541,6 @@ class LayersDialog(QDialog):
 
     def open_settings(self):
         layer_id = self.selected_layer()
-        # A group's heading is selected: say so, rather than nothing. The Bookmarks one has the layer's settings.
-        if layer_id is None or not self.groups.get(layer_id, {"settings": True})["settings"]:
-            if self._speak is not None:
-                self._speak(self.dialog["words"]["choose_layer"])
-            return
         box = LayerSettingsDialog(self, self.layers[layer_id], self.dialog, self._check, self._speak)
         box.accepted.connect(lambda: self.layers[layer_id].update(box.values()))
         box.exec()

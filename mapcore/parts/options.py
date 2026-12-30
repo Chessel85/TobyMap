@@ -260,7 +260,7 @@ class OptionCommands:
             "zooms": zooms, "every_zoom": every,
             "earcons": [{"event": e["event"], "label": e["label"]} for e in earcon_list()],
             "words": {k: say(f"layers.{k}") for k in ("settings_button", "settings_title", "min_zoom", "max_zoom",
-                                                      "crossing", "layer_sound", "no_sound", "choose_layer", "list",
+                                                      "crossing", "layer_sound", "no_sound", "list",
                                                       "outline")}
             | {"ok": say("ui.ok"), "cancel": say("ui.cancel")},
             "set": "layers.set", "check": "layers.check"})

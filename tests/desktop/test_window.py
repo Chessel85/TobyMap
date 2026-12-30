@@ -1033,13 +1033,21 @@ def test_save_changes_saves_the_layers_into_a_view_of_your_own(window, qtbot):
     assert window.session.view_name() == "Mine"
 
 
-def test_settings_on_a_group_heading_says_to_choose_a_layer(window, qtbot):
+def test_settings_is_unavailable_on_a_group_heading_but_not_on_bookmarks(window, qtbot, monkeypatch):
+    """P6-T99: a group has no settings of its own, but the Bookmarks heading has its layer's."""
+    opened = []
+    monkeypatch.setattr(LayerSettingsDialog, "exec", lambda self: opened.append(self.windowTitle()))
     window.dispatch("layers.open")
     dialog = click_dialog(window, LayersDialog)
-    dialog.tree.setCurrentItem(dialog.tree.topLevelItem(0))   # Boundaries, a group heading
+    assert not dialog.settings_button.available               # it opens on Boundaries, a group heading
     dialog.settings_button.click()
-    assert window.announcer.texts[-1] == "Choose a layer first. The settings are for one layer."
-    assert dialog.isVisible()
+    assert not opened and dialog.isVisible()
+    dialog.tree.setCurrentItem(layer_item(dialog, "countries"))
+    assert dialog.settings_button.available
+    dialog.tree.setCurrentItem(dialog.group_items["bookmarks"])
+    assert dialog.settings_button.available
+    dialog.settings_button.click()
+    assert len(opened) == 1
     dialog.cancel_button.click()
 
 

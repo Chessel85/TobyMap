@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+30 December 2026: P6-T99 done, at the PO's request (SCP-6, SCP-7): "Settings for this layer" is unavailable on a group's heading in the Layers list, except on Bookmarks. The words "Choose a layer first" are gone, as nothing says them now.
+
 30 December 2026: P6-T98 done, at the PO's request (SCP-6): the Layers list opens on the heading of its first group, Boundaries, and no longer on Countries. A small change in each shell, as each builds its own tree.
 
 30 December 2026: P6-T97 done, at the PO's request (TCH-5): what a line's main route passes, said on the drives and the trace and listed in the Measures group. All in the core, mapcore/shape/along.py: look() finds it in the background after the measures, plan() chooses what there is time to say.

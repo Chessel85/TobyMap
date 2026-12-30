@@ -815,11 +815,9 @@ function openLayers(d) {
     body.append(list);
     // A group's id in the tree is "group:" and its place in the list.
     const groupAt = (id) => (/^group:\d+$/.test(id) ? d.groups[Number(id.slice(6))].id : id);
-    const settings = unavailableButton(d.words.settings_button, () => {
-      if (groups[current].id === current && !groups[current].settings) return speak(d.words.choose_layer, "assertive");
-      showSettings();
-    }, "layers-settings");
-    const mark = () => setAvailable(settings, groups[current].id === current || layers[groups[current].id].on);
+    const settings = unavailableButton(d.words.settings_button, () => showSettings(), "layers-settings");
+    // A group's heading has no settings (P6-T99), but for the Bookmarks one, which has the layer's.
+    const mark = () => setAvailable(settings, groups[current].id === current ? groups[current].settings : layers[groups[current].id].on);
     const fill = () => tree.fill(d.groups.map((g, i) => ({ id: String(i), label: g.name, checked: layers[g.id].on,
       items: g.layers.map((l) => ({ id: l.id, label: l.name, checked: layers[l.id].on, disabled: !layers[g.id].on })) })));
     const tree = new Tree(list, (id, group) => { current = id || d.groups[Number(group)].id; mark(); },

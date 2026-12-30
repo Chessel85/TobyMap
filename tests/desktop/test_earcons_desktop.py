@@ -158,6 +158,21 @@ def test_the_beacons_own_file_is_in_the_sound_tab(window):
     dialog.cancel_button.click()
 
 
+def test_what_holds_a_file_box_has_no_name_so_nvda_says_no_grouping(window):
+    """P6-T92: what holds the file box and its buttons took the label's name, so NVDA said "Orientation beacon, file
+    grouping" before the box itself. The label belongs to the box."""
+    from PySide6.QtGui import QAccessible
+
+    dialog = open_settings(window)
+    for field in (dialog.controls["earcon_beacon"], earcons_page(dialog).file):
+        w = field
+        while w is not dialog.tabs:     # nothing round the box, up to the tabs, has the box's name
+            assert "file" not in QAccessible.queryAccessibleInterface(w).text(QAccessible.Text.Name), w
+            w = w.parentWidget()
+        assert QAccessible.queryAccessibleInterface(field.edit).text(QAccessible.Text.Name).endswith(", file")
+    dialog.cancel_button.click()
+
+
 def test_a_file_that_cannot_be_played_is_refused_and_you_are_told(window, tmp_path):
     (tmp_path / "notes.wav").write_text("not a sound")
     dialog = open_settings(window)

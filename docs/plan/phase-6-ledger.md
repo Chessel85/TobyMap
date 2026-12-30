@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+30 December 2026: P6-T92 done, from the PO's report (SON-8, ACC-1): NVDA said "Orientation beacon, file grouping" before the beacon's file box. The label was given to what holds the box and its buttons, so Qt named that too; it is now given to the box alone. The Earcons tab already did so. Desktop only, and to be heard by the PO with NVDA.
+
 30 December 2026: P6-T91 done, at the PO's request (SON-10): the orientation beacon's settings in the Sound tab have short names, "Orientation beacon, volume", "Orientation beacon, interval" and "Orientation beacon, file". Only the words changed.
 
 30 December 2026: P6-T90 done, at the PO's request (SON-6, SON-8): short names in the Earcons tab, "Moved, volume", "Moved, file" and "Moved, default". The words "The default sound" in an empty file box are gone. The orientation beacon's file in the Sound tab uses the same controls, so its button is now "Orientation beacon, default" and its empty box says nothing more; its other labels are as they were.

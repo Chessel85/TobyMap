@@ -1776,6 +1776,12 @@ class SettingsDialog(QDialog):
                         groups[f["group"]] = QFormLayout(box)
                         form.addRow(box)
                     groups[f["group"]].addRow(f["label"], control)
+                elif isinstance(control, SoundFileField):
+                    # The label belongs to the path box. Given the whole field, Qt named what holds the box and
+                    # its buttons too, and NVDA said it as a grouping before the box (P6-T92).
+                    label = QLabel(f["label"])
+                    label.setBuddy(control.edit)
+                    form.addRow(label, control)
                 else:
                     form.addRow(f["label"], control)
                 self._depends(f, control)

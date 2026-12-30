@@ -10,7 +10,13 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 * The network's line is up to tens of metres from the drawn one, and some slip roads have the motorway's identifier though the map does not draw them. At first 34 of 86 bridges at Spaghetti Junction were over 5 metres out. Each is now fitted onto the drawn line, or left out beyond 20 metres: 1 of 197 at four places is over 5 metres out.
 * Seen on pictures from the England pack: Bitterne Road West, Spaghetti Junction, Winchester, and the M27 and M3. Not looked at in a browser.
 * Time: about 10 to 40 milliseconds more for a drawing at a scale of 2.5 kilometres or closer.
-* Not cured: which of two bridges is higher. The pack does not keep OpenStreetMap's layer tag; keeping it would be a change of pack format.
+* Not cured: which of two bridges is higher. The pack does not keep OpenStreetMap's layer tag; keeping it is on the list for format 7 (phase-6.md, "For a future format 7").
+
+Next: P6-T86, tunnels and culverts (DP340, answered yes). Useful from P6-T85:
+
+* Networks.bridges in mapcore/store/network.py finds the stretches; it takes only the bridge category, and needs the same for tunnel and culvert.
+* fitted() and drawn_lines() in mapcore/render/bridges.py put a stretch onto the line as drawn.
+* A test must ask Networks.bridges for a small area only: the whole world is millions of network records.
 
 29 December 2026: P6-T84 done, from the PO's notes on the layers list (SCP-6, SCP-7, USR-3): a check box for each group, and the bookmark lists in the Bookmarks group.
 

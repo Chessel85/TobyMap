@@ -1199,11 +1199,11 @@ This works even where a road curls round and crosses over itself.
 
 * Bridges are drawn at scales of 2.5 kilometres and closer. A bridge under 5 pixels long, about 40 metres at a scale of 2.5 kilometres, is left out.
 * A bridge is drawn only where its road, railway or canal is drawn. Some slip roads are not drawn on the map, so their bridges are not either.
-* Where one bridge crosses another, as at Spaghetti Junction, the map may put the wrong one on top. The pack says what is on a bridge, but not which of two bridges is higher.
+* Where one bridge crosses another, as at Spaghetti Junction, the map may put the wrong one on top. The pack says what is on a bridge, but not which of two bridges is higher. The next pack format, 7, is to store that.
 
 ### Tunnels and culverts
 
-These are not drawn differently yet. On most maps:
+These are not drawn differently yet: that is P6-T86. On most maps:
 
 * A tunnel is a dashed line, often paler, with a small bracket at each mouth. What goes over it is drawn unbroken.
 * A culvert is usually a gap in the stream where the road goes over, sometimes with a small bracket at each end. A long one can be dashed, as a tunnel is.

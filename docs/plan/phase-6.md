@@ -800,6 +800,13 @@ A list only, begun on 24 December 2026 at your request. Nothing here is built, a
    * Time to build: about 3 minutes of processor time for England's 2.7 million lines, shared among the workers, and about 10 seconds for the World pack. Estimated from timing the sum alone, not from a build.
    * Size: about 4 bytes for each feature before compression.
    * It could later serve Details and the order of search results.
+2. **The height order of bridges**, asked for by you on 30 December 2026: which of two bridges is on top where one crosses another. Requirements: VIS-1, PCK-5.
+   * Why: the map draws each bridge over what goes under it (P6-T85), but where two bridges cross, as at Spaghetti Junction, the wrong one can be on top. Format 6 says what is on a bridge, but not how high.
+   * What to store: OpenStreetMap's layer number, such as 1, 2 or -1, for each bridge, tunnel and culvert stop point of the network. The network stage already reads the tag ("layer" in way_tags, network.yaml) but does not write it.
+   * Where the layer number changes part way along a bridge, the bridge must be split there: today one stretch is one stop point, whatever its layers. Travel in network mode must still stop once, not at each part.
+   * With no number given, a bridge counts as 1 and a tunnel as -1, as OpenStreetMap's own maps take it.
+   * Then mapcore/render/bridges.py draws the bridges in order of that number, lowest first.
+   * Size: about 1 byte for each stop point before compression. Not measured.
 
 ## Related things
 
@@ -933,7 +940,12 @@ From your notes, 29 December 2026.
 From your request, 30 December 2026.
 
 * [x] P6-T85: bridges are drawn over what goes under them, with edges and corner ticks, at scales of 2.5 kilometres and closer. Desktop and web, with no change to the packs. Requirements: VIS-1. Opus.
-* Tunnels and culverts: DP340.
+* [ ] P6-T86: tunnels and culverts drawn in their own way, at the same scales as bridges, at your word (DP340). Desktop and web. Requirements: VIS-1. Opus.
+  * A tunnel is a dashed line, with a small bracket at each mouth. What goes over it is drawn unbroken.
+  * A short culvert is a gap in the stream. A long one is dashed, as a tunnel is.
+  * No change to the packs is expected: the network's tunnel and culvert stop points have a length, as bridges do. To be checked on the England pack first.
+  * Unlike a bridge, the ordinary line must be taken out along the stretch, not drawn over, and the painters need a dashed line style.
+* Which of two bridges is on top: waits for format 7 ("For a future format 7", in Part 2).
 
 # Part 4: after batch 1
 

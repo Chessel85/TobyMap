@@ -866,6 +866,7 @@ def test_ctrl_shift_l_opens_the_layers_list_with_a_check_box_for_each_layer_in_i
     assert dialog.windowTitle() == "Layers"
     groups = [dialog.tree.topLevelItem(i) for i in range(dialog.tree.topLevelItemCount())]
     assert [g.text(0) for g in groups][:2] == ["Boundaries", "Water"]
+    assert dialog.tree.currentItem() is groups[0]   # it opens on the first group's heading (P6-T98)
     boundaries = [groups[0].child(i).text(0) for i in range(groups[0].childCount())]
     assert boundaries == ["Countries", "First-level divisions", "Second-level divisions", "Enclaves and exclaves",
                           "National parks and National Landscapes"]   # P3-T17; the test pack's park, P3-T3

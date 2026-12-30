@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+30 December 2026: P6-T98 done, at the PO's request (SCP-6): the Layers list opens on the heading of its first group, Boundaries, and no longer on Countries. A small change in each shell, as each builds its own tree.
+
 30 December 2026: P6-T97 done, at the PO's request (TCH-5): what a line's main route passes, said on the drives and the trace and listed in the Measures group. All in the core, mapcore/shape/along.py: look() finds it in the background after the measures, plan() chooses what there is time to say.
 
 * Tried on the England and World packs together (South West Main Line, M3, Thames, M60) and the World pack alone (Danube, Mississippi, Trans-Siberian Railway).

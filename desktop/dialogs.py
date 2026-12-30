@@ -1498,7 +1498,7 @@ class LayersDialog(QDialog):
         self.cancel_button.clicked.connect(self.reject)
         self.tree.itemChanged.connect(self._item_changed)
         self.tree.currentItemChanged.connect(lambda *_a: self._settings_available())
-        first = next(iter(self.items.values()), None)
+        first = self.tree.topLevelItem(0)   # the first group's heading, Boundaries (P6-T98)
         if first is not None:
             self.tree.setCurrentItem(first)
         self.resize(560, 460)

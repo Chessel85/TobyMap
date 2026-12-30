@@ -825,7 +825,7 @@ function openLayers(d) {
     const tree = new Tree(list, (id, group) => { current = id || d.groups[Number(group)].id; mark(); },
       (id, checked) => { layers[groupAt(id)].on = checked; fill(); mark(); });
     tree.expanded = expanded;
-    current = current || d.groups[0].layers[0].id;
+    current = current || d.groups[0].id;   // it opens on the first group's heading, Boundaries (P6-T98)
     fill();
     for (const item of list.querySelectorAll('[aria-checked]')) item.dataset.layer = groupAt(item.dataset.id);
     mark();

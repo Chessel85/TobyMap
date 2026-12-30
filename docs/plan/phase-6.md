@@ -992,6 +992,12 @@ From your request, 30 December 2026.
   * Tributaries and other context: left for now, as you said (DP341).
 * [x] P6-T97: along a road, a railway or a river, shape mode's drives and trace say the countries, regions, counties and towns the main route passes, anywhere in the world, and the Information panel lists them. Desktop and web, with no change to the packs. Requirements: TCH-5. Opus.
 
+# The Layers list opens on its first group
+
+From your request, 30 December 2026.
+
+* [x] P6-T98: the Layers list opens on the heading of its first group, Boundaries, and no longer on Countries. Desktop and web. Requirements: SCP-6. Opus.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

@@ -695,7 +695,7 @@ def test_the_layers_dialog_lists_layers_in_groups_and_ok_switches_one(app):
     assert app.eval_on_selector("#layersdialog h2", "e => e.textContent") == "Layers"
     assert app.eval_on_selector_all("#layers-tree > [role=treeitem]", "els => els.map(e => e.getAttribute('aria-label'))")[:2] == \
         ["Boundaries", "Water"]
-    assert app.evaluate("document.activeElement.dataset.layer") == "countries"
+    assert app.evaluate("document.activeElement.dataset.layer") == "group:Boundaries"   # P6-T98
     app.uncheck("[data-layer=regions]")
     app.click("#layers-ok")
     app.wait_for_function("!document.getElementById('layersdialog').open")
@@ -1165,6 +1165,7 @@ def test_home_and_end_in_every_number_box_set_the_largest_and_smallest(app):
 def test_the_layers_list_groups_close_and_open_with_left_and_right(app):
     app.keyboard.press("Control+Shift+L")
     app.wait_for_function("document.getElementById('layersdialog').open")
+    app.keyboard.press("ArrowDown")                    # from Boundaries, where it opens (P6-T98), to its first layer
     assert app.evaluate("document.activeElement.dataset.layer") == "countries"
     assert app.get_attribute("[data-layer=countries]", "aria-checked") == "true"
     app.keyboard.press("ArrowLeft")                    # up to Boundaries

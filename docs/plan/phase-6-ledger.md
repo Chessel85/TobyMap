@@ -4,6 +4,17 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+30 December 2026: P6-T86 done (DP340, VIS-1): tunnels and culverts on the drawn map, in mapcore/render/tunnels.py. No change to the packs or the shells.
+
+* Networks.bridges is now Networks.sections, with each stretch's category. What fits a stretch onto the drawn line moved to mapcore/render/fitting.py, for bridges and tunnels both.
+* A tunnel can be longer than the map, so its shape is first cut to the same area as the lines. Without that its ends are nowhere on the drawn line.
+* The network ends a tunnel at each junction. Stretches that meet are joined, and an end with another tunnel just beyond it has no bracket.
+* At eight places on the England pack, 2 of about 700 wholly in view were not within 20 metres of their drawn line, and stay ordinary lines.
+* Some railway tunnel links have no feature in the pack (132 near Bank, in London), so nothing says which drawn line they belong to.
+* Seen on pictures from the England pack: King's Cross, Winchester, Hindhead and Southampton. Not looked at in a browser.
+* Time: about 10 to 115 milliseconds more for a drawing at a scale of 2.5 kilometres or closer, the most at Bank. It is in short steps, so a key is not held up.
+* A test must ask Networks.sections for a small area only: the whole world is millions of network records.
+
 30 December 2026: P6-T85 done, at the PO's request (VIS-1): bridges on the drawn map, in mapcore/render/bridges.py.
 
 * From the network's bridge stop points, which have a length; a river's stop point under a bridge has none. The crossings list was not used, as it never has a feature crossing itself.
@@ -12,11 +23,6 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 * Time: about 10 to 40 milliseconds more for a drawing at a scale of 2.5 kilometres or closer.
 * Not cured: which of two bridges is higher. The pack does not keep OpenStreetMap's layer tag; keeping it is on the list for format 7 (phase-6.md, "For a future format 7").
 
-Next: P6-T86, tunnels and culverts (DP340, answered yes). Useful from P6-T85:
-
-* Networks.bridges in mapcore/store/network.py finds the stretches; it takes only the bridge category, and needs the same for tunnel and culvert.
-* fitted() and drawn_lines() in mapcore/render/bridges.py put a stretch onto the line as drawn.
-* A test must ask Networks.bridges for a small area only: the whole world is millions of network records.
 
 29 December 2026: P6-T84 done, from the PO's notes on the layers list (SCP-6, SCP-7, USR-3): a check box for each group, and the bookmark lists in the Bookmarks group.
 

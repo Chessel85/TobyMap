@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.30, 30 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.31, 30 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.31
+
+From your answer to DP340 (task P6-T86).
+
+* VIS-1: tunnels and culverts are drawn in their own way, at scales of 2.5 kilometres and closer.
 
 ## Changes in version 0.30
 
@@ -1238,6 +1244,7 @@ The high level requirements document stays the product owner's own statement of 
   * The current area is outlined as the setting "Outline the current area" chooses: always (at first), not for the oceans, never for oceans and seas, or never. An ocean's outline can run across open water, such as the North Atlantic's edge from Norway to Iceland (PO, 10 November 2026, P2-T17v).
   * The special lines (the equator, the prime meridian, the tropics, the polar circles and the date line) are drawn thicker than the other lines and in a colour of their own, in every theme (P2-T17v, DAT-13).
   * At scales of 2.5 kilometres and closer, a road, railway or canal on a bridge is drawn on top of what goes under it, with an edge along each side and a short tick turned outwards at each corner, even where a road crosses itself (P6-T85).
+  * At the same scales, a road, railway or waterway in a tunnel is a dashed line with a small bracket at each tunnel mouth, and what goes over it is unbroken. A culvert of 50 metres or less is a gap in the stream; a longer one is drawn as a tunnel is (P6-T86, DP340).
 
 ### VIS-2 Themes and isolation
 * Outcome: A partially sighted user can choose a high contrast or colour-blind safe theme, show or hide layers, and isolate a single feature.

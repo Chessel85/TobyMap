@@ -20,7 +20,7 @@ class _Nets:
     def __init__(self, found):
         self.found = found
 
-    def bridges(self, p, intervals, south, north):
+    def sections(self, p, intervals, south, north):
         yield self.found
 
 
@@ -58,7 +58,7 @@ def _run(out, k):
 
 def test_a_bridge_is_drawn_after_every_line_as_deck_edges_and_road():
     frame = _frame(road=[(-200, 0), (200, 0)], river=[(0, -200), (0, 200)])
-    out = _made(frame, (1, "road", _shape((-30, 0), (30, 0))))
+    out = _made(frame, (1, "bridge", "road", _shape((-30, 0), (30, 0))))
     assert out["line_area"] == ["road", "river"] + ["road"] * 4
     deck, edge = 1, 2
     assert out["line_style"].tolist() == [0, 0, deck, edge, edge, 0]
@@ -76,7 +76,7 @@ def test_the_ticks_turn_outwards_and_beyond_each_end():
 
 def test_a_road_that_crosses_itself_has_its_bridge_over_itself():
     loop = [(-200, 0), (200, 0), (200, 200), (0, 200), (0, -200)]
-    out = _made(_frame(road=loop), (1, "road", _shape((-30, 0), (30, 0))))
+    out = _made(_frame(road=loop), (1, "bridge", "road", _shape((-30, 0), (30, 0))))
     assert np.allclose(_run(out, 1), [(370, 300), (430, 300)], atol=0.01)
     assert np.allclose(_run(out, 4), _run(out, 1))   # the road again, on the deck
 
@@ -84,20 +84,20 @@ def test_a_road_that_crosses_itself_has_its_bridge_over_itself():
 def test_a_bridge_is_fitted_onto_its_road_as_drawn_even_across_a_pack_tiles_edge():
     frame = _frame(a=[(-200, 0), (0, 0)], b=[(0, 0), (200, 0)])
     frame["line_area"] = ["road", "road"]
-    out = _made(frame, (1, "road", _shape((-30, 5), (30, 5))))
+    out = _made(frame, (1, "bridge", "road", _shape((-30, 5), (30, 5))))
     assert np.allclose(_run(out, 2)[[0, -1]], [(370, 300), (430, 300)], atol=0.01)
 
 
 def test_no_bridge_where_its_road_is_not_drawn():
     frame = _frame(road=[(-200, 0), (200, 0)])
-    assert _made(frame, (1, "motorway", _shape((-30, 0), (30, 0)))) == {}   # its layer is off
-    assert _made(frame, (1, "road", _shape((-30, 90), (30, 90)))) == {}     # a slip road the map does not draw
+    assert _made(frame, (1, "bridge", "motorway", _shape((-30, 0), (30, 0)))) == {}   # its layer is off
+    assert _made(frame, (1, "bridge", "road", _shape((-30, 90), (30, 90)))) == {}     # a slip road the map does not draw
 
 
 def test_a_speck_is_not_drawn_and_a_bridge_stored_twice_is_drawn_once():
     frame = _frame(road=[(-200, 0), (200, 0)])
-    assert _made(frame, (1, "road", _shape((0, 0), (3, 0)))) == {}
-    bridge = (1, "road", _shape((-30, 0), (30, 0)))
+    assert _made(frame, (1, "bridge", "road", _shape((0, 0), (3, 0)))) == {}
+    bridge = (1, "bridge", "road", _shape((-30, 0), (30, 0)))
     assert len(_made(frame, bridge, bridge)["line_area"]) == 5
 
 
@@ -116,9 +116,9 @@ def _decks(s) -> int:
 
 
 def test_the_pack_gives_each_bridge_with_its_feature_and_shape(town):
-    found = [b for made in town.store.network.bridges(0, [(-1.7, -1.3)], 50.7, 50.9) for b in made]
-    assert found
-    assert all(feature and len(shape) >= 2 for _key, feature, shape in found)
+    found = [b for made in town.store.network.sections(0, [(-1.7, -1.3)], 50.7, 50.9) for b in made]
+    assert "bridge" in {category for _key, category, _feature, _shape in found}
+    assert all(feature and len(shape) >= 2 for _key, _category, feature, shape in found)
 
 
 def test_bridges_are_drawn_only_when_zoomed_in(town):

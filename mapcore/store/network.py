@@ -39,6 +39,7 @@ from mapcore.packs import network as packnet, tiles
 from mapcore.packs.pack import DamagedRecord
 
 SCALE = packnet.SCALE
+SECTIONS = ("bridge", "tunnel", "culvert")   # the stop points that are a stretch of their link (P6-T86)
 KEPT = 300            # records kept, with what is worked out from them: a walk's few hundred
 JOIN_M = 10.0         # rule 2 of joining across packs: a link within this of an edge point carries on (design 7)
 NEAREST_M = 50.0      # nearest()'s reach unless asked for another
@@ -338,7 +339,7 @@ class _Record:
         self._shapes = None
         self._stops_by_link = None
         self._made: dict[int, Link] = {}
-        self.bridges: list | None = None   # Networks.bridges' answer for it (P6-T85)
+        self.sections: list | None = None   # Networks.sections' answer for it (P6-T85, P6-T86)
 
     def junction_index(self, number: int) -> int | None:
         i = int(np.searchsorted(self.junctions, number))
@@ -459,12 +460,13 @@ class Networks:
     def _tile_of(self, p: int, ux: int, uy: int) -> tuple[int, int]:
         return packnet.tile_of_units(int(ux), int(uy), self.level(p))
 
-    # Bridges, for the drawn map (P6-T85) ---------------------------------------------------------------------
+    # Bridges, tunnels and culverts, for the drawn map (P6-T85, P6-T86) ----------------------------------------
 
-    def bridges(self, p: int, intervals, south: float, north: float):
-        """The bridges of every network type but the borders in pack p, in the network records that a view reaches:
-        intervals are its (west, east) longitudes. A generator, one list for each record: [(key, feature, shape)],
-        the key the same wherever a link is stored twice, the shape (latitude, longitude) points along the bridge.
+    def sections(self, p: int, intervals, south: float, north: float):
+        """The bridges, tunnels and culverts of every network type but the borders in pack p, in the network records
+        that a view reaches: intervals are its (west, east) longitudes. A generator, one list for each record:
+        [(key, category, feature, shape)], the category "bridge", "tunnel" or "culvert", the key the same wherever a
+        link is stored twice, the shape (latitude, longitude) points along the stretch.
         A river under a bridge has the bridge as a stop point too, but with no length, so it is not one of these."""
         about = self.about(p)
         if not about:
@@ -480,24 +482,24 @@ class Networks:
                     for x in range(x0, x1 + 1):
                         rec = self._record(p, network_type, x, y)
                         if rec is not None:
-                            yield self._bridges_in(rec, p, network_type)
+                            yield self._sections_in(rec, p, network_type)
 
-    def _bridges_in(self, rec: _Record, p: int, network_type: str) -> list:
-        if rec.bridges is None:
+    def _sections_in(self, rec: _Record, p: int, network_type: str) -> list:
+        if rec.sections is None:
             c, cats = rec.tile.columns, rec.words["stop_categories"]
-            code = cats.index("bridge") if "bridge" in cats else -1
-            hit = np.flatnonzero((c["stop_category"] == code) & (c["stop_length_dm"] > 0))
+            codes = [cats.index(k) for k in SECTIONS if k in cats]
+            hit = np.flatnonzero(np.isin(c["stop_category"], codes) & (c["stop_length_dm"] > 0))
             made = []
             for number in sorted(set(c["stop_link"][hit].tolist())):
                 link = self._link_in(rec, p, network_type, int(number))
                 if link is None or link.feature is None:
                     continue
                 for s in link.stops:
-                    if s.category == "bridge" and s.length_m > 0:
-                        made.append(((p, network_type, int(number), s.along_m), link.feature,
+                    if s.category in SECTIONS and s.length_m > 0:
+                        made.append(((p, network_type, int(number), s.along_m), s.category, link.feature,
                                      link.piece(s.along_m - s.length_m / 2, s.along_m + s.length_m / 2)))
-            rec.bridges = made
-        return rec.bridges
+            rec.sections = made
+        return rec.sections
 
     # Junctions and links --------------------------------------------------------------------------------------
 

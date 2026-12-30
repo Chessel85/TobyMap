@@ -1203,10 +1203,18 @@ This works even where a road curls round and crosses over itself.
 
 ### Tunnels and culverts
 
-These are not drawn differently yet: that is P6-T86. On most maps:
+Written for P6-T86.
 
-* A tunnel is a dashed line, often paler, with a small bracket at each mouth. What goes over it is drawn unbroken.
-* A culvert is usually a gap in the stream where the road goes over, sometimes with a small bracket at each end. A long one can be dashed, as a tunnel is.
+* A tunnel is a dashed line, with a small bracket at each tunnel mouth. What goes over it is drawn unbroken.
+* A culvert of 50 metres or less is a gap in the stream. A longer one is dashed, with brackets, as a tunnel is.
+
+A bridge is drawn on top of what is there. A tunnel is the other way round: its stretch is first taken out of the line, then dashes are put in its place.
+
+Things to know:
+
+* They are drawn at the same scales as bridges, 2.5 kilometres and closer. One under 5 pixels long is left as an ordinary line. At a scale of 2.5 kilometres that is about 40 metres, so most culverts show only when you zoom in further.
+* Underground lines are cut at every junction in the pack. The map joins them again, so a bracket is only where the line goes underground or comes out.
+* A tunnel is dashed only where its line is drawn. Most subways for people on foot are not drawn on the map, so they are not dashed either.
 
 ## The centre of an area
 

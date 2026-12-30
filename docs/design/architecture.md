@@ -166,6 +166,8 @@ The core projects features onto the globe (VIS-5) and produces a list of shapes 
 
 Bridges (P6-T85, mapcore/render/bridges.py) are drawn one at a time after every line, as no order of features could put a road over itself. The pack's network says which stretch of a link is on a bridge; that stretch is fitted onto the line as drawn, and left out where the line is not drawn within 20 metres. They are more runs in the same list of lines, so neither shell has code for bridges.
 
+Tunnels and culverts (P6-T86, mapcore/render/tunnels.py) are found and fitted the same way, but are taken out of their feature's line, which is drawn again in the same place in the order without them. Each dash is a short run of its own, worked out by the core, so the shells need no dashed line style and both draw the same dashes.
+
 ### AD-7 Geodesy on the Earth's ellipsoid, projection only for drawing
 Every distance, bearing and step is calculated on the WGS84 ellipsoid using GeographicLib, which is accurate to well under a millimetre. A projection is used only to draw the map and the touch tracing screen (VIS-5).
 

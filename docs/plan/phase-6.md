@@ -940,11 +940,12 @@ From your notes, 29 December 2026.
 From your request, 30 December 2026.
 
 * [x] P6-T85: bridges are drawn over what goes under them, with edges and corner ticks, at scales of 2.5 kilometres and closer. Desktop and web, with no change to the packs. Requirements: VIS-1. Opus.
-* [ ] P6-T86: tunnels and culverts drawn in their own way, at the same scales as bridges, at your word (DP340). Desktop and web. Requirements: VIS-1. Opus.
+* [x] P6-T86: tunnels and culverts drawn in their own way, at the same scales as bridges, at your word (DP340). Desktop and web. Requirements: VIS-1. Opus.
   * A tunnel is a dashed line, with a small bracket at each mouth. What goes over it is drawn unbroken.
   * A short culvert is a gap in the stream. A long one is dashed, as a tunnel is.
-  * No change to the packs is expected: the network's tunnel and culvert stop points have a length, as bridges do. To be checked on the England pack first.
-  * Unlike a bridge, the ordinary line must be taken out along the stretch, not drawn over, and the painters need a dashed line style.
+  * No change to the packs: the network's tunnel and culvert stop points have a length, as bridges do. Checked on the England pack.
+  * Unlike a bridge, the ordinary line is taken out along the stretch, not drawn over. The core makes each dash as a short line, so the painters needed no dashed line style.
+  * Short means 50 metres or less, chosen while building it.
 * Which of two bridges is on top: waits for format 7 ("For a future format 7", in Part 2).
 
 # Part 4: after batch 1

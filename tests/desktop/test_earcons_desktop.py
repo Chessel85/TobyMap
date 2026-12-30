@@ -149,8 +149,12 @@ def test_the_beacons_own_file_is_in_the_sound_tab(window):
     dialog = open_settings(window)
     field = dialog.controls["earcon_beacon"]
     assert isinstance(field, SoundFileField)
-    assert field.edit.accessibleName() == "Orientation beacon: your own sound file"
+    assert field.edit.accessibleName() == "Orientation beacon, file"
     assert field.choose_button.accessibleName() == "Browse"
+    assert field.default_button.accessibleName() == "Orientation beacon, default"
+    labels = {f["id"]: f["label"] for tab in window.session.settings_schema()["tabs"] for f in tab["fields"]}
+    assert labels["beacon_volume"] == "Orientation beacon, volume"
+    assert labels["beacon_interval_s"] == "Orientation beacon, interval"
     dialog.cancel_button.click()
 
 

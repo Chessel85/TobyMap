@@ -968,6 +968,8 @@ From your request, 30 December 2026.
 
 * [x] P6-T90: the controls of an earcon have short names: "Moved, volume", "Moved, file" and "Moved, default". The file box says nothing more when it is empty, and the path when there is one. Desktop and web. Requirements: SON-6, SON-8. Opus.
 
+* [x] P6-T91: the orientation beacon's settings in the Sound tab have short names too: "Orientation beacon, volume", "Orientation beacon, interval" (the seconds from one sound to the next) and "Orientation beacon, file". Desktop and web. Requirements: SON-10. Opus.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

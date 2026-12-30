@@ -334,13 +334,13 @@ tabs:
         kind: yes_no
         default: false
       - id: beacon_volume
-        label: "Orientation beacon: volume, in percent"
+        label: "Orientation beacon, volume"   # short, as the Earcons tab's names (P6-T91)
         kind: number
         default: 100
         min: 0
         max: 100
       - id: beacon_interval_s
-        label: "Orientation beacon: seconds between each sound"
+        label: "Orientation beacon, interval"   # in seconds, from one sound to the next
         kind: number
         default: 1
         min: 0.5
@@ -348,7 +348,7 @@ tabs:
         step: 0.5   # a number box with a fraction says its step; the others go in whole numbers (P2-T17m)
       # The beacon's own file, here with its other settings, not in the Earcons tab's list (P2-T17p).
       - id: earcon_beacon
-        label: "Orientation beacon: your own sound file"
+        label: "Orientation beacon, file"
         kind: sound_file
         default: ""
         earcon: beacon

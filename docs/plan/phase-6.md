@@ -807,6 +807,11 @@ A list only, begun on 24 December 2026 at your request. Nothing here is built, a
    * With no number given, a bridge counts as 1 and a tunnel as -1, as OpenStreetMap's own maps take it.
    * Then mapcore/render/bridges.py draws the bridges in order of that number, lowest first.
    * Size: about 1 byte for each stop point before compression. Not measured.
+3. **Rivers with width**, asked for by you on 30 December 2026: one river with its centre line, and its water from bank to bank where it is wide enough. Requirements: DAT-1, LOC-2, NAV-5, VIS-1, INF-9, PCK-5.
+   * The design is docs/plan/p6-t100-river-width-design.md.
+   * Why: OpenStreetMap has the banks of wide rivers, but TobyMap keeps only the centre line, so it cannot say that you are in a river.
+   * What to store: two new kinds of tile entry for a river's water, and a field, water, on the river's feature record. The river stays one feature, so search finds one river.
+   * Size: about 90 to 165 kilobytes before compression for each of the four large rivers tried. Not measured for every river.
 
 ## Related things
 
@@ -998,6 +1003,12 @@ From your request, 30 December 2026.
 
 * [x] P6-T98: the Layers list opens on the heading of its first group, Boundaries, and no longer on Countries. Desktop and web. Requirements: SCP-6. Opus.
 * [x] P6-T99: in the Layers list, "Settings for this layer" is unavailable on a group's heading, except on Bookmarks, whose heading has the settings of all bookmarks. Desktop and web. Requirements: SCP-6, SCP-7. Opus.
+
+# Rivers with width
+
+From your request, 30 December 2026.
+
+* [x] P6-T100: two trial packs with the water of the Thames, the Severn, the Amazon and the Mississippi, and the design for rivers with width, docs/plan/p6-t100-river-width-design.md. Building it waits for format 7 ("For a future format 7", in Part 2). Requirements: DAT-1, LOC-2, NAV-5, VIS-1, INF-9, PCK-5. Opus.
 
 # Part 4: after batch 1
 

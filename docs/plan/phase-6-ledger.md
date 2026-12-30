@@ -4,6 +4,15 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+30 December 2026: P6-T100 done, at the PO's request: the design for rivers with width, docs/plan/p6-t100-river-width-design.md, after two trial packs. Nothing in TobyMap or its published packs has changed.
+
+* Decided by the PO: a river is one feature, however it is drawn, so search finds one river. Saying that you have left a river comes later.
+* It goes into pack format 7, third on the list in phase-6.md, as a feature with both a line and an area is new.
+* The trial packs, trial-river-areas-england (7.51 MB) and trial-river-areas-world (2.39 MB), are in the output folder, not published. Their short cut is a second feature in the Lakes layer.
+* New stages for trials: kept-features and river-areas. Tests: tests/mapdata/test_river_areas.py, and the pipeline, coverage, paths and OpenStreetMap reading tests, 101 passed.
+* Open for the PO: DP342 and DP343.
+* The one failure in continuous integration, on P6-T98, was GitHub having no Mac runner to give, not a test.
+
 30 December 2026: P6-T99 done, at the PO's request (SCP-6, SCP-7): "Settings for this layer" is unavailable on a group's heading in the Layers list, except on Bookmarks. The words "Choose a layer first" are gone, as nothing says them now.
 
 30 December 2026: P6-T98 done, at the PO's request (SCP-6): the Layers list opens on the heading of its first group, Boundaries, and no longer on Countries. A small change in each shell, as each builds its own tree.

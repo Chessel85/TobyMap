@@ -1,0 +1,38 @@
+# The river areas trial, England: the River Thames and the River Severn with their water, bank to bank, as well as
+# their centre lines. It starts from the features England's build has kept, along the two rivers only, so nothing but
+# the rivers' water is read again. Left out to keep it small: streets, paths, land use, buildings, points of interest,
+# and the network, so there is no network mode in it.
+
+name: trial-river-areas-england
+title: "Trial: the River Thames and the River Severn, bank to bank."
+coverage: {kind: region, draw_below_km: 250}
+layer_groups: [base, regional]
+space_needed_mb: 5000
+
+stages:
+  - stage: kept-features
+    folder: england/18-wikidata-66485ee445094456
+    sources: [thames-outline, severn-outline]
+    layers: [countries, regions, counties, districts, parishes, islands, oceans, seas, lakes, rivers, streams,
+             roads, main-roads, railways, towns, villages, national_parks]
+  - stage: coverage
+    sources: [thames-outline, severn-outline]
+    tile_level: 12
+    merge_from_level: 6
+  - stage: river-areas
+    source: planet
+    rivers: ["osm:r2263653", "osm:r14304"]
+    min_width_m: 15
+    tolerance_m: 5
+    min_part_km2: 0.001
+    min_island_km2: 0.0005
+  - stage: relationships
+    light_layers: [main-roads, streams, villages]
+    crossing_areas: [countries, regions, counties, districts, parishes]
+  - stage: coast-stretches
+  - stage: corrections
+  - stage: shown-from
+  - stage: write
+    drawing_levels:
+      - {tolerance_m: 25, min_km2: 0.02, tile_level: 9, view_km: 50}
+      - {tolerance_m: 150, min_km2: 0.5, tile_level: 7, view_km: 150}

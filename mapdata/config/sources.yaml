@@ -212,6 +212,30 @@ sources:
     licence: GPL-3.0, the repository's own, as it holds only whole grid cells
     attribution: Made by TobyMap from grid cells along the river
 
+  severn-outline:
+    name: The outline of a strip along the River Severn, for the river areas trial, a .poly file made by TobyMap
+    about: Whole grid cells along the river, made by tools/make_river_outline.py. It only chooses the pack tiles the trial pack covers; no shape of it goes into a pack.
+    repo: tests/samples/outlines/severn.poly
+    date: 2026-12-30
+    licence: GPL-3.0, the repository's own, as it holds only whole grid cells
+    attribution: Made by TobyMap from grid cells along the river
+
+  amazon-outline:
+    name: The outline of a strip along the Amazon River, for the river areas trial, a .poly file made by TobyMap
+    about: Whole grid cells along the river, made by tools/make_river_outline.py. It only chooses the pack tiles the trial pack covers; no shape of it goes into a pack.
+    repo: tests/samples/outlines/amazon.poly
+    date: 2026-12-30
+    licence: GPL-3.0, the repository's own, as it holds only whole grid cells
+    attribution: Made by TobyMap from grid cells along the river
+
+  mississippi-outline:
+    name: The outline of a strip along the Mississippi River, for the river areas trial, a .poly file made by TobyMap
+    about: Whole grid cells along the river, made by tools/make_river_outline.py. It only chooses the pack tiles the trial pack covers; no shape of it goes into a pack.
+    repo: tests/samples/outlines/mississippi.poly
+    date: 2026-12-30
+    licence: GPL-3.0, the repository's own, as it holds only whole grid cells
+    attribution: Made by TobyMap from grid cells along the river
+
   new-cross-outline:
     name: The outline of the New Cross trial pack, a .poly file made by TobyMap
     about: A box of about 5 by 5 kilometres in south-east London round New Cross Gate station and Drakefell Road, typed by hand. It only chooses the pack tiles the trial pack covers; no shape of it goes into a pack.

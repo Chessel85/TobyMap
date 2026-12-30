@@ -119,6 +119,11 @@ STAGES = {
                                ("mapdata.stages.small_islands", "mapdata.stages.coverage", "mapdata.stages.clip")),
     "osm-water": StageKind("reading every other lake, pond and reservoir", "mapdata.stages.osm_water",
                            ("mapdata.stages.osm_water", *_READING)),
+    # Trials: a wide river's water area, and starting a trial from another pack's kept features.
+    "river-areas": StageKind("adding the water areas of the wide rivers", "mapdata.stages.river_areas",
+                             ("mapdata.stages.river_areas", *_READING)),
+    "kept-features": StageKind("taking the features another pack's build has kept", "mapdata.stages.kept_features",
+                               ("mapdata.stages.kept_features", "mapdata.stages.coverage", "mapdata.stages.clip")),
     "osm-waterways": StageKind("reading every other river, canal and stream", "mapdata.stages.osm_waterways",
                                ("mapdata.stages.osm_waterways", "mapdata.stages.osm_rivers", *_READING)),
     "osm-streets": StageKind("reading the main roads, streets and paths", "mapdata.stages.osm_streets",

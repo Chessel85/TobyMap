@@ -1,0 +1,35 @@
+# The river areas trial, world: the Amazon and the Mississippi with their water, bank to bank, wherever they are 500
+# metres wide or more, at the world pack's detail. It starts from the features the world's build has kept, along the
+# two rivers only, so nothing but the rivers' water is read again. It has no network, so no network mode.
+
+name: trial-river-areas-world
+title: "Trial: the Amazon and the Mississippi, bank to bank, at the world pack's detail."
+coverage: {kind: region, draw_below_km: 1000}
+layer_groups: [base]
+space_needed_mb: 5000
+
+stages:
+  - stage: kept-features
+    folder: world/18-wikidata-407548f276f93330
+    sources: [amazon-outline, mississippi-outline]
+    layers: [countries, regions, counties, islands, island-groups, oceans, seas, lakes, rivers, roads, railways,
+             towns, mountain-ranges, physical-regions]
+  - stage: coverage
+    sources: [amazon-outline, mississippi-outline]
+    tile_level: 10
+    merge_from_level: 5
+  - stage: river-areas
+    source: planet
+    rivers: ["osm:r2295651", "osm:r1756854"]
+    min_width_m: 500
+    tolerance_m: 100
+    min_part_km2: 1
+    min_island_km2: 1
+  - stage: relationships
+  - stage: coast-stretches
+  - stage: corrections
+  - stage: shown-from
+  - stage: write
+    drawing_levels:
+      - {tolerance_m: 8000, min_km2: 1000, tile_level: 3, view_km: 1000}
+      - {tolerance_m: 1500, min_km2: 40, tile_level: 5, view_km: 150}

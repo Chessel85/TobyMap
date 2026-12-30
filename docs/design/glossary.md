@@ -66,6 +66,8 @@ Older documents written before this glossary, such as architecture section 6 and
 * Physical region: an area in the layer of deserts, plateaus, plains and other regions, from Natural Earth, cut to the land, such as the Sahara or the Iberian Peninsula.
 * Peak: a named mountain top of 1,000 metres or more from OpenStreetMap, a place in the Peaks layer, with its height.
 * River: a feature in the Rivers layer: all the OpenStreetMap ways of one river, found by its Wikidata link, joined end to end in the direction the water flows. A river with branches, such as a delta, has several lines.
+* Centre line (of a river): the line of a river from its source to its mouth, along the middle of its water. Every river has one, and network mode follows it.
+* Water (of a river): the part of a river between its banks, where it is wide enough for the pack to hold it. It belongs to the river, and is not a feature of its own (P6-T100; planned for pack format 7).
 * Section of a river: an OpenStreetMap relation for part of a river, such as the Upper Rhine, whose ways are the river's. It is left out, as the river has them.
 * Lake: a feature in the Lakes layer: a named lake, reservoir or lagoon of 10 km2 or more from OpenStreetMap, as one area, even where it crosses a border.
 * Road: a feature in the Motorways and trunk roads layer: all the OpenStreetMap ways of one road number, such as the M3, in one country, joined into lines. A motorway is mapped as two carriageways, so it is often two lines side by side.

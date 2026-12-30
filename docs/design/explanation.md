@@ -1175,7 +1175,7 @@ A pack's points of interest are kept in layers of places, such as "Post boxes, b
 
 ### Things to know
 
-* While "Stop at points of interest" is off, every check box in both groups is said "unavailable" and does nothing, but Tab still reaches it, as the earcons' controls do.
+* While "Stop at points of interest" is off, every check box in both groups is said "unavailable" and does nothing, but Tab still reaches it.
 * A place right by a junction is left out, as Up stops at the junction anyway.
 * "Stops and crossings" is a layer too, so it appears in the new list. Checking it adds the crossings and stops that are mapped beside the road rather than on it, so you may hear a crossing twice close together. A bus stop is never said twice.
 * Many places means many stops: with "Shops, cafes and pubs" checked, a high street stops you at every shop.

@@ -175,6 +175,30 @@ def test_an_own_file_missing_from_the_browser_falls_back_and_is_said_once(page, 
     assert app.evaluate("window.tobymap.heard.filter(h => h.event === 'blocked').map(h => h.own)") == [False, False]
 
 
+def test_tab_goes_from_an_earcon_switched_off_straight_to_ok(page, site_url):
+    """P6-T89: its volume and file controls are disabled, so Tab passes over them; ticked again, Tab reaches them."""
+    app = open_app(page, site_url)
+    open_earcons_tab(app)
+    focused = "document.activeElement.id || document.activeElement.dataset.field"
+    choose_earcon(app, "tick")
+    app.keyboard.press("Space")
+    app.keyboard.press("Tab")
+    assert app.evaluate(focused) == "settings-ok"
+    app.keyboard.press("Shift+Tab")
+    assert app.evaluate(focused) == "settings-earcon-tick"
+    app.keyboard.press("ArrowDown")                 # Blocked, which is on
+    app.keyboard.press("Tab")
+    assert app.evaluate(focused) == "earcon_volume_blocked"
+    app.keyboard.press("Shift+Tab")
+    app.keyboard.press("ArrowUp")
+    app.keyboard.press("Space")
+    reached = []
+    for _ in range(5):
+        app.keyboard.press("Tab")
+        reached.append(app.evaluate(focused))
+    assert reached == ["earcon_volume_tick", "earcon_tick", "settings-choose-tick", "settings-default-tick", "settings-ok"]
+
+
 def test_an_earcon_switched_off_is_silent_and_the_others_still_play(page, site_url):
     app = open_app(page, site_url)
     open_earcons_tab(app)

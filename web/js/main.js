@@ -2501,7 +2501,7 @@ async function openSettings() {
       if (control.extras) into.append(" ", ...control.extras);
       into.appendChild(document.createElement("br"));
     }
-    // A setting under a switch is unavailable while the switch is off (P5-T13s), as the earcons' controls are.
+    // A setting under a switch is unavailable while the switch is off (P5-T13s).
     for (const f of tab.fields) {
       const sw = f.under && controls[f.under];
       if (!sw || !controls[f.id]) continue;
@@ -2744,19 +2744,12 @@ function earconsPage(page, tab, start, values, ownChanges) {
     marks[i].checked = on;
     if (i === current) availability();
   };
-  // An earcon switched off leaves its volume and file controls in the Tab order, said "unavailable", doing
-  // nothing (P5-T7a, as on the desktop).
+  // An earcon switched off has its volume and file controls disabled, so Tab goes from the list straight to OK
+  // (P6-T89, as on the desktop).
   const availability = () => {
     const off = !values[tab.earcons[current].on];
-    below.querySelectorAll("input[type=text], button").forEach((c) => {
-      if (off) c.setAttribute("aria-disabled", "true"); else c.removeAttribute("aria-disabled");
-      if (c.dataset.kind === "number") c.readOnly = off;
-    });
+    below.querySelectorAll("input, button").forEach((c) => { c.disabled = off; });
   };
-  below.addEventListener("click", (e) => {
-    const b = e.target.closest && e.target.closest("button");
-    if (b && b.getAttribute("aria-disabled") === "true") { e.stopImmediatePropagation(); e.preventDefault(); }
-  }, true);
   const show = (i, focus) => {
     current = i;
     options.forEach((o, k) => {

@@ -960,6 +960,12 @@ From your request, 30 December 2026.
 
 * [x] P6-T88: opening a neighbour in Bordering, the first item is "Nearest point, 23 miles east", not "Its border, 23 miles east". Desktop and web. Requirements: INF-2. Opus.
 
+# Earcons tab: an earcon that is switched off
+
+From your request, 30 December 2026.
+
+* [x] P6-T89: in the Earcons tab of Settings, while the chosen earcon is unticked, its volume, file, Browse and Use the default controls are disabled, so Tab goes from the list straight to OK. This takes the place of P4-T17p, which kept them in the Tab order. Desktop and web. Requirements: SON-6. Opus.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

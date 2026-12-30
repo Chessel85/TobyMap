@@ -1,5 +1,5 @@
 """The Network tab of Settings on the desktop (P5-T13s, P5-T13t; NAV-6, ACC-7): the kinds of stop in a group under
-"Stop at points of interest", unavailable while it is off but still in the Tab order, as the earcons' controls are,
+"Stop at points of interest", unavailable while it is off but still in the Tab order,
 and "Stop beside the road at" with a check box for each point layer of the packs open. No window is shown on screen
 (offscreen) and no sound device is opened."""
 import pytest

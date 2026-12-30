@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.32, 30 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.33, 30 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.33
+
+From your request of 30 December 2026 (task P6-T89).
+
+* SON-6: while an earcon is off, Tab passes over its volume and file controls in Settings.
 
 ## Changes in version 0.32
 
@@ -1138,7 +1144,7 @@ The high level requirements document stays the product owner's own statement of 
   * crossing a line of a line layer, where the layer has a crossing earcon (SCP-7). For example, the graticule layer (DAT-13) has crossing earcons for lines of latitude and longitude at a set interval, and one each for the equator, the prime meridian, the antimeridian, the tropics and the polar circles. They are off by default.
 * Crossing earcons belong to the layer definition (SCP-7), so any line layer can have one, such as "play a sound when I cross a railway".
 * There are no earcons for crossing a border or moving between land and water by default, because the new name makes these clear.
-* Acceptance criteria: Each earcon can be switched off individually and has its own volume, separate from speech (DP163).
+* Acceptance criteria: Each earcon can be switched off individually and has its own volume, separate from speech (DP163). While an earcon is off, its volume and file controls in Settings are disabled, and Tab goes from the list of earcons straight to OK (P6-T89).
 
 ### SON-7 Sound must not get in the way of speech
 * Outcome: Sound never delays or blocks screen reader speech.

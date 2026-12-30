@@ -31,7 +31,8 @@ def test_layer_sounds_differ_and_have_a_tone():
 def test_the_layers_dialog_offers_the_layer_sound_and_a_change_is_kept(session):
     d = session.run("layers.open").dialog
     assert d["words"]["layer_sound"] and "layer_water" in {e["event"] for e in d["earcons"]}
-    assert all("sound" in layer for g in d["groups"] for layer in g["layers"])
+    assert all("sound" in layer for g in d["groups"] for layer in g["layers"]
+               if not layer["id"].startswith("bookmark_list:"))   # a bookmark list has no sound (P6-T84)
     session.run("layers.set", layer="regions", field="sound", value="layer_peak")
     assert session.layers.get("regions").sound == "layer_peak"
     session.run("layers.set", layer="regions", field="sound", value=None)

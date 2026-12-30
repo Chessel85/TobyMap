@@ -975,7 +975,7 @@ def test_where_you_are_in_network_mode_wording_is_approved():
                where="a river mouth") \
         == ("Mouth of Salterns Lake, English Channel. Facing north-west. Portsmouth on the left, English Channel on "
             "the right. 2.2 kilometres to a river mouth.")
-    # Enter on "Its border" in Bordering (P5-T13p).
+    # Enter on "Nearest point" in Bordering (P5-T13p).
     assert say("panel.border_gone", name="West Sussex", place="Buriton, East Hampshire, Hampshire") \
         == "Nearest point on the border of West Sussex. Buriton, East Hampshire, Hampshire"
     road = say("details.network_name_kind", name="Cedar Road", kind="residential street")

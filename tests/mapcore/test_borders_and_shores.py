@@ -140,9 +140,9 @@ def test_a_neighbour_opens_to_the_ends_of_the_shared_border_and_what_is_there(te
 
 
 def _ends(s, item_id):
-    """A neighbour's children after its first, "Its border", the nearest point of its border (P5-T2d): the ends."""
+    """A neighbour's children after its first, "Nearest point", the nearest point of its border (P5-T2d): the ends."""
     kids = _opened(s, "bordering", item_id)["children"]
-    assert kids[0]["id"] == f"border:{item_id}" and kids[0]["label"].startswith("Its border, ")
+    assert kids[0]["id"] == f"border:{item_id}" and kids[0]["label"].startswith("Nearest point, ")
     return kids[1:]
 
 

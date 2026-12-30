@@ -127,7 +127,7 @@ class GoToCommands:
 
     def _its_border_item(self, area, heading) -> list[dict]:
         """A neighbour's first item when it is opened in Bordering (P5-T2d, DP274): the nearest point of its border,
-        "Its border, 23 miles east". Enter goes there and makes the neighbour current, so N goes round it."""
+        "Nearest point, 23 miles east". Enter goes there and makes the neighbour current, so N goes round it."""
         found = self._border_point(area)
         if found is None:
             return []
@@ -136,7 +136,7 @@ class GoToCommands:
         return [self._point_item("bordering", area, f"border:{area.id}", key, lat, lon, heading)]
 
     def _go_to_border(self, area, lat: float, lon: float) -> Response:
-        """Enter on a neighbour's "Its border": a jump to that point, the neighbour made current, so N enters network
+        """Enter on a neighbour's "Nearest point": a jump to that point, the neighbour made current, so N enters network
         mode on its border among the borders of its layer (P5-T2d, DP274)."""
         r = self._jump(lat, lon)
         self.areas = self._here()

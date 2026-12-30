@@ -122,7 +122,7 @@ def test_a_neighbour_opens_to_the_nearest_point_of_its_border_first(region):
     children = next(i for i in _items(region, "bordering", {denny["id"]}) if i["id"] == denny["id"])["children"]
     first = children[0]
     assert first["id"] == f"border:{denny['id']}"
-    assert first["label"].startswith("Its border, ") and first["label"].endswith(" north-east")
+    assert first["label"].startswith("Nearest point, ") and first["label"].endswith(" north-east")
     assert any(c["label"].startswith("End of the border with Denny Lodge") for c in children[1:])
 
 

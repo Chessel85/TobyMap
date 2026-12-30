@@ -852,7 +852,7 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 
 * 7.4: "Bridge over A3024, 30 metres along West End Road": you are not sure the distance helps. Left as it is for now.
 * 7.7 and 9.5: turning round, with Right at a pedestrian crossing or on a border, says what is now ahead, but not that you have turned round. Something should say so, such as "Turned round."
-* 9.3: the first item of an area says "Its nearest point, 28 kilometres east". You prefer "Its border, 28 kilometres east", as the checklist said.
+* 9.3: the first item of an area says "Its nearest point, 28 kilometres east". You prefer "Its border, 28 kilometres east", as the checklist said. Since P6-T88 it is "Nearest point, 28 kilometres east", at your request of 30 December 2026.
 * 15.6: Ctrl+Shift+H should say "Map curtain on" and "Map curtain off", not "Map not drawn" and "Map drawn".
 * Wishlist: at the staggered crossroads of Peartree Avenue, Chessel Avenue and Little Lances Hill, every road was said in the junction's name and then again with its direction. A shorter way of saying a junction is wanted.
 * Wishlist: "Travelled 94 metres" as part of what a move says.
@@ -953,6 +953,12 @@ From your request, 30 December 2026.
 From your request, 30 December 2026.
 
 * [x] P6-T87: arriving by a move in network mode, the distance moved starts with "Moved": "Moved 94 metres to junction of Peartree Avenue and Brownlow Avenue." Desktop and web. Requirements: NAV-5, NAV-6. Opus.
+
+# Bordering: the first item of a neighbour
+
+From your request, 30 December 2026.
+
+* [x] P6-T88: opening a neighbour in Bordering, the first item is "Nearest point, 23 miles east", not "Its border, 23 miles east". Desktop and web. Requirements: INF-2. Opus.
 
 # Part 4: after batch 1
 

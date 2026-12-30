@@ -15,7 +15,7 @@ P5-T2c, entering:
   points and junctions where only two links show, as travel will (P5-T2h), and carrying on into another pack where
   the network goes on there (design 7).
 
-P5-T2d, getting on from the Information panel: Enter on a line, an area's "Its border" in Bordering, or a stretch of
+P5-T2d, getting on from the Information panel: Enter on a line, an area's "Nearest point" in Bordering, or a stretch of
 coast moves you onto the network's own line with entry() and a wider reach, SNAP_M, as the map's drawing can be a little
 off it. In network mode, Enter on another line of the same network keeps you in it (entry's only, DP283).
 

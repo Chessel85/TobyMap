@@ -45,7 +45,7 @@ import numpy as np
 from mapcore.geo import clip, geodesy
 from mapcore.layers.visible import SHOWN_SLACK_M
 from mapcore.packs import tiles
-from mapcore.render import globe
+from mapcore.render import bridges, globe
 
 EXACT_BELOW_KM = 25.0     # a view this narrow or narrower uses the exact pack tiles
 SEAM_TOLERANCE = 3e-7     # degrees: stored coordinates are whole ten-millionths
@@ -640,6 +640,11 @@ class SceneBuilder:
         under = frozenset(k for k, v in (paint or {}).items() if v.get("under"))
         frame.update((yield from self._lines_steps(view, cx, cy, r, lines, line_idx, feats, highlight, special_layers,
                                                    under)))
+        if not blank and isolate is None and world.zoom_m <= bridges.BRIDGES_BELOW_KM * 1000:   # P6-T85
+            yield
+            frame.update((yield from bridges.bridge_steps(
+                self.store, drawn_packs(self.store, world.zoom_m / 1000.0, intervals, south, north), frame, view,
+                cx, cy, r, width, height, intervals, south, north, self.theme)))
         yield
         frame.update(self._markers(view, width, height, cx, cy, r, dots, dot_idx, feats, highlight))
         frame["points"] += int(len(frame["line_coords"]) // 2)

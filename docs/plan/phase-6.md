@@ -928,6 +928,13 @@ From your notes, 29 December 2026.
 
 * [x] P6-T84: each group in the layers list has a check box; while it is clear, its layers are off and unavailable, and keep their own check boxes. The Bookmarks group holds each bookmark list, with its own check box and scale range. Desktop and web. Requirements: SCP-6, SCP-7, USR-3. Opus.
 
+# Bridges on the drawn map
+
+From your request, 30 December 2026.
+
+* [x] P6-T85: bridges are drawn over what goes under them, with edges and corner ticks, at scales of 2.5 kilometres and closer. Desktop and web, with no change to the packs. Requirements: VIS-1. Opus.
+* Tunnels and culverts: DP340.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

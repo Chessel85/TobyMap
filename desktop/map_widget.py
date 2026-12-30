@@ -61,6 +61,9 @@ def _paint_lines(painter: QPainter, scene: dict, first: int, last: int | None) -
         return
     xy = np.asarray(scene["line_coords"], dtype=np.float64).reshape(-1, 2).tolist()
     pens = [QPen(QColor(s["stroke"]), s["width"]) for s in scene["line_styles"]]
+    for pen, s in zip(pens, scene["line_styles"]):
+        if s.get("cap") == "flat":   # a bridge's lines end exactly at their last points (P6-T85)
+            pen.setCapStyle(Qt.PenCapStyle.FlatCap)
     painter.setBrush(Qt.BrushStyle.NoBrush)
     for k in range(first, last):
         painter.setPen(pens[scene["line_style"][k]])

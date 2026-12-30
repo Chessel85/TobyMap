@@ -1180,6 +1180,34 @@ A pack's points of interest are kept in layers of places, such as "Post boxes, b
 * "Stops and crossings" is a layer too, so it appears in the new list. Checking it adds the crossings and stops that are mapped beside the road rather than on it, so you may hear a crossing twice close together. A bus stop is never said twice.
 * Many places means many stops: with "Shops, cafes and pubs" checked, a high street stops you at every shop.
 
+## How bridges are drawn on the map
+
+Written for P6-T85, from your question of 30 December 2026.
+
+### What a sighted person sees
+
+The road on the bridge carries on unbroken. Whatever goes under it, such as a river, a railway or another road, stops at one edge of the bridge and starts again at the other. An edge runs along each side of the bridge, and a short tick turns outwards at each of its four corners.
+
+### How it is done
+
+1. Every road, railway and river is drawn, as before.
+2. Then each bridge is drawn on top, one at a time: a plain band that hides what is under it, the two edges with their ticks, and the road again along the middle.
+
+This works even where a road curls round and crosses over itself.
+
+### Things to know
+
+* Bridges are drawn at scales of 2.5 kilometres and closer. A bridge under 5 pixels long, about 40 metres at a scale of 2.5 kilometres, is left out.
+* A bridge is drawn only where its road, railway or canal is drawn. Some slip roads are not drawn on the map, so their bridges are not either.
+* Where one bridge crosses another, as at Spaghetti Junction, the map may put the wrong one on top. The pack says what is on a bridge, but not which of two bridges is higher.
+
+### Tunnels and culverts
+
+These are not drawn differently yet. On most maps:
+
+* A tunnel is a dashed line, often paler, with a small bracket at each mouth. What goes over it is drawn unbroken.
+* A culvert is usually a gap in the stream where the road goes over, sometimes with a small bracket at each end. A long one can be dashed, as a tunnel is.
+
 ## The centre of an area
 
 ### The short version

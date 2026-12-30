@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.29, 29 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.30, 30 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.30
+
+From your request of 30 December 2026 (task P6-T85).
+
+* VIS-1: bridges are drawn, at scales of 2.5 kilometres and closer.
 
 ## Changes in version 0.29
 
@@ -1231,6 +1237,7 @@ The high level requirements document stays the product owner's own statement of 
   * A small plus-shaped cross marks the exact centre, so a sighted helper can see the precise point. It is on by default and can be switched off (DP73).
   * The current area is outlined as the setting "Outline the current area" chooses: always (at first), not for the oceans, never for oceans and seas, or never. An ocean's outline can run across open water, such as the North Atlantic's edge from Norway to Iceland (PO, 10 November 2026, P2-T17v).
   * The special lines (the equator, the prime meridian, the tropics, the polar circles and the date line) are drawn thicker than the other lines and in a colour of their own, in every theme (P2-T17v, DAT-13).
+  * At scales of 2.5 kilometres and closer, a road, railway or canal on a bridge is drawn on top of what goes under it, with an edge along each side and a short tick turned outwards at each corner, even where a road crosses itself (P6-T85).
 
 ### VIS-2 Themes and isolation
 * Outcome: A partially sighted user can choose a high contrast or colour-blind safe theme, show or hide layers, and isolate a single feature.

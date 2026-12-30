@@ -42,7 +42,7 @@ AREAS: dict[str, tuple[str, str]] = {
     "shape": ("shape mode, its scan, trace, drive and roaming", "shape_*"),
     "bookmarks": ("bookmarks, their dialogs and files", "bookmark_* bookmarks bookmarks_*"),
     "map": ("the drawn map, layers, views and themes",
-            "clip draw_map drawing_* globe scene map_* visible wide_views themes_and_names layers layers_* shown_from_core "
+            "bridges clip draw_map drawing_* globe scene map_* visible wide_views themes_and_names layers layers_* shown_from_core "
             "magnifier names reference_areas controls"),
     "keys": ("key maps, keys and NVDA", "keymaps key_maps registry alt_keys_said keys_and_nvda controls"),
     "packs": ("packs: the format, the store, several together, the pack manager",

@@ -40,6 +40,7 @@ standard:
   bookmark_outline: "#ffffff"
   name_text: "#1b1f24"
   name_halo: "#ffffff"
+  bridge_deck: "#ffffff"      # under the road on a bridge, breaking the lines that go under it (P6-T85)
   country_border_width: 2.5   # the country borders, thicker than the others (P3-T23, DP198)
   current_tint_alpha: 0.25     # the current feature is filled with its outline colour, this opaque (P3-T23)
   plain_land: "#ece4cc"        # the land in the physical view, under the physical features
@@ -87,6 +88,7 @@ high_contrast_dark:
   bookmark_outline: "#000000"
   name_text: "#ffffff"
   name_halo: "#000000"
+  bridge_deck: "#000000"      # under the road on a bridge, breaking the lines that go under it (P6-T85)
   country_border_width: 3
   current_tint_alpha: 0.3
   plain_land: "#333333"
@@ -134,6 +136,7 @@ high_contrast_light:
   bookmark_outline: "#ffffff"
   name_text: "#000000"
   name_halo: "#ffffff"
+  bridge_deck: "#ffffff"      # under the road on a bridge, breaking the lines that go under it (P6-T85)
   country_border_width: 3
   current_tint_alpha: 0.3
   plain_land: "#f2f2f2"
@@ -183,6 +186,7 @@ colour_blind_safe:
   bookmark_outline: "#ffffff"
   name_text: "#000000"
   name_halo: "#ffffff"
+  bridge_deck: "#ffffff"      # under the road on a bridge, breaking the lines that go under it (P6-T85)
   country_border_width: 3
   current_tint_alpha: 0.25
   plain_land: "#efe7d4"

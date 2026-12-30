@@ -164,6 +164,8 @@ Confirmed by spikes S2 and S4 (2 November 2026):
 ### AD-6 The visual map is drawn by the core, painted by the shells
 The core projects features onto the globe (VIS-5) and produces a list of shapes in screen coordinates, each with a style. The desktop paints that list with Qt, and the web paints it on an HTML canvas. Your tilemaker and PMTiles test was considered and not adopted, because a separate tile set could drift from the data the screen reader uses, and web map tiles use a flat projection rather than the globe.
 
+Bridges (P6-T85, mapcore/render/bridges.py) are drawn one at a time after every line, as no order of features could put a road over itself. The pack's network says which stretch of a link is on a bridge; that stretch is fitted onto the line as drawn, and left out where the line is not drawn within 20 metres. They are more runs in the same list of lines, so neither shell has code for bridges.
+
 ### AD-7 Geodesy on the Earth's ellipsoid, projection only for drawing
 Every distance, bearing and step is calculated on the WGS84 ellipsoid using GeographicLib, which is accurate to well under a millimetre. A projection is used only to draw the map and the touch tracing screen (VIS-5).
 

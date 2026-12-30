@@ -6,7 +6,7 @@
 name: world
 title: "World"
 description: "The whole world: countries, divisions, seas, rivers, lakes, main roads and railways, cities and towns."
-whats_new: "Land belongs inside its country: Hawaii and Alaska are inside the United States, and going to a country goes to its main land. Greenland, Norfolk Island, Hong Kong and others stay places of their own, and Details says whose they are. A name is found by any word in it."
+whats_new: "Each country's own words for its levels are used, such as state in the United States and province in Canada. Where no word is known, an area is a first-level or second-level division."
 coverage: {kind: world}
 layer_groups: [base, graticule]
 space_needed_mb: 40000

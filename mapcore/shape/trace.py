@@ -24,6 +24,7 @@ import shapely
 from mapcore.describe import say
 from mapcore.describe import words
 from mapcore.shape import drive as D
+from mapcore.shape import line as L
 from mapcore.shape import measures as M
 from mapcore.shape import scan as S
 from mapcore.shape.mode import READ_SHARE, long_estimate_m
@@ -45,17 +46,20 @@ def pitch_at(up: float) -> float:
     return float(TOP_PITCH * 2.0 ** (SPAN_OCTAVES * (min(max(up, 0.0), 1.0) - 1.0)))
 
 
-def stretches(xy: np.ndarray, px: np.ndarray, py: np.ndarray, seen: np.ndarray, frame) -> list[tuple]:
-    """The stretches of a closed ring inside a frame, (left, top, right, bottom) in pixels, in the ring's own order:
+def stretches(xy: np.ndarray, px: np.ndarray, py: np.ndarray, seen: np.ndarray, frame,
+              closed: bool = True) -> list[tuple]:
+    """The stretches of a closed ring, or with closed False of a line from its start (P6-T96), inside a frame, (left, top, right, bottom) in pixels, in the ring's own order:
     each as its points, their pixels across and their pixels down, cut where the ring crosses the frame. px and py are
     where the ring's points fall on the screen, and seen says which are on the near side of the globe."""
     x0, y0, x1, y1 = frame
-    ring = np.column_stack([xy, px, py])[:-1]
-    inside = (seen[:-1] & (px[:-1] >= x0) & (px[:-1] <= x1) & (py[:-1] >= y0) & (py[:-1] <= y1))
-    # From a point outside the frame, so no stretch runs over the join; a ring wholly inside, from its top.
-    first = int(np.argmin(inside)) if not inside.all() else int(np.argmin(ring[:, 3]))
-    ring, seen = np.roll(ring, -first, axis=0), np.roll(seen[:-1], -first)
-    ring, seen = np.vstack([ring, ring[:1]]), np.append(seen, seen[0])
+    ring = np.column_stack([xy, px, py])
+    if closed:
+        ring = ring[:-1]
+        inside = (seen[:-1] & (px[:-1] >= x0) & (px[:-1] <= x1) & (py[:-1] >= y0) & (py[:-1] <= y1))
+        # From a point outside the frame, so no stretch runs over the join; a ring wholly inside, from its top.
+        first = int(np.argmin(inside)) if not inside.all() else int(np.argmin(ring[:, 3]))
+        ring, seen = np.roll(ring, -first, axis=0), np.roll(seen[:-1], -first)
+        ring, seen = np.vstack([ring, ring[:1]]), np.append(seen, seen[0])
     a, step = ring[:-1], np.diff(ring, axis=0)
     enter, leave = np.zeros(len(a)), np.ones(len(a))
     keep = seen[:-1] & seen[1:]
@@ -100,6 +104,8 @@ class TraceCommands:
         """The part's outer edge as closed rings, clockwise, at a tolerance. Where the outline the measures read is not
         fine enough, it is the outline in view, which can be in several polygons there. Only the pieces that are this
         part's are joined: joining all of Norway's islands took 20 seconds before a sound was heard (P6-T56)."""
+        if self.shape.line:   # its main route, already read in full (P6-T96)
+            return [D.route_of(self.shape.shape, tolerance)]
         if READ_PIXELS * pixel >= coarse:
             return [D.ring_of(part.geom, tolerance)]
         s = self.shape
@@ -163,12 +169,12 @@ class TraceCommands:
             lat, lon = s.shape.projection.inverse_many(xy)
             px, py, depth = globe.project_points(view, lat, lon)
             px, py = w / 2 + r * px, h / 2 - r * py
-            for points, x, y in stretches(xy, px, py, depth >= 0, frame):
+            for points, x, y in stretches(xy, px, py, depth >= 0, frame, closed=not s.line):
                 if np.hypot(np.diff(x), np.diff(y)).sum() >= LEAST_PIXELS:
                     found.append((points, x, y))
         if not found:
             return None
-        if len(found) > 1:   # clockwise from 12 o'clock, by where each starts on the whole edge
+        if len(found) > 1 and not s.line:   # clockwise from 12 o'clock, by where each starts on the whole edge
             whole = self._shape_trace_whole(part)
             found.sort(key=lambda f: whole.project(shapely.Point(f[0][0])))
         along, starts, gone = [], [], 0.0
@@ -181,7 +187,7 @@ class TraceCommands:
         middle = part.geom.centroid
         drive = D.Drive(xy=np.vstack([f[0] for f in found]), along=np.concatenate(along),
                         projection=s.shape.projection, reach_m=M.BORDER_REACH * max(tolerance, coarse),
-                        six_m=gone / 2.0, middle=s.shape.projection.inverse(middle.x, middle.y))
+                        six_m=gone / 2.0, middle=s.shape.projection.inverse(middle.x, middle.y), hours=not s.line)
         drive.view, drive.starts = self._shape_trace_view(), np.array(starts)
         drive.screen = (drive.view, (np.concatenate([f[1] for f in found]) - x0) / (x1 - x0),
                         (y1 - np.concatenate([f[2] for f in found])) / (y1 - y0))
@@ -263,11 +269,15 @@ class TraceCommands:
         lat, lon = drive.projection.inverse_many(drive.xy)
         px, py, _depth = globe.project_points(self._shape_arrival_view(), lat, lon)
 
-        def share(v):
-            low, wide = float(v.min()), float(v.max() - v.min())
-            return (v - low) / wide if wide > 0 else np.full(len(v), 0.5)
+        px, py = np.asarray(px, dtype=float), np.asarray(py, dtype=float)
+        x0, y0, x1, y1 = float(px.min()), float(py.min()), float(px.max()), float(py.max())
+        if self.shape.line:   # as the scan's box is (P6-T96)
+            x0, y0, x1, y1 = L.with_room((x0, y0, x1, y1))
 
-        return share(np.asarray(px, dtype=float)), share(np.asarray(py, dtype=float))
+        def share(v, low, high):
+            return (v - low) / (high - low) if high > low else np.full(len(v), 0.5)
+
+        return share(px, x0, x1), share(py, y0, y1)
 
     def _shape_trace_step(self, r):
         """One move: on by the time gone since the last, so a late move does not make the lap longer; the sound

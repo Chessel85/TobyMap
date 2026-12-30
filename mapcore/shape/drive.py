@@ -108,6 +108,9 @@ class Drive:
     car: Car | None = None    # following a beacon: the car, once under way; at_m is then the beacon
     quiet_from: float | None = None   # when it was last steered or set off; None once its way has been said
     speed_m_s: float = 1.0    # how fast it last went
+    plan: tuple | None = None   # a line's drive (P6-T97): what it was made for, and what to say, as (seconds, text)
+    looked_s: float | None = None   # how many seconds along it was at the last look for that
+    hours: bool = True        # an area's edge has the hours of the clock; a line's main route has none (P6-T96)
     steer: int = 0            # the key held: -1 Left, 1 Right, 0 neither
 
     @property
@@ -122,10 +125,13 @@ class Drive:
         self.to_say = []
         self.car = None
         self.stretch, self.hush = None, 0
+        self.looked_s = None
 
     def hour_crossed(self, xy) -> int | None:
         """The hour whose line, out from the part's middle, was crossed since the last look, going to xy: 1 to 12,
         every time, either way (P6-T42). None for no line, or the line started from while still beside it."""
+        if not self.hours:
+            return None
         now = geodesy.bearing_deg(*self.middle, *self.projection.inverse(*xy))
         was, self.clock_at = self.clock_at, now
         if was is None:
@@ -272,17 +278,32 @@ def make(shape, part, tolerance: float) -> Drive:
     xy = shapely.get_coordinates(shapely.segmentize(line, max(line.length / 2000.0, 1.0)))
     (k, twelve), six = clock_points(shape, part, xy)
     xy = np.vstack([twelve, xy[k + 1:-1], xy[:k + 1], twelve])
-    lat, lon = shape.projection.inverse_many(xy)
-    p, q = np.radians(lat), np.radians(lon)
-    h = np.sin(np.diff(p) / 2) ** 2 + np.cos(p[:-1]) * np.cos(p[1:]) * np.sin(np.diff(q) / 2) ** 2
-    steps = 2.0 * M.EARTH_R * np.arcsin(np.minimum(1.0, np.sqrt(h)))
-    along = np.concatenate([[0.0], np.cumsum(steps)])
+    along = M.along_ground(shape.projection, xy)
     six_m = float(along[-1]) / 2.0
     if six is not None:
         flat = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(xy, axis=0).T))])
         six_m = float(np.interp(shapely.LineString(xy).project(shapely.Point(six[1])), flat, along))
     centre = part.geom.centroid
     return Drive(middle=shape.projection.inverse(centre.x, centre.y), xy=xy, along=along, projection=shape.projection, reach_m=M.BORDER_REACH * tolerance, six_m=six_m)
+
+
+def route_of(shape, tolerance: float) -> np.ndarray:
+    """A line's main route at a tolerance, from its start to its end (P6-T96). A short one keeps more of its points."""
+    line = shapely.LineString(shape.line.route)
+    while True:
+        simple = shapely.simplify(line, tolerance)
+        if len(simple.coords) >= 8 or tolerance < 1.0 or len(simple.coords) == len(line.coords):
+            return shapely.get_coordinates(simple)
+        tolerance /= 2.0
+
+
+def make_line(shape, tolerance: float) -> Drive:
+    """The drive along a line's main route (P6-T96). Its 12 and 6 o'clock are its start and half way along."""
+    line = shapely.LineString(route_of(shape, tolerance))
+    xy = shapely.get_coordinates(shapely.segmentize(line, max(line.length / 2000.0, 1.0)))
+    along = M.along_ground(shape.projection, xy)
+    return Drive(xy=xy, along=along, projection=shape.projection, reach_m=0.0, six_m=float(along[-1]) / 2.0,
+                 hours=False)
 
 
 def edge_at(shape, drive: Drive, back_m: float = 0.0) -> str | None:

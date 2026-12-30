@@ -982,6 +982,16 @@ From your request, 30 December 2026.
 
 * [x] P6-T95: "Also speak spatial labels through the screen reader" in the Sound tab is now "Speak spatial labels through screen reader". Desktop and web. Requirements: SON-3. Opus.
 
+# Shape mode for roads, railways and rivers
+
+From your request, 30 December 2026.
+
+* [x] P6-T96: shape mode accepts a road, a railway or a river as well as an area. Desktop and web, with no change to the packs. Requirements: TCH-5. Opus.
+  * The raster scan and Roaming are high on the line and low off it, with nothing between.
+  * Driving, Following a beacon and Tracing follow one main route from end to end, found through carriageways, side channels and gaps.
+  * Tributaries and other context: left for now, as you said (DP341).
+* [x] P6-T97: along a road, a railway or a river, shape mode's drives and trace say the countries, regions, counties and towns the main route passes, anywhere in the world, and the Information panel lists them. Desktop and web, with no change to the packs. Requirements: TCH-5. Opus.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

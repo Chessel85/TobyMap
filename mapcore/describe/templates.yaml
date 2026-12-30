@@ -1912,6 +1912,24 @@ shape:
     box_height: "Optimised bounding box height: {height}."
     box_ratio_tall: "Optimised bounding box ratio, height to width: {ratio}."
     box_ratio_wide: "Optimised bounding box ratio, width to height: {ratio}."
+  # A road, a railway or a river (P6-T96): how long its main route is, and how it bends.
+  line:
+    title: "Length and bends"
+    thin_tall: "It runs north and south, with hardly any width."
+    thin_wide: "It runs east and west, with hardly any height."
+    bends: "{how}: {length} along the main route, running {direction}."
+    straight: "Nearly straight"
+    gentle: "Fairly straight, with gentle bends"
+    winding: "Winding"
+    very_winding: "Very winding"
+    ring: "A ring, {length} round."
+    nearly_ring: "Nearly a ring: {length} along the main route, ending near where it starts."
+    numbers:
+      route: "Length along the main route: {length}."
+      straight: "Straight from start to end: {length} {direction}."
+      winding: "Main route divided by the straight distance: {ratio}. A straight line is 1."
+      gaps: "Gaps in the main route: {count}, {length} in all."
+      total: "Length with every carriageway, track and side channel: {length}."
 
 # Shape mode (P6-T26; TCH-5, DP331 to DP334): entering, leaving, the view and the Information panel's groups.
 shape_mode:
@@ -2054,6 +2072,52 @@ shape_mode:
     muted: "Sound is muted, so roaming has nothing to play."
     top_left: "Top left."
     bottom_right: "Bottom right."
+  # What the main route of a road, a railway or a river passes (P6-T97).
+  along:
+    at: "{name}."
+    in_country: "{name}, {country}."
+    two: "{left} and {right}."
+    both: "{name} on both sides."
+    sides: "{left} on the left, {right} on the right."
+    sides_above: "{left} to the {left_way}, {right} to the {right_way}."
+    on_left: "{name} on the left."
+    on_right: "{name} on the right."
+    aside: "{name} to the {direction}."
+    title: "Along the main route"
+    working: "Along the main route: still being worked out."
+    start: "Start: {what}"
+    item: "{distance}: {what}"
+  # A road, a railway or a river (P6-T96): its own words, in place of those above with the same names.
+  line:
+    fit: "The whole line again. Scale {scale}."
+    row_land: "the line from {start} to {end} percent across"
+    row_no_land: "none of the line"
+    row_all_land: "the line all the way across"
+    drive:
+      choices:
+        trace: "Tracing the line"
+      chose_trace: "Tracing the line. {key} starts and stops, and {pause} pauses."
+      time_item: "Time from start to end: {seconds} seconds"
+      time_title: "Time from start to end"
+      trace_none: "None of the main route is in view."
+      trace_start: "Start of the main route in view."
+      trace_half: "Half way along the main route in view."
+      at_twelve: "Start of the main route."
+      at_six: "Half way along the main route."
+      end: "End of the main route."
+    view_items:
+      shape_edge_thickness: "Line thickness: {value}"
+    view_titles:
+      shape_edge_thickness: "Line thickness"
+    # In F1 help and the key describer.
+    labels:
+      shape.fit: "Show the whole line again"
+      shape.measure_2: "Say the measure Length and bends"
+      shape.row_first: "To the top of the scan, the start when driving along or tracing the line, or the top left when roaming"
+      shape.row_last: "To the bottom of the scan, half way when driving along or tracing the line, or the bottom right when roaming"
+      shape.row_again: "Scan the row again, stop a scan, start and stop a drive or tracing the line, go on after a pause, or hear the roaming cursor's place"
+      shape.pause: "Pause the scan, the drive, tracing the line or the roaming sound"
+      shape.edge: "Line thickness in shape mode, from 0 to 5"
   # The view (P6-T28).
   turned: "View turned so the long side lies across: {right} is to the right, {up} at the top."
   north_up: "North at the top again."

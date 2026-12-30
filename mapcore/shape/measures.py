@@ -84,6 +84,14 @@ class Projection:
         return np.degrees(lat), (lon + 180.0) % 360.0 - 180.0
 
 
+def along_ground(projection: Projection, xy: np.ndarray) -> np.ndarray:
+    """How far along a line of projected points each is, in metres on the ground."""
+    lat, lon = projection.inverse_many(xy)
+    p, q = np.radians(lat), np.radians(lon)
+    h = np.sin(np.diff(p) / 2) ** 2 + np.cos(p[:-1]) * np.cos(p[1:]) * np.sin(np.diff(q) / 2) ** 2
+    return np.concatenate([[0.0], np.cumsum(2.0 * EARTH_R * np.arcsin(np.minimum(1.0, np.sqrt(h))))])
+
+
 def centre_of(geoms) -> tuple[float, float]:
     """The middle of shapes in longitude and latitude, as the mean of their points on the unit sphere, so shapes
     either side of the 180 degree line have their middle on it, not at 0 degrees."""
@@ -133,6 +141,7 @@ class Shape:
     neighbours: object = None      # the neighbours' parts near it, projected, in a shapely STRtree; None when not known
     groups: list = field(default_factory=list)   # the groups of islands among the parts (P6-T33)
     neighbour_names: list = field(default_factory=list)   # whose each shape in neighbours is, for the drive (P6-T37)
+    line: object = None            # for a road, a railway or a river: its main route, a mapcore.shape.line.Line (P6-T96)
 
     @property
     def area_km2(self) -> float:
@@ -325,6 +334,7 @@ class Measures:
     centre_lon: float = 0.0
     width_m: float = 0.0           # east to west, and north to south, of the box with north at the top (P6-T68)
     height_m: float = 0.0
+    line: object = None            # a line's length and bends, a mapcore.shape.line.LineMeasures (P6-T96)
 
 
 MANY_PARTS = 200   # more parts than this are simplified each alone (P6-T34)

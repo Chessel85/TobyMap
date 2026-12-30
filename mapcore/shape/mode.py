@@ -18,6 +18,7 @@ import numpy as np
 
 from mapcore.geo import geodesy
 from mapcore.render.scene import ZOOM_RADIUS_PX
+from mapcore.shape import line as L
 from mapcore.shape import measures as M
 
 READ_SHARE = 1 / 1000        # the outline is read at this share of the long side (P6-T25c), finer than the measures
@@ -27,6 +28,7 @@ GRID_CLOSEST_M = 50.0        # no finer grid than this scale, so the closest is 
 CLOSEST_ZOOM_M = 100.0
 WIDEN_FROM, WIDEN_MOST = 1.02, 3.0   # a grid position's scale is widened by this much at least, and at most (P6-T46)
 WIDEST_ZOOM_M = geodesy.R_MEAN_M * math.pi / 2   # the whole hemisphere
+LONG_LINE_M = 200_000.0      # a line this long is read in the background, as it is read in full (P6-T96)
 WAIT_S = 0.4                 # longer than this, and the rest of the work is done in the background (P6-T25c)
 HEAVY_POINTS = 20_000        # an outline of more points than this is never joined before the first words (P6-T34)
 NAMED_PARTS = 200            # the largest this many parts are named, as many as the Parts group lists (P6-T30)
@@ -48,6 +50,17 @@ def box_centre(bbox) -> tuple[float, float]:
 def long_estimate_m(bbox) -> float:
     width, height = geodesy.box_size_m(bbox)
     return max(width, height, 1.0)
+
+
+def work_line(store, area):
+    """The measures of a road, a railway or a river (P6-T96), as work() gives an area's. It is read in full, as a
+    pack holds a line at one detail only."""
+    yield HEAVY if long_estimate_m(area.record["bbox"]) > LONG_LINE_M else None
+    geoms, _tol = store.outline(area)
+    yield
+    shape = L.prepare(geoms, area.record.get("type") or "")
+    yield
+    return shape, L.measure(shape, 1000.0 * store.length_km(area))
 
 
 def work(store, area, shape: M.Shape | None, choice: str, part: int | None):
@@ -156,6 +169,8 @@ class ShapeMode:
     visit to shape mode, from this one."""
     area: object
     gen: int
+    line: bool = False            # a road, a railway or a river, not an area (P6-T96)
+    along: list | None = None     # what a line's main route passes, once looked for (P6-T97)
     lat: float = 0.0              # the camera
     lon: float = 0.0
     zoom_m: float = 1000.0

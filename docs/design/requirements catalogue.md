@@ -1,6 +1,18 @@
 # Requirements Catalogue
 
-Version 0.35, 30 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.37, 30 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.37
+
+From your request of 30 December 2026 (task P6-T97).
+
+* TCH-5: along a road, a railway or a river, the drives and the trace say the countries, regions, counties and towns passed.
+
+## Changes in version 0.36
+
+From your request of 30 December 2026 (task P6-T96).
+
+* TCH-5: shape mode works on a road, a railway or a river as well as an area.
 
 ## Changes in version 0.35
 
@@ -1255,6 +1267,12 @@ The high level requirements document stays the product owner's own statement of 
   * Tracing the edge: the edge of one part is sounded once round, clockwise from 12 o'clock, panned for where it is across and higher for further up, as a continuous tone, at a speed that is the same at every scale, set as the seconds for a circle filling the view, 10 at first (P6-T55). Ctrl+Space pauses it, and Space while it goes stops it, back at its start (P6-T52). The neighbours are said by name in the spatial voice; the hours and the way travelled are not (P6-T51). Closer in, only the edge in the grid cell in view is traced, over the cell's full width and height of sound; with none there, "No perimeter visible." is said (P6-T54). A change of scale goes to the grid cell of the place a trace had reached, and it keeps sounding from there, or stays paused (P6-T55 to P6-T57).
   * A key says the grid position and the size of the grid, whatever is being listened to (P6-T46). Moving past a side of the grid plays the blocked sound (P6-T55).
   * The colours and brightness of the foreground, its edge and the background are items in the Information panel, each opening with OK and Cancel, and all together in one dialog. Any colours may be chosen, however close together (P6-T77). The edge's thickness is chosen from 0, no edge, to 5. The view can be turned so the long side lies across. The slice lines went at the PO's request (P6-T76).
+  * With a road, a railway or a river as the current feature, shape mode shows that line alone (P6-T96):
+    * The raster scan and Roaming hear a position the line goes through as high and any other as low, with nothing between and no clicks. A nearly straight line is not stretched to the full height of the sound.
+    * Driving, Following a beacon and Tracing the line follow its main route, one way through its carriageways, tracks, side channels and gaps, from its start to its end. A river is followed the way it flows. A ring road is followed once round, clockwise from its top.
+    * The second measure is Length and bends: how straight or winding the line is, how long its main route is and which way it runs, or that it is a ring.
+    * The drives and the trace say what the main route passes, anywhere in the world: changes of country, region and county, with both sides where the line is the border, and the towns near it. The most important are said when there is not time for all, and none is said over another. The Information panel lists them in order with their distances (P6-T97).
+    * What joins it, such as a river's tributaries, is not shown yet (DP341).
 
 ---
 

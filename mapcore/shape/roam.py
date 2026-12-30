@@ -247,7 +247,7 @@ class RoamCommands:
         scan plays it: the low tone off the land (P6-T48). None when that sound is switched off."""
         col, row = self._shape_roam_cell()
         heard = self.settings["shape_roam_heard"]
-        if heard == "point":
+        if heard == "point" and not self.shape.line:   # a line has no land for a point to be on (P6-T96)
             share = 1.0 if self._shape_roam_on_land() else 0.0
         else:
             share = self._shape_roam_share(col, row)
@@ -320,7 +320,7 @@ class RoamCommands:
         land, view = self._shape_scan_land(), self._shape_roam_view()
         if s.edges is not None and s.edges[0] is land and s.edges[1] == view:
             return s.edges[2]
-        lines = shapely.boundary(land)
+        lines = land if s.line else shapely.boundary(land)   # near a road is near the road itself (P6-T96)
         if s.level:
             w, h = self.map_size
             t = np.linspace(0.0, 1.0, 9)[:-1]

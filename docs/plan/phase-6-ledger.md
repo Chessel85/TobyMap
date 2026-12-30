@@ -4,6 +4,21 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+30 December 2026: P6-T97 done, at the PO's request (TCH-5): what a line's main route passes, said on the drives and the trace and listed in the Measures group. All in the core, mapcore/shape/along.py: look() finds it in the background after the measures, plan() chooses what there is time to say.
+
+* Tried on the England and World packs together (South West Main Line, M3, Thames, M60) and the World pack alone (Danube, Mississippi, Trans-Siberian Railway).
+* Ready about 1 to 2 seconds after Ctrl+I with the World pack alone, and about 5 seconds with both packs, on the laptop.
+* Weak spots in the data, not in shape mode: some districts in Russia have no English name, so they are said in Russian; a county can be named for a town and hold others, such as "Bournemouth, Christchurch and Poole".
+* The PO was asked about thinning the scan's cells where a line runs along a row boundary, and said not to worry about it.
+
+30 December 2026: P6-T96 done, at the PO's request (TCH-5): shape mode on a road, a railway or a river. The main route is found in mapcore/shape/line.py; a line's own words are under shape_mode, line in templates.yaml, used in place of an area's words of the same name.
+
+* Checked on the England and World packs. Main routes: M3 93 kilometres, M4 188, M60 a ring of 56, M25 183 and nearly a ring, South West Main Line 229, Thames 335 (Wikidata says 334), Danube 2,794, Mississippi 3,655.
+* Ready in 0.2 to 0.4 seconds for the M3, M4 and M60, and in about a second for the Thames and the South West Main Line, which are worked out in the background. The slowest to work out, once read, was the Trans-Siberian Railway, about a second.
+* With a line as the current feature, Ctrl+I used to show the area there. Now it shows the line; Enter on the area in Within first gives the area.
+* The equator and other lines round the globe are left out: Ctrl+I there shows the area, as before.
+* Weak spots in the data, not in shape mode: the West Coast Main Line has 19 gaps, one of 39 kilometres, where its tracks have other names; the Kennet and Avon Canal is at least six features.
+
 30 December 2026: P6-T95 done, at the PO's request (SON-3): the setting voice_also_speak is now named "Speak spatial labels through screen reader". Also mended: the browser test of Home and End in every number box, which failed in continuous integration for P6-T93 and P6-T94, as the beacon's number boxes are disabled while it is off. The test now ticks the beacon first; TobyMap itself was right.
 
 30 December 2026: P6-T94 done, at the PO's request (SON-3, SON-10): the setting voice_panel, "Spatial voice: say each item in the Information panel", off at first. All in the core: panel.select gives Response.voice, which both shells already play.

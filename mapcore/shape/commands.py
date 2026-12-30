@@ -17,9 +17,11 @@ from mapcore.describe import words
 from mapcore.geo import geodesy
 from mapcore.report import PANEL_FIRST   # each level of the Show group's tree lists this many, then Run report
 from mapcore.shape import drive as D
+from mapcore.shape.along import RouteCommands
+from mapcore.shape import line as L
 from mapcore.shape import measures as M
 from mapcore.shape import scan as S
-from mapcore.shape.mode import HEAVY, READ_SHARE, WAIT_S, ShapeMode, long_estimate_m, work
+from mapcore.shape.mode import HEAVY, READ_SHARE, WAIT_S, ShapeMode, long_estimate_m, work, work_line
 from mapcore.shape.roam import RoamCommands
 from mapcore.shape.trace import CIRCLE, TraceCommands
 
@@ -32,6 +34,7 @@ LISTEN_CHOICES = {"bearing": "shape_bearing", "heard": "shape_roam_heard", "soun
 LISTEN_CELLS = {"rows": "shape_scan_rows", "columns": "shape_scan_columns"}   # multiples of 3 (P6-T68)
 SHAPE_GROUPS = ("shape_choice", "shape_listen", "shape_measures", "shape_view")   # the PO's order (P6-T67)
 # Shape mode's colours, all in one dialog with OK and Cancel (P6-T28), and one by one in the panel (P6-T76).
+LINE_WIDTH = 2                  # a line is never drawn thinner than this, in pixels (P6-T96)
 COLOUR_FIELDS = ("shape_colour", "shape_brightness", "shape_edge_colour", "shape_edge_brightness",
                  "shape_background", "shape_background_brightness")
 EDGE = "shape_edge_thickness"   # 0, no edge, to 5: this many times the theme's width of an outline (P6-T76)
@@ -56,7 +59,7 @@ BUSY_EVERY_S = 1.0               # the tone of a part in the panel, twice the sc
 FIT_TIGHT = 1.02              # fitted, the land fills the window but for this share, so its outline shows (P6-T30)
 
 
-class ShapeCommands(RoamCommands, TraceCommands):
+class ShapeCommands(RoamCommands, TraceCommands, RouteCommands):
     """The shape mode half of MapSession: needs its store, settings, map_size, clock and Response."""
 
     def _shape_handlers(self) -> dict:
@@ -116,6 +119,8 @@ class ShapeCommands(RoamCommands, TraceCommands):
             return command.label
         if command.name == "shape.toggle":
             return say("shape_mode.leave_label")
+        if self.shape.line and command.name in templates()["shape_mode"]["line"]["labels"]:
+            return templates()["shape_mode"]["line"]["labels"][command.name]
         number = self._shape_group_key(command)
         return command.label if number is None else templates()["shape_mode"]["group_keys"][number]
 
@@ -123,6 +128,17 @@ class ShapeCommands(RoamCommands, TraceCommands):
         """Whether Ctrl+I would enter shape mode: a shell that is to fill the screen does so first, so the view is
         fitted, and its scale said, at the full size (P6-T67)."""
         return self.shape is None and self._shape_area() is not None
+
+    def _shape_words_key(self, key: str) -> str:
+        """Where these words of shape mode are in the templates: a line's own where it has them, as it has no edge, no
+        land and no hours of the clock (P6-T96)."""
+        found = templates()["shape_mode"]["line"]
+        for step in key.split("."):
+            found = found.get(step) if isinstance(found, dict) else None
+        return f"shape_mode.line.{key}" if self.shape is not None and self.shape.line and found else f"shape_mode.{key}"
+
+    def _shape_said(self, key: str, /, **values) -> str:
+        return say(self._shape_words_key(key), **values)
 
     # What the shells need ------------------------------------------------------------------------------------
 
@@ -164,8 +180,11 @@ class ShapeCommands(RoamCommands, TraceCommands):
     # Entering and leaving ------------------------------------------------------------------------------------
 
     def _shape_area(self):
-        """The current area: the current feature if it is an area, else the first area said here."""
+        """The current area: the current feature if it is an area, or a line such as a road, a railway or a river
+        (P6-T96), else the first area said here."""
         feature = self.current_feature if self.current_bookmark is None else None
+        if feature is not None and self._geometry(feature) == "line" and L.fits(feature.record):
+            return feature
         if feature is not None and self._geometry(feature) == "area" and feature.record.get("bbox") is not None:
             return feature
         first = self._first_said_here()
@@ -180,7 +199,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
         if self.driving is not None:
             self._drive_forget()
         self._shape_gen += 1
-        self.shape = ShapeMode(area=area, gen=self._shape_gen)
+        self.shape = ShapeMode(area=area, gen=self._shape_gen, line=self._geometry(area) == "line")
         self._shape_fit_view()
         self.panel_on_item, self.panel_at_group = False, SHAPE_GROUPS[0]   # the panel starts with Show (P6-T67)
         r = self.Response(redraw=True, panel_stale=True, menus_changed=True, focus={"region": "map"})
@@ -209,7 +228,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
         else the rest is handed to the shell's background worker (r.background). True when done."""
         s = self.shape
         s.measures, s.described = None, []
-        s.run = work(self.store, s.area, s.shape, s.choice, s.part)
+        s.run = work_line(self.store, s.area) if s.line else work(self.store, s.area, s.shape, s.choice, s.part)
         end = self.clock() + WAIT_S
         try:
             while self.clock() < end:
@@ -217,6 +236,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
                     break
         except StopIteration as finished:
             self._shape_done(finished.value)
+            self._shape_along_start(r)
             return True
         self._shape_job = {"shape": True, "gen": s.gen, "run": s.run}
         r.background = True
@@ -231,7 +251,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
             return
         if s.choice == "part" and s.part is not None:
             s.part = s.measures.part
-        s.described = M.describe(s.measures, self._units())
+        s.described = (L if s.line else M).describe(s.measures, self._units())
         self._panel_cache = None
         self._shape_set_heading()
         # Now the land is known, the view is fitted to it, not to its box, and the grid is cut on it (P6-T46).
@@ -257,10 +277,15 @@ class ShapeCommands(RoamCommands, TraceCommands):
     def shape_job_finish(self, job: dict, result):
         """The background work is done: the panel fills in, and the first measure is said."""
         s = self.shape
-        if result is None or s is None or s.gen != job["gen"] or s.run is not job["run"]:
+        if result is None or s is None or s.gen != job["gen"]:
+            return self.Response()
+        if job.get("along"):
+            return self._shape_along_done(result)
+        if s.run is not job["run"]:
             return self.Response()
         self._shape_done(result)
         r = self.Response(panel_stale=True, redraw=True)
+        self._shape_along_start(r)
         text = say("shape_mode.ready", name=s.area.name)
         if s.described:
             text += " " + s.described[0]["words"]
@@ -352,7 +377,9 @@ class ShapeCommands(RoamCommands, TraceCommands):
             s.zoom_m = s.fit_zoom_m = min(max(s.zoom_m * share * FIT_TIGHT, CLOSEST_ZOOM_M), WIDEST_ZOOM_M)
         s.fitted = True
         s.arrival = (s.lat, s.lon, s.zoom_m)
-        s.extent = self._shape_land_screen()
+        s.extent = self._shape_land_screen(clamp=not s.line)
+        if s.line and s.extent is not None:
+            s.extent = L.with_room(s.extent)
         s.fine.clear()
         if not keep_grid:
             s.grid_reset()
@@ -399,7 +426,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
             self._shape_trace_into(traced)
         scale = self._shape_scale()
         if s.choice == "whole":
-            text = say("shape_mode.fit", scale=scale)
+            text = self._shape_said("fit", scale=scale)
         else:   # "All of Kodiak Island again.", "All of the mainland again."
             part = self._shape_part(s.part) if s.choice == "part" else None
             what = self._shape_part_words(part) if part is not None else self._shape_choice_words()
@@ -424,6 +451,8 @@ class ShapeCommands(RoamCommands, TraceCommands):
         s = self.shape
         t = templates()["shape_mode"]
         choice = choice or s.choice
+        if s.line:
+            return s.area.name
         if choice == "part":
             got = self._shape_part(s.part)
             return self._shape_part_words(got) if got is not None else t["choices"]["part"].format(number=s.part)
@@ -622,11 +651,11 @@ class ShapeCommands(RoamCommands, TraceCommands):
         field, value = settings_mod.fields()[setting], self.settings[setting]
         if field["kind"] == "choice":
             value = dict(map(tuple, field["choices"]))[value].lower()
-        return say(f"shape_mode.view_items.{setting}", value=value)
+        return self._shape_said(f"view_items.{setting}", value=value)
 
     def _shape_view_box_open(self, setting: str):
         """One thing set in the View group, in a box of its own; held until OK (P6-T76)."""
-        return self._shape_view_fields(say(f"shape_mode.view_titles.{setting}"), (setting,))
+        return self._shape_view_fields(self._shape_said(f"view_titles.{setting}"), (setting,))
 
     def _shape_view_fields(self, title: str, ids):
         from mapcore import settings as settings_mod
@@ -699,7 +728,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
         w, h = self.map_size
         pixel = FINE_PIXELS * s.across_m(w) / max(w, 1)
         coarse = READ_SHARE * long_estimate_m(s.area.record["bbox"])
-        if s.level == 0 or pixel >= coarse or s.shape is None:
+        if s.level == 0 or pixel >= coarse or s.shape is None or s.line:   # a line is read in full
             return land
         key = (s.level, s.grid_col, s.grid_row)
         if key in s.fine:
@@ -758,7 +787,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
         from mapcore.sound.scene import place
 
         files = {e: self.earcon_file(e) for e in (S.LAND, S.OUTSIDE, S.EDGE)}
-        on = {e: self.earcon_on(e) for e in files}
+        on = {e: self.earcon_on(e) and not (e == S.EDGE and self.shape.line) for e in files}
         out = []
         for i, row in enumerate(rows):
             for sound, at_s, direction, pitch in S.notes(row, i * (sweep_s + gap_s), sweep_s, self._shape_rows()):
@@ -891,20 +920,22 @@ class ShapeCommands(RoamCommands, TraceCommands):
         return int(3 * across), min(int(3 * (held["numbers"][k] - 0.5) / self._shape_rows()), 2)
 
     def _shape_row_text(self, row: S.Row, rows: int) -> str:
-        t = templates()["shape_mode"]
+        def t(key, **values):
+            return self._shape_said(key, **values)
+
         runs = row.runs
         n = len(row.inside)
         if not runs:
-            what = t["row_no_land"]
+            what = t("row_no_land")
         elif runs == [(0, n)]:
-            what = t["row_all_land"]
+            what = t("row_all_land")
         else:
             parts = []
             for i, (first, after) in enumerate(runs):
                 start, end = S.share_words(first, after, n)
-                parts.append((t["row_land"] if i == 0 else t["row_and"]).format(start=start, end=end))
+                parts.append(t("row_land" if i == 0 else "row_and", start=start, end=end))
             what = "".join(parts)
-        return t["row_words"].format(number=row.number, rows=rows, what=what)
+        return t("row_words", number=row.number, rows=rows, what=what)
 
     def _shape_row_words(self, **_a):
         s = self.shape
@@ -930,7 +961,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
 
     def _shape_no_scan(self) -> str:
         return say("shape_mode.drive.no_scan",
-                   choice=templates()["shape_mode"]["drive"]["choices"][self.settings["shape_listen"]])
+                   choice=self._shape_said(f"drive.choices.{self.settings['shape_listen']}"))
 
     def _shape_drive_running(self) -> bool:
         return self.shape is not None and self.shape.drive is not None and self.shape.drive.running
@@ -960,7 +991,8 @@ class ShapeCommands(RoamCommands, TraceCommands):
         s = self.shape
         pixel = s.across_m(self.map_size[0]) / max(self.map_size[0], 1)
         pixels = D.FOLLOW_DETAIL_PIXELS if self._shape_follows() else D.DETAIL_PIXELS
-        return D.make(s.shape, part, max(pixels * pixel, READ_SHARE * long_estimate_m(s.bbox)))
+        tolerance = max(pixels * pixel, READ_SHARE * long_estimate_m(s.bbox))
+        return D.make_line(s.shape, tolerance) if s.line else D.make(s.shape, part, tolerance)
 
     def _shape_drive_key(self):
         """Space with driving chosen: start the drive, stop it, or go on with it after Ctrl+Space (P6-T53)."""
@@ -1027,7 +1059,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
                 s.drive = self._shape_drive_make(part)
         if s.drive is not None and self._shape_traces():
             self._shape_trace_reckon(s.drive)
-        return say("shape_mode.drive.trace_none") if s.drive is None else None
+        return self._shape_said("drive.trace_none") if s.drive is None else None
 
     def _shape_drive_jump(self, twelve: bool):
         """Ctrl+Home and Ctrl+End with driving chosen (P6-T38): to 12 or 6 o'clock, the edge due north or due south
@@ -1043,10 +1075,10 @@ class ShapeCommands(RoamCommands, TraceCommands):
         if not drive.running:
             drive.beat = 0   # a new start: Space says where from, how far and how fast
         if drive.view is not None:   # part of the edge has no hours: its start, or half way along it (P6-T54)
-            text = say("shape_mode.drive.trace_start" if twelve else "shape_mode.drive.trace_half")
+            text = self._shape_said("drive.trace_start" if twelve else "drive.trace_half")
         else:
-            text = say("shape_mode.drive.at_twelve") if twelve else say(
-                "shape_mode.drive.at_six", percent=round(100.0 * drive.six_m / drive.length_m))
+            text = self._shape_said("drive.at_twelve") if twelve else self._shape_said(
+                "drive.at_six", percent=round(100.0 * drive.six_m / drive.length_m))
         self._shape_drive_wait(text)
         return self.Response().speak(text, ASSERTIVE)
 
@@ -1065,7 +1097,8 @@ class ShapeCommands(RoamCommands, TraceCommands):
         if drive.finished:
             s.drive = None
             r.earcon("shape_finished")
-            return r if self._shape_traces() else self._shape_drive_words(r, say("shape_mode.drive.finished"))
+            return r if self._shape_traces() else self._shape_drive_words(r, say(
+                "shape_mode.line.drive.end" if s.line and not s.shape.line.ring else "shape_mode.drive.finished"))
         if self._shape_traces():
             return self._shape_trace_step(r)
         if self._shape_follows():
@@ -1089,6 +1122,9 @@ class ShapeCommands(RoamCommands, TraceCommands):
         """The edge where the drive is, or back_m before it, to be said where it changes: once it is the same for two
         looks, so a river's mouth or a slip in the outlines is passed over."""
         drive = self.shape.drive
+        if self.shape.line:   # what its main route passes (P6-T97)
+            self._shape_along_look(back_m)
+            return
         edge = D.edge_at(self.shape.shape, drive, back_m)
         if edge is not None and edge == drive.edge_next and edge != drive.edge:
             drive.edge = edge
@@ -1217,7 +1253,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
                 s.drive = s.playing = s.paused = s.roam = None
                 s.pulsing = False
             key = self._key_said("shape.scan_all" if value == "scan" else "shape.row_again")
-            return r.speak(say(f"shape_mode.drive.chose_{value}", key=key, pause=self._key_said("shape.pause"),
+            return r.speak(self._shape_said(f"drive.chose_{value}", key=key, pause=self._key_said("shape.pause"),
                                left=self._key_said("shape.steer_left"),
                                right=self._key_said("shape.steer_right")), ASSERTIVE)
         if value in D.BEACONS:
@@ -1231,7 +1267,7 @@ class ShapeCommands(RoamCommands, TraceCommands):
             setting = self._shape_drive_setting(value)
             field = settings_mod.fields()[setting]
             return self.Response(dialog={
-                "kind": "fields", "title": say(f"shape_mode.drive.{self._shape_drive_words_of(value)}_title"), "submit": "shape.drive_set_apply",
+                "kind": "fields", "title": self._shape_said(f"drive.{self._shape_drive_words_of(value)}_title"), "submit": "shape.drive_set_apply",
                 "ok": say("ui.ok"), "cancel": say("ui.cancel"),
                 "fields": [dict(field, value=self.settings[setting])]})
         return self.Response()
@@ -1280,21 +1316,21 @@ class ShapeCommands(RoamCommands, TraceCommands):
 
             return say(f"shape_mode.drive.{item}_item",
                        units=dict(map(tuple, settings_mod.fields()[LISTEN_CHOICES[item]]["choices"]))[value])
-        return say(f"shape_mode.drive.{self._shape_drive_words_of(item)}_item", seconds=value)
+        return self._shape_said(f"drive.{self._shape_drive_words_of(item)}_item", seconds=value)
 
     def _shape_listen_items(self) -> list[dict]:
         """The Listen group: the ways to hear the shape, in the order of LISTEN, the one chosen said first as Active and
         bold; with driving chosen, its beacons; then what can be set for the one chosen."""
-        t = templates()["shape_mode"]
         labels = []
         for value in LISTEN:
             chosen = self.settings["shape_listen"] == value
-            label = t["drive"]["choices"][value]
+            label = self._shape_said(f"drive.choices.{value}")
             labels.append((value, say("panel.active", what=label) if chosen else label, chosen))
         listen = self.settings["shape_listen"]
         if listen == "drive":
             labels += [(b, self._shape_beacon_words(b), False) for b in D.BEACONS]
-        labels += [(i, self._shape_drive_item(i), False) for i in LISTEN_SET[listen]]
+        labels += [(i, self._shape_drive_item(i), False) for i in LISTEN_SET[listen]
+                   if not (i == "heard" and self.shape.line)]   # a line is on or off, with no land to weigh (P6-T96)
         return [{"id": f"shape:listen:{value}", "label": label, "level": 1, "name": label, "distance_m": 0.0,
                  "bearing_deg": 0.0, **({"bold": True} if chosen else {})} for value, label, chosen in labels]
 
@@ -1313,6 +1349,9 @@ class ShapeCommands(RoamCommands, TraceCommands):
                      "children": [{"id": f"shape:measure:{d['key']}:{i}", "label": line, "level": 2, "name": line,
                                    "distance_m": 0.0, "bearing_deg": 0.0} for i, line in enumerate(d["numbers"])]}
                     for d in s.described]
+        along = self._shape_along_item()
+        if along is not None:
+            measures.append(along)
         empty = t["empty_working"] if s.working else say("shape_mode.none")
         # What is shown can be in a closed group of islands, so the heading names it (P6-T83).
         show = t["groups"]["choice"].format(what=name if s.choice == "whole" else self._shape_choice_words())
@@ -1454,4 +1493,6 @@ class ShapeCommands(RoamCommands, TraceCommands):
         t["ocean"] = t["background"] = t["light_water"] = bg
         t["border"] = fg
         t["current_tint_alpha"] = 0.0
+        # A line has no inside: it is drawn in the foreground's colour, its thickness the edge's (P6-T96).
+        t["line"], t["line_width"] = fg, max(LINE_WIDTH, t["current_width"])
         return t

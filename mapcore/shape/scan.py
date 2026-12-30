@@ -9,6 +9,9 @@ The rows cover exactly what is in view, as it is drawn, on the same globe the vi
 cell of the row, its share of the row's width and the row's height, and is heard as land when any land is in it,
 the land tone higher the more of the cell is land, an octave from a speck to all land (P6-T35). Small islands are
 heard so, which a point at each cell's middle missed, as Shetland in the United Kingdom's top rows.
+
+A line, such as a motorway, has no land (P6-T96): a cell it goes through is all high, any other low, with nothing
+between and no clicks, as it has no edge to cross.
 """
 from __future__ import annotations
 
@@ -82,6 +85,8 @@ def land_of(shape, parts=None) -> object:
     """The area's land, in its own projection, prepared for quick point tests: the parts given (P6-T30), else all
     its parts."""
     parts = shape.parts if parts is None else parts
+    if shape.line is not None and parts:
+        return parts[0].geom
     # The parts never overlap, so they are put together, not joined: joining the United Kingdom's 20,000 took
     # 10 seconds (P6-T34).
     land = shapely.multipolygons([p.geom for p in parts]) if parts else shapely.Polygon()
@@ -120,6 +125,9 @@ def row(shape, land, camera, width: int, height: int, number: int, rows: int, sa
     if made and not land.is_empty:
         boxes = np.array([cells[c] for c in made], dtype=object)
         parts, tree = _tree(land)
+        if shape.line is not None:
+            share[np.array(made)[np.unique(tree.query(boxes, predicate="intersects")[0])]] = 1.0
+            return Row(number=number, inside=share > SPECK, share=share)
         # The land near the row first, cut to the row's box: cutting a cell from all of Great Britain's outline,
         # 32 times a row, took 3 seconds for 20 rows.
         bounds = shapely.total_bounds(boxes)

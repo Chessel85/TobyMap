@@ -298,3 +298,31 @@ def test_going_to_the_map_as_a_box_closes_is_not_undone(page, site_url):
         assert region(app) == ("map" if moved else "panel")
         if moved:
             app.keyboard.press("Tab")   # back to the item: F3 is not a key of shape mode (P6-T67)
+
+
+def test_a_road_in_shape_mode_in_the_browser(page, network_site_url):
+    # P6-T96: a road chosen in Nearby is the current feature, so shape mode shows its shape; its main route is worked
+    # out in Pyodide, a row is scanned with nothing but the high and the low tone, and it is traced to its end.
+    from tests.web.test_network_page import NEARBY, ROAD, TOWN, _press
+
+    app = open_app(page, network_site_url, state=TOWN)
+    app.keyboard.press("Shift+Digit2")
+    app.wait_for_function(f"document.activeElement === {NEARBY} && {NEARBY}.getAttribute('aria-expanded') === 'true'"
+                          f" && {ROAD} !== undefined", timeout=30_000)
+    app.evaluate(f"{ROAD}.focus()")
+    app.wait_for_function(f"document.activeElement === {ROAD}")
+    assert _press(app, "Enter").startswith("North Avenue. ")
+    app.keyboard.press("F2")
+    app.wait_for_function("document.getElementById('map').contains(document.activeElement)")
+    app.keyboard.press("Control+i")
+    wait_for(app, "Shape mode: North Avenue. ")
+    app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
+                          ".some(e => e.textContent.startsWith('Measures of North Avenue'))", timeout=60_000)
+    app.wait_for_function("[...document.querySelectorAll('#tree [role=treeitem]')]"
+                          ".some(e => e.textContent.startsWith('Along the main route, '))", timeout=60_000)   # P6-T97
+    app.keyboard.press("2")
+    wait_for_part(app, " along the main route, running ")
+    app.keyboard.press("ArrowDown")
+    app.wait_for_function("window.tobymap.sweeps.length && window.tobymap.sweeps.at(-1) === 33")   # 33 tones, no clicks
+    app.keyboard.press("Control+i")
+    wait_for(app, "Left shape mode.")

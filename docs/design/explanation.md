@@ -1344,6 +1344,26 @@ Shape mode can show the whole area, its largest part alone, or any one part. The
 
 Each part is named by looking at a point inside it and asking which island, region or county is there. If one of those is about the same size as the part, within twice or half, the part takes its name, islands first. That is how Alaska and Kodiak Island get their names in the United States. The lower 48 states are much bigger than any one state, and they are not an island, so nothing fits: the largest part with no name is called "the mainland".
 
+### A road, a railway or a river
+
+A line on the map is seldom one line. The M3 is two carriageways, a main railway line has several tracks, a river splits round islands, and a road can stop where it shares its way with another road and start again further on. The scan hears all of it. A drive needs one way through it, which TobyMap calls the main route.
+
+* TobyMap first ties the carriageways or tracks together, and closes the gaps, the smallest first.
+* It then finds the two places furthest apart along the line. Those are its ends.
+* The main route is the shortest way along the line between them. Changing carriageway counts as extra distance, so it stays on one where it can. That is why the M3 is 93 kilometres and not twice that.
+* If there is a second way back between the two ends, well apart from the first, the line is a ring, and the main route goes once round.
+
+There can be other ways through, such as the far side of an island in a river. Those are heard in the scan, not in a drive.
+
+What the main route passes is found like this (P6-T97):
+
+* TobyMap looks at up to 300 places along the route, and at each one asks which country, region and county is a little to its left and a little to its right. It looks to the sides, and not on the line, because a river is often the border itself, and a drive down the Danube would otherwise seem to change country at every bend.
+* An area that lasts for fewer than three of those places in a row is left out, so a road that only clips the corner of a county does not say so.
+* Towns are taken from the packs' towns, by population: the larger the town, the further from the route it counts as passed. On a line shorter than 50 kilometres, and in packs with no towns, villages and suburbs count too.
+* The England pack has no towns, only villages and suburbs. With the World pack open as well, the towns come from there.
+
+How winding a line is comes from the length of its main route divided by the straight distance between its ends. Under 1.05 is nearly straight, under 1.2 fairly straight, under 1.5 winding, and more than that very winding. The Thames is 1.77.
+
 ### Speed
 
 The measures are worked out once, when shape mode opens or the choice changes, never while stepping on the map. Most areas take well under a second. A very large outline, such as Canada's, takes about two seconds, so it is worked out in the background, as Passed over is, and TobyMap says when it is ready.

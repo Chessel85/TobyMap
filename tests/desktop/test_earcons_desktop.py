@@ -77,18 +77,18 @@ def test_the_earcons_tab_is_one_list_with_a_check_box_for_each(window):
 def test_the_controls_below_the_list_are_for_the_earcon_chosen_in_it(window):
     dialog = open_settings(window)
     page = earcons_page(dialog)
-    assert page.volume.accessibleName() == "Moved: volume, in percent" and page.volume.value() == 100
-    assert page.volume_label.text() == "Moved: volume, in percent"
+    assert page.volume.accessibleName() == "Moved, volume" and page.volume.value() == 100
+    assert page.volume_label.text() == "Moved, volume"
     field = page.file
     assert isinstance(field, SoundFileField)
-    assert field.edit.accessibleName() == "Moved: your own sound file"
+    assert field.edit.accessibleName() == "Moved, file" and field.edit.placeholderText() == ""
     assert field.choose_button.accessibleName() == "Browse"
-    assert field.default_button.accessibleName() == "Use the default for Moved"
+    assert field.default_button.accessibleName() == "Moved, default"
     choose_earcon(page, "Blocked")
-    assert page.volume.accessibleName() == "Blocked: volume, in percent"
-    assert field.edit.accessibleName() == "Blocked: your own sound file"
+    assert page.volume.accessibleName() == "Blocked, volume"
+    assert field.edit.accessibleName() == "Blocked, file"
     assert field.choose_button.accessibleName() == "Browse"
-    assert field.default_button.accessibleName() == "Use the default for Blocked"
+    assert field.default_button.accessibleName() == "Blocked, default"
     dialog.cancel_button.click()
 
 
@@ -264,8 +264,8 @@ def test_the_driving_hum_has_its_switch_volume_and_own_file_in_the_earcons_tab(w
     dialog = open_settings(window)
     page = earcons_page(dialog)
     choose_earcon(page, "Driving hum")
-    assert page.volume.accessibleName() == "Driving hum: volume, in percent" and page.volume.value() == 100
-    assert page.file_label.text() == "Driving hum: your own sound file"
+    assert page.volume.accessibleName() == "Driving hum, volume" and page.volume.value() == 100
+    assert page.file_label.text() == "Driving hum, file"
     page.volume.setValue(30)
     page.file._choose_dialog = lambda: str(mine)
     page.file.choose()

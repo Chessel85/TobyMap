@@ -377,8 +377,8 @@ tabs:
     each_earcon:
       list_label: Earcons
       on_label: "{name}: play it"
-      volume_label: "{name}: volume, in percent"
-      file_label: "{name}: your own sound file"
+      volume_label: "{name}, volume"   # short, as the PO asked (P6-T90)
+      file_label: "{name}, file"
   - id: display
     label: Display
     fields:

@@ -1574,7 +1574,6 @@ class SoundFileField(QWidget):
         row = QHBoxLayout()
         column.addLayout(row)
         self.edit = QLineEdit(value)
-        self.edit.setPlaceholderText(words["default_sound"])
         self.choose_button = QPushButton(words["choose_file"])
         self.choose_button.setAccessibleName(words["choose_file_for"].format(name=field["name"]))
         self.default_button = QPushButton(words["use_default"])
@@ -1642,7 +1641,7 @@ class EarconsPage(QWidget):
     """The Earcons tab (P2-T17p; SON-6, SON-7, SON-8, DP163, desktop checklist 10.6). One list of
     every earcon, each with a check box to play it or not: Space ticks it. Below the list, one set
     of controls for the earcon chosen in it: its own volume, your own file (empty for the
-    default), Choose file and Use the default. Their labels and names say which earcon they are
+    default), Browse and Default. Their labels and names say which earcon they are
     for. What is changed is kept for each earcon until OK or Cancel."""
 
     def __init__(self, tab: dict, values: dict, words: dict, speak=None):

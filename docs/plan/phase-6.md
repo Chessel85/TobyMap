@@ -966,6 +966,8 @@ From your request, 30 December 2026.
 
 * [x] P6-T89: in the Earcons tab of Settings, while the chosen earcon is unticked, its volume, file, Browse and Use the default controls are disabled, so Tab goes from the list straight to OK. This takes the place of P4-T17p, which kept them in the Tab order. Desktop and web. Requirements: SON-6. Opus.
 
+* [x] P6-T90: the controls of an earcon have short names: "Moved, volume", "Moved, file" and "Moved, default". The file box says nothing more when it is empty, and the path when there is one. Desktop and web. Requirements: SON-6, SON-8. Opus.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

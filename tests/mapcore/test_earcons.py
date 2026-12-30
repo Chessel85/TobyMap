@@ -64,9 +64,9 @@ def test_every_earcon_has_a_switch_a_volume_and_an_own_file_in_the_earcons_tab()
         on, volume, own = fields[f"earcon_on_{e['event']}"], fields[f"earcon_volume_{e['event']}"], fields[f"earcon_{e['event']}"]
         assert on["kind"] == "yes_no" and on["default"] is True and on["label"] == f"{e['label']}: play it"
         assert volume["kind"] == "number" and volume["default"] == 100 and (volume["min"], volume["max"]) == (0, 100)
-        assert volume["label"] == f"{e['label']}: volume, in percent"
+        assert volume["label"] == f"{e['label']}, volume"
         assert own["kind"] == "sound_file" and own["default"] == ""
-        assert own["label"] == f"{e['label']}: your own sound file"
+        assert own["label"] == f"{e['label']}, file"
     sound = next(t for t in settings_mod.schema()["tabs"] if t["id"] == "sound")
     assert [f["id"] for f in sound["fields"] if f["id"].startswith("earcon")] == ["earcon_beacon"]
 

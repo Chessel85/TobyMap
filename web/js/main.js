@@ -2790,14 +2790,13 @@ function earconsPage(page, tab, start, values, ownChanges) {
 }
 
 // Your own sound file for an earcon (P2-T8b, SON-8, DP123): a read-only box with the file's
-// name, empty for the default, then Choose file and Use the default. A file that is not a
+// name, empty for the default, then Browse and Default. A file that is not a
 // WAV sound the browser can play is refused, shown and said. Nothing is kept until OK.
 function soundFileField(f, value, ownChanges, onChange = () => {}) {
   const control = document.createElement("input");
   control.type = "text";
   control.readOnly = true;
   control.value = value;
-  control.placeholder = words.default_sound;
   const picker = document.createElement("input");
   picker.type = "file";
   picker.accept = ".wav,audio/wav,audio/x-wav,audio/wave";

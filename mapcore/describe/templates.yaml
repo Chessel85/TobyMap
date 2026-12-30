@@ -53,10 +53,9 @@ ui:
   key_file_name: tobymap-keys.json
   # Your own sound file for an earcon, in the Earcons tab of Settings (P2-T8, SON-8)
   choose_file: Browse
-  use_default: Use the default
+  use_default: Default
   choose_file_for: "Browse"   # the label alone, as the PO asked (P2-T18f)
-  use_default_for: "Use the default for {name}"
-  default_sound: The default sound
+  use_default_for: "{name}, default"   # short, as the PO asked (P6-T90)
   sound_files: "Sound files (*.wav)"
   file_unreadable: "{file} could not be read as a WAV sound file, so the sound is not changed."
   loading: "Loading TobyMap. This can take a few seconds the first time."

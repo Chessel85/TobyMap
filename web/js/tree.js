@@ -22,7 +22,9 @@
 //
 // The layers list uses this tree too (P2-T18b), so its groups open and close as the panel's do.
 // Its items are check boxes: an item given `checked` has aria-checked, and Space or a click
-// ticks or clears it and calls onToggle(id, checked).
+// ticks or clears it and calls onToggle(id, checked). A group given `checked` has a box too, after its arrow: a click on
+// the arrow opens or closes it, and one on the box or the words ticks or clears it. An item given `disabled` is
+// aria-disabled: the arrow keys still reach it, but its box cannot be changed (P6-T84).
 
 import { languageOf, setText } from "./langs.js";
 
@@ -80,7 +82,7 @@ export class Tree {
       if (!item) return;
       if (onActivate) {
         if (item.hasAttribute("aria-expanded") && onArrow(item, e)) this._toggle(item);
-      } else if (item.hasAttribute("aria-expanded")) this._toggle(item);
+      } else if (item.hasAttribute("aria-expanded") && !(item.hasAttribute("aria-checked") && !this._onOpener(item, e))) this._toggle(item);
       else if (item.hasAttribute("aria-checked")) this._check(item);
       this._setCurrent(item, true);
       e.stopPropagation();
@@ -112,6 +114,7 @@ export class Tree {
       g.dataset.id = `group:${group.id}`;
       g.setAttribute("aria-setsize", String(groups.length));
       g.dataset.filled = String(group.filled !== false);
+      if (group.checked !== undefined) g.setAttribute("aria-checked", String(!!group.checked));
       const items = group.items.length ? group.items : (group.empty ? [{ id: "", label: group.empty }] : []);
       this._fillList(g, g.querySelector(':scope > [role="group"]'), items, 2);
     });
@@ -137,6 +140,7 @@ export class Tree {
       this._label(li, item.label);
       li.dataset.id = item.id;
       if (item.checked !== undefined) li.setAttribute("aria-checked", String(!!item.checked));
+      if (item.disabled) li.setAttribute("aria-disabled", "true"); else li.removeAttribute("aria-disabled");
       li.classList.toggle("bold", Boolean(item.bold));   // what shape mode shows (P6-T35)
       li.setAttribute("aria-setsize", String(items.length));
       const kids = item.children || [];
@@ -297,7 +301,18 @@ export class Tree {
     this._expand(item, item.getAttribute("aria-expanded") !== "true");
   }
 
+  // The arrow of an item that has a box as well: the first half of what is drawn before its words. A screen reader's
+  // click may have no place, and is not on the arrow.
+  _onOpener(item, e) {
+    const left = item.getBoundingClientRect().left;
+    const words = document.createRange();
+    words.selectNodeContents(item);
+    const first = words.getClientRects()[0];
+    return Boolean(first) && e.clientX >= left && e.clientX > 0 && e.clientX < (left + first.left) / 2;
+  }
+
   _check(item) {
+    if (item.getAttribute("aria-disabled") === "true") return;
     const checked = item.getAttribute("aria-checked") !== "true";
     item.setAttribute("aria-checked", String(checked));
     if (this.onToggle) this.onToggle(item.dataset.id, checked);

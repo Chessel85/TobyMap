@@ -785,14 +785,17 @@ function closeWithAnswer(box, results) {
 }
 
 // The layers list (SCP-6, SCP-7): a tree, as the Information panel is, with each layer a check box
-// under its group; Space switches it, Left and Right close and open a group (P2-T18b). A Settings
+// under its group, which has one too. While a group's box is clear, its layers cannot be changed, and keep their own
+// boxes (P6-T84). The Bookmarks group holds the bookmark lists, and has the settings of the Bookmarks layer itself; Space switches it, Left and Right close and open a group (P2-T18b). A Settings
 // button opens the zoom range and crossing sound of the layer last focused, in the same box. OK
 // sends one layers.set for each layer changed, Cancel sends nothing. All words come from the core.
 function openLayers(d) {
   const box = layersDialog;
   const layers = {};
   // Pyodide turns None into undefined; null is "no limit" and "no sound" in the lists below.
-  for (const g of d.groups) for (const l of g.layers) {
+  const groups = {};   // each group by its id, and the group of each layer
+  for (const g of d.groups) for (const l of [g, ...g.layers]) {
+    groups[l.id] = g;
     layers[l.id] = { ...l, max_zoom_m: l.max_zoom_m ?? null, crossing_earcon: l.crossing_earcon ?? null, sound: l.sound ?? null };
   }
   const start = JSON.parse(JSON.stringify(layers));
@@ -810,13 +813,22 @@ function openLayers(d) {
     list.setAttribute("role", "tree");
     list.setAttribute("aria-label", d.words.list);
     body.append(list);
-    const tree = new Tree(list, (id) => { if (id) current = id; }, (id, checked) => { layers[id].on = checked; });
+    // A group's id in the tree is "group:" and its place in the list.
+    const groupAt = (id) => (/^group:\d+$/.test(id) ? d.groups[Number(id.slice(6))].id : id);
+    const settings = unavailableButton(d.words.settings_button, () => {
+      if (groups[current].id === current && !groups[current].settings) return speak(d.words.choose_layer, "assertive");
+      showSettings();
+    }, "layers-settings");
+    const mark = () => setAvailable(settings, groups[current].id === current || layers[groups[current].id].on);
+    const fill = () => tree.fill(d.groups.map((g, i) => ({ id: String(i), label: g.name, checked: layers[g.id].on,
+      items: g.layers.map((l) => ({ id: l.id, label: l.name, checked: layers[l.id].on, disabled: !layers[g.id].on })) })));
+    const tree = new Tree(list, (id, group) => { current = id || d.groups[Number(group)].id; mark(); },
+      (id, checked) => { layers[groupAt(id)].on = checked; fill(); mark(); });
     tree.expanded = expanded;
-    tree.fill(d.groups.map((g, i) => ({ id: String(i), label: g.name,
-      items: g.layers.map((l) => ({ id: l.id, label: l.name, checked: layers[l.id].on })) })));
-    for (const item of list.querySelectorAll('[aria-checked]')) item.dataset.layer = item.dataset.id;
-    current = current || Object.keys(layers)[0];
-    const settings = button(d.words.settings_button, () => showSettings(), "layers-settings");
+    current = current || d.groups[0].layers[0].id;
+    fill();
+    for (const item of list.querySelectorAll('[aria-checked]')) item.dataset.layer = groupAt(item.dataset.id);
+    mark();
     const ok = button(d.words.ok, apply, "layers-ok");
     const cancel = button(d.words.cancel, () => box.close(), "layers-cancel");
     body.append(settings, ok, cancel);
@@ -896,7 +908,8 @@ function openLayers(d) {
       const { width, height } = mapSize();
       client.send({ type: "run", commands: [[d.check, { low, high }]], width, height }).then((r) => {
         if (r.response.error) { message.textContent = r.response.error; speak(r.response.error, "assertive"); return; }
-        Object.assign(l, { min_zoom_m: low, max_zoom_m: high, crossing_earcon: JSON.parse(crossing.value), sound: JSON.parse(layerSound.value),
+        Object.assign(l, { min_zoom_m: low, max_zoom_m: high });
+        if (!l.range_only) Object.assign(l, { crossing_earcon: JSON.parse(crossing.value), sound: JSON.parse(layerSound.value),
                            outline: outline.checked });
         showList();
         focusLayer();
@@ -908,16 +921,18 @@ function openLayers(d) {
     }, "layer-settings-cancel");
     body.append(title, row(d.words.min_zoom, minZoom), document.createElement("br"),
                row(d.words.max_zoom, maxZoom), document.createElement("br"),
-               row(d.words.crossing, crossing), document.createElement("br"),
-               row(d.words.layer_sound, layerSound), document.createElement("br"), outlineRow, message, ok, cancel);
+               // A bookmark list has a scale range and no sounds (P6-T84).
+               ...(l.range_only ? [] : [row(d.words.crossing, crossing), document.createElement("br"),
+                                        row(d.words.layer_sound, layerSound), document.createElement("br")]),
+               outlineRow, message, ok, cancel);
     minZoom.focus();
   };
 
   // The current layer's item, its group opened, takes the focus and the tree's one Tab stop.
   const focusLayer = () => {
-    const item = box.querySelector(`[data-layer="${current}"]`);
+    const item = box.querySelector(`[data-layer="${CSS.escape(current)}"]`);
     const group = item.parentElement.closest('[role="treeitem"]');
-    if (group.getAttribute("aria-expanded") !== "true") {
+    if (group && group.getAttribute("aria-expanded") !== "true") {
       group.setAttribute("aria-expanded", "true");
       expanded.add(group.dataset.id.replace(/^group:/, ""));
     }
@@ -927,7 +942,9 @@ function openLayers(d) {
   };
 
   showList();
-  box.showModal();
+  const first = current;
+  box.showModal();   // the browser puts the focus on the first heading, which would make it the current one
+  current = first;
   focusLayer();
 }
 

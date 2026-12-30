@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QGroupBox, QFileDi
                                QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from desktop.keys import key_name
-from desktop.panel_tree import PanelTree
+from desktop.panel_tree import PanelTree, set_item_available
 from desktop.unavailable_button import (HomeEnd as _HomeEnd, UnavailableButton, UnavailableCheckBox, UnavailableLineEdit,
                                         UnavailableNumberBox)
 
@@ -822,7 +822,7 @@ class LayerSettingsDialog(QDialog):
         self.crossing.addItem(words["no_sound"], None)
         for e in dialog["earcons"]:
             self.crossing.addItem(e["label"], e["event"])
-        self.crossing.setCurrentIndex(max(0, self.crossing.findData(layer["crossing_earcon"])))
+        self.crossing.setCurrentIndex(max(0, self.crossing.findData(layer.get("crossing_earcon"))))
         self.sound = QComboBox()
         self.sound.setAccessibleName(words["layer_sound"])
         self.sound.addItem(words["no_sound"], None)
@@ -838,6 +838,10 @@ class LayerSettingsDialog(QDialog):
         self.outline.setChecked(bool(layer.get("outline", True)))
         self.outline.setVisible(layer.get("geometry", "area") == "area")
         layout.addWidget(self.outline)
+        self.range_only = bool(layer.get("range_only"))   # a bookmark list has a scale range and no sounds (P6-T84)
+        if self.range_only:
+            form.setRowVisible(self.crossing, False)
+            form.setRowVisible(self.sound, False)
         self.message = QLabel("")
         self.message.setWordWrap(True)
         layout.addWidget(self.message)
@@ -859,8 +863,9 @@ class LayerSettingsDialog(QDialog):
         return box
 
     def values(self) -> dict:
-        return {"min_zoom_m": self.min_zoom.currentData() or 0.0, "max_zoom_m": self.max_zoom.currentData(),
-                "crossing_earcon": self.crossing.currentData(), "sound": self.sound.currentData(),
+        scale_range = {"min_zoom_m": self.min_zoom.currentData() or 0.0, "max_zoom_m": self.max_zoom.currentData()}
+        return scale_range if self.range_only else {
+                **scale_range, "crossing_earcon": self.crossing.currentData(), "sound": self.sound.currentData(),
                 "outline": self.outline.isChecked()}
 
     def _ok(self):
@@ -1458,16 +1463,18 @@ class BookmarkListDialog(_BookmarkListsDialog):
         self.accept()
 
 class LayersDialog(QDialog):
-    """The layers list (SCP-6, SCP-7): a check box for each layer under its group, Space switches it,
-    and a Settings button opens the selected layer's zoom range and crossing sound. OK keeps the changes,
-    which `changes` lists as (layer id, {field: value}), one entry for each layer changed; Cancel keeps none."""
+    """The layers list (SCP-6, SCP-7): a check box for each group and each layer under it, Space switches it,
+    and a Settings button opens the selected layer's zoom range and crossing sound. While a group's box is clear, its
+    layers cannot be changed, and keep their own boxes (P6-T84). OK keeps the changes, which `changes` lists as
+    (layer or group id, {field: value}), one entry for each one changed; Cancel keeps none."""
 
     def __init__(self, parent, dialog: dict, check, speak=None):
         super().__init__(parent)
         self.dialog, self._check, self._speak = dialog, check, speak
         words = dialog["words"]
         self.setWindowTitle(dialog["title"])
-        self.layers = {l["id"]: dict(l) for g in dialog["groups"] for l in g["layers"]}
+        self.groups = {g["id"]: g for g in dialog["groups"]}
+        self.layers = {l["id"]: dict(l) for g in dialog["groups"] for l in [g] + g["layers"]}
         self._start = {k: dict(v) for k, v in self.layers.items()}
         layout = QVBoxLayout(self)
         # The Information panel's tree, whose accessibility stays right as groups close (P2-T18b, DP135).
@@ -1475,34 +1482,54 @@ class LayersDialog(QDialog):
         self.tree.setHeaderHidden(True)
         self.tree.setAccessibleName(dialog["title"])
         self.items: dict[str, QTreeWidgetItem] = {}
+        self.group_items: dict[str, QTreeWidgetItem] = {}
         for group in dialog["groups"]:
-            top = QTreeWidgetItem([group["name"]])
+            top = self.group_items[group["id"]] = self._item(group)
             self.tree.addTopLevelItem(top)
             for layer in group["layers"]:
-                child = QTreeWidgetItem([layer["name"]])
-                child.setFlags(child.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-                child.setCheckState(0, Qt.CheckState.Checked if layer["on"] else Qt.CheckState.Unchecked)
-                child.setData(0, Qt.ItemDataRole.UserRole, layer["id"])
+                child = self.items[layer["id"]] = self._item(layer)
                 top.addChild(child)
-                self.items[layer["id"]] = child
+                set_item_available(child, group["on"])
             top.setExpanded(True)
         layout.addWidget(self.tree)
-        (self.settings_button,) = button_row(layout, [words["settings_button"]], default=False)
-        self.settings_button.clicked.connect(self.open_settings)
+        (self.settings_button,) = button_row(layout, [words["settings_button"]], default=False, cls=UnavailableButton)
+        self.settings_button.on_press(self.open_settings)
         self.ok_button, self.cancel_button = button_row(layout, [words["ok"], words["cancel"]])
         self.ok_button.clicked.connect(self.accept)
         self.cancel_button.clicked.connect(self.reject)
         self.tree.itemChanged.connect(self._item_changed)
+        self.tree.currentItemChanged.connect(lambda *_a: self._settings_available())
         first = next(iter(self.items.values()), None)
         if first is not None:
             self.tree.setCurrentItem(first)
         self.resize(560, 460)
         self.tree.setFocus()
 
+    @staticmethod
+    def _item(entry: dict) -> QTreeWidgetItem:
+        item = QTreeWidgetItem([entry["name"]])
+        item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+        item.setCheckState(0, Qt.CheckState.Checked if entry["on"] else Qt.CheckState.Unchecked)
+        item.setData(0, Qt.ItemDataRole.UserRole, entry["id"])
+        return item
+
     def _item_changed(self, item, _column):
-        layer_id = item.data(0, Qt.ItemDataRole.UserRole)
-        if layer_id in self.layers:
-            self.layers[layer_id]["on"] = item.checkState(0) == Qt.CheckState.Checked
+        entry = self.layers[item.data(0, Qt.ItemDataRole.UserRole)]
+        on = item.checkState(0) == Qt.CheckState.Checked
+        if on == entry["on"]:
+            return   # drawn grey, or no longer: not ticked or cleared
+        entry["on"] = on
+        self.tree.blockSignals(True)   # their boxes do not change, so screen readers are not told they did
+        for i in range(item.childCount()):   # a group's layers can be changed only while it is on
+            set_item_available(item.child(i), on)
+        self.tree.blockSignals(False)
+        self._settings_available()
+
+    def _settings_available(self) -> None:
+        """The settings of a layer whose group is off cannot be changed either."""
+        item = self.tree.currentItem()
+        group = item.parent() if item is not None else None
+        self.settings_button.set_available(group is None or group.checkState(0) == Qt.CheckState.Checked)
 
     def selected_layer(self) -> str | None:
         item = self.tree.currentItem()
@@ -1510,7 +1537,8 @@ class LayersDialog(QDialog):
 
     def open_settings(self):
         layer_id = self.selected_layer()
-        if layer_id is None:   # a group heading is selected: say so, rather than nothing
+        # A group's heading is selected: say so, rather than nothing. The Bookmarks one has the layer's settings.
+        if layer_id is None or not self.groups.get(layer_id, {"settings": True})["settings"]:
             if self._speak is not None:
                 self._speak(self.dialog["words"]["choose_layer"])
             return

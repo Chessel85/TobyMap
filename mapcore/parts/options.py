@@ -4,12 +4,14 @@ Part of the map session (P6-T64): MapSession in mapcore/session.py takes the cla
 """
 from __future__ import annotations
 
-from mapcore import settings as settings_mod
+from mapcore import bookmarks as bookmarks_mod, settings as settings_mod
 from mapcore.commands import keys as keymaps, registry
 from mapcore.describe import say, templates, words
+from mapcore.layers.catalogue import GROUP
 from mapcore.parts.base import ASSERTIVE, POLITE, Response
 
 REGIONS = ("map", "panel", "details", "menu", "shape", "shape_roam")
+BOOKMARK_LIST = "bookmark_list:"   # before a bookmark list's place, in the layers dialog (P6-T84)
 
 
 class OptionCommands:
@@ -216,24 +218,41 @@ class OptionCommands:
             for group, members in self.layers.groups()]}
 
     def _layers_open(self, **_a) -> Response:
-        """The layers dialog (SCP-6, SCP-7): a check box for each layer, in its group, and a Settings
+        """The layers dialog (SCP-6, SCP-7): a check box for each group and for each layer in it, and a Settings
         button for the selected layer. All its words and choices come from here. The shell sends one
-        layers.set for each change when OK is pressed, and nothing when Cancel is."""
+        layers.set for each change when OK is pressed, and nothing when Cancel is.
+
+        While a group's box is clear, its layers cannot be changed, and keep their own boxes (P6-T84). The Bookmarks
+        group's box is the Bookmarks layer's own switch, and "settings" on it says it has that layer's settings; under it
+        is each bookmark list, whose settings are its scale range alone ("range_only")."""
         from mapcore.describe import earcon_list
 
         units = self.settings["units"]
         every = say("layers.every_zoom")
         data = self.layer_list()
+        for group in data["groups"]:
+            own = next((l for l in group["layers"] if l["id"] == bookmarks_mod.LAYER), None)
+            if own is not None:
+                group.update({**own, "on": own["ticked"], "name": group["name"], "settings": True})
+                group["layers"] = [
+                    {"id": f"{BOOKMARK_LIST}{li}", "name": lst.name, "on": lst.on, "min_zoom_m": lst.min_zoom_m,
+                     "max_zoom_m": lst.max_zoom_m, "geometry": "point", "range_only": True}
+                    for li, lst in enumerate(self.bookmarks.lists)]
+                continue
+            named = group["layers"][0]["group"]   # the pack's own name for it, which may be none
+            group.update({"id": GROUP + named, "on": self.layers.group_on(named), "settings": False})
+            for layer in group["layers"]:
+                layer["on"] = layer["ticked"]
         # The zoom list, and any zoom a layer already has that is not in it, such as one a pack
         # chose, so the shells can show it in words without making any of their own (3.4).
         values = set(self.world.zoom_list)
         for group in data["groups"]:
-            for layer in group["layers"]:
+            for layer in group["layers"] + ([group] if group["settings"] else []):
                 values.update(z for z in (layer["min_zoom_m"], layer["max_zoom_m"]) if z)
         zooms = [{"value": z, "label": words.distance_text(z, units)} for z in sorted(values)]
         lines = []
         for group in data["groups"]:
-            lines.append(group["name"])
+            lines.append(say("layers.item_on" if group["on"] else "layers.item_off", layer=group["name"]))
             lines.extend(say("layers.item_on" if l["on"] else "layers.item_off", layer=l["name"])
                          for l in group["layers"])
         return Response(dialog={
@@ -261,14 +280,39 @@ class OptionCommands:
         """Change one thing about a layer: switch it on or off, its zoom range or its
         sounds (SCP-6, SCP-7). The change is saved with the settings, by layer id.
         A layer switched off is gone from the map, the Information panel and every
-        announcement at once. Nothing is said: the list the change was made in says it."""
+        announcement at once. Nothing is said: the list the change was made in says it.
+
+        A group of layers ("group:Water") is switched on or off in the same way, and a bookmark list
+        ("bookmark_list:0") switched or given a scale range, which is kept in the bookmarks file (P6-T84)."""
+        values = values if values is not None else {field: value}
+        r = Response(settings_changed=True, redraw=True, panel_stale=True, details_stale=True)
         try:
-            self.layers.change_many(layer, values if values is not None else {field: value})
+            if layer.startswith(GROUP):
+                if set(values) != {"on"}:
+                    raise ValueError("a group is only switched on or off")
+                self.layers.set_group(layer[len(GROUP):], values["on"])
+            elif layer.startswith(BOOKMARK_LIST):
+                self._bookmark_list_set(int(layer[len(BOOKMARK_LIST):]), values)
+                r = self.bookmarks_changed(Response(details_stale=True))
+            else:
+                self.layers.change_many(layer, values)
         except (ValueError, TypeError):
             return Response().speak(say("settings.bad_value"), ASSERTIVE)
         self._panel_cache = None
         self.areas = self._here()
-        return Response(settings_changed=True, redraw=True, panel_stale=True, details_stale=True)
+        return r
+
+    def _bookmark_list_set(self, li: int, values: dict) -> None:
+        """A bookmark list's switch and scale range, from the layers dialog (P6-T84): all or none, ValueError if any
+        cannot be used."""
+        if not 0 <= li < len(self.bookmarks.lists) or not set(values) <= {"on", "min_zoom_m", "max_zoom_m"}:
+            raise ValueError("there is no such bookmark list, or it has no such setting")
+        lst = self.bookmarks.lists[li]
+        on = values.get("on", lst.on)
+        if not isinstance(on, bool):
+            raise ValueError("on must be yes or no")
+        self.bookmarks.set_zoom(li, values.get("min_zoom_m", lst.min_zoom_m), values.get("max_zoom_m", lst.max_zoom_m))
+        self.bookmarks.set_on(li, on)
 
     def _remap(self, command: str, key: str, **_a) -> Response:
         """Give a command a different key (ACC-3). A key that is in use is refused,

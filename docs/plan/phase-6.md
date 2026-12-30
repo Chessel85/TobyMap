@@ -922,6 +922,12 @@ Agreed with you on 29 December 2026.
 
 * [x] P6-T83: moving through the Information panel, in normal and shape mode, only highlights; Enter or a double click activates an item; Right and Left open and close, never Enter, though a double click opens an item that only opens; the active item is said "Active," first, drawn bold, and named in the headings of Within and Show; Details and the map stay with the current feature. Desktop and web. Requirements: INF-10, TCH-5, VIS-1. Opus.
 
+# The layers list: groups and bookmark lists
+
+From your notes, 29 December 2026.
+
+* [x] P6-T84: each group in the layers list has a check box; while it is clear, its layers are off and unavailable, and keep their own check boxes. The Bookmarks group holds each bookmark list, with its own check box and scale range. Desktop and web. Requirements: SCP-6, SCP-7, USR-3. Opus.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

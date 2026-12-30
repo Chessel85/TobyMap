@@ -8,6 +8,7 @@ import copy
 
 from mapcore import views as views_mod
 from mapcore.describe import say
+from mapcore.layers.catalogue import GROUP
 from mapcore.parts.base import ASSERTIVE, Response
 
 
@@ -103,8 +104,10 @@ class ViewCommands:
     def _layers_now(self) -> dict:
         """The layers as they are now, as a view of your own holds them: {layer id: {field: value}}."""
         fields = ("on", "min_zoom_m", "max_zoom_m", "outline", "fill", "names")
-        return {layer.id: {f: getattr(layer, f) for f in fields if getattr(layer, f) is not None}
-                for layer in self.layers.layers()}
+        now = {layer.id: {f: getattr(layer, f) for f in fields if getattr(layer, f) is not None}
+               | {"on": layer.ticked} for layer in self.layers.layers()}
+        # A group switched off is kept as such, with its layers' own switches (P6-T84).
+        return now | {GROUP + group: {"on": False} for group in self.layers.groups_off()}
 
     def _views_add(self, text: str = "", **_a) -> Response:
         """Add: the layers as they are now, the view's with your changes, as a view of your own in the draft, which

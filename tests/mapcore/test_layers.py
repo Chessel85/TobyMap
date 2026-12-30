@@ -383,3 +383,80 @@ def test_a_burst_of_zooms_says_the_place_once_against_what_was_said_before_it(se
     # Out past the limit and stop: the place has changed since before the burst.
     r = session.run_many([("zoom.out", {}), ("zoom.out", {})])
     assert spoken(r) == ["Scale 250 kilometres. United Kingdom"]
+
+
+# A whole group switched off, and the bookmark lists in the layers dialog (P6-T84; SCP-6, SCP-7, USR-3) ---------
+
+def _dialog_group(session, name):
+    return next(g for g in session.run("layers.open").dialog["groups"] if g["name"] == name)
+
+
+def test_a_group_switched_off_hides_its_layers_and_keeps_their_own_switches(session):
+    session.run("layers.set", layer="rivers", values={"on": False})
+    before = {l["id"]: l["on"] for l in _dialog_group(session, "Water")["layers"]}
+    assert before["lakes"] and not before["rivers"]
+    r = session.run("layers.set", layer="group:Water", values={"on": False})
+    assert r.redraw and r.panel_stale and r.settings_changed and not spoken(r)
+    assert not session.layers.is_on("lakes") and not session.layers.is_on("rivers") and session.layers.is_on("countries")
+    water = _dialog_group(session, "Water")
+    assert water["on"] is False and {l["id"]: l["on"] for l in water["layers"]} == before
+    session.run("layers.set", layer="group:Water", values={"on": True})
+    assert session.layers.is_on("lakes") and not session.layers.is_on("rivers")
+
+
+def test_a_layer_can_be_changed_while_its_group_is_off_and_the_change_waits(session):
+    session.run("layers.set", layer="group:Water", values={"on": False})
+    session.run("layers.set", layer="lakes", values={"max_zoom_m": 50000})
+    assert not session.layers.is_on("lakes") and session.layers.get("lakes").max_zoom_m == 50000
+    session.run("layers.set", layer="group:Water", values={"on": True})
+    assert session.layers.is_on("lakes")
+
+
+def test_a_group_switched_off_is_kept_between_sessions_and_let_go_when_a_view_is_chosen(session, test_pack):
+    from mapcore.session import MapSession
+
+    session.run("layers.set", layer="group:Boundaries", values={"on": False})
+    assert session.view_name() == "Custom"
+    saved = session.save()
+    again = MapSession(packs=[test_pack], settings=saved["settings"], saved_state=saved["state"])
+    assert not again.layers.is_on("countries")
+    again.store.close()
+    session.run("layers.set", layer="group:Boundaries", values={"on": True})
+    assert session.view_name() != "Custom" and not session.settings.layers   # back as the view has it
+
+
+def test_a_view_of_your_own_keeps_a_group_switched_off_and_its_layers_switches(session):
+    session.run("layers.set", layer="rivers", values={"on": False})
+    session.run("layers.set", layer="group:Water", values={"on": False})
+    session.run("views.open")
+    session.run("views.add", text="Dry")
+    session.run("views.apply", index=-1)
+    assert session.view_name() == "Dry" and not session.layers.is_on("lakes")
+    assert not _dialog_group(session, "Water")["on"]
+    session.run("layers.set", layer="group:Water", values={"on": True})
+    assert session.layers.is_on("lakes") and not session.layers.is_on("rivers")
+
+
+def test_a_group_that_is_not_there_or_a_bad_value_is_refused(session):
+    for layer, values in (("group:Nowhere", {"on": False}), ("group:Water", {"on": "no"}),
+                          ("group:Water", {"max_zoom_m": 5}), ("group:Bookmarks", {"on": False}),
+                          ("bookmark_list:7", {"on": False}), ("bookmark_list:x", {"on": False}),
+                          ("bookmark_list:0", {"sound": "ding"})):
+        assert spoken(session.run("layers.set", layer=layer, values=values)) == [
+            "That value cannot be used for this setting."]
+
+
+def test_the_bookmarks_group_holds_each_bookmark_list(session):
+    session.bookmarks.lists[0].name = "Castles"
+    session.bookmarks.new_list("Holidays")
+    group = _dialog_group(session, "Bookmarks")
+    assert group["id"] == "bookmarks" and group["on"] and group["settings"]
+    assert [(l["name"], l["on"], l["range_only"]) for l in group["layers"]] == [
+        ("Castles", True, True), ("Holidays", True, True)]
+    r = session.run("layers.set", layer="bookmark_list:1", values={"on": False, "max_zoom_m": 50000.0})
+    assert not session.bookmarks.lists[1].on and session.bookmarks.lists[1].max_zoom_m == 50000.0
+    assert r.redraw and r.panel_stale and "Holidays" in r.bookmarks   # the bookmarks file is written
+    session.run("layers.set", layer="bookmarks", values={"on": False})
+    group = _dialog_group(session, "Bookmarks")
+    assert not group["on"] and [l["on"] for l in group["layers"]] == [True, False]
+    assert _dialog_group(session, "Water")["settings"] is False

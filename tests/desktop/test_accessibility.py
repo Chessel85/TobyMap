@@ -129,7 +129,7 @@ def test_the_layers_list_is_nested_and_its_layers_are_check_boxes(window):
     countries = boundaries.child(0)
     assert countries.text(QAccessible.Text.Name) == "Countries"
     assert countries.state().checkable and countries.state().checked
-    assert not boundaries.state().checkable
+    assert boundaries.state().checkable and boundaries.state().checked   # the group's own box (P6-T84)
     dialog.items["countries"].setCheckState(0, Qt.CheckState.Unchecked)
     assert not countries.state().checked
     dialog.reject()
@@ -165,3 +165,46 @@ def test_information_panel_items_are_not_check_boxes(window):
     within = QAccessible.queryAccessibleInterface(window.tree).child(0)
     window.tree.topLevelItem(0).setExpanded(True)
     assert not within.state().checkable and not within.child(0).state().checkable
+
+
+def test_a_group_switched_off_makes_its_layers_unavailable_yet_the_arrows_reach_them(window, qtbot):
+    """P6-T84: Space on a group's heading clears its box; its layers keep theirs, cannot be ticked, and are said
+    to be unavailable, and their Settings button is too."""
+    dialog = open_layers(window)
+    tree = dialog.tree
+    tree.setFocus()
+    heading, regions = tree.topLevelItem(0), dialog.items["regions"]
+    regions.setCheckState(0, Qt.CheckState.Unchecked)
+    tree.setCurrentItem(heading)
+    qtbot.keyClick(tree, Qt.Key.Key_Space)
+    group = QAccessible.queryAccessibleInterface(tree).child(0)
+    assert not group.state().checked and not group.state().disabled
+    assert group.child(0).state().disabled and group.child(0).state().checked
+    qtbot.keyClick(tree, Qt.Key.Key_Down)
+    QApplication.processEvents()
+    assert focus_name(tree) == "Countries" and not dialog.settings_button.available
+    qtbot.keyClick(tree, Qt.Key.Key_Space)
+    assert dialog.items["countries"].checkState(0) == Qt.CheckState.Checked
+    assert dialog.changes() == [("group:Boundaries", {"on": False}), ("regions", {"on": False})]
+    qtbot.keyClick(tree, Qt.Key.Key_Up)
+    qtbot.keyClick(tree, Qt.Key.Key_Space)
+    assert not group.child(0).state().disabled
+    qtbot.keyClick(tree, Qt.Key.Key_Down)
+    assert dialog.settings_button.available
+    qtbot.keyClick(tree, Qt.Key.Key_Space)
+    assert dialog.items["countries"].checkState(0) == Qt.CheckState.Unchecked
+    dialog.reject()
+
+
+def test_a_bookmark_list_in_the_layers_list_is_switched_and_has_only_a_scale_range(window):
+    from desktop.dialogs import LayerSettingsDialog
+
+    dialog = open_layers(window)
+    item = dialog.items["bookmark_list:0"]
+    assert item.parent() is dialog.group_items["bookmarks"] and item.text(0) == "Bookmarks"
+    box = LayerSettingsDialog(dialog, dialog.layers["bookmark_list:0"], dialog.dialog, None)
+    assert set(box.values()) == {"min_zoom_m", "max_zoom_m"} and box.crossing.isHidden()
+    item.setCheckState(0, Qt.CheckState.Unchecked)
+    dialog.ok_button.click()
+    QApplication.processEvents()
+    assert not window.session.bookmarks.lists[0].on

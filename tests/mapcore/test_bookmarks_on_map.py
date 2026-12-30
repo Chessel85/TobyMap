@@ -58,7 +58,7 @@ def test_the_layers_dialog_lists_the_bookmarks_layer_on_in_its_own_group(s):
     assert [(l["id"], l["name"], l["on"], l["geometry"]) for l in last["layers"]] == [
         ("bookmarks", "Bookmarks", True, "point")]
     r = s.run("layers.open")
-    assert r.dialog["text"].endswith("Bookmarks\nBookmarks, on")
+    assert r.dialog["text"].endswith("Bookmarks, on\nBookmarks, on")   # the group, then the first bookmark list (P6-T84)
 
 
 def test_the_bookmarks_layer_is_not_a_layer_to_search_in(s):

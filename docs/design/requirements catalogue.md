@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.28, 29 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.29, 29 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.29
+
+From your notes on the layers list, 29 December 2026 (task P6-T84).
+
+* SCP-6: a whole group of layers can be switched off with one check box, and its layers keep their own. The Bookmarks group lists each bookmark list.
 
 ## Changes in version 0.28
 
@@ -331,6 +337,8 @@ The high level requirements document stays the product owner's own statement of 
   * Switching off a line layer also silences its crossing earcon and takes its lines out of network mode (NAV-5).
   * The layers list is an accessible list of check boxes, reachable from the keyboard and from the menu.
   * Layer choices are saved between sessions (PLT-5).
+  * Each group has a check box. While it is clear, its layers are off and cannot be changed, and they keep their own check boxes for when it is checked again (P6-T84).
+  * The Bookmarks group holds a check box for each bookmark list (USR-3, P6-T84).
 
 ### SCP-7 What a layer is
 * Outcome: Everything about a kind of feature is defined in one place, its layer definition, so sight, sound and movement always treat it the same way. Adding a layer, such as the graticule, needs configuration rather than special code.

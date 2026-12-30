@@ -725,6 +725,41 @@ def test_space_in_the_layers_dialog_ticks_and_enter_presses_ok(app):
     assert said(app)[-1] == "Kent, United Kingdom"
 
 
+def test_a_group_of_layers_is_switched_off_as_one_and_bookmark_lists_are_listed(app):
+    """P6-T84: a group's box; its layers keep theirs and are unavailable while it is off."""
+    app.keyboard.press("Control+Shift+L")
+    app.wait_for_function("document.getElementById('layersdialog').open")
+    heading, countries = "[data-layer='group:Boundaries']", "[data-layer=countries]"
+    app.focus(heading)
+    app.keyboard.press("Space")
+    assert app.get_attribute(heading, "aria-checked") == "false"
+    app.keyboard.press("ArrowDown")
+    assert app.evaluate("document.activeElement.dataset.layer") == "countries"
+    assert app.get_attribute(countries, "aria-disabled") == "true"
+    assert app.get_attribute("#layers-settings", "aria-disabled") == "true"
+    app.keyboard.press("Space")
+    assert app.get_attribute(countries, "aria-checked") == "true"
+    app.focus("[data-layer='bookmark_list:0']")
+    app.click("#layers-settings")
+    assert app.locator("#layersdialog select").count() == 2   # a scale range, and no sounds
+    app.click("#layer-settings-ok")
+    app.wait_for_function("document.activeElement.dataset.layer === 'bookmark_list:0'")
+    app.keyboard.press("Space")
+    app.click("#layers-ok")
+    app.wait_for_function("!document.getElementById('layersdialog').open")
+    app.keyboard.press("Control+Shift+L")
+    app.wait_for_function("document.getElementById('layersdialog').open")
+    assert app.get_attribute(heading, "aria-checked") == "false"
+    assert app.get_attribute(countries, "aria-checked") == "true"
+    assert app.get_attribute("[data-layer='bookmark_list:0']", "aria-checked") == "false"
+    # A click on a heading's arrow closes the group; one on its words ticks its box.
+    app.click(heading, position={"x": 9, "y": 8})
+    assert app.get_attribute(heading, "aria-expanded") == "false"
+    app.click(heading, position={"x": 60, "y": 8})
+    assert app.get_attribute(heading, "aria-checked") == "true" and app.get_attribute(countries, "aria-disabled") is None
+    app.click("#layers-cancel")
+
+
 def test_a_layers_sound_is_chosen_in_its_settings_and_kept_when_reopened(app):
     app.keyboard.press("Control+Shift+L")
     app.wait_for_function("document.getElementById('layersdialog').open")

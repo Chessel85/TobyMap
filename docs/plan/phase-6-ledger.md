@@ -4,6 +4,14 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+29 December 2026: P6-T84 done, from the PO's notes on the layers list (SCP-6, SCP-7, USR-3): a check box for each group, and the bookmark lists in the Bookmarks group.
+
+* A group's switch is kept among the layers' changes, and in a view of your own, as {"group:Water": {"on": False}}. Choosing a view clears it, as it does the layers' changes. Layer.on is whether the layer is shown; Layer.ticked is its own switch.
+* The Bookmarks group's box is the Bookmarks layer's own switch, so choices already saved still work. Its settings open from the heading.
+* A bookmark list changed there goes to the bookmarks file, by layers.set with "bookmark_list:0".
+* In a browser, a click on a heading's words now ticks its box; a click on its arrow opens or closes it.
+* Not tried with NVDA.
+
 29 December 2026: P6-T83 done, from the PO's review of the Information panel (INF-10, TCH-5, VIS-1): highlight and activate are separate, as in a Windows tree.
 
 * Enter opened and closed items at first, with "Go to West Sussex" and "All of the Hebrides" as first items. The PO found that poor, so Enter now only activates; it is silent on an item that only opens.

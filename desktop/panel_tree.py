@@ -124,6 +124,22 @@ class PanelTree(QTreeWidget):
             QAccessible.updateAccessibility(QAccessibleEvent(iface, QAccessible.Event.Focus))
 
 
+UNAVAILABLE = Qt.ItemDataRole.UserRole + 1   # an item's data: True while it cannot be changed (P6-T84)
+
+
+def set_item_available(item, available: bool) -> None:
+    """An item whose check box can or cannot be ticked, as a layer's cannot while its group is off (P6-T84). It is
+    drawn grey and screen readers are told it is unavailable, but the arrow keys still reach it: Qt passes over an
+    item it is told is disabled, so it is not told."""
+    if available == (not item.data(0, UNAVAILABLE)):
+        return
+    item.setData(0, UNAVAILABLE, not available)
+    flag = Qt.ItemFlag.ItemIsUserCheckable
+    item.setFlags(item.flags() | flag if available else item.flags() & ~flag)
+    grey = item.treeWidget().palette().brush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
+    item.setData(0, Qt.ItemDataRole.ForegroundRole, None if available else grey)
+
+
 def has_check_box(item) -> bool:
     """Only an item given a check state has a check box. Qt's flags say every item can be
     ticked, so they would have made NVDA say "not checked" on every Information panel item."""
@@ -206,6 +222,7 @@ class PanelItemAccessible(QAccessibleInterface):
         if has_check_box(item):   # a layer's check box (P2-T18b)
             s.checkable = True
             s.checked = item.checkState(0) == Qt.CheckState.Checked
+        s.disabled = bool(item.data(0, UNAVAILABLE))
         if can_open(item):
             s.expandable = True
             s.expanded = item.isExpanded()

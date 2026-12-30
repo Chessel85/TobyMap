@@ -49,6 +49,12 @@ main { flex: 1; display: flex; min-height: 0; }
 #layers-tree [role="treeitem"][aria-expanded="false"] > ul { display: none; }
 #layers-tree [role="treeitem"][aria-checked]::before { content: "\2610  "; }
 #layers-tree [role="treeitem"][aria-checked="true"]::before { content: "\2611  "; }
+/* A group has an arrow, then a box (P6-T84). */
+#layers-tree [role="treeitem"][aria-expanded="false"][aria-checked="false"]::before { content: "\25B8  \2610  "; }
+#layers-tree [role="treeitem"][aria-expanded="false"][aria-checked="true"]::before { content: "\25B8  \2611  "; }
+#layers-tree [role="treeitem"][aria-expanded="true"][aria-checked="false"]::before { content: "\25BE  \2610  "; }
+#layers-tree [role="treeitem"][aria-expanded="true"][aria-checked="true"]::before { content: "\25BE  \2611  "; }
+#layers-tree [role="treeitem"][aria-disabled="true"]:not(:focus) { color: GrayText; }
 #layers-tree [role="treeitem"]:focus { background: #0b57d0; color: #fff; }
 #layers-tree [role="treeitem"] > ul { color: #111; background: inherit; }
 #tree [role="treeitem"][aria-expanded]::before { content: "\25B8  "; }

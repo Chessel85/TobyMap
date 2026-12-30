@@ -20,6 +20,10 @@ and whether it is shown and at which zooms. A change of the user's is a change f
 TobyMap also has layers of its own, in no pack (own_layers()): the Bookmarks layer (P4-T8f, SCP-6). They come
 after the packs' layers, are switched on and off and given a zoom range in the same way, and are marked own,
 so a list of the packs' features, such as the query builder's, leaves them out.
+
+A whole group of layers can be switched off (P6-T84). Its layers are then off, whatever their own switches say, and
+those are kept, so they come back with the group. A group's switch is kept with the layers' changes, and in a
+view of the user's own, under GROUP and the group's name: {"group:Water": {"on": False}}.
 """
 from __future__ import annotations
 
@@ -51,6 +55,7 @@ DEFAULTS = {
 }
 # What the user can change in the layers list (SCP-7), and the outline (P3-T23).
 USER_FIELDS = ("on", "min_zoom_m", "max_zoom_m", "crossing_earcon", "sound", "outline")
+GROUP = "group:"   # before a group's name, where its switch is kept among the layers' changes (P6-T84)
 # What a map view may set (P3-T23).
 VIEW_FIELDS = ("on", "min_zoom_m", "max_zoom_m", "fill", "outline", "names")
 
@@ -61,7 +66,8 @@ class Layer:
     name: str
     group: str = ""
     geometry: str = "area"
-    on: bool = True
+    on: bool = True            # shown: its own switch is on, and its group's
+    ticked: bool = True        # its own switch, kept while its group is off (P6-T84)
     min_zoom_m: float = 0.0
     max_zoom_m: float | None = None
     min_size: float = DEFAULT_MIN_SIZE
@@ -91,6 +97,7 @@ class Layer:
 
     def to_dict(self) -> dict:
         return {"id": self.id, "name": self.name, "group": self.group, "geometry": self.geometry, "on": self.on,
+                "ticked": self.ticked,
                 "min_zoom_m": self.min_zoom_m, "max_zoom_m": self.max_zoom_m, "min_size": self.min_size,
                 "crossing_earcon": self.crossing_earcon, "sound": self.sound, "outline": self.outline,
                 "own": self.own, "changed": list(self.changed)}
@@ -218,9 +225,33 @@ class LayerCatalogue:
                 values[field] = checked(field, value)
             except (ValueError, TypeError):
                 continue   # a damaged saved change is left out, never stops the map
-        if not values:
-            return layer
-        return replace(layer, **values, changed=tuple(f for f in USER_FIELDS if f in values))
+        if values:
+            layer = replace(layer, **values, changed=tuple(f for f in USER_FIELDS if f in values))
+        shown = layer.on and (layer.own or self.group_on(layer.group))
+        return layer if shown == layer.on == layer.ticked else replace(layer, ticked=layer.on, on=shown)
+
+    def _group_switch(self, switches: dict, group: str, default: bool) -> bool:
+        on = (switches.get(GROUP + group) or {}).get("on")
+        return on if isinstance(on, bool) else default
+
+    def group_on(self, group: str) -> bool:
+        """Whether a group of the packs' layers is switched on (P6-T84): every group is, unless the view in use or
+        the user switched it off."""
+        return self._group_switch(self._changes(), group, self._group_switch(self._view(), group, True))
+
+    def set_group(self, group: str, on: bool) -> None:
+        """Switch a whole group on or off; its layers' own switches are not touched. A change back to the view's is
+        forgotten. ValueError for a group no pack has, or a value that is not yes or no."""
+        if not isinstance(on, bool) or not any(d.group == group and not d.own for d in self._defined.values()):
+            raise ValueError(f"the group {group!r} cannot be set to {on!r}")
+        if on == self._group_switch(self._view(), group, True):
+            self._changes().pop(GROUP + group, None)
+        else:
+            self._changes()[GROUP + group] = {"on": on}
+
+    def groups_off(self) -> list[str]:
+        """The groups switched off, in display order."""
+        return [g for g in dict.fromkeys(d.group for d in self._defined.values() if not d.own) if not self.group_on(g)]
 
     def layers(self) -> list[Layer]:
         """Every layer, in display order, as the user has them."""

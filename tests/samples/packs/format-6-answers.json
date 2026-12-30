@@ -298,7 +298,7 @@
  ],
  "region: drawing at 500 m": {
   "areas": 81,
-  "lines": 529,
+  "lines": 620,
   "places": 339,
   "corners": 890,
   "middle of the corners": [
@@ -505,7 +505,7 @@
   "Network mode. Beech Road, 80 metres ahead to Cedar Road and Ash Road."
  ],
  "network: network move 1, ahead": [
-  "80 metres to junction of Beech Road, Cedar Road and Ash Road. Cedar Road on the left. Ash Road slightly to the right."
+  "Moved 80 metres to junction of Beech Road, Cedar Road and Ash Road. Cedar Road on the left. Ash Road slightly to the right."
  ],
  "network: network move 2, ahead": [],
  "network: network move 3, ahead": [],

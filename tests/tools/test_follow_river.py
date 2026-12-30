@@ -39,7 +39,7 @@ def test_a_journey_is_checked_against_what_is_expected():
                              last="Mouth of the River Thames, North Sea.", ended="mouth")
     assert follow_river.check(j, {"counties": ["Gloucestershire", "Wiltshire"],
                                   "ends_with": "Mouth of the River Thames, North Sea"}) == []
-    j.last = "1.2 kilometres to mouth of the River Thames, North Sea."   # led by the distance moved (P5-T13f)
+    j.last = "Moved 1.2 kilometres to mouth of the River Thames, North Sea."   # led by the distance moved (P5-T13f)
     assert follow_river.check(j, {"counties": ["Gloucestershire", "Wiltshire"],
                                   "ends_with": "Mouth of the River Thames, North Sea"}) == []
     j.counties[1] = ("Wiltshire", False)

@@ -48,7 +48,7 @@ def test_down_goes_back_to_the_junction_you_left_still_facing_the_same_way(town)
     assert _off(town.world.heading, 90) < 2 and _off(state.arrival, 90) < 2   # still facing along Bend Lane
     assert _chosen_name(town) == "Bend Lane"       # Up takes you forward again
     assert after_moving(r) == ["Dead end. Bend Lane ends here."]
-    assert spoken(r)[0].startswith("480 metres to ")
+    assert spoken(r)[0].startswith("Moved 480 metres to ")
 
 
 def test_up_after_down_goes_forward_again(town):

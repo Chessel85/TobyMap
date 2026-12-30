@@ -1167,7 +1167,7 @@ In Settings, Network tab, under "Stop at points of interest", there are now two 
 * "Stop on the road at": the fixed list, as before. Bus stops, pedestrian crossings, level crossings, stations, bridges, tunnels and culverts.
 * "Stop beside the road at": new. One check box for each layer of places in the packs you have open, such as "Post boxes, benches and bins", "Shops, cafes and pubs", or "Services and amenities". All are off at first.
 
-Check "Post boxes, benches and bins", press OK, and travel along a road. Up now also stops at each post box, bench or bin within 15 metres of the road, and says how far you moved, what it is and which side it is on: "10 metres to post box, on the right." Space there says it again, and it is the current feature, so Ctrl+Enter bookmarks it.
+Check "Post boxes, benches and bins", press OK, and travel along a road. Up now also stops at each post box, bench or bin within 15 metres of the road, and says how far you moved, what it is and which side it is on: "Moved 10 metres to post box, on the right." Space there says it again, and it is the current feature, so Ctrl+Enter bookmarks it.
 
 ### Why it is a list of layers
 

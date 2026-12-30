@@ -948,6 +948,12 @@ From your request, 30 December 2026.
   * Short means 50 metres or less, chosen while building it.
 * Which of two bridges is on top: waits for format 7 ("For a future format 7", in Part 2).
 
+# Network mode: the distance moved
+
+From your request, 30 December 2026.
+
+* [x] P6-T87: arriving by a move in network mode, the distance moved starts with "Moved": "Moved 94 metres to junction of Peartree Avenue and Brownlow Avenue." Desktop and web. Requirements: NAV-5, NAV-6. Opus.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

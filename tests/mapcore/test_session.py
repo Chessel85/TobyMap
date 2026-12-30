@@ -407,7 +407,7 @@ def test_a_bus_stop_says_its_side_of_the_road():
     """The approved wording of a bus stop's side of the road, the way you travel (P5-T13k)."""
     from mapcore.describe import say, templates
     what = say("network.stop_side", what="bus stop, Dean Road", side=templates()["network_sides"]["left"])
-    assert say("network.moved", distance="77 metres", place=what + ".") == "77 metres to bus stop, Dean Road, on the left."
+    assert say("network.moved", distance="77 metres", place=what + ".") == "Moved 77 metres to bus stop, Dean Road, on the left."
 
 
 def test_overlapping_says_areas_lines_crossing_and_along_and_a_lines_areas():
@@ -933,7 +933,7 @@ def test_the_border_words_are_approved():
                where="Catherines Close") == "Spring Road, 100 metres along, 40 metres to Catherines Close."
     # Travel arriving says the distance moved first (P5-T13f).
     assert say("network.moved", distance="94 metres", place="junction of Peartree Avenue and Brownlow Avenue") \
-        == "94 metres to junction of Peartree Avenue and Brownlow Avenue"
+        == "Moved 94 metres to junction of Peartree Avenue and Brownlow Avenue"
 
 
 def test_where_you_are_in_network_mode_wording_is_approved():

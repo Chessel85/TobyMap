@@ -118,7 +118,7 @@ def check(j: Journey, expect: dict) -> list[str]:
         problems.append(f"Not said on arriving: {', '.join(unsaid)}.")
     if j.ended != "mouth":
         problems.append(f"The journey ended by {j.ended}, not at a mouth.")
-    last = re.sub(r"^[\d.,]+ \w+ to (.)", lambda m: m.group(1).upper(), j.last)   # without the distance moved (P5-T13f)
+    last = re.sub(r"^Moved [\d.,]+ \w+ to (.)", lambda m: m.group(1).upper(), j.last)   # without the distance moved (P5-T13f)
     if expect.get("ends_with") and not last.startswith(expect["ends_with"]):
         problems.append(f"The last words were \"{j.last}\"; expected them to start \"{expect['ends_with']}\".")
     return problems

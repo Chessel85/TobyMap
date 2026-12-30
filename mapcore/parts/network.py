@@ -429,9 +429,9 @@ class NetworkCommands:
         return state.network_type == "roads" and state.classes is not None
 
     def _moved_said(self, distance_m: float, said: str, name: str | None = None) -> str:
-        """What is said on arriving, led by the distance moved (P5-T13f): "94 metres to junction of Peartree Avenue
-        and Brownlow Avenue. ..." The application's own first word starts small; name, when said starts with it,
-        keeps its capital: "1.3 kilometres to Stoneham, junction 5, ..." (P5-T13as)."""
+        """What is said on arriving, led by the distance moved (P5-T13f): "Moved 94 metres to junction of Peartree
+        Avenue and Brownlow Avenue. ..." The application's own first word starts small; name, when said starts with it,
+        keeps its capital: "Moved 1.3 kilometres to Stoneham, junction 5, ..." (P5-T13as)."""
         place = said if name and said.startswith(str(name)) else said[:1].lower() + said[1:]
         return say("network.moved", distance=words.distance_text(distance_m, self._units()), place=place)
 

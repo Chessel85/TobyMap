@@ -26,9 +26,9 @@ def spoken(r):
 
 
 def after_moving(r):
-    """What is said on arriving by travel, without the distance moved that leads it (P5-T13f): "94 metres to
+    """What is said on arriving by travel, without the distance moved that leads it (P5-T13f): "Moved 94 metres to
     junction of A and B." is "Junction of A and B." """
-    return [re.sub(r"^[\d.,]+ \w+ to (.)", lambda m: m.group(1).upper(), t) for t in spoken(r)]
+    return [re.sub(r"^Moved [\d.,]+ \w+ to (.)", lambda m: m.group(1).upper(), t) for t in spoken(r)]
 
 
 @pytest.fixture

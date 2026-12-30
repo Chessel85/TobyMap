@@ -56,7 +56,7 @@ def test_travel_stops_at_each_stop_point_in_order_and_up_carries_on(town):
     town.run("settings.set", field="network_stop", value=True)
     said = _walk(town)
     stops = said[:-1]
-    assert stops[0] == "450 metres to bus stop, Heath Corner, on the left."
+    assert stops[0] == "Moved 450 metres to bus stop, Heath Corner, on the left."
     assert any(" to zebra crossing" in t or " to pedestrian crossing" in t for t in stops)
     assert any(" to bridge" in t or " to bridge over " in t for t in stops)
     assert all(" metres to " in t or " kilometre" in t for t in stops)   # the distance moved leads (P5-T13f)
@@ -69,8 +69,8 @@ def test_arriving_at_a_bridge_says_the_distance_moved_not_the_distance_along_the
     _start_of_long_road(town)
     town.run("settings.set", field="network_stop", value=True)
     said = _walk(town)
-    assert said[1] == "300 metres to zebra crossing."
-    assert said[2] == "400 metres to bridge."   # 751 to 1,152 metres along Long Road
+    assert said[1] == "Moved 300 metres to zebra crossing."
+    assert said[2] == "Moved 400 metres to bridge."   # 751 to 1,152 metres along Long Road
     assert not any(" along " in t for t in said)
 
 
@@ -203,8 +203,8 @@ def test_up_stops_at_each_point_beside_the_road_said_with_its_side(town):
     _start_of_long_road(town)
     _beside_only(town)
     said = _walk(town)
-    assert said[0] == "300 metres to post box, on the right."
-    assert said[1] == "300 metres to bin, on the left."
+    assert said[0] == "Moved 300 metres to post box, on the right."
+    assert said[1] == "Moved 300 metres to bin, on the left."
     assert not any("ench" in t for t in said)   # 30 metres from the road
     assert "Long Road" in said[-1] and len(said) == 3
 
@@ -218,8 +218,8 @@ def test_a_named_point_beside_the_road_keeps_its_capital_after_the_distance(town
     post_box.record["names"] = {"en": "Royal Mail box"}
     post_box.record["name"] = "Royal Mail box"
     said = _walk(town)
-    assert said[0] == "300 metres to Royal Mail box, post box, on the right."
-    assert said[1] == "300 metres to bin, on the left."
+    assert said[0] == "Moved 300 metres to Royal Mail box, post box, on the right."
+    assert said[1] == "Moved 300 metres to bin, on the left."
 
 
 def test_a_point_beside_the_road_is_the_current_feature_and_space_says_it(town):
@@ -237,7 +237,7 @@ def test_going_back_the_sides_change(town):
     road = _link(town, "Long Road")
     town.world.network.on(road.id, 700.0, False, road.bearing_at(700.0, False))
     said = spoken(town.run("move.north"))[0]
-    assert " metres to bin, on the right." in said and said.split(" ")[0] in ("99", "100")
+    assert " metres to bin, on the right." in said and said.split(" ")[1] in ("99", "100")
 
 
 def test_a_bus_stop_is_not_said_twice_when_its_layer_is_checked_too(town):

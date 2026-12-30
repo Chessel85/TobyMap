@@ -61,7 +61,7 @@ def test_entering_on_the_coast_says_the_land_and_the_sea_by_their_sides(coast):
 def test_the_end_of_the_coast_is_said_as_such(coast):
     _enter(coast)
     said = spoken(coast.run("move.north"))
-    assert re.match(r"[\d.,]+ \w+ to end of the coast\.", said), said
+    assert re.match(r"Moved [\d.,]+ \w+ to end of the coast\.", said), said
 
 
 # Tripoints and mouths, on made-up junctions of two coast links --------------------------------------------------

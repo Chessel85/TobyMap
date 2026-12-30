@@ -4,6 +4,10 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+30 December 2026: P6-T87 done, at the PO's request (NAV-5, NAV-6): the distance moved in network mode starts with "Moved", on Up and on Down.
+
+* The answers of the format 6 sample packs were made again for the new words. They also take in the extra lines of the drawing at 500 metres, from bridges (P6-T85) and tunnels (P6-T86), which had failed continuous integration since P6-T85. The sample packs are unchanged.
+
 30 December 2026: P6-T86 done (DP340, VIS-1): tunnels and culverts on the drawn map, in mapcore/render/tunnels.py. No change to the packs or the shells.
 
 * Networks.bridges is now Networks.sections, with each stretch's category. What fits a stretch onto the drawn line moved to mapcore/render/fitting.py, for bridges and tunnels both.

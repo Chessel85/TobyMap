@@ -85,13 +85,13 @@ def test_after_the_distance_moved_its_name_keeps_its_capital(town):
     "park Gate". A name keeps its capital; the application's own words still start small."""
     j, _came, _on, _off = _exit_five(name="Stoneham")
     said = town._junction_words(j, ("road",))
-    assert town._moved_said(1300.0, said, name=j.name).startswith("1.3 kilometres to Stoneham, junction 5, exit to ")
+    assert town._moved_said(1300.0, said, name=j.name).startswith("Moved 1.3 kilometres to Stoneham, junction 5, exit to ")
     j, _came, _on, _off = _exit_five(ref=None, name="Hedge End", to=())
     said = town._junction_words(j, ("road",))
-    assert town._moved_said(1300.0, said, name=j.name) == "1.3 kilometres to Hedge End, exit"
+    assert town._moved_said(1300.0, said, name=j.name) == "Moved 1.3 kilometres to Hedge End, exit"
     j, _came, _on, _off = _exit_five()
     assert town._moved_said(1300.0, town._junction_words(j, ("road",)), name=j.name).startswith(
-        "1.3 kilometres to junction 5, exit to ")
+        "Moved 1.3 kilometres to junction 5, exit to ")
 
 
 def test_with_no_number_the_exit_alone(town):

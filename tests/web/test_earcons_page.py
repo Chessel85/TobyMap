@@ -124,6 +124,28 @@ def test_the_beacons_own_file_is_in_the_sound_tab(page, site_url):
     app.click("#settings-cancel")
 
 
+def test_with_the_beacon_off_tab_goes_from_its_check_box_to_where_it_comes_from(page, site_url):
+    """P6-T93: the beacon's volume, interval and file controls are disabled while it is unticked."""
+    app = open_app(page, site_url)
+    app.keyboard.press("Control+,")
+    app.wait_for_function("document.getElementById('settings').open")
+    app.click("#settings-tab-sound")
+    focused = "document.activeElement.id || document.activeElement.dataset.field"
+    app.focus("[data-field=beacon_on]")
+    app.keyboard.press("Tab")
+    assert app.evaluate(focused) == "beacon_target"
+    app.keyboard.press("Shift+Tab")
+    assert app.evaluate(focused) == "beacon_on"
+    app.keyboard.press("Space")
+    reached = []
+    for _ in range(6):
+        app.keyboard.press("Tab")
+        reached.append(app.evaluate(focused))
+    assert reached == ["beacon_volume", "beacon_interval_s", "earcon_beacon", "settings-choose-beacon",
+                       "settings-default-beacon", "beacon_target"]
+    app.click("#settings-cancel")
+
+
 def test_your_own_file_is_kept_in_the_browser_and_played_and_the_default_comes_back(page, site_url):
     app = open_app(page, site_url)
     assert blocked(app) == ["blocked"]

@@ -972,6 +972,8 @@ From your request, 30 December 2026.
 
 * [x] P6-T92: on the desktop, NVDA no longer says "Orientation beacon, file grouping" before the beacon's file box in the Sound tab. Requirements: SON-8, ACC-1. Opus.
 
+* [x] P6-T93: in the Sound tab, while "Orientation beacon on" is unticked, its volume, interval, file, Browse and Default controls are disabled, so Tab goes straight to "Orientation beacon: comes from". Desktop and web. Requirements: SON-10. Opus.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

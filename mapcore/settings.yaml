@@ -329,17 +329,21 @@ tabs:
         kind: yes_no
         default: false
       # The orientation beacon (P2-T9, SON-10). B switches it too. Pins join the target in Phase 4.
+      # "needs" names a switch: while it is off the setting is disabled, and Tab passes over it (P6-T93). Where
+      # the beacon comes from can be chosen while it is off.
       - id: beacon_on
         label: Orientation beacon on
         kind: yes_no
         default: false
       - id: beacon_volume
+        needs: beacon_on
         label: "Orientation beacon, volume"   # short, as the Earcons tab's names (P6-T91)
         kind: number
         default: 100
         min: 0
         max: 100
       - id: beacon_interval_s
+        needs: beacon_on
         label: "Orientation beacon, interval"   # in seconds, from one sound to the next
         kind: number
         default: 1
@@ -348,6 +352,7 @@ tabs:
         step: 0.5   # a number box with a fraction says its step; the others go in whole numbers (P2-T17m)
       # The beacon's own file, here with its other settings, not in the Earcons tab's list (P2-T17p).
       - id: earcon_beacon
+        needs: beacon_on
         label: "Orientation beacon, file"
         kind: sound_file
         default: ""

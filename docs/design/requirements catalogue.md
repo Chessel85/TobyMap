@@ -7,6 +7,7 @@ Version 0.33, 30 December 2026. Derived from "high level requirements.md" (HLR) 
 From your request of 30 December 2026 (task P6-T89).
 
 * SON-6: while an earcon is off, Tab passes over its volume and file controls in Settings.
+* SON-10: the same for the orientation beacon's volume, interval and file (task P6-T93).
 
 ## Changes in version 0.32
 
@@ -1180,6 +1181,7 @@ The high level requirements document stays the product owner's own statement of 
 * Priority: Should. Status: Agreed.
 * Acceptance criteria:
   * One key switches the beacon on and off.
+  * While the beacon is off, its volume, interval and file controls in Settings are disabled, and Tab goes from its check box straight to where it comes from (P6-T93).
   * Facing east, the beacon is heard to the left. Facing south, it is heard behind.
   * Within 100 km of the place it comes from the beacon fades out, and the user is told why.
   * Until bookmarks come, it can come from the North Pole, the South Pole, or the equator at 0 degrees east, 90 degrees east, 180 degrees or 90 degrees west (P2-T18g).

@@ -2509,6 +2509,16 @@ async function openSettings() {
       sw.addEventListener("change", show);
       show();
     }
+    // A setting that needs a switch is disabled while the switch is off, and Tab passes over it (P6-T93).
+    for (const f of tab.fields) {
+      const sw = f.needs && controls[f.needs];
+      if (!sw) continue;
+      const show = () => {
+        for (const c of [controls[f.id], ...(controls[f.id].extras || [])]) c.disabled = !sw.checked;
+      };
+      sw.addEventListener("change", show);
+      show();
+    }
   }
   // The keys: one list, a single stop for Tab, and a Change key button, as on the desktop.
   const keys = addPage("keys", words.keys_tab);

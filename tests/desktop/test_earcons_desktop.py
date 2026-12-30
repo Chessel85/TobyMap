@@ -158,6 +158,29 @@ def test_the_beacons_own_file_is_in_the_sound_tab(window):
     dialog.cancel_button.click()
 
 
+def test_with_the_beacon_off_tab_goes_from_its_check_box_to_where_it_comes_from(window, qtbot):
+    """P6-T93: the beacon's volume, interval and file controls are disabled while it is unticked."""
+    dialog = open_settings(window)
+    c = dialog.controls
+    dialog.tabs.setCurrentWidget(next(dialog.tabs.widget(i) for i in range(dialog.tabs.count())
+                                      if dialog.tabs.widget(i).isAncestorOf(c["beacon_on"])))
+    file = c["earcon_beacon"]
+    between = [c["beacon_volume"], c["beacon_interval_s"], file.edit, file.choose_button, file.default_button]
+    assert not c["beacon_on"].isChecked() and not any(w.isEnabled() for w in between)
+    c["beacon_on"].setFocus()
+    qtbot.keyClick(c["beacon_on"], Qt.Key.Key_Tab)
+    assert QApplication.focusWidget() is c["beacon_target"]
+    qtbot.keyClick(c["beacon_target"], Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier)
+    assert QApplication.focusWidget() is c["beacon_on"]
+    qtbot.keyClick(c["beacon_on"], Qt.Key.Key_Space)
+    for w in between + [c["beacon_target"]]:
+        qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Tab)
+        assert QApplication.focusWidget() is w
+    c["beacon_on"].click()
+    assert not any(w.isEnabled() for w in between)
+    dialog.cancel_button.click()
+
+
 def test_what_holds_a_file_box_has_no_name_so_nvda_says_no_grouping(window):
     """P6-T92: what holds the file box and its buttons took the label's name, so NVDA said "Orientation beacon, file
     grouping" before the box itself. The label belongs to the box."""

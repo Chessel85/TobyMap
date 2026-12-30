@@ -1855,7 +1855,12 @@ class SettingsDialog(QDialog):
     def _depends(self, f: dict, control) -> None:
         """A setting under a switch, such as each kind of stop under "Stop at points of interest" (P5-T13s), is
         unavailable while the switch is off: it stays in the Tab order and NVDA says "unavailable", and
-        ticking it does nothing."""
+        ticking it does nothing. A setting that needs a switch, such as the orientation beacon's volume, is disabled
+        while the switch is off, and Tab passes over it (P6-T93)."""
+        needed = self.controls.get(f.get("needs"))
+        if isinstance(needed, QCheckBox):
+            needed.toggled.connect(control.setEnabled)
+            control.setEnabled(needed.isChecked())
         switch = self.controls.get(f.get("under"))
         if switch is None or not isinstance(switch, QCheckBox):
             return

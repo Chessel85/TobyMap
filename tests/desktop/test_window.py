@@ -1440,6 +1440,7 @@ def test_home_and_end_in_every_number_box_set_the_largest_and_smallest(window, q
     earcons = next(tab for tab in tabs if tab.get("earcons"))   # one box, for the earcon chosen (P2-T17p)
     numbers.append((next(f for f in earcons["fields"] if f["kind"] == "number"), dialog.earcons.volume))
     assert len(numbers) > 5
+    dialog.controls["beacon_on"].setChecked(True)   # the beacon's number boxes are disabled while it is off (P6-T93)
     for f, box in numbers:
         dialog.tabs.setCurrentWidget(next(dialog.tabs.widget(i) for i in range(dialog.tabs.count())
                                           if dialog.tabs.widget(i).isAncestorOf(box)))

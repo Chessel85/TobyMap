@@ -73,6 +73,25 @@ def test_with_four_threads_a_label_is_placed_with_the_items_sound_and_can_be_rep
     app.wait_for_function("t => window.tobymap.announcements.some(a => a.text === t)", arg=label["text"])
 
 
+def test_moving_through_the_information_panel_says_each_item(page, site_url):
+    """P6-T94: with "Spatial voice: say each item in the Information panel" on, Down in the tree says the item."""
+    app = open_app(page, site_url, state=STATION_WEST, values={"voice_panel": True})
+    voice_ready(app)
+    app.keyboard.press("F3")
+    app.wait_for_function("document.activeElement.getAttribute('role') === 'treeitem'")
+    app.evaluate("""() => {
+        const group = document.querySelector('[data-id="group:nearby"]');
+        group.setAttribute('aria-expanded', 'true');
+        group.focus();
+    }""")
+    app.wait_for_timeout(300)
+    count = app.evaluate("window.tobymap.labels.length")
+    app.keyboard.press("ArrowDown")
+    app.wait_for_function(f"window.tobymap.labels.length > {count}", timeout=30_000)
+    said = app.evaluate("window.tobymap.labels[window.tobymap.labels.length - 1].text")
+    assert app.evaluate("document.activeElement.textContent").strip().startswith(said.split(",")[0])
+
+
 def test_a_key_press_stops_the_voice_before_the_step_is_said(page, site_url):
     """P2-T17n, SON-3: a label is playing, Down is pressed: it stops."""
     app = open_app(page, site_url, state=STATION_WEST)

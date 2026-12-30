@@ -4,6 +4,14 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+30 December 2026: P6-T94 done, at the PO's request (SON-3, SON-10): the setting voice_panel, "Spatial voice: say each item in the Information panel", off at first. All in the core: panel.select gives Response.voice, which both shells already play.
+
+* The words are those of Space, without the item's sound before them, and nothing extra goes to the screen reader or Braille, which read the item themselves.
+* Items with no place, such as headings, are not said. Shape mode is left as it was.
+* While the voice is still starting, moving through the panel does not say so; Space still does.
+* The web version sends panel.select twice for each item, as it is moved to and as it takes the focus, and the second stopped the voice. A repeat of the same item now leaves the voice alone.
+* "Orientation beacon on" in Settings is now "Orientation beacon".
+
 30 December 2026: P6-T93 done, at the PO's request (SON-10): in the Sound tab, the orientation beacon's volume, interval and file controls are disabled while it is unticked, and Tab goes straight to where it comes from. The settings file says so with "needs", which both shells follow, beside "under", which keeps a control in the Tab order.
 
 30 December 2026: P6-T92 done, from the PO's report (SON-8, ACC-1): NVDA said "Orientation beacon, file grouping" before the beacon's file box. The label was given to what holds the box and its buttons, so Qt named that too; it is now given to the box alone. The Earcons tab already did so. Desktop only, and to be heard by the PO with NVDA.

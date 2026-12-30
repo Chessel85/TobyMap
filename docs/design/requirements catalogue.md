@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.33, 30 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.34, 30 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.34
+
+From your request of 30 December 2026 (task P6-T94).
+
+* SON-3: a setting has the spatial voice say each item of the Information panel as you move to it.
 
 ## Changes in version 0.33
 
@@ -1109,6 +1115,7 @@ The high level requirements document stays the product owner's own statement of 
   * The label is spoken by a voice built into the application, rendered into the spatial audio. The screen reader's voice cannot be positioned in space.
   * By default, the screen reader does not speak the label as well, so the user does not hear it twice. Shift+Space repeats the label (ANN-4). Where the screen reader allows Braille-only output, as NVDA does on the desktop, the label is also sent to the Braille display.
   * A setting, "also speak spatial labels through the screen reader", is off by default.
+  * A setting, "Spatial voice: say each item in the Information panel", is off by default. With it on, moving to an item by the arrow keys or its first letter says its name and distance from its direction (P6-T94).
   * The built-in voice's speed and volume can be set separately from the screen reader's.
 
 ### SON-4 Look around

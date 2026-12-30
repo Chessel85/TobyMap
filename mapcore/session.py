@@ -282,6 +282,8 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
         self.shape = None
         self._shape_gen = 0
         self._shape_job: dict | None = None
+        self._selected_again = False   # the last panel.select was of the item already selected (P6-T94)
+        self._voice_unasked = False   # the last command only moved through the Information panel (P6-T94)
         self._voice_lacking = False   # the shell said the spatial voice is missing or failed (P6-T41)
         self._toning = False   # the beacons of shape mode's drive are sounding (P6-T39)
         self._sweeping = False   # a sweep of shape mode's scan may be playing (P6-T27)
@@ -623,7 +625,8 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
             merged.background |= r.background
             merged.error = r.error or merged.error
             merged.sounds += r.sounds
-            merged.voice = r.voice or merged.voice
+            moved_on = name == "panel.select" and r.stop_voice   # to a heading: the item before it is not said (P6-T94)
+            merged.voice = r.voice or (None if moved_on else merged.voice)
             merged.stop_voice |= r.stop_voice
             merged.label = r.label or merged.label
             merged.beacon = r.beacon or merged.beacon
@@ -1015,8 +1018,12 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
 
     def _record(self, name: str, response: Response, started: float | None = None) -> Response:
         self._beacon_told(name, response)
+        self._voice_unasked = name == "panel.select"
         # Shape mode's drive goes on talking through its own beats and the keys that steer it (P6-T41).
-        response.stop_voice = response.voice is None and name not in SHAPE_TALKS_ON or self.settings["mute"]
+        # The web version tells of an item twice, as it is moved to and as it takes the focus: the second changes
+        # nothing, so what the first began to say goes on (P6-T94).
+        talks_on = name in SHAPE_TALKS_ON or name == "panel.select" and self._selected_again
+        response.stop_voice = response.voice is None and not talks_on or self.settings["mute"]
         if name != "look.around":   # any other command ends the scan, as the shell stops playing it
             self._scan, self._scan_at = [], None
         if self.settings["mute"]:

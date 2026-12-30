@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from mapcore import panel as panel_table
 from mapcore.commands import registry
 from mapcore.describe import describer, say, words
 from mapcore.describe.describer import HERE_M
@@ -96,14 +97,31 @@ class HearingCommands:
             if self._shape_drive_running() and self._shape_follows():
                 r.focus = {"region": "map"}   # Left and Right steer there; in the panel they open and close (P6-T40)
             return r
-        groups = [group] if group else registry.panel_groups()
-        spot = next((self._spots[(g, item)] for g in groups if (g, item) in self._spots), None)
+        spot = self._place_of_item(item, group)
         if spot is None:   # a group heading: nothing is said or done (the PO, 10 November 2026)
             return Response()
         area, lat, lon = spot[:3]
         sound, voice = self._heard_from(area, lat, lon)
         r = Response(sounds=[sound], voice=voice)
         return self._label_out(r, voice["text"])
+
+    def _place_of_item(self, item: str | None, group: str | None) -> tuple | None:
+        """The feature and place of an item of the Information panel; None for one with no place, as a heading."""
+        groups = [group] if group else registry.panel_groups()
+        return next((self._spots[(g, item)] for g in groups if (g, item) in self._spots), None)
+
+    def _voice_for_item(self, item: str, group: str | None) -> dict | None:
+        """The label of an item just moved to in the Information panel, in the spatial voice, with the setting
+        "Spatial voice: say each item in the Information panel" on (P6-T94, SON-3). The words are Hear its
+        direction's, without the item's sound before them, so moving quickly is not slowed. The screen reader reads
+        the item itself, so nothing more goes to it or to Braille. None for an item with no place."""
+        if not self.settings["voice_panel"] or self.settings["mute"]:
+            return None
+        spot = self._place_of_item(item, group)
+        if spot is None and not panel_table.is_heading(item):
+            self.panel()   # the places are kept as the panel is made
+            spot = self._place_of_item(item, group)
+        return self._heard_from(*spot[:3])[1] if spot else None
 
     def _heard_from(self, area, lat: float, lon: float, direction: bool = False) -> tuple[dict, dict]:
         """A feature heard from (lat, lon): its layer's sound placed there, and its label, the name and
@@ -203,6 +221,8 @@ class HearingCommands:
     def voice_problem(self, problem: str) -> Response:
         """The shell's voice could not do something: "missing", "failed" or "loading" (P2-T7)."""
         self._voice_lacking = problem != "loading"
+        if problem == "loading" and self._voice_unasked:   # only moving through the panel: no word over the item (P6-T94)
+            return Response()
         text = say(f"voice.{problem}")
         if self._shape_drive_running() and self.last_spoken:   # what it was to say on shape mode's drive (P6-T44)
             text += " " + self.last_spoken

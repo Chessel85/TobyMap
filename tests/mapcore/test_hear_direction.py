@@ -262,3 +262,74 @@ def test_a_label_at_here_is_plain_and_centred_not_from_behind(test_pack):
     assert placed["pan"] == 0.0 and placed["relative_deg"] == 0.0 and not placed["behind"]
     assert placed["pitch"] == 1.0 and voice["pitch"] == 1.0
     s.store.close()
+
+
+# Each item said as you move to it (P6-T94) --------------------------------------------------
+
+@pytest.fixture
+def talking(session):
+    session.run("settings.set", field="voice_panel", value=True)
+    return session
+
+
+def select(s, item, group="nearby"):
+    return s.run("panel.select", item=item, group=group)
+
+
+def test_moving_to_an_item_is_silent_until_the_setting_is_on(session):
+    fields = [f for t in session.settings_schema()["tabs"] if t["id"] == "sound" for f in t["fields"]]
+    field = next(f for f in fields if f["id"] == "voice_panel")
+    assert field["label"] == "Spatial voice: say each item in the Information panel" and field["default"] is False
+    assert next(f for f in fields if f["id"] == "beacon_on")["label"] == "Orientation beacon"
+    r = select(session, station_id(session))
+    assert r.voice is None and r.stop_voice
+
+
+def test_moving_to_an_item_says_it_from_its_direction_with_no_sound_before_it(talking):
+    r = select(talking, station_id(talking))
+    assert r.voice["text"].startswith("Southampton Central, ") and 80 < r.voice["placed"]["relative_deg"] < 100
+    assert not r.sounds and not r.stop_voice
+    assert not r.announcements, "the screen reader reads the item itself, in speech and Braille"
+    assert r.voice == talking.press("Space", "panel").voice, "the words and place Space gives"
+
+
+def test_the_item_already_selected_is_not_said_again_but_the_same_feature_in_another_group_is(talking):
+    item = station_id(talking)
+    assert select(talking, item).voice
+    again = select(talking, item)
+    assert again.voice is None and not again.stop_voice, "the web version tells of each item twice"
+    talking._spots[("crossed", item)] = talking._spots[("nearby", item)]
+    assert select(talking, item, "crossed").voice
+
+
+def test_a_heading_says_nothing_and_stops_what_is_being_said(talking):
+    item = station_id(talking)
+    select(talking, item)
+    r = select(talking, None)
+    assert r.voice is None and r.stop_voice
+    assert select(talking, item).voice, "back from the heading, it is said again"
+
+
+def test_quick_moves_joined_say_only_where_they_end(talking):
+    """The web version joins what comes faster than the worker answers (ANN-3)."""
+    first, second = [i["id"] for i in nearby(talking)[:2]]
+    on = {"group": "nearby"}
+    r = talking.run_many([("panel.select", {"item": first, **on}), ("panel.select", {"item": second, **on}),
+                          ("panel.select", {"item": second, **on})])
+    assert r.voice["text"].split(",")[0] == nearby(talking)[1]["label"].split(",")[0]
+    r = talking.run_many([("panel.select", {"item": first, **on}), ("panel.select", {"item": None, **on})])
+    assert r.voice is None and r.stop_voice
+
+
+def test_muted_nothing_is_said(talking):
+    talking.run("settings.set", field="mute", value=True)
+    r = select(talking, station_id(talking))
+    assert r.voice is None and r.stop_voice
+
+
+def test_a_voice_still_starting_is_not_spoken_of_at_each_item_but_is_for_space(talking):
+    select(talking, station_id(talking))
+    assert not talking.voice_problem("loading").announcements
+    assert talking.voice_problem("missing").announcements
+    talking.press("Space", "panel")
+    assert talking.voice_problem("loading").announcements

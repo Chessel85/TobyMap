@@ -274,3 +274,27 @@ def test_labels_that_wait_their_turn_never_overlap_and_have_a_pause_between(play
     v.say(dict(label("Coast.", 330.0), queue_s=0.45))
     v.stop()
     assert v.wait() and voice_samples(player.mixer) == []
+
+
+def test_the_arrows_and_a_letter_say_each_item_as_it_is_selected(qtbot, test_pack, tmp_path):
+    """P6-T94: with "Spatial voice: say each item in the Information panel" on."""
+    v = RecordingVoice()
+    w = make_window(qtbot, test_pack, tmp_path, v)
+    w.session.run("settings.set", field="voice_panel", value=True)
+    nearby = w._group_item("nearby")
+    nearby.setExpanded(True)
+    w.tree.setFocus()
+    w.tree.setCurrentItem(nearby)
+    del v.said[:]
+    qtbot.keyClick(w.tree, Qt.Key.Key_Down)
+    qtbot.keyClick(w.tree, Qt.Key.Key_Down)
+    assert w.tree.currentItem() is nearby.child(1)
+    names = [said[0]["text"].split(",")[0] for said in v.said]
+    assert len(names) == 2 and all(nearby.child(i).text(0).startswith(n) for i, n in enumerate(names))
+    w.tree.setCurrentItem(nearby)
+    letter = nearby.child(0).text(0)[0]
+    del v.said[:]
+    qtbot.keyClicks(w.tree, letter)
+    at = w.tree.currentItem()
+    assert at is not nearby and at.text(0).startswith(letter)
+    assert len(v.said) == 1 and at.text(0).startswith(v.said[0][0]["text"].split(",")[0])

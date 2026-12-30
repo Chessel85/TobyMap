@@ -328,11 +328,16 @@ tabs:
         label: Also speak spatial labels through the screen reader
         kind: yes_no
         default: false
+      # Each item said from its direction as the arrows or a letter move to it (P6-T94, SON-3). Space does it once.
+      - id: voice_panel
+        label: "Spatial voice: say each item in the Information panel"
+        kind: yes_no
+        default: false
       # The orientation beacon (P2-T9, SON-10). B switches it too. Pins join the target in Phase 4.
       # "needs" names a switch: while it is off the setting is disabled, and Tab passes over it (P6-T93). Where
       # the beacon comes from can be chosen while it is off.
       - id: beacon_on
-        label: Orientation beacon on
+        label: Orientation beacon
         kind: yes_no
         default: false
       - id: beacon_volume

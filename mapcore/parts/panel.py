@@ -533,10 +533,13 @@ class PanelCommands:
     def _select(self, item: str | None = None, group: str | None = None, **_a) -> Response:
         """The item focused in the Information panel, and its group (within, nearby or crossed). Moving through the
         list does nothing else, as it is only Enter that activates (P6-T83, INF-10): Details and the map stay with
-        the current feature. In shape mode's Show group a tone says where the item lies (P6-T30).
+        the current feature. In shape mode's Show group a tone says where the item lies (P6-T30). Outside it, the
+        spatial voice says the item from its direction, if that setting is on (P6-T94).
         A group heading comes with no item: F3 still goes back to the item last focused, but
         Hear its direction is then on the heading, not on that item (P2-T17f)."""
         moved = not self.panel_on_item or item != self.panel_item
+        new_place = moved or group != self.panel_group   # a feature can be in two groups
+        self._selected_again = bool(item) and not new_place
         self.panel_on_item = bool(item)
         self.panel_at_group = group or self.panel_at_group
         if item:
@@ -544,4 +547,6 @@ class PanelCommands:
         r = Response()
         if self.shape is not None and item and moved:
             r.sweep = self._shape_item_beep(item)   # where the part or group lies (P6-T30, P6-T33)
+        elif self.shape is None and item and new_place:
+            r.voice = self._voice_for_item(item, group)
         return r

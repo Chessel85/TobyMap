@@ -67,13 +67,13 @@ def test_tree_items_are_nested_in_their_groups(window):
     tree = window.tree
     tree.topLevelItem(0).setExpanded(True)
     QApplication.processEvents()
-    assert names(tree)[:2] == ["Within: Kent, 3 items, smallest first", "Nearby, 5 items, by distance"]   # with the count (P2-T17k)
+    assert names(tree)[:2] == ["Within: Kent, 3 items, by distance", "Nearby, 5 items, by distance"]   # with the count (P2-T17k)
     within = QAccessible.queryAccessibleInterface(tree).child(0)
     kent = within.child(0)
     assert within.role() == QAccessible.Role.TreeItem
     assert [within.child(i).text(QAccessible.Text.Name).removeprefix("Active, ").split(",")[0] for i in range(within.childCount())][:3] == \
         ["Kent", "England", "United Kingdom"]
-    assert kent.parent().text(QAccessible.Text.Name) == "Within: Kent, 3 items, smallest first"
+    assert kent.parent().text(QAccessible.Text.Name) == "Within: Kent, 3 items, by distance"
     assert kent.parent().parent().role() == QAccessible.Role.Tree
     assert within.state().expanded and not kent.state().expandable
 

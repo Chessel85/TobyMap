@@ -225,22 +225,10 @@ class SearchCommands:
         """The first PANEL_FIRST of the Search group's features in its order (P4-T17ba4, DP235), so Ctrl+S changes
         which are shown: as found, by name, or nearest or by direction to each feature's box in the feature table.
         No record is read, so a query's thousands are quick; only those picked are then measured to their shape."""
-        how = self._sort_of("search")
-        if how in panel_table.SIZES:
-            return self.store.largest_first(ids, how)[:PANEL_FIRST]
-        if how == "natural":
-            return ids[:PANEL_FIRST]
-        if how == "name":
-            names = {i: self.search_found[i].name for i in ids}
-            return sorted(ids, key=lambda i: (str(names[i]).casefold(), i))[:PANEL_FIRST]
-        w = self.world
-        if how == "bearing":
-            lats, lons, _found = self.store.centres_of(ids)   # each one's centre, from the feature table (P4-T17ad)
-            distances, bearings = geodesy.inverse_many(w.lat, w.lon, lats, lons)
-            clockwise = (np.asarray(bearings) - (describer.facing(w) or 0.0)) % 360.0
-            order = np.lexsort((np.asarray(distances), clockwise))[:PANEL_FIRST]
-            return [ids[k] for k in order.tolist()]
-        return [ids[k] for k in self.store.nearest_boxes(ids, w.lat, w.lon, PANEL_FIRST)]
+        how, w = self._sort_of("search"), self.world
+        if how == "distance":
+            return [ids[k] for k in self.store.nearest_boxes(ids, w.lat, w.lon, PANEL_FIRST)]
+        return self._whole_order(ids, how, [self.search_found[i].name for i in ids])[:PANEL_FIRST]
 
     # The search dialog (P3-T8c, P3-T8d; SRB-1, SRB-2, NAV-8) -----------------------------------------------
 
@@ -321,9 +309,9 @@ class SearchCommands:
 
     @staticmethod
     def _sorted(gid: str, items: list[dict], how: str | None = None) -> list[dict]:
-        """Items in a sort order: name, distance, or bearing clockwise from ahead; the group's own
-        default when how is None. "natural" keeps them as made. P3-T4d adds Ctrl+S's choice."""
-        how = how or panel_table.GROUPS[gid].default_sort
+        """Items in a sort order: name, distance, or bearing clockwise from ahead; nearest
+        first when how is None. "natural" keeps them as made."""
+        how = how or panel_table.DEFAULT_SORT
         if how == "natural":
             return items
         key = {"name": lambda i: (i["name"].casefold(), i["id"]),

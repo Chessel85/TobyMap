@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+31 December 2026: P6-T103 done, at the PO's request (INF-10, INF-4): every group of the Information panel starts nearest first, and a list of more than 25 is sorted whole before its first 25 are shown. The PO found Malaysia missing from Asia's countries by name: the nearest 25 were picked first and only then put in name order. The order chosen is kept for the session and forgotten by Reset all settings. Two orders were left: a bookmark list marked as a route starts in route order, and Left and Right in hierarchy mode go round neighbours clockwise. On the PO's laptop, by name on the desktop: Asia 1.3 to 2.2 seconds, the Baltic Sea's shores 1.5 to 3.2, England 0.1. Not timed in a browser. In the core, so both versions have it. No pack changes.
+
 31 December 2026: P6-T102 done, at the PO's request (NAV-5, INF-1): in Details at a junction in network mode, the line for the way you came says where it leads, as the other lines do. Only the words changed, in the core, so both versions have it. No pack changes.
 
 31 December 2026: P6-T101 done, at the PO's request (NAV-5): in network mode, the way you came says its distance and where it leads, as the other links at a junction do. Only the words changed, in the core, so both versions have it. No pack changes.

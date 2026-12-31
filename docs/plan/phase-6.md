@@ -872,7 +872,7 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 
 * Wishlist: the coastline, under borders, should give its share of the border as the other entries do.
 * Wishlist: Tasmania and Victoria are said to share a border of 80 metres, though Bass Strait lies between them.
-* Wishlist: Malaysia is said to be in Asia, and the world list puts it under Asia, but Asia's own lists do not have Malaysia as bordering, contained or overlapping. Likely there are other such cases.
+* Wishlist: Malaysia is said to be in Asia, and the world list puts it under Asia, but Asia's own lists do not have Malaysia as bordering, contained or overlapping. Likely there are other such cases. Done in P6-T103: it was beyond the nearest 25.
 * Wishlist: Isla de Narza, part of Colombia, with an area of 0 square kilometres: what is it?
 * Wishlist: in the middle of a group, Up goes to the group heading before the current one. It should go to the current entry's group heading; only on a group heading should Ctrl+Up go to the one before.
 * Wishlist: a setting for the spatial voice to say each entry as it is chosen in the panel, by the arrows or by first letter.
@@ -1016,6 +1016,7 @@ From your request, 31 December 2026.
 
 * [x] P6-T101: at a junction in network mode, turning to face the way you came says its distance and where it leads, as every other road does: "Back, Spring Road, the way you came, 140 metres, to Catherines Close." The same on rivers, borders and the coast. Requirements: NAV-5. Opus.
 * [x] P6-T102: in Details at a junction in network mode, the line for the way you came says where it leads, as every other line does: "Cedar Road, residential street, 280 metres, behind, the way you came, to Ash Road and Beech Road." The same on rivers, borders and the coast. Requirements: NAV-5, INF-1. Opus.
+* [x] P6-T103: every group of the Information panel starts nearest first, and a list of more than 25 is sorted whole before its first 25 are shown, so by name Malaysia is among Asia's countries. The order you choose is kept until TobyMap closes or all settings are reset. Requirements: INF-10, INF-4. Opus.
 
 # Part 4: after batch 1
 

@@ -77,7 +77,7 @@ class BorderingGroup:
 
     def _nearest_shores(self, stored) -> tuple[list, dict[str, list]]:
         """The land round a lake or sea, as (area, km), of layers that are on, at most PANEL_FIRST of each layer:
-        those whose boxes come nearest you, in their stored order (P4-T17q, P4-T17ba1). The Baltic Sea's 29,972 islands took
+        the first in its order, by distance those whose boxes come nearest you, kept in their stored order (P4-T17q, P4-T17ba1, P6-T103). The Baltic Sea's 29,972 islands took
         over 30 seconds to read and measure, and as long again in the shell's tree. Also how many of each layer are
         left out: by layer, every id of a layer with more, for its Run report line. Each feature's layer is from the
         feature table, so no record of one left out is read."""
@@ -93,9 +93,9 @@ class BorderingGroup:
         kept, more = [], {}
         for layer_id, rows in by_layer.items():
             ids = [i for _n, i, _km in rows]
-            how = self.subgroup_sort("bordering", "heading:shores:" + layer_id)
-            if how in panel_table.SIZES and len(ids) > PANEL_FIRST:   # the largest, not the nearest (DP338)
-                first = set(self.store.largest_first(ids, how)[:PANEL_FIRST])
+            how = self.order_of("bordering", "heading:shores:" + layer_id)
+            if how != "distance" and len(ids) > PANEL_FIRST:   # the first of them all (DP338, P6-T103)
+                first = set(self._whole_order(ids, how)[:PANEL_FIRST])
                 places = [k for k, i in enumerate(ids) if i in first]
             else:
                 places = self.store.nearest_boxes(ids, w.lat, w.lon, PANEL_FIRST)

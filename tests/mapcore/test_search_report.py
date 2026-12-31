@@ -48,6 +48,7 @@ def test_browsing_more_than_25_shows_the_first_25_by_name_then_run_report(europe
     said = browse_countries(europe)
     assert said.announcements[-1]["text"] == "Countries: 45 inside Europe, in the Search group."
     assert len(europe.search_found) == 45
+    europe.panel_sorts["search"] = "name"
     group = search_group(europe)
     assert group["label"].startswith("Search, 45 items")
     shown = features(group)
@@ -65,6 +66,7 @@ def test_browsing_more_than_25_shows_the_first_25_by_name_then_run_report(europe
 
 def test_ctrl_s_changes_which_25_are_shown(europe):
     browse_countries(europe)
+    europe.panel_sorts["search"] = "name"
     by_name = {i["id"] for i in features(search_group(europe))}
     europe.panel_sorts["search"] = "distance"
     shown = features(search_group(europe))
@@ -108,6 +110,7 @@ def test_a_search_by_name_lists_25_and_the_group_keeps_its_best_matches(europe):
     assert len(r.found["lines"]) == 25
     kept = list(europe.search_found)
     assert len(kept) > 25 and kept[:25] == r.found["ids"]   # the dialog's 25 first, in the same order
+    europe.panel_sorts["search"] = "natural"   # best match first
     group = search_group(europe)
     shown = features(group)
     assert [i["id"] for i in shown] == r.found["ids"]   # as found: the best 25

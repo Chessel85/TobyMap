@@ -1343,7 +1343,7 @@ def back_to_window(window, qtbot):
 
 def test_each_group_heading_has_its_count_and_within_its_distances(window):
     within = window.tree.topLevelItem(0)
-    assert within.text(0) == "Within: Kent, 3 items, smallest first"
+    assert within.text(0) == "Within: Kent, 3 items, by distance"
     assert window.tree.topLevelItem(1).text(0) == "Nearby, 5 items, by distance"
     assert within.child(0).text(0) == "Active, Kent, centre 32 kilometres west"
 

@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.37, 30 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.38, 31 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.38
+
+From your request of 31 December 2026 (task P6-T103).
+
+* INF-10: every group starts nearest first; the order you choose is kept until TobyMap closes or all settings are reset; and a list of more than 25 is sorted whole before its first 25 are shown.
 
 ## Changes in version 0.37
 
@@ -1049,11 +1055,11 @@ The high level requirements document stays the product owner's own statement of 
   * The highlighted item is plain to see, with the focus in the panel and without.
   * The active item is said "Active," first and drawn bold: in Within, the current feature; in shape mode, what is shown and the way of listening. In Within, none is active at a bookmark. The headings name it: "Within: England, 8 items" and, in shape mode, "Showing Anglesey" (P6-T83).
   * On a touch screen, one tap highlights and a double tap activates.
-  * Every list can be sorted by name, by distance, or by bearing clockwise from ahead. One key cycles the sort order and announces it. Within also offers its natural order, smallest to largest, which is its default. Nearby defaults to distance, Bordering to bearing, and the others to name.
+  * Every list can be sorted by name, by distance, or by bearing clockwise from ahead. One key cycles the sort order and announces it. Within also offers its natural order, smallest to largest. Every group starts by distance, nearest first, except Bookmarks while a list is a route (DP236). An order chosen is kept until TobyMap closes or all settings are reset, and is not saved (P6-T103).
   * A subgroup, such as Islands in Contained by, is sorted by itself with the same key, and its heading says its order. A subgroup of areas can also be sorted largest first, and one of lines longest first. On the group's heading the key sorts the whole group (DP338).
   * A subgroup's heading in Contained by says how many there are in all, whatever the scale and the map window: "Islands, 5 of 86 shown" (INF-4, DP338).
   * Contained by, Nearby, Overlapping and Passed over show only visible features (ANN-7); Contained by, Nearby and Overlapping only those with some part in the map window (P4-T17az, P4-T17bd). Within follows the layers' zoom ranges, as the place does (DP160). Bordering and Search are not limited by zoom (DP80).
-  * A group of more than 25 items shows the first 25 in its sort order, then a last line "Run report". Enter on it opens a report of everything the group holds: Contained by, Bordering, Overlapping and Passed over under each heading (DP227, DP233), Search for a search's best 500 or all of a browse or query (DP235), and Bookmarks under each list (DP236). The report fills only the rows in view, says the position, such as "1 of 30,285", sorts by name, distance or bearing, and largest first when it holds only areas or longest first when it holds only lines (P6-T65), filters by typing, and has Go to and Close (ACC-7). Until the names are read it says it is waiting (P4-T17ba).
+  * A group of more than 25 items is sorted whole and shows the first 25 in its sort order (P6-T103), then a last line "Run report". Enter on it opens a report of everything the group holds: Contained by, Bordering, Overlapping and Passed over under each heading (DP227, DP233), Search for a search's best 500 or all of a browse or query (DP235), and Bookmarks under each list (DP236). The report fills only the rows in view, says the position, such as "1 of 30,285", sorts by name, distance or bearing, and largest first when it holds only areas or longest first when it holds only lines (P6-T65), filters by typing, and has Go to and Close (ACC-7). Until the names are read it says it is waiting (P4-T17ba).
   * The groups, their order and their sorting are set in one place in the code, so they can be changed easily after testing.
 
 ### INF-11 Grid values

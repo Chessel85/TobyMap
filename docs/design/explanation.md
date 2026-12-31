@@ -627,15 +627,17 @@ This section is the definition of the Information panel: what each group holds, 
 7. Search, Shift+7.
 8. Bookmarks, Shift+8.
 
-Every group can be sorted with Ctrl+S, and the other way round with Ctrl+Shift+S. A group's heading says its order after its count, such as "Nearby, 8 items, by distance", and Ctrl+S puts the focus on the heading, so you hear the new order. The orders are: by name, by distance, clockwise from ahead (or from north when no facing is set), and for Within "smallest first" and for Passed over "along the path".
+Every group can be sorted with Ctrl+S, and the other way round with Ctrl+Shift+S. A group's heading says its order after its count, such as "Nearby, 8 items, by distance", and Ctrl+S puts the focus on the heading, so you hear the new order. The orders are: by name, by distance, clockwise from ahead (or from north when no facing is set), for Within "smallest first", and for a subgroup of areas or lines "largest first" or "longest first". Every group starts by distance, nearest first. The order you choose is kept until you close TobyMap or reset all settings (P6-T103).
+
+A list of more than 25 is sorted whole, and then its first 25 are shown. Clockwise order picks them by the direction to each one's centre, as Run report does. A very long list, such as Asia's second-level divisions by name, can take a second or two on the desktop, and longer in a browser.
 
 ### 1. Within
 
 * What is in it: every area your position is in, as "where am I" says them, in the same order.
 * Which layers: every area layer that is switched on and inside its scale range, political and physical alike: parishes, counties, regions, countries, national parks, mountain ranges, islands, seas, lakes, parks, land use and continents. A layer outside its scale range is left out, as it is from "where am I": with Counties shown to 100 kilometres, at a 250 kilometre scale Within starts at England.
 * Not a strict hierarchy: it lists everything that holds your position, so two items can overlap without one being inside the other. On Exmoor it lists Exmoor National Park and Somerset, though the national park reaches into Devon. You confirmed this is how it should stay.
-* Order: by the map view's spoken order of layers, and within a layer the smallest first. The political view starts with lakes, parks and land use, then seas, then parishes up to countries, then islands and mountain ranges, with continents last. The physical view puts islands and mountain ranges before the political layers.
-* When the current feature is a line or a place, it comes first, such as "River Itchen, here" or "Winchester, 300 metres north", measured to its nearest point; then the areas.
+* Order: nearest centre first. Ctrl+S also gives smallest first, whatever the layer. Space says the areas by the map view's spoken order of layers, and within a layer the smallest first. The political view starts with lakes, parks and land use, then seas, then parishes up to countries, then islands and mountain ranges, with continents last. The physical view puts islands and mountain ranges before the political layers.
+* When the current feature is a line or a place, it is listed too, such as "River Itchen, here" or "Winchester, 300 metres north", measured to its nearest point.
 * The same land under the same name is listed once, such as Sark the island and Sark the region.
 * Distance and direction: to the area's centre, said as "centre 31 kilometres north-east". The centre is the point the build stores for the area: the middle of its largest part (see "How the centre of an area is found").
 * Not limited by the view.
@@ -718,7 +720,7 @@ One group on Shift+5, whose heading follows the current feature.
 * What is in it: the results of the last search (Ctrl+F), Browse by category (Ctrl+Shift+F) or the query builder (Q). It stays until the next one replaces it.
 * Not limited by the map window: you asked for these results, often for somewhere far away.
 * How many: the first 25, then Run report as the 26th line, whichever way the group was filled. The report holds every result Browse by category or the query builder finds, and a search's best 500 matches.
-* Which 25: the first in the group's order, so Ctrl+S changes which are shown. As found, they are the best matches, or for browsing and most queries the first by name. Nearest first, the 25 whose centres are nearest are picked, then only those 25 are measured to their real shape.
+* Which 25: the first in the group's order, so Ctrl+S changes which are shown. Best match first, they are the best matches. Nearest first, the order it starts in, the 25 whose centres are nearest are picked, then only those 25 are measured to their real shape.
 * The search dialog's own list shows 25 results.
 * Speed: a closed group costs nothing. An open one is made again after each move. Results within 100 kilometres are measured to the nearest point of their real shape, the rest to their own point. Only the 25 shown are read and measured, however many were found: on the world pack, the Search group with the 1,199 towns of England takes 0.03 seconds to make. Typing a search takes 0.01 to 0.13 seconds for each change, as only the first results are put into words; the rest of the 500 are kept as the search index gives them.
 * The query builder's "Of" list gets a choice "Search for a feature", which opens search and comes back with the feature you choose.

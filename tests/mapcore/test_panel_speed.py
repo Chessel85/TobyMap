@@ -64,6 +64,18 @@ def test_without_the_limit_every_shore_is_listed(atlantic, replace_in_core):
     assert not any(panel_table.is_heading(c["id"]) for c in countries["children"])
 
 
+def test_a_long_shores_heading_by_name_starts_with_the_first_of_them_all(atlantic, replace_in_core):
+    """P6-T103: the whole list is sorted, not the nearest few."""
+    s = atlantic
+    first(replace_in_core, 5)
+    s.panel_sorts["bordering"] = "name"
+    s._panel_cache = None
+    every = sorted((s.store.feature(i).name.casefold() for i, _km in s.store.relationships(ATLANTIC)["shores"]
+                    if s.store.layer_of(i) == "countries"))
+    children = shores(bordering(s), "countries")["children"]
+    assert [c["name"].casefold() for c in children[:-1]] == every[:5]
+
+
 def test_a_shores_heading_lists_the_nearest_then_a_last_line(atlantic, replace_in_core):
     s = atlantic
     stored = [i for i, _km in s.store.relationships(ATLANTIC)["shores"] if s.store.layer_of(i) == "countries"]
@@ -79,7 +91,7 @@ def test_a_shores_heading_lists_the_nearest_then_a_last_line(atlantic, replace_i
     boxes = np.array([s.store.feature(i).record["bbox"] for i in stored], dtype=np.float64)
     gap = s.store._box_distance_m(boxes, s.world.lat, s.world.lon)
     nearest = [stored[k] for k in sorted(np.argsort(gap, kind="stable")[:5].tolist())]
-    assert listed == nearest
+    assert sorted(listed) == sorted(nearest)   # listed nearest first, as measured (P6-T103)
     last = children[-1]
     assert panel_table.is_heading(last["id"]) and last["label"] == say("report.line", count="48")
     assert report_mod.is_report_line(last["id"])
@@ -110,8 +122,10 @@ def test_ctrl_s_keeps_the_last_line_last(atlantic, replace_in_core):
         assert not any(panel_table.is_heading(c["id"]) for c in children[:-1])
 
 
-def test_ctrl_s_reuses_what_is_measured(atlantic, monkeypatch):
+def test_ctrl_s_reuses_what_is_measured_when_no_list_is_cut_short(atlantic, monkeypatch, replace_in_core):
     s = atlantic
+    first(replace_in_core, 100000)
+    s._panel_cache = None
     bordering(s)
     measured = []
     real = s.store.nearest_many

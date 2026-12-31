@@ -231,7 +231,7 @@ def test_the_tree_has_levels_and_real_focus_on_its_items(app):
     assert app.evaluate("document.activeElement.firstChild.nodeType") == 3
     assert app.locator("#tree [aria-labelledby]").count() == 0
     app.keyboard.press("ArrowLeft")
-    assert app.evaluate("document.activeElement.getAttribute('aria-label')") == "Within: Kent, 3 items, smallest first"
+    assert app.evaluate("document.activeElement.getAttribute('aria-label')") == "Within: Kent, 3 items, by distance"
     assert app.evaluate("document.activeElement.getAttribute('aria-level')") == "1"
 
 
@@ -1092,7 +1092,7 @@ def focus_tree_item(app, text_start):
 
 
 def test_enter_on_a_within_item_goes_to_its_centre_and_stays_in_the_panel(app):
-    assert app.evaluate("document.querySelector('#tree [role=treeitem]').getAttribute('aria-label')") == "Within: Kent, 3 items, smallest first"
+    assert app.evaluate("document.querySelector('#tree [role=treeitem]').getAttribute('aria-label')") == "Within: Kent, 3 items, by distance"
     focus_tree_item(app, "England, centre ")
     app.keyboard.press("Enter")
     wait_said(app, 1)

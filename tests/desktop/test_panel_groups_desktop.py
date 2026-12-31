@@ -34,7 +34,7 @@ def test_opening_a_group_fills_it(window):
     bordering = top(window, "bordering")
     bordering.setExpanded(True)
     QApplication.processEvents()
-    assert bordering.text(0) == "Bordering Switzerland, 5 items, clockwise from north" and bordering.childCount() == 5
+    assert bordering.text(0) == "Bordering Switzerland, 5 items, by distance" and bordering.childCount() == 5
 
 
 def test_shift_3_goes_to_bordering_and_fills_it(window, qtbot):
@@ -43,7 +43,7 @@ def test_shift_3_goes_to_bordering_and_fills_it(window, qtbot):
     QApplication.processEvents()
     item = window.tree.currentItem()
     assert item is top(window, "bordering") and item.isExpanded() and item.childCount() == 5
-    assert item.text(0).endswith("5 items, clockwise from north")
+    assert item.text(0).endswith("5 items, by distance")
 
 
 def test_ctrl_s_in_a_subgroup_sorts_it_and_goes_to_its_heading(qtbot, test_pack, tmp_path):
@@ -58,7 +58,7 @@ def test_ctrl_s_in_a_subgroup_sorts_it_and_goes_to_its_heading(qtbot, test_pack,
     window.handle(window.session.press("Ctrl+S", "panel"))
     QApplication.processEvents()
     item = window.tree.currentItem()
-    assert item.data(0, ITEM_ID).startswith("heading:") and item.text(0).endswith("by distance")
+    assert item.data(0, ITEM_ID).startswith("heading:") and item.text(0).endswith("clockwise from north")
     assert item.parent() is top(window, "contains")
 
 

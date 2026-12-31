@@ -101,10 +101,12 @@ def search_group(s):
     return next(g for g in s.panel(open=["search"]) if g["id"] == "search")
 
 
-def test_search_results_are_said_as_best_match_first_and_ctrl_s_goes_on_to_by_name(s):
+def test_search_results_can_be_best_match_first_and_ctrl_s_goes_on_to_by_name(s):
     """P3-T32k: the results are listed as the search ranked them, so the heading says so, not "by name"."""
     s.run("search.query", text="Paris", scope="all")
     s.panel_at_group = "search"
+    assert search_group(s)["label"].endswith(" items, by distance")   # at first (P6-T103)
+    s.panel_sorts["search"] = "natural"
     label = search_group(s)["label"]
     assert label.startswith("Search, ") and label.endswith(" items, best match first")
     s.run("panel.sort")

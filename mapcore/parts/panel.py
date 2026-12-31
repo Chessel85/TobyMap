@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+import numpy as np
+
 from mapcore import panel as panel_table
 from mapcore.commands import registry
 from mapcore.describe import describer, say, words
@@ -51,13 +53,13 @@ class PanelCommands:
                 out.append(base["groups"][gid])
                 continue
             hit = cached.get(gid)
-            # Which of the Search group's, and of a long bookmark list, are shown follows its order (P4-T17ba4,
-            # P4-T17ba5; DP235, DP236).
-            mine = context + (self._sort_of(gid),) if gid in ("search", "bookmarks") else context
-            mine += self._subgroup_sorts(gid)
-            if hit is None or hit[0] != mine:
-                hit = cached[gid] = (mine, self._fill_group(gid, current, base["heading"]))
-            out.append(hit[1])
+            # Which of a long list are shown follows its order, so a group with one cut short, or of bookmarks, which
+            # are ordered where they are made, is made again for a new order; any other is only sorted (P6-T103).
+            orders = self._orders_of(gid)
+            if hit is None or hit[0] != context or (hit[1] != orders and (
+                    gid == "bookmarks" or any(i.get("report") for i in panel_table.walk(hit[2]["items"])))):
+                hit = cached[gid] = (context, orders, self._fill_group(gid, current, base["heading"]))
+            out.append(hit[2])
         return [self._in_chosen_order(self._with_active(g)) for g in out]
 
     def _with_active(self, g: dict) -> dict:
@@ -71,19 +73,19 @@ class PanelCommands:
         return dict(g, label=self._count_label(heading, g["items"]), items=[dict(i, label=say("panel.active", what=i["label"]), bold=True) if i["id"] == current.id
                               else i for i in g["items"]])
 
-    def _subgroup_sorts(self, gid: str) -> tuple:
-        """The orders chosen for a group's subgroups alone, as which items a long one shows can follow them: its
-        largest, not its nearest (DP338)."""
-        return tuple(sorted((k, v) for k, v in self.panel_sorts.items() if k.startswith(gid + "/")))
+    def _orders_of(self, gid: str) -> tuple:
+        """A group's order and those chosen for its subgroups alone, as which items a long list shows follows them
+        (DP338, P6-T103)."""
+        return (self._sort_of(gid),) + tuple(sorted((k, v) for k, v in self.panel_sorts.items() if k.startswith(gid + "/")))
 
     def _sort_cycle(self, gid: str) -> tuple[str, ...]:
         """The orders Ctrl+S goes through for a group: name, distance, bearing, with "natural" first for a
-        group whose first order is natural (P3-T4d, UX 6.1). The Bookmarks group has "route" first while a list is a
+        group with an order of its own (P3-T4d, UX 6.1). The Bookmarks group has "route" first while a list is a
         route (P4-T17bg)."""
         if gid == "bookmarks":
             return (("route",) if self._has_route() else ()) + panel_table.SORTS
         size = self._flat_size(gid)
-        return (("natural",) if self._first_order(gid) == "natural" else ()) + panel_table.SORTS + \
+        return (("natural",) if self._natural_order(gid) else ()) + panel_table.SORTS + \
             ((size,) if size else ())
 
     def _flat_size(self, gid: str) -> str | None:
@@ -154,37 +156,56 @@ class PanelCommands:
     def _has_route(self) -> bool:
         return any(lst.route and lst.on for lst in self.bookmarks.lists)
 
-    def _first_order(self, gid: str) -> str:
-        """A group's first order: its own, but for Overlapping about a line, the order the line meets the areas
-        from its start (P3-T29e, INF-6)."""
+    def _natural_order(self, gid: str) -> bool:
+        """Whether a group's items are made in an order of their own, for Ctrl+S to offer: Within's smallest first;
+        for Overlapping about a line, the order the line meets the areas from its start (P3-T29e, INF-6); Search's
+        best match first, a line's areas from its start, or a query's nearest to the feature it asks about, which
+        is not nearest to you (P3-T32k)."""
         if gid == "overlapping":
             current = self.current_feature
-            if current is not None and self._geometry(current) == "line":
-                return "natural"
-        if gid == "bookmarks":   # route order when a list is a route, else nearest first (P4-T17bg, DP236)
-            return "route" if self._has_route() else "distance"
-        if gid == "search" and self.search_order == "name":   # browsing, and most queries, find them by name
-            return "name"
-        return panel_table.GROUPS[gid].default_sort
+            return current is not None and self._geometry(current) == "line"
+        return gid == "within" or (gid == "search" and self.search_order != "name")
 
     def _sort_of(self, gid: str) -> str:
+        """A group's order: the one chosen with Ctrl+S, kept until TobyMap closes, else nearest first (P6-T103), but
+        route order while a bookmark list is a route (P4-T17bg, DP236)."""
         how = self.panel_sorts.get(gid)
-        return how if how is not None and how in self._sort_cycle(gid) else self._first_order(gid)
+        if how is not None and how in self._sort_cycle(gid):
+            return how
+        return "route" if gid == "bookmarks" and self._has_route() else panel_table.DEFAULT_SORT
+
+    def order_of(self, gid: str, heading: str) -> str:
+        """A subgroup's order: its own, if one was chosen for it, else its group's."""
+        return self.subgroup_sort(gid, heading) or self._sort_of(gid)
+
+    def _whole_order(self, ids: list[str], how: str, names: list | None = None) -> list[str]:
+        """A whole list of features in an order, however long, so that a list too long to show starts with the first
+        of them all (P6-T103): by name; clockwise from ahead by each one's centre, as Run report has it; or by size.
+        "natural" is as given, and so is "distance", as the callers have the features nearest first. `names` are
+        theirs, if known; else they are read."""
+        if how in panel_table.SIZES:
+            return self.store.largest_first(ids, how)
+        if how == "name":
+            names = self.store.names_of(ids) if names is None else names
+            return [i for _n, i in sorted((str(n or "").casefold(), i) for n, i in zip(names, ids))]
+        if how == "bearing":
+            w = self.world
+            lats, lons, _found = self.store.centres_of(ids)   # from the feature table (P4-T17ad)
+            distances, bearings = geodesy.inverse_many(w.lat, w.lon, lats, lons)
+            clockwise = (np.asarray(bearings) - (describer.facing(w) or 0.0)) % 360.0
+            return [ids[k] for k in np.lexsort((np.asarray(distances), clockwise)).tolist()]
+        return list(ids)
 
     def _in_chosen_order(self, g: dict) -> dict:
-        """The group with its items in the order chosen with Ctrl+S, as a copy, so the cache keeps the first
-        order. Items under a heading are sorted within it; the headings stay in the layers' order."""
+        """The group with its items in its order, as a copy, so the cache keeps them as they were made. Items under a
+        heading are sorted within it; the headings stay in the layers' order."""
         if not g["items"]:
             return g   # no items, no order: "Nearby, no items"
-        how = self.panel_sorts.get(g["id"])
-        if g["id"] == "bookmarks" and g["items"]:   # ordered where it is made, as a route's own order is not a sort
-            how = None
+        how = None if g["id"] == "bookmarks" else self._sort_of(g["id"])   # Bookmarks is ordered where it is made
         # The heading says the order after its count, made here so that it follows Ctrl+S and the cache is
         # kept (P3-T29g, INF-10). Headings inside the group keep their own words.
         label = say("panel.ordered", label=g["label"], order=self._order_words(g["id"], self._sort_of(g["id"])))
         g = dict(g, label=label)
-        if how is None and not any(k.startswith(g["id"] + "/") for k in self.panel_sorts):
-            return g
         items = [self._subgroup_in_order(g["id"], i, how) if i.get("children") is not None else i for i in g["items"]]
         if how is None:
             return dict(g, items=items)
@@ -202,6 +223,8 @@ class PanelCommands:
         if own is not None:
             item = dict(item, label=say("panel.ordered", label=item["label"], order=self._order_words(gid, own)))
             how = None if gid == "bookmarks" else own   # a bookmark list is put in order where it is made
+        elif not panel_table.is_heading(item["id"]) and gid not in self.panel_sorts:
+            how = None   # what an item opens to, such as a border's nearest point and ends, stays as made until Ctrl+S
         return item if how is None else dict(item, children=self._sorted_lines_last(gid, item["children"], how))
 
     def _sorted_lines_last(self, gid: str, items: list[dict], how: str) -> list[dict]:
@@ -369,7 +392,7 @@ class PanelCommands:
                self.settings["nearby_count"], zoom, shown, heading, self._interval(), self._crossed_gen,
                id(self.crossed), self._crossed_waiting is not None, current.id if current is not None else None,
                tuple(self.map_size),
-               self._window().view.up, self._subgroup_sorts("crossed"))
+               self._window().view.up, self._orders_of("crossed"))
         if self._panel_cache and self._panel_cache["key"] == key:
             return self._panel_cache
         units = self.settings["units"]
@@ -496,7 +519,7 @@ class PanelCommands:
     def _crossed_items(self, heading: float | None) -> list[dict]:
         """The list's items under a heading for each layer, in the layer order, such as "Rivers 3" (P4-T17bf, DP233),
         each nearest first (P4-T14h), with its distance and direction from where you are now, relative to the way
-        you face (ANN-2, NAV-12). Under each its first PANEL_FIRST, then Run report holding every one of the move's
+        you face (ANN-2, NAV-12). Under each its first PANEL_FIRST in its order, then Run report holding every one of the move's
         of that layer."""
         units, style, w = self.settings["units"], self.settings["bearing"], self.world
         by_layer: dict[str, list[dict]] = {}

@@ -37,15 +37,10 @@ def test_the_eight_groups_in_the_pos_order():
     assert set(panel_table.GROUPS) == set(registry.panel_groups())
 
 
-def test_each_groups_default_sort_and_zoom_limit():
-    """UX 6.1: Within in its natural order, Nearby by distance, Bordering by bearing, the rest by name;
-    Contains, Nearby, and Crossed and passed show only visible features (ANN-7, DP80)."""
+def test_every_group_starts_nearest_first_and_which_follow_the_zoom(swiss):
+    """P6-T103, the PO, 31 December 2026: every group starts by distance. UX 6.1: Contains, Nearby, and Crossed and passed show only visible features (ANN-7, DP80)."""
     g = panel_table.GROUPS
-    assert g["within"].default_sort == "natural" and g["nearby"].default_sort == "distance"
-    assert g["bordering"].default_sort == "bearing"
-    assert all(g[x].default_sort == "name" for x in ("contains", "overlapping"))
-    assert g["search"].default_sort == "natural"   # as the search ranked them, best match first (P3-T32k)
-    assert g["crossed"].default_sort == "distance"   # Passed over: nearest first (P4-T14h)
+    assert {swiss._sort_of(x) for x in g} == {"distance"}
     assert {x for x, v in g.items() if v.zoom_limited} == {"contains", "nearby", "crossed"}
     assert {x for x, v in g.items() if v.about_current} == {"contains", "bordering", "overlapping"}
 
@@ -64,7 +59,7 @@ def test_a_group_not_opened_is_not_filled_and_names_the_current_feature(swiss):
 
 def test_an_open_group_is_filled_with_its_count(swiss):
     g = group(swiss.panel(open={"bordering"}), "bordering")
-    assert g["filled"] and g["label"] == "Bordering Switzerland, 5 items, clockwise from north"
+    assert g["filled"] and g["label"] == "Bordering Switzerland, 5 items, by distance"
 
 
 def test_the_open_groups_are_kept_until_the_shell_says_again(swiss):
@@ -104,11 +99,11 @@ def test_an_open_group_is_made_again_after_a_move_but_not_before(swiss, monkeypa
 
 # Bordering, the pattern for the groups about the current feature (INF-2) -------------------------
 
-def test_bordering_switzerland_lists_its_five_neighbours_by_bearing_with_their_borders(swiss):
+def test_bordering_switzerland_lists_its_five_neighbours_nearest_first_with_their_borders(swiss):
     items = group(swiss.panel(open={"bordering"}), "bordering")["items"]
     assert sorted(i["name"] for i in items) == ["Austria", "France", "Germany", "Italy", "Liechtenstein"]
-    bearings = [i["bearing_deg"] for i in items]
-    assert bearings == sorted(bearings)   # clockwise from ahead, which is north here
+    distances = [i["distance_m"] for i in items]
+    assert distances == sorted(distances)
     france = next(i for i in items if i["name"] == "France")
     # With its distance, as every item now says (P3-T19c), to its nearest point (P3-T32m): north-west, by Basel, not
     # west to its own point: "France, 93 kilometres north-west, shared border 550 kilometres, 30 percent".
@@ -198,7 +193,7 @@ def test_contains_groups_what_is_visible_by_layer_under_headings(hants):
     g = group(hants.panel(open={"contains"}), "contains")
     # Brockenhurst station, wholly inside. The River Itchen and the New Forest National Park are only partly
     # inside, so not listed (P3-T29c); Longbridge Lake is too small to see at this zoom.
-    assert g["label"] == "Contained by Hampshire, 1 item, by name"
+    assert g["label"] == "Contained by Hampshire, 1 item, by distance"
     assert [h["label"] for h in g["items"]] == ["Railway stations 1"]
     heading = g["items"][0]
     assert heading["label"] == "Railway stations 1" and panel_table.is_heading(heading["id"]) and heading["level"] == 1
@@ -271,7 +266,9 @@ HEADING_OF_BORDERING = {"region": "panel", "group": "bordering", "heading": True
 def test_ctrl_s_cycles_the_orders_of_the_group_the_focus_is_in(swiss):
     swiss.run("panel.bordering")
     swiss.panel(open={"bordering"})
-    assert swiss.run("panel.sort").focus == HEADING_OF_BORDERING   # bearing -> largest first (DP338)
+    assert swiss.run("panel.sort").focus == HEADING_OF_BORDERING   # by distance -> by bearing
+    assert group(swiss.panel(), "bordering")["label"].endswith("clockwise from north")
+    swiss.run("panel.sort")   # -> largest first (DP338)
     assert group(swiss.panel(), "bordering")["label"].endswith("largest first")
     sizes = [swiss.store.feature(i["id"]).area_km2 for i in group(swiss.panel(), "bordering")["items"]]
     assert sizes == sorted(sizes, reverse=True)
@@ -287,16 +284,16 @@ def test_ctrl_s_cycles_the_orders_of_the_group_the_focus_is_in(swiss):
     assert group(swiss.panel(), "bordering")["label"].endswith("by name")
 
 
-def test_a_group_whose_first_order_is_natural_has_it_in_its_cycle(hants):
+def test_a_group_with_an_order_of_its_own_has_it_in_its_cycle(hants):
     hants.run("panel.within")
-    hants.run("panel.sort_back")
+    hants.run("panel.sort")
     assert group(hants.panel(), "within")["label"].endswith("clockwise from north")
     hants.run("panel.sort")
     assert group(hants.panel(), "within")["label"].endswith("smallest first")
 
 
 def test_headings_say_their_order_after_the_count_and_an_empty_one_says_none(swiss, hants):
-    assert group(hants.panel(), "within")["label"] == "Within: Hampshire, 3 items, smallest first"
+    assert group(hants.panel(), "within")["label"] == "Within: Hampshire, 3 items, by distance"
     assert group(hants.panel(), "nearby")["label"].endswith(", by distance")
     swiss.set_current_feature("osm:r1155955")   # Liechtenstein
     empty = group(swiss.panel(open={"overlapping"}), "overlapping")
@@ -319,7 +316,7 @@ def test_ctrl_s_on_the_heading_itself_says_the_new_heading_once(swiss):
     swiss.run("panel.select", group="bordering")   # the focus is on the heading
     r = swiss.run("panel.sort")
     assert r.focus == HEADING_OF_BORDERING
-    assert [a["text"] for a in r.announcements] == ["Bordering Switzerland, 5 items, largest first"]
+    assert [a["text"] for a in r.announcements] == ["Bordering Switzerland, 5 items, clockwise from north"]
 
 
 def test_the_chosen_order_does_not_change_the_cached_items(swiss):
@@ -351,6 +348,7 @@ def test_within_lists_an_island_and_an_area_of_one_name_on_the_same_land_once(ha
                    area("gg", "Guernsey", "countries"), area("island", "Sark", "islands"),
                    area("eu", "Europe", "continents")]
     hants._panel_cache = None
+    hants.panel_sorts["within"] = "natural"
     within = group(hants.panel(), "within")
     assert [i["id"] for i in within["items"]] == ["county", "gg", "eu"]
     assert within["label"] == "Within: Sark, 3 items, smallest first"
@@ -368,6 +366,7 @@ def test_within_sorts_by_size_alone_so_territorial_waters_come_before_a_larger_o
     hants.areas = [area("ocean", "oceans", 40_000_000.0), area("waters", "territorial-waters", 300_000.0),
                    area("france", "countries", 550_000.0)]
     hants._panel_cache = None
+    hants.panel_sorts["within"] = "natural"
     within = group(hants.panel(), "within")
     assert [i["id"] for i in within["items"]] == ["waters", "france", "ocean"]
 

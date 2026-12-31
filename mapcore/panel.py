@@ -3,20 +3,18 @@
 Every group the panel has is one row here. The registry's panel_groups gives their order and
 their Shift and number keys (DP156); this table gives how each behaves:
 
-* default_sort: the order its items start in. "natural" is the order the group makes them in,
-  such as Within's smallest to largest; "name", "distance" and "bearing" (clockwise from ahead)
-  are the orders Ctrl+S cycles through (P3-T4d). UX section 6.1: Within natural, Nearby by
-  distance, Bordering by bearing, the rest by name. Passed over (id "crossed") starts by distance, nearest first, as Nearby does, and
-  Ctrl+S offers by distance, by name and by bearing; "along the path" went in P4-T14h. The Crossing group went in P3-T29a (INF-10): its content,
-  a line's areas in order from its start and an area's lines, is in Overlapping since P3-T29e. Overlapping about a
-  line starts in that order, "from its start", and Ctrl+S then sorts it like the others (MapSession._first_order).
-  Search starts in the order its results came (P3-T32k): a search's as it ranked them, "best match first"; a query
-  within a distance, "nearest first"; a line's areas, "from its start"; browsing and the other queries, by name.
-  Bookmarks (P4-T8c, USR-3) has a heading for each list that is on, in the lists' order, with its bookmarks nearest
-  first, or in the list's own order for a route list (P4-T17bg); Ctrl+S then sorts the bookmarks under each heading by
-  name, distance or bearing, with route order added while a list is a route.
-  Ctrl+S on a subgroup, such as Contained by's Islands, or on an item under it, sorts that subgroup alone, and adds
-  "largest first" for areas and "longest first" for lines (SIZES, DP338); on the group's heading it sorts them all.
+Every group starts by distance, nearest first (DEFAULT_SORT, P6-T103), and keeps the order you choose with Ctrl+S until
+TobyMap closes or all settings are reset. The orders Ctrl+S goes through are:
+
+* "name", "distance" and "bearing" (clockwise from ahead), for every group (P3-T4d).
+* "natural", for a group whose items are made in an order of their own (MapSession._natural_order): Within's smallest
+  first; Overlapping about a line, and a query for a line's areas, from its start; and Search's best match first.
+* "route", for Bookmarks while a list is a route (P4-T17bg). Such a list starts in route order, the one exception.
+* On a subgroup, such as Contained by's Islands, or on an item under it, that subgroup alone is sorted, and "largest
+  first" for areas and "longest first" for lines are added (SIZES, DP338); on the group's heading, all of them are.
+
+A list of more than report.PANEL_FIRST is sorted whole, and shows the first of that order (P6-T103).
+
 * zoom_limited: whether it shows only visible features (ANN-7, DP80, DP160). Contains, Nearby,
   and Passed over are; Within follows the zoom ranges through "where am I"; the others
   show everything from the layers that are switched on.
@@ -43,6 +41,7 @@ from dataclasses import dataclass
 
 HEADING_PREFIX = "heading:"
 SORTS = ("name", "distance", "bearing")
+DEFAULT_SORT = "distance"   # every group's first order, nearest first (P6-T103)
 # By size (DP338): "area", largest first, for a list of areas; "length", longest first, for a list of lines. Offered
 # after SORTS, only where every item has one: in a subgroup of one layer, which has an order of its own.
 SIZES = ("area", "length")
@@ -51,21 +50,20 @@ SIZES = ("area", "length")
 @dataclass(frozen=True)
 class Group:
     id: str
-    default_sort: str
     zoom_limited: bool
     about_current: bool
     lazy: bool
 
 
 GROUPS: dict[str, Group] = {g.id: g for g in [
-    Group("within", "natural", zoom_limited=False, about_current=False, lazy=False),
-    Group("nearby", "distance", zoom_limited=True, about_current=False, lazy=False),
-    Group("bordering", "bearing", zoom_limited=False, about_current=True, lazy=True),
-    Group("contains", "name", zoom_limited=True, about_current=True, lazy=True),
-    Group("overlapping", "name", zoom_limited=False, about_current=True, lazy=True),
-    Group("crossed", "distance", zoom_limited=True, about_current=False, lazy=False),   # "Passed over"
-    Group("search", "natural", zoom_limited=False, about_current=False, lazy=True),   # as found (P3-T32k)
-    Group("bookmarks", "distance", zoom_limited=False, about_current=False, lazy=True),   # nearest first; a route list in route order (P4-T8c, P4-T17bg)
+    Group("within", zoom_limited=False, about_current=False, lazy=False),
+    Group("nearby", zoom_limited=True, about_current=False, lazy=False),
+    Group("bordering", zoom_limited=False, about_current=True, lazy=True),
+    Group("contains", zoom_limited=True, about_current=True, lazy=True),
+    Group("overlapping", zoom_limited=False, about_current=True, lazy=True),
+    Group("crossed", zoom_limited=True, about_current=False, lazy=False),   # "Passed over"
+    Group("search", zoom_limited=False, about_current=False, lazy=True),
+    Group("bookmarks", zoom_limited=False, about_current=False, lazy=True),
 ]}
 
 

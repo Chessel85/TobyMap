@@ -33,7 +33,7 @@ class ContainsGroup:
         """_contained, with at most `limit` features of each kind measured (None: no limit), and by kind, those left
         out (P4-T17a, P4-T17ba1).
 
-        Within a kind the features whose boxes come nearest come first, so the limit stops the work early: once it
+        Within a kind the features come in its order (P6-T103), nearest box first by distance, so the limit stops the work early: once it
         is reached, no later feature's record is read or measured. Those left out are found inside by what the packs
         store or by their boxes (Store.wholly_in_ids), not measured, for the kind's Run report line."""
         lat, lon, zoom = self.world.lat, self.world.lon, self.world.zoom_m
@@ -94,9 +94,9 @@ class ContainsGroup:
             if kind not in rank:
                 continue   # a layer the catalogue does not have is never listed
             ids, i, nears = by_kind.get(kind, []), 0, []
-            how = self.subgroup_sort("contains", "heading:" + kind)
-            if limit is not None and how in panel_table.SIZES and len(ids) > limit:   # the largest first (DP338)
-                inside = self.store.largest_first(self.store.wholly_in_ids(current, ids, held), how)
+            how = self.order_of("contains", "heading:" + kind)
+            if limit is not None and how != "distance" and len(ids) > limit:   # sorted whole (DP338, P6-T103)
+                inside = self._whole_order(self.store.wholly_in_ids(current, ids, held), how)
                 kept = set(inside)
                 ids = inside + [x for x in ids if x not in kept]
             # Read and measured in batches no bigger than the room left, as some are not wholly inside and some
@@ -192,7 +192,7 @@ class ContainsGroup:
 
     def _group_contains(self, current, heading) -> tuple[list[dict], str]:
         """Contains (INF-4, ANN-7): what _contained finds, under a heading for each kind, such as "Regions 13", in
-        the catalogue's layer order, only for kinds with something listed. Under each its PANEL_FIRST nearest, then
+        the catalogue's layer order, only for kinds with something listed. Under each its first PANEL_FIRST in its order, then
         a last line, Run report, holding every one found (P4-T17ba1, DP227, DP230), which is not a feature."""
         items = []
         kinds, more = self._contained_upto(current, PANEL_FIRST)

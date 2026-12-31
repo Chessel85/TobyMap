@@ -31,7 +31,7 @@ def _stored(s, identifier=HAMPSHIRE_ID):
     return s.store.relationships(identifier)["coast_stretches"]
 
 
-def test_the_coast_heading_lists_the_stretches_west_to_east_then_the_coast_of_islands(test_pack):
+def test_the_coast_heading_lists_the_stretches_and_the_coast_of_islands_nearest_first(test_pack):
     s = _session(test_pack)
     assert s.current_feature.id == HAMPSHIRE_ID
     stored = _stored(s)
@@ -42,7 +42,9 @@ def test_the_coast_heading_lists_the_stretches_west_to_east_then_the_coast_of_is
                for k in stretches)
     wests = [st["ends"][0][0] for st in stored["stretches"]]
     assert wests == sorted(wests)   # west to east
-    assert kids[-1]["id"].startswith("coast-islands:") and kids[-1]["label"].startswith("Coast of islands, ")
+    [islands] = [k for k in kids if k["id"].startswith("coast-islands:")]
+    assert islands["label"].startswith("Coast of islands, ")
+    assert [k["distance_m"] for k in kids] == sorted(k["distance_m"] for k in kids)   # as the group (P6-T103)
     assert all(k["expandable"] and "children" not in k for k in kids)   # the ends and islands only when opened
     s.store.close()
 
@@ -63,7 +65,7 @@ def test_a_stretch_names_its_neighbours_and_its_sea(test_pack):
 def test_a_stretch_is_said_at_its_nearest_point_heard_from_there_and_enter_goes_there(test_pack):
     s = _session(test_pack)
     stored = _stored(s)
-    item = _coast(s)["children"][0]
+    item = next(c for c in _coast(s)["children"] if c["id"] == f"stretch:{HAMPSHIRE_ID}:0")
     st = stored["stretches"][0]
     pts = coords.decode_stretch(st["line"])
     dist, _b = geodesy.inverse_many(s.world.lat, s.world.lon, pts[:, 1], pts[:, 0])

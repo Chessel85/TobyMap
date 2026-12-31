@@ -232,6 +232,8 @@ def test_a_line_lists_the_areas_it_passes_through_in_order_from_its_start_with_s
     The group's heading follows the line (DP231): "Crossings of River Itchen", with the areas under "Passes
     through"."""
     s = _session(test_pack, dict(IN_SOUTHAMPTON, zoom_m=100000), ITCHEN)
+    assert _group(s)["label"] == "Crossings of River Itchen, 1 item, by distance"   # at first (P6-T103)
+    s.panel_sorts["overlapping"] = "natural"
     g = _group(s)
     assert g["label"] == "Crossings of River Itchen, 1 item, from its start"
     assert g["items"][0]["label"] == "Passes through 2"
@@ -245,6 +247,7 @@ def test_a_line_lists_the_areas_it_passes_through_in_order_from_its_start_with_s
 def test_a_lines_areas_can_be_sorted_and_come_back_to_their_order_from_its_start(test_pack):
     """At Scale 1,000 kilometres Büsingen am Hochrhein, a few kilometres across, is too small to be shown (DP231)."""
     s = _session(test_pack, dict(IN_SWITZERLAND, zoom_m=1000000), RHINE)
+    s.panel_sorts["overlapping"] = "natural"
     assert [i["name"] for i in _passes(_group(s))] == ["Switzerland", "Germany", "France"]
     s.run("panel.overlapping")
     s.run("panel.sort")

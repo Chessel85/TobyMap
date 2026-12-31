@@ -83,11 +83,11 @@ def test_the_groups_own_heading_sorts_every_subgroup_again(s):
     h = subgroup(s, "area")
     sort_to(s, h, "area")
     s.run("panel.select", group="contains")
-    s.run("panel.sort")   # name -> distance
-    assert contains(s)["label"].endswith("by distance")
+    s.run("panel.sort_back")   # distance -> name
+    assert contains(s)["label"].endswith("by name")
     assert again(s, h)["label"] == h["label"]
-    distances = [c["distance_m"] for c in again(s, h)["children"] if not is_heading(c["id"])]
-    assert distances == sorted(distances)
+    names = [c["name"].casefold() for c in again(s, h)["children"] if not is_heading(c["id"])]
+    assert names == sorted(names)
 
 
 def test_places_have_no_order_by_size(s):
@@ -106,6 +106,44 @@ def test_a_long_subgroup_shows_its_largest_not_its_nearest(s, replace_in_core):
     sort_to(s, h, "area")
     want = sorted((a.area_km2 for a in every), reverse=True)[:3]
     assert [s.store.feature(i).area_km2 for i in features(again(s, h))] == want
+
+
+@pytest.mark.parametrize("alone", [True, False])
+@pytest.mark.parametrize("how, key", [("name", lambda i: (i["name"].casefold(), i["id"])),
+                                      ("distance", lambda i: (i["distance_m"], i["id"]))])
+def test_a_long_subgroup_is_sorted_whole_then_cut(s, replace_in_core, how, key, alone):
+    """P6-T103: by name, the first of all of them by name, not the nearest few put in order of name; the same
+    whether the order was chosen for the subgroup or for its group."""
+    replace_in_core("PANEL_FIRST", 100000)
+    s._panel_cache = None
+    h = subgroup(s, "area", least=5)
+    every = [i for i in h["children"] if not is_heading(i["id"])]
+    replace_in_core("PANEL_FIRST", 3)
+    s._panel_cache = None
+    s.panel_sorts = {"contains/" + h["id"] if alone else "contains": how}
+    assert features(again(s, h)) == [i["id"] for i in sorted(every, key=key)[:3]]
+
+
+def test_a_long_subgroup_clockwise_starts_with_the_first_clockwise_of_them_all(s, replace_in_core):
+    """P6-T103: chosen by each one's centre, as Run report sorts them, then in order of the bearings said."""
+    h = subgroup(s, "area", least=5)
+    ids = [n.area.id for n in s._contained(s.current_feature)[h["id"].split(":")[1]]]
+    replace_in_core("PANEL_FIRST", 3)
+    s._panel_cache = None
+    s.panel_sorts["contains"] = "bearing"
+    assert set(features(again(s, h))) == set(s._whole_order(ids, "bearing")[:3])
+
+
+def test_an_order_lasts_until_all_settings_are_reset_and_is_not_saved(s):
+    """P6-T103: kept through a move, forgotten by Reset all settings, and in no saved state."""
+    s.panel_sorts["contains"] = "name"
+    s.run("move.north")
+    s.release()
+    s.set_current_feature(HAMPSHIRE_ID)
+    assert contains(s)["label"].endswith("by name")
+    assert "sort" not in repr(s.world.to_dict())
+    s.run("settings.reset_confirm")
+    assert s._sort_of("contains") == "distance"
 
 
 def test_a_heading_says_how_many_there_are_in_all_and_its_report_holds_them(s):
@@ -130,7 +168,8 @@ def test_browsing_a_kind_can_be_sorted_largest_first(s):
     k = next(k for k, (_kind, layer) in enumerate(s._choices) if s._size_of_layer(layer) == "area")
     s.run("browse.choose", index=k)
     s.run("panel.select", group="search")
-    s.run("panel.sort_back")   # by name -> back round to the size
+    s.run("panel.sort_back")   # by distance -> by name
+    s.run("panel.sort_back")   # -> back round to the size
     g = next(g for g in s.panel(open={"search"}) if g["id"] == "search")
     sizes = [s.store.feature(i["id"]).area_km2 for i in g["items"] if not is_heading(i["id"])]
     assert g["label"].endswith("largest first") and sizes == sorted(sizes, reverse=True)

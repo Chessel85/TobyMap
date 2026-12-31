@@ -65,8 +65,7 @@ def test_ctrl_s_sorts_the_neighbours_and_keeps_the_coast_heading_last(test_pack)
     s = _session(test_pack, FRANCE)
     _group(s, "bordering")
     s.panel_at_group = "bordering"
-    s.run("panel.sort")   # largest first (DP338)
-    s.run("panel.sort")   # by name
+    s.run("panel.sort_back")   # by distance -> by name
     items = _group(s, "bordering")["items"]
     plain = [i["name"] for i in items if not panel_table.is_heading(i["id"])]
     assert plain == sorted(plain, key=str.casefold)
@@ -342,7 +341,7 @@ def test_a_neighbour_is_said_at_its_nearest_point_not_its_own_point(test_pack):
     s.store.close()
 
 
-def test_every_bordering_item_is_measured_to_its_nearest_point_and_sorted_by_that_bearing(test_pack):
+def test_every_bordering_item_is_measured_to_its_nearest_point_and_nearest_first(test_pack):
     s = _session(test_pack, WINCHESTER)
     items = _group(s, "bordering")["items"]
     plain = [i for i in items if not panel_table.is_heading(i["id"])]
@@ -353,8 +352,8 @@ def test_every_bordering_item_is_measured_to_its_nearest_point_and_sorted_by_tha
         assert abs(i["distance_m"] - near.distance_m) < max(1000.0, 0.02 * near.distance_m), i["label"]
     coast = items[-1]["children"]
     assert coast and all(c["distance_m"] < 50000 for c in coast)   # the sea off Hampshire, not 3,880 km away
-    bearings = [i["bearing_deg"] for i in plain]
-    assert bearings == sorted(bearings)
+    distances = [i["distance_m"] for i in plain]
+    assert distances == sorted(distances)   # P6-T103
     s.store.close()
 
 
@@ -379,8 +378,9 @@ def test_a_neighbour_you_are_inside_says_so(test_pack):
     s.store.close()
 
 
-def test_hierarchy_across_says_the_direction_of_the_nearest_point_in_bordering_order(test_pack):
+def test_hierarchy_across_says_the_direction_of_the_nearest_point_clockwise(test_pack):
     s = _session(test_pack, WINCHESTER)
+    s.panel_sorts["bordering"] = "bearing"   # Left and Right go round clockwise, whatever the panel's order
     items = [i for i in _group(s, "bordering")["items"] if not panel_table.is_heading(i["id"])]
     cycle = s._across_cycle()["items"]
     assert [a.id for a, _t in cycle] == [i["id"] for i in items]

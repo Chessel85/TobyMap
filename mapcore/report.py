@@ -242,19 +242,19 @@ class ReportDialog:
 
     def capped(self, gid: str, key: str, items: list[dict], ids, title: str, level: int = 2, beyond: bool = False,
                more: tuple | None = None, **values) -> list[dict]:
-        """A list's items for the panel: all of them, or, when `ids` holds more than PANEL_FIRST, the PANEL_FIRST
-        nearest of the items, in their own order, then the Run report line holding every id. With `beyond`, the
+        """A list's items for the panel: all of them, or, when `ids` holds more than PANEL_FIRST, the first
+        PANEL_FIRST of the items in the list's order (P6-T103), kept as they were made, then the Run report line holding every id. With `beyond`, the
         items are only some of `ids`, such as those in the map window (P4-T17bd), so the line comes whenever `ids`
-        holds one that is not an item. A subgroup sorted by size shows its PANEL_FIRST largest instead (DP338).
+        holds one that is not an item. By size they are the largest (DP338).
         `more`, (how many, a function giving their ids), is for a list with more than `ids` (DP338): the line then
         says that many, and the function is asked only when the report opens."""
         ids = list(dict.fromkeys(ids))
         more = more if more is not None and more[0] > len(ids) else None
         if more is None and len(ids) <= PANEL_FIRST and not (beyond and set(ids) - {i["id"] for i in items}):
             return items
-        how = self.s.subgroup_sort(gid, f"heading:{key}" if gid == "contains" else f"heading:{gid}:{key}")
+        how = self.s.order_of(gid, f"heading:{key}" if gid == "contains" else f"heading:{gid}:{key}")
         first = (self.s.largest_items(gid, items, how, PANEL_FIRST) if how in panel_table.SIZES else
-                 sorted(items, key=lambda i: (i["distance_m"], i["id"]))[:PANEL_FIRST])
+                 self.s._sorted(gid, items, how)[:PANEL_FIRST])
         kept = {id(i) for i in first}
         line = (self.line(gid, key, ids, title, level, **values) if more is None else
                 self.line(gid, key, lambda: list(dict.fromkeys(ids + more[1]())), title, level, count=more[0], **values))

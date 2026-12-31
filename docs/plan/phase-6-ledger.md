@@ -4,8 +4,10 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-31 December 2026: P6-T81 done, at the PO's request (INF-1, NAV-5, DMT-1): the World, Louisville and San Diego packs built again, so each country's own words for its levels are in them. Pack version 2026.6.2, format 6. They are in the output folder: not published, and not copied into the PO's packs folder.
+31 December 2026: P6-T81 done, at the PO's request (INF-1, NAV-5, DMT-1): the World, Louisville and San Diego packs built again, so each country's own words for its levels are in them. Pack version 2026.6.2, format 6. Tried by the PO and published the same day, at the PO's word.
 
+* Published by hand, as `mapdata publish` is still to do: each pack uploaded under a temporary name, downloaded again and its checksum checked, then swapped with the old one; the swap and the new catalogue.json took 5 seconds. England stays at 2026.6.1. The release notes say what is new.
+* The three packs are in the PO's desktop packs folder too. browseAll.bat opens browse-2026.6.2 in the data folder's tobymap folder, which has these three and England; browse-format-6 is removed.
 * Times, 3 workers: World 4 hours 35 minutes, Louisville 3 minutes, San Diego 5 minutes. No restarts.
 * World: 119 of 119 check places and 7 of 7 other checks passed. No feature added or lost; 227 areas of land in no county are renamed with their country's word, such as "Part of Sabah in no district".
 * Looked up: Kentucky and New South Wales are states, Alberta a province, Guam a territory, Louisville a city.

@@ -25,7 +25,7 @@ def group(s):
 
 
 def lists_of(g):
-    return {i["label"]: [c["label"] for c in i["children"]] for i in g["items"]}
+    return {i["label"].split(", ")[0]: [c["label"] for c in i["children"]] for i in g["items"]}
 
 
 def stocked(s):
@@ -59,21 +59,21 @@ def test_the_group_is_filled_only_when_open(s):
 def test_each_list_is_a_heading_with_its_count_and_its_bookmarks(s):
     stocked(s)
     g = group(s)
-    assert g["label"] == "Bookmarks, 2 items, by distance"
-    assert [i["label"] for i in g["items"]] == ["Castles, 3 items", "Holidays, 1 item"]
+    assert g["label"] == "Bookmarks, 2 items"   # each list has its own order (P6-T105)
+    assert [i["label"] for i in g["items"]] == ["Castles, 3 items, by distance", "Holidays, 1 item, by distance"]
     assert all(i["id"].startswith("heading:") for i in g["items"])
-    castles = lists_of(g)["Castles, 3 items"]
+    castles = lists_of(g)["Castles"]
     assert castles[0] == "Here, here"   # nearest first
     assert castles[1].startswith("Zeta, ") and "north" in castles[1]
     assert castles[2].startswith("Alpha, ") and "east" in castles[2]
-    assert lists_of(g)["Holidays, 1 item"][0].startswith("Rome, ") and "kilometres" in lists_of(g)["Holidays, 1 item"][0]
+    assert lists_of(g)["Holidays"][0].startswith("Rome, ") and "kilometres" in lists_of(g)["Holidays"][0]
 
 
 def test_a_list_with_nothing_in_it_says_no_items(s):
     stocked(s)
     s.bookmarks.new_list("Empty")
     s.bookmarks_changed(s.start())
-    assert "Empty, no items" in lists_of(group(s))
+    assert "Empty, no items" in [i["label"] for i in group(s)["items"]]   # and no order
 
 
 def test_a_list_switched_off_is_not_shown(s):
@@ -81,7 +81,7 @@ def test_a_list_switched_off_is_not_shown(s):
     s.bookmarks.set_on(1, False)
     s.bookmarks_changed(s.start())
     g = group(s)
-    assert [i["label"] for i in g["items"]] == ["Castles, 3 items"]
+    assert [i["label"] for i in g["items"]] == ["Castles, 3 items, by distance"]
     assert g["label"].startswith("Bookmarks, 1 item")
 
 
@@ -95,8 +95,8 @@ def test_the_group_is_filled_again_when_bookmarks_change(s):
     assert group(s)["items"] == []
     s.run("bookmark.open")
     s.run("bookmark.add", text="Spot", list=0)
-    assert [i["label"] for i in group(s)["items"]] == ["Bookmarks, 1 item"]
-    assert lists_of(group(s))["Bookmarks, 1 item"] == ["Spot, here"]
+    assert [i["label"] for i in group(s)["items"]] == ["Bookmarks, 1 item, by distance"]
+    assert lists_of(group(s))["Bookmarks"] == ["Spot, here"]
 
 
 # The keys on an item ----------------------------------------------------------------------------
@@ -139,9 +139,14 @@ def test_shift_m_measures_to_it_without_moving(s):
 # Ctrl+S ---------------------------------------------------------------------------------------
 
 def sort_to(s, n):
-    s.press("Shift+8", "map")
+    s.run("panel.select", item="heading:bookmarks:0", group="bookmarks")   # Castles alone
     for _ in range(n):
         s.run("panel.sort")
+
+
+def order(s, n=0):
+    """A list's heading, which says its order (P6-T105)."""
+    return group(s)["items"][n]["label"]
 
 
 def names(s):
@@ -150,15 +155,15 @@ def names(s):
 
 def test_ctrl_s_cycles_distance_bearing_name_when_no_list_is_a_route(s):
     stocked(s)
-    assert names(s)[0] == ["Here", "Zeta", "Alpha"] and group(s)["label"].endswith("by distance")
+    assert names(s)[0] == ["Here", "Zeta", "Alpha"] and order(s).endswith("by distance")
     sort_to(s, 1)
     assert names(s)[0].index("Zeta") < names(s)[0].index("Alpha")   # north, then east
-    assert group(s)["label"].endswith("clockwise from north")
+    assert order(s).endswith("clockwise from north")
     sort_to(s, 1)
-    assert names(s)[0] == ["Alpha", "Here", "Zeta"] and group(s)["label"].endswith("by name")
+    assert names(s)[0] == ["Alpha", "Here", "Zeta"] and order(s).endswith("by name")
     sort_to(s, 1)
-    assert names(s)[0] == ["Here", "Zeta", "Alpha"] and group(s)["label"].endswith("by distance")
-    assert [i["label"] for i in group(s)["items"]] == ["Castles, 3 items", "Holidays, 1 item"]   # the lists stay
+    assert names(s)[0] == ["Here", "Zeta", "Alpha"] and order(s).endswith("by distance")
+    assert [i["label"] for i in group(s)["items"]] == ["Castles, 3 items, by distance", "Holidays, 1 item, by distance"]   # the lists stay
 
 
 # Routes (P4-T17bg, DP236) ---------------------------------------------------------------------------------
@@ -168,20 +173,13 @@ def test_a_route_list_starts_in_its_own_order_with_each_stop_numbered(s):
     s.bookmarks.set_route(0, True)
     s.bookmarks_changed(s.start())
     g = group(s)
-    labels = lists_of(g)["Castles, 3 items"]
+    labels = lists_of(g)["Castles"]
     assert labels[0].startswith("1 of 3, Zeta, ") and "north" in labels[0]
     assert labels[1].startswith("2 of 3, Alpha, ") and "east" in labels[1]
     assert labels[2] == "3 of 3, Here, here"
-    assert lists_of(g)["Holidays, 1 item"][0].startswith("Rome, ")   # another list: no number
-    assert g["label"].endswith("in route order, other lists nearest first")
-
-
-def test_a_group_of_routes_alone_says_in_route_order(s):
-    stocked(s)
-    s.bookmarks.set_route(0, True)
-    s.bookmarks.set_route(1, True)
-    s.bookmarks_changed(s.start())
-    assert group(s)["label"].endswith(", in route order")
+    assert lists_of(g)["Holidays"][0].startswith("Rome, ")   # another list: no number
+    assert order(s) == "Castles, 3 items, in route order"
+    assert g["items"][1]["label"] == "Holidays, 1 item, by distance"
 
 
 def test_ctrl_s_adds_route_order_to_the_sorts_while_a_list_is_a_route(s):
@@ -189,9 +187,9 @@ def test_ctrl_s_adds_route_order_to_the_sorts_while_a_list_is_a_route(s):
     s.bookmarks.set_route(0, True)
     s.bookmarks_changed(s.start())
     sort_to(s, 1)   # route order, then by name
-    assert names(s)[0] == ["Alpha", "Here", "Zeta"] and group(s)["label"].endswith("by name")
+    assert names(s)[0] == ["Alpha", "Here", "Zeta"] and order(s).endswith("by name")
     sort_to(s, 3)   # name, distance, bearing, and round to route order
-    assert names(s)[0] == ["Zeta", "Alpha", "Here"] and "in route order" in group(s)["label"]
+    assert names(s)[0] == ["Zeta", "Alpha", "Here"] and order(s).endswith("in route order")
 
 
 def test_a_numbered_stop_keeps_its_number_when_sorted(s):
@@ -199,7 +197,7 @@ def test_a_numbered_stop_keeps_its_number_when_sorted(s):
     s.bookmarks.set_route(0, True)
     s.bookmarks_changed(s.start())
     sort_to(s, 1)
-    assert lists_of(group(s))["Castles, 3 items"][0].startswith("2 of 3, Alpha, ")
+    assert lists_of(group(s))["Castles"][0].startswith("2 of 3, Alpha, ")
 
 
 def test_the_route_mark_is_dropped_when_the_list_is_switched_off(s):
@@ -207,7 +205,7 @@ def test_the_route_mark_is_dropped_when_the_list_is_switched_off(s):
     s.bookmarks.set_route(0, True)
     s.bookmarks.set_on(0, False)
     s.bookmarks_changed(s.start())
-    assert group(s)["label"].endswith("by distance")
+    assert order(s).endswith("by distance")
 
 
 def test_the_manager_check_box_makes_a_list_a_route(s):

@@ -75,7 +75,7 @@ def test_an_item_under_a_heading_is_level_3(window, monkeypatch):
     group.setExpanded(True)
     QApplication.processEvents()
     heading = group.child(0)
-    assert heading.text(0) == "Regions 2" and heading.child(1).text(0) == "Uri"
+    assert heading.text(0) == "Regions 2, by distance" and heading.child(1).text(0) == "Uri"
     heading.setExpanded(True)
     tree = window.tree.accessible()
     iface = tree.item_interface(heading.child(1))
@@ -93,9 +93,9 @@ def test_shift_8_shows_each_bookmark_list_as_a_heading_with_its_bookmarks(window
     QApplication.processEvents()
     item = window.tree.currentItem()
     assert item is top(window, "bookmarks") and item.isExpanded()
-    assert item.text(0) == "Bookmarks, 1 item, by distance"   # not a route: nearest first (P4-T17bg) and item.childCount() == 1
+    assert item.text(0) == "Bookmarks, 1 item" and item.childCount() == 1   # the lists have the orders (P6-T105)
     heading = item.child(0)
-    assert heading.text(0) == "Bookmarks, 1 item" and heading.childCount() == 1
+    assert heading.text(0) == "Bookmarks, 1 item, by distance" and heading.childCount() == 1
     assert heading.child(0).text(0).startswith("Spot, ") and "north" in heading.child(0).text(0)
 
 

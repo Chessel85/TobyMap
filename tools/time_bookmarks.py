@@ -88,7 +88,7 @@ def walk(s, steps: int) -> dict[str, list[float]]:
         t, _r = ms(lambda: (s.press("Right", "map"), s.release()))   # a tap: the names are drawn after it
         times["press"].append(t)
         for how in ("natural", "distance", "bearing", "name"):
-            s.panel_sorts["bookmarks"] = how
+            s.panel_sorts = {f"bookmarks/heading:bookmarks:{li}": how for li in range(len(s.bookmarks.lists))}
             t, _g = ms(lambda: s.panel(open={"bookmarks"}))
             times[f"group, {how}"].append(t)
         t, frame = ms(lambda: s.scene(*SIZE))

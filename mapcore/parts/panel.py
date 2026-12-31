@@ -132,13 +132,13 @@ class PanelCommands:
         return (self._sort_of(gid),) + tuple(sorted((k, v) for k, v in self.panel_sorts.items() if k.startswith(gid + "/")))
 
     def _sort_cycle(self, gid: str) -> tuple[str, ...]:
-        """The orders Ctrl+S goes through for a group: name, distance, bearing, with "natural" first for a
-        group with an order of its own (P3-T4d, UX 6.1). Within has only its own, smallest first (P6-T104). The Bookmarks group has "route" first while a list is a
-        route (P4-T17bg)."""
+        """The orders Ctrl+S goes through for the items straight under a group: name, distance, bearing, with "natural"
+        first for a group with an order of its own (P3-T4d, UX 6.1). Within has only its own, smallest first (P6-T104).
+        A group made of subgroups has none, as each of those has its own (P6-T105)."""
         if gid == "within":
             return ("natural",)
-        if gid == "bookmarks":
-            return (("route",) if self._has_route() else ()) + panel_table.SORTS
+        if gid in panel_table.GROUPS and panel_table.GROUPS[gid].subgrouped:
+            return ()
         return (("natural",) if self._natural_order(gid) else ()) + panel_table.SORTS + \
             panel_table.sizes_of(self._flat_size(gid))
 
@@ -157,22 +157,28 @@ class PanelCommands:
         return {"area": "area", "line": "length"}.get(layer.geometry) if layer is not None else None
 
     def _subgroup_cycle(self, gid: str, heading: str) -> tuple[str, ...]:
-        """The orders Ctrl+S goes through for one subgroup (DP338): its group's, with largest and
-        smallest first for a layer of areas, and longest and shortest first for lines (P6-T104). `heading` is the subgroup's id, such as "heading:islands"."""
+        """The orders Ctrl+S goes through for one subgroup (DP338): name, distance, bearing, with largest and smallest
+        first for a layer of areas, and longest and shortest first for lines (P6-T104); first of all, route order for
+        a bookmark list that is a route, and "natural", from its start, for the areas a line passes through.
+        `heading` is the subgroup's id, such as "heading:islands"."""
         if gid == "bookmarks":
-            li = int(heading.rsplit(":", 1)[1])
-            route = li < len(self.bookmarks.lists) and self.bookmarks.lists[li].route
-            return (("route",) if route else ()) + panel_table.SORTS
-        key = heading.rsplit(":", 1)[1]
+            return (("route",) if self._is_route(heading) else ()) + panel_table.SORTS
         size = {"heading:overlapping:crossing": "length", "heading:overlapping:along": "length",
-                "heading:overlapping:passes": "area"}.get(heading) or self._size_of_layer(key)
-        return tuple(how for how in self._sort_cycle(gid) if how not in panel_table.SIZES) + \
+                "heading:overlapping:passes": "area"}.get(heading) or self._size_of_layer(heading.rsplit(":", 1)[1])
+        return (("natural",) if heading == "heading:overlapping:passes" else ()) + panel_table.SORTS + \
             panel_table.sizes_of(size)
 
-    def subgroup_sort(self, gid: str, heading: str) -> str | None:
-        """The order chosen for one subgroup alone, or None where it follows its group's (DP338)."""
+    def _is_route(self, heading: str) -> bool:
+        li = int(heading.rsplit(":", 1)[1])
+        return li < len(self.bookmarks.lists) and self.bookmarks.lists[li].route
+
+    def order_of(self, gid: str, heading: str) -> str:
+        """A subgroup's order: the one chosen for it with Ctrl+S, kept until TobyMap closes, else nearest first, or
+        route order for a bookmark list that is a route (DP338, P4-T17bg, P6-T105)."""
         how = self.panel_sorts.get(f"{gid}/{heading}")
-        return how if how is not None and how in self._subgroup_cycle(gid, heading) else None
+        if how is not None and how in self._subgroup_cycle(gid, heading):
+            return how
+        return "route" if gid == "bookmarks" and self._is_route(heading) else panel_table.DEFAULT_SORT
 
     def _subgroup_at(self) -> str | None:
         """The id of the subgroup the focus is in, on its heading or on an item under it; None on the group's own
@@ -212,32 +218,19 @@ class PanelCommands:
     def _ordered(self, gid: str, items: list[dict], how: str) -> list[dict]:
         return self.largest_items(gid, items, how) if how in panel_table.SIZES else self._sorted(gid, items, how)
 
-    def _has_route(self) -> bool:
-        return any(lst.route and lst.on for lst in self.bookmarks.lists)
-
     def _natural_order(self, gid: str) -> bool:
-        """Whether a group's items are made in an order of their own, for Ctrl+S to offer:
-        for Overlapping about a line, the order the line meets the areas from its start (P3-T29e, INF-6); Search's
-        best match first, a line's areas from its start, or a query's nearest to the feature it asks about, which
-        is not nearest to you (P3-T32k)."""
-        if gid == "overlapping":
-            current = self.current_feature
-            return current is not None and self._geometry(current) == "line"
+        """Whether a group's items are made in an order of their own, for Ctrl+S to offer: Search's best match first, a
+        line's areas from its start, or a query's nearest to the feature it asks about, which is not nearest to you
+        (P3-T32k)."""
         return gid == "search" and self.search_order != "name"
 
     def _sort_of(self, gid: str) -> str:
-        """A group's order: the one chosen with Ctrl+S, kept until TobyMap closes, else nearest first (P6-T103), but
-        route order while a bookmark list is a route (P4-T17bg, DP236)."""
+        """The order of the items straight under a group: the one chosen with Ctrl+S, kept until TobyMap closes, else
+        nearest first (P6-T103); Within's is always smallest first."""
         how = self.panel_sorts.get(gid)
         if how is not None and how in self._sort_cycle(gid):
             return how
-        if gid == "within":
-            return "natural"
-        return "route" if gid == "bookmarks" and self._has_route() else panel_table.DEFAULT_SORT
-
-    def order_of(self, gid: str, heading: str) -> str:
-        """A subgroup's order: its own, if one was chosen for it, else its group's."""
-        return self.subgroup_sort(gid, heading) or self._sort_of(gid)
+        return "natural" if gid == "within" else panel_table.DEFAULT_SORT
 
     def _whole_order(self, ids: list[str], how: str, names: list | None = None) -> list[str]:
         """A whole list of features in an order, however long, so that a list too long to show starts with the first
@@ -262,14 +255,12 @@ class PanelCommands:
         heading are sorted within it; the headings stay in the layers' order."""
         if not g["items"]:
             return g   # no items, no order: "Nearby, no items"
-        how = None if g["id"] == "bookmarks" else self._sort_of(g["id"])   # Bookmarks is ordered where it is made
-        # The heading says the order after its count, made here so that it follows Ctrl+S and the cache is
-        # kept (P3-T29g, INF-10). Headings inside the group keep their own words.
-        label = say("panel.ordered", label=g["label"], order=self._order_words(g["id"], self._sort_of(g["id"])))
-        g = dict(g, label=label)
+        how = self._sort_of(g["id"])
+        # The heading says the order after its count, made here so that it follows Ctrl+S and the cache is kept
+        # (P3-T29g, INF-10); but not of a group made of subgroups, as each of those says its own (P6-T105).
+        if not panel_table.GROUPS[g["id"]].subgrouped:
+            g = dict(g, label=say("panel.ordered", label=g["label"], order=self._order_words(g["id"], how)))
         items = [self._subgroup_in_order(g["id"], i, how) if i.get("children") is not None else i for i in g["items"]]
-        if how is None:
-            return dict(g, items=items)
         # Items not under a heading are sorted among themselves, before the headings, as Bordering's neighbours
         # come before its Shores and Coast (P3-T24e).
         plain = [i for i in items if not panel_table.is_heading(i["id"])]
@@ -277,18 +268,20 @@ class PanelCommands:
             items = self._ordered(g["id"], plain, how) + [i for i in items if panel_table.is_heading(i["id"])]
         return dict(g, items=items)
 
-    def _subgroup_in_order(self, gid: str, item: dict, how: str | None) -> dict:
-        """A heading's items in the order chosen for it alone, which its heading then says, "Islands, 5 of 86 shown,
-        largest first" (DP338); else in the group's."""
-        own = self.subgroup_sort(gid, item["id"]) if panel_table.is_heading(item["id"]) else None
-        if own is not None:
-            order = self._order_words(gid, own)
-            item = dict(item, label=say("panel.ordered", label=item["label"], order=order),
-                        closed_label=say("panel.ordered", label=item["closed_label"], order=order))
-            how = None if gid == "bookmarks" else own   # a bookmark list is put in order where it is made
-        elif not panel_table.is_heading(item["id"]) and gid not in self.panel_sorts:
-            how = None   # what an item opens to, such as a border's nearest point and ends, stays as made until Ctrl+S
-        return item if how is None else dict(item, children=self._sorted_lines_last(gid, item["children"], how))
+    def _subgroup_in_order(self, gid: str, item: dict, how: str) -> dict:
+        """A subgroup's items in its own order, which its heading says, "Islands, 5 of 86 shown, largest first" (DP338,
+        P6-T105). `how` is the group's, for what an item that is no heading opens to."""
+        if panel_table.is_heading(item["id"]):
+            how = self.order_of(gid, item["id"])
+            if item.get("total"):   # no items, no order
+                order = self._order_words(gid, how)
+                item = dict(item, label=say("panel.ordered", label=item["label"], order=order),
+                            closed_label=say("panel.ordered", label=item["closed_label"], order=order))
+            if gid == "bookmarks":
+                return item   # a bookmark list is put in order where it is made
+        elif gid not in self.panel_sorts:
+            return item   # what an item opens to, such as a border's nearest point and ends, is as made until Ctrl+S
+        return dict(item, children=self._sorted_lines_last(gid, item["children"], how))
 
     def _sorted_lines_last(self, gid: str, items: list[dict], how: str) -> list[dict]:
         """Items sorted, with a line that is not a feature, such as Shores' "29,472 more", kept last (P4-T17q)."""
@@ -306,8 +299,7 @@ class PanelCommands:
                            else "panel.order_natural_search")
             return say(key) if gid == "within" else say("panel.order_natural")
         if how == "route":
-            return say("panel.order_route" if all(l.route for l in self.bookmarks.lists if l.on and l.bookmarks)
-                       else "panel.order_route_mixed")
+            return say("panel.order_route")
         if how == "bearing" and describer.facing(self.world) is None:
             return say("panel.order_bearing_north")
         return say(f"panel.order_{how}")
@@ -319,18 +311,17 @@ class PanelCommands:
         the focus already on the heading nothing moves, so the heading is said here, once.
 
         In a subgroup, such as Contained by's Islands, only that subgroup is sorted, and the focus goes to its heading
-        (DP338). On the group's heading, every subgroup takes the group's order again."""
+        (DP338); on the group's heading, only the items straight under it, as each subgroup has its own order. Where
+        there is no order to change, in Within and on the heading of a group made of subgroups, the keys do nothing
+        and say nothing (P6-T105)."""
         gid = self.panel_at_group or "within"
         heading = self._subgroup_at()
         if heading is not None:
             return self._sort_subgroup(gid, heading, step)
         cycle = self._sort_cycle(gid)
-        if len(cycle) == 1:   # Within: nothing to change, so the focus stays (P6-T104)
-            return Response().speak(say("panel.one_order", group=say(f"panel.{gid}"),
-                                        order=self._order_words(gid, cycle[0])), ASSERTIVE)
-        how = cycle[(cycle.index(self._sort_of(gid)) + step) % len(cycle)]
-        self.panel_sorts = {k: v for k, v in self.panel_sorts.items() if not k.startswith(gid + "/")}
-        self.panel_sorts[gid] = how
+        if len(cycle) < 2:
+            return Response()
+        self.panel_sorts[gid] = cycle[(cycle.index(self._sort_of(gid)) + step) % len(cycle)]
         on_heading = not self.panel_on_item
         response = self._go_to_group(gid)
         if on_heading:
@@ -340,10 +331,7 @@ class PanelCommands:
 
     def _sort_subgroup(self, gid: str, heading: str, step: int) -> Response:
         cycle = self._subgroup_cycle(gid, heading)
-        now = self.subgroup_sort(gid, heading) or self._sort_of(gid)
-        # A group's order its subgroup does not have, as route order for a list that is not a route: from the start.
-        how = cycle[(cycle.index(now) + step) % len(cycle)] if now in cycle else cycle[0 if step > 0 else -1]
-        self.panel_sorts[f"{gid}/{heading}"] = how
+        self.panel_sorts[f"{gid}/{heading}"] = cycle[(cycle.index(self.order_of(gid, heading)) + step) % len(cycle)]
         response = Response(focus={"region": "panel", "group": gid, "item": heading}, panel_stale=True)
         if self.panel_item == heading:   # the focus does not move, so its heading is said here
             items = next(g["items"] for g in self.panel() if g["id"] == gid)

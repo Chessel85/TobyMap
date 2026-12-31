@@ -54,7 +54,7 @@ def test_a_country_on_the_sea_lists_its_coast_under_a_heading_after_its_neighbou
     assert "Bay of Biscay" in names
     assert "North Atlantic Ocean" not in names   # the wider water is left out (P3-T28b)
     assert coast["label"].startswith("Coast, ") and " kilometres" in coast["label"]
-    assert coast["label"].endswith(" percent") or coast["label"].endswith(" kilometres")   # share of the border (P4-T17ae)
+    assert coast["label"].endswith((" percent, by distance", " kilometres, by distance"))   # share of the border (P4-T17ae)
     biscay = next(c for c in coast["children"] if c["name"] == "Bay of Biscay")
     assert biscay["label"].endswith(" of coast") and biscay["level"] == 2
     assert not any(panel_table.is_heading(i["id"]) for i in items[:-1])
@@ -79,8 +79,8 @@ def test_a_lake_lists_the_land_round_it_as_shores_by_layer_and_not_in_overlappin
     s.set_current_feature(lake.id)
     items = _group(s, "bordering")["items"]
     headings = [i["label"] for i in items if panel_table.is_heading(i["id"])]
-    assert "Shores, Second-level divisions 1" in headings and "Shores, Countries 1" in headings
-    counties = next(i for i in items if i["label"] == "Shores, Second-level divisions 1")
+    assert "Shores, Second-level divisions 1, by distance" in headings and "Shores, Countries 1, by distance" in headings
+    counties = next(i for i in items if i["label"] == "Shores, Second-level divisions 1, by distance")
     assert counties["children"][0]["name"] == "Hampshire"
     assert counties["children"][0]["label"].endswith(" of shore")
     overlapping = _group(s, "overlapping")["items"]
@@ -555,5 +555,5 @@ def test_the_coast_heading_gives_its_share_of_the_whole_border(test_pack, monkey
 
     monkeypatch.setattr(s.store, "relationships", with_border)
     coast = _group(s, "bordering")["items"][-1]
-    assert coast["label"] == "Coast, 400 kilometres, 40 percent"
+    assert coast["label"] == "Coast, 400 kilometres, 40 percent, by distance"
     s.store.close()

@@ -297,27 +297,29 @@ def test_a_place_passed_nearby_says_passed_nearby_to_its_name(session):
     assert any(l.startswith("Passed nearby to Southampton Central, closest 300 metres, ") for l in labels(session)), labels(session)
 
 
-def test_passed_over_has_no_along_the_path_it_opens_by_distance_and_ctrl_s_offers_three_orders(session):
+def test_passed_over_has_no_along_the_path_its_subgroups_open_by_distance_and_ctrl_s_goes_round_their_orders(session):
     """P4-T14h (PO, tidy-up 2 desktop 8.3): the order along the path is dropped."""
     lat, lon = STATION
     place(session, lat - 500 / M_PER_DEG_LAT, lon - 2500 / m_per_deg_lon(lat), 5000)
     step_east_and_search(session)
     first = labels(session)
     assert len(first) > 1, first
-    assert "along the path" not in crossed_group(session)["label"]
-    assert crossed_group(session)["label"].endswith(", by distance")
+    assert crossed_group(session)["label"].endswith(("item", "items"))   # its subgroups have the orders (P6-T105)
     for heading in crossed_group(session)["items"]:   # nearest first under each layer's heading (P4-T17bf)
+        assert heading["label"].endswith(", by distance") and "along the path" not in heading["label"]
         opening = [i["distance_m"] for i in heading["children"]]
         assert opening == sorted(opening), opening
-    session.panel_at_group = "crossed"
+    first_heading = crossed_group(session)["items"][0]["id"]
+    session.run("panel.select", item=first_heading, group="crossed")
+    orders = len(session._subgroup_cycle("crossed", first_heading))   # by size too, for areas and lines
     seen = []
-    for _ in range(3):
+    for _ in range(orders):
         session.run("panel.sort")
-        label = crossed_group(session)["label"]
+        label = crossed_group(session)["items"][0]["label"]
         assert "along the path" not in label and "natural" not in label, label
         seen.append(label.rsplit(", ", 1)[1])
-    assert len(set(seen)) == 3 and {"by name", "by distance"} <= set(seen), seen   # the third is by bearing
-    for _ in range(3):
+    assert len(set(seen)) == orders and {"by name", "by distance"} <= set(seen), seen
+    for _ in range(orders):
         session.run("panel.sort_back")
     assert labels(session) == first
 
@@ -336,7 +338,7 @@ def test_passed_over_has_a_heading_for_each_layer_in_the_layer_order(session):
     ids = [h["id"].removeprefix("heading:crossed:") for h in headings]
     assert ids == sorted(ids, key=order.index), ids
     for h in headings:   # "Rivers 1": the layer's name and how many of it
-        assert h["label"] == f"{h['name']} {len(h['children'])}", h["label"]
+        assert h["label"] == f"{h['name']} {len(h['children'])}, by distance", h["label"]
     assert group["label"].startswith(f"Passed over, {len(features(session))} items")
 
 
@@ -353,7 +355,7 @@ def test_a_layer_of_more_than_25_shows_its_nearest_25_then_run_report_holding_th
     session._panel_cache = None
     headings = crossed_group(session)["items"]
     roads = next(h for h in headings if h["id"] == "heading:crossed:roads")
-    assert roads["label"].endswith(", 25 of 30 shown")   # P5-T8f
+    assert roads["label"].endswith(", 25 of 30 shown, by distance")   # P5-T8f
     shown = [c for c in roads["children"] if not c.get("report")]
     assert [c["id"] for c in shown] == [f"test:{k}" for k in range(25)]   # nearest first
     line = roads["children"][-1]

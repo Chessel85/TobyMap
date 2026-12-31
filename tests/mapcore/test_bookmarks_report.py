@@ -61,7 +61,7 @@ def test_a_long_route_shows_its_first_25_in_route_order_then_run_report(s):
     s.bookmarks.set_route(0, True)
     s.bookmarks_changed(s.start())
     h = walks(s)
-    assert h["label"] == "Walks, 60 items"   # the count is of the whole list
+    assert h["label"] == "Walks, 60 items, in route order"   # the count is of the whole list
     assert [c["id"] for c in shown(h)] == [f"bookmark:0:{k}" for k in range(PANEL_FIRST)]
     line = h["children"][-1]
     assert is_report_line(line["id"]) and line["label"] == say("report.line", count="60")
@@ -75,14 +75,14 @@ def test_a_short_list_has_no_run_report(s):
 def test_ctrl_s_changes_which_25_are_shown(s):
     stocked(s)
     marks = s.bookmarks.lists[0].bookmarks
-    s.panel_sorts["bookmarks"] = "distance"
+    s.panel_sorts["bookmarks/heading:bookmarks:0"] = "distance"
     near = shown(walks(s))
     every = sorted(range(len(marks)), key=lambda k: geodesy.inverse(51.06, -1.31, marks[k].lat, marks[k].lon)[0])
     assert [c["id"] for c in near] == [f"bookmark:0:{k}" for k in every[:PANEL_FIRST]]
-    s.panel_sorts["bookmarks"] = "name"
+    s.panel_sorts["bookmarks/heading:bookmarks:0"] = "name"
     by_name = [c["name"] for c in shown(walks(s))]
     assert by_name == sorted(m.name for m in marks)[:PANEL_FIRST]
-    s.panel_sorts["bookmarks"] = "bearing"
+    s.panel_sorts["bookmarks/heading:bookmarks:0"] = "bearing"
     assert len(shown(walks(s))) == PANEL_FIRST and is_report_line(walks(s)["children"][-1]["id"])
 
 

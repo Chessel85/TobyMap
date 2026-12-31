@@ -1018,6 +1018,7 @@ From your request, 31 December 2026.
 * [x] P6-T102: in Details at a junction in network mode, the line for the way you came says where it leads, as every other line does: "Cedar Road, residential street, 280 metres, behind, the way you came, to Ash Road and Beech Road." The same on rivers, borders and the coast. Requirements: NAV-5, INF-1. Opus.
 * [x] P6-T103: every group of the Information panel starts nearest first, and a list of more than 25 is sorted whole before its first 25 are shown, so by name Malaysia is among Asia's countries. The order you choose is kept until TobyMap closes or all settings are reset. Requirements: INF-10, INF-4. Opus.
 * [x] P6-T104: Within is always smallest first; areas can also be sorted smallest first and lines shortest first; and a subgroup of more than 25 items closes when what it lists or its order changes, unless the focus is in it. Requirements: INF-10, NFR-1. Opus.
+* [x] P6-T105: Ctrl+S in Within does nothing and says nothing; and a group made of subgroups has no order of its own, as each subgroup says and keeps its own. Requirements: INF-10. Opus.
 
 # Part 4: after batch 1
 

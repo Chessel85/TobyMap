@@ -66,17 +66,18 @@ class Group:
     zoom_limited: bool
     about_current: bool
     lazy: bool
+    subgrouped: bool = False   # all its items are in subgroups, each with its own order: the group has none (P6-T105)
 
 
 GROUPS: dict[str, Group] = {g.id: g for g in [
     Group("within", zoom_limited=False, about_current=False, lazy=False),
     Group("nearby", zoom_limited=True, about_current=False, lazy=False),
     Group("bordering", zoom_limited=False, about_current=True, lazy=True),
-    Group("contains", zoom_limited=True, about_current=True, lazy=True),
-    Group("overlapping", zoom_limited=False, about_current=True, lazy=True),
-    Group("crossed", zoom_limited=True, about_current=False, lazy=False),   # "Passed over"
+    Group("contains", zoom_limited=True, about_current=True, lazy=True, subgrouped=True),
+    Group("overlapping", zoom_limited=False, about_current=True, lazy=True, subgrouped=True),
+    Group("crossed", zoom_limited=True, about_current=False, lazy=False, subgrouped=True),   # "Passed over"
     Group("search", zoom_limited=False, about_current=False, lazy=True),
-    Group("bookmarks", zoom_limited=False, about_current=False, lazy=True),
+    Group("bookmarks", zoom_limited=False, about_current=False, lazy=True, subgrouped=True),
 ]}
 
 

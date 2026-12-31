@@ -107,7 +107,7 @@ def test_a_bookmark_list_switched_off_is_gone_from_the_map_and_the_group(s):
     s.bookmarks.set_on(0, False)
     s.bookmarks_changed(s.start())
     assert marks(s) == []
-    assert [i["label"] for i in group(s)["items"]] == ["Holidays, 1 item"]
+    assert [i["label"] for i in group(s)["items"]] == ["Holidays, 1 item, by distance"]
 
 
 def test_the_layer_switched_off_hides_every_bookmark_from_the_map_and_the_group(s):
@@ -127,10 +127,10 @@ def test_a_list_outside_its_zoom_range_is_gone_from_the_map_and_the_group(s):
     s.bookmarks.set_zoom(0, 0.0, 50000)   # Castles only closer than 50 km; the map is at 100 km
     s.bookmarks_changed(s.start())
     assert marks(s) == []
-    assert [i["label"] for i in group(s)["items"]] == ["Holidays, 1 item"]
+    assert [i["label"] for i in group(s)["items"]] == ["Holidays, 1 item, by distance"]
     zoom_to(s, 25000)
     assert [m["text"] for m in marks(s)] == ["Wolvesey"]
-    assert [i["label"] for i in group(s)["items"]] == ["Castles, 1 item", "Holidays, 1 item"]
+    assert [i["label"] for i in group(s)["items"]] == ["Castles, 1 item, by distance", "Holidays, 1 item, by distance"]
 
 
 def test_with_every_list_outside_its_range_the_group_says_so(s):

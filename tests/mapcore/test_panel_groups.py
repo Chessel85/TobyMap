@@ -197,10 +197,10 @@ def test_contains_groups_what_is_visible_by_layer_under_headings(hants):
     g = group(hants.panel(open={"contains"}), "contains")
     # Brockenhurst station, wholly inside. The River Itchen and the New Forest National Park are only partly
     # inside, so not listed (P3-T29c); Longbridge Lake is too small to see at this zoom.
-    assert g["label"] == "Contained by Hampshire, 1 item, by distance"
-    assert [h["label"] for h in g["items"]] == ["Railway stations 1"]
+    assert g["label"] == "Contained by Hampshire, 1 item"   # its subgroups have the orders (P6-T105)
+    assert [h["label"] for h in g["items"]] == ["Railway stations 1, by distance"]
     heading = g["items"][0]
-    assert heading["label"] == "Railway stations 1" and panel_table.is_heading(heading["id"]) and heading["level"] == 1
+    assert heading["label"] == "Railway stations 1, by distance" and panel_table.is_heading(heading["id"]) and heading["level"] == 1
     child = heading["children"][0]
     assert child["level"] == 2 and child["label"].startswith("Brockenhurst, ")
 
@@ -227,7 +227,7 @@ def test_enter_works_on_an_item_under_a_heading(hants):
 def test_overlapping_an_area_says_both_shares(hants):
     headings = group(hants.panel(open={"overlapping"}), "overlapping")["items"]
     # Under a heading for each kind (P3-T24e), then the lines crossing its border (P3-T29e).
-    assert [h["name"] for h in headings] == ["National parks and National Landscapes", "Lines crossing its border 1"]
+    assert [h["name"].rstrip(" 1") for h in headings] == ["National parks and National Landscapes", "Lines crossing its border"]
     items = headings[0]["children"]
     assert [i["name"] for i in items] == ["New Forest National Park"]
     assert "14 percent of Hampshire and 93 percent of New Forest National Park overlap" in items[0]["label"]
@@ -239,7 +239,7 @@ def test_overlapping_an_area_lists_lines_across_then_along_under_their_headings(
     s = MapSession(packs=[test_pack], saved_state=dict(HAMPSHIRE))
     s.start()
     items = group(s.panel(open={"overlapping"}), "overlapping")["items"]
-    assert items[-1]["label"] == "Lines crossing its border 1"
+    assert items[-1]["label"] == "Lines crossing its border 1, by distance"
     assert items[-1]["children"][0]["label"].startswith("River Itchen, crosses once, nearest ")
     # Switzerland, from Hampshire: the Rhine is far outside the map window, so it is only in the last line, Run
     # report (P4-T17bd, DP231).
@@ -251,7 +251,7 @@ def test_overlapping_an_area_lists_lines_across_then_along_under_their_headings(
     s.start()
     s.set_current_feature("osm:r51701")
     items = group(s.panel(open={"overlapping"}), "overlapping")["items"]
-    assert items[-1]["label"] == "Lines along its border 1"
+    assert items[-1]["label"] == "Lines along its border 1, by distance"
     assert items[-1]["children"][0]["label"].endswith("along its border")
     s.store.close()
 
@@ -291,11 +291,11 @@ def test_ctrl_s_cycles_the_orders_of_the_group_the_focus_is_in(swiss):
     assert group(swiss.panel(), "bordering")["label"].endswith("by name")
 
 
-def test_within_is_always_smallest_first_and_ctrl_s_says_so(hants):
+def test_within_is_always_smallest_first_and_ctrl_s_does_nothing(hants):
     hants.run("panel.within")
     for key in ("panel.sort", "panel.sort_back"):
         r = hants.run(key)
-        assert [a["text"] for a in r.announcements] == ["Within is always smallest first."] and r.focus is None
+        assert not r.announcements and r.focus is None and not r.panel_stale   # P6-T105
     assert group(hants.panel(), "within")["label"].endswith("smallest first")
 
 

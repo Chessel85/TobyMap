@@ -58,7 +58,7 @@ def test_an_area_lists_the_areas_of_other_layers_over_it_by_layer_with_both_shar
     s = _session(test_pack, IN_THE_PARK, PARK)
     g = _group(s)
     counties = _heading(g, "Second-level divisions ")
-    assert counties is not None and counties["label"] == "Second-level divisions 2"
+    assert counties is not None and counties["label"] == "Second-level divisions 2, by distance"
     assert [c["name"] for c in counties["children"]] == ["Hampshire", "Wiltshire"]
     hants = counties["children"][0]
     # You are in Hampshire here, so its nearest point is where you are.
@@ -126,12 +126,12 @@ def test_a_line_partly_inside_says_how_many_times_it_crosses_and_its_nearest_cro
     s = _session(test_pack, IN_HAMPSHIRE, HAMPSHIRE)
     g = _group(s)
     lines = _heading(g, "Lines crossing its border ")
-    assert lines["label"] == "Lines crossing its border 1"
+    assert lines["label"] == "Lines crossing its border 1, by distance"
     itchen = lines["children"][0]
     assert itchen["label"].startswith("River Itchen, crosses once, nearest ") and itchen["level"] == 2
     assert itchen["expandable"]
     # The headings: areas by layer first, then the lines crossing its border.
-    assert [i["label"] for i in g["items"]] == ["National parks and National Landscapes 1", "Lines crossing its border 1"]
+    assert [i["label"] for i in g["items"]] == ["National parks and National Landscapes 1, by distance", "Lines crossing its border 1, by distance"]
     s.store.close()
 
 
@@ -153,7 +153,7 @@ def test_a_line_along_the_border_is_in_its_own_subgroup_not_crossing_it_hundreds
     s = _session(test_pack, IN_SWITZERLAND, SWITZERLAND)
     g = _group(s)
     along = _heading(g, "Lines along its border ")
-    assert along["label"] == "Lines along its border 1"
+    assert along["label"] == "Lines along its border 1, by distance"
     assert along["children"][0]["name"] == "Rhine" and along["children"][0]["label"].endswith(", along its border")
     assert _heading(g, "Lines crossing its border ") is None
     assert not any("crosses " in i["label"] and " times" in i["label"] for i in panel_table.walk(g["items"]))
@@ -221,6 +221,9 @@ def test_a_line_wholly_inside_is_not_listed_as_crossing_from_a_pack_without_the_
 
 # For a line: the areas it passes through ------------------------------------------------------------------
 
+PASSES = "overlapping/heading:overlapping:passes"   # its order's key in panel_sorts
+
+
 def _passes(group):
     """The areas under "Passes through", a line's subgroup (P4-T17bd, DP231)."""
     heading = _heading(group, "Passes through ")
@@ -232,11 +235,11 @@ def test_a_line_lists_the_areas_it_passes_through_in_order_from_its_start_with_s
     The group's heading follows the line (DP231): "Crossings of River Itchen", with the areas under "Passes
     through"."""
     s = _session(test_pack, dict(IN_SOUTHAMPTON, zoom_m=100000), ITCHEN)
-    assert _group(s)["label"] == "Crossings of River Itchen, 1 item, by distance"   # at first (P6-T103)
-    s.panel_sorts["overlapping"] = "natural"
+    assert _heading(_group(s), "Passes through")["label"] == "Passes through 2, by distance"   # at first (P6-T103)
+    s.panel_sorts[PASSES] = "natural"
     g = _group(s)
-    assert g["label"] == "Crossings of River Itchen, 1 item, from its start"
-    assert g["items"][0]["label"] == "Passes through 2"
+    assert g["label"] == "Crossings of River Itchen, 1 item"   # its subgroups have the orders (P6-T105)
+    assert g["items"][0]["label"] == "Passes through 2, from its start"
     assert [i["name"] for i in _passes(g)] == ["Hampshire", "Southampton"]
     hants, soton = _passes(g)
     assert hants["label"].endswith(", 70 percent of River Itchen is inside it")
@@ -247,15 +250,15 @@ def test_a_line_lists_the_areas_it_passes_through_in_order_from_its_start_with_s
 def test_a_lines_areas_can_be_sorted_and_come_back_to_their_order_from_its_start(test_pack):
     """At Scale 1,000 kilometres Büsingen am Hochrhein, a few kilometres across, is too small to be shown (DP231)."""
     s = _session(test_pack, dict(IN_SWITZERLAND, zoom_m=1000000), RHINE)
-    s.panel_sorts["overlapping"] = "natural"
+    s.panel_sorts[PASSES] = "natural"
     assert [i["name"] for i in _passes(_group(s))] == ["Switzerland", "Germany", "France"]
-    s.run("panel.overlapping")
+    s.run("panel.select", item=PASSES.split("/")[1], group="overlapping")
     s.run("panel.sort")
     g = _group(s)
-    assert g["label"].endswith(", by name")
+    assert g["items"][0]["label"].endswith(", by name")
     assert [i["name"] for i in _passes(g)] == ["France", "Germany", "Switzerland"]
     s.run("panel.sort_back")
-    assert _group(s)["label"].endswith(", from its start")
+    assert _group(s)["items"][0]["label"].endswith(", from its start")
     s.store.close()
 
 

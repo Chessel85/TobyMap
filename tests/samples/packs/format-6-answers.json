@@ -103,11 +103,11 @@
    "Borough of Wokingham, 40 kilometres north-east, shared border 12 kilometres, 2 percent",
    "Bournemouth, Christchurch and Poole, 43 kilometres south-west, shared border 19 kilometres, 3 percent",
    "Bracknell Forest, 46 kilometres north-east, shared border 5.7 kilometres, less than 1 percent",
-   "Coast, 25 kilometres, 4 percent"
+   "Coast, 25 kilometres, 4 percent, by distance"
   ],
   "overlapping": [
-   "National parks and National Landscapes 1",
-   "Lines crossing its border 1"
+   "National parks and National Landscapes 1, by distance",
+   "Lines crossing its border 1, by distance"
   ]
  },
  "world: world tree": [
@@ -245,20 +245,20 @@
    "Park, 45 metres north"
   ],
   "contains": [
-   "Rivers 7",
-   "Lakes, 3 of 4 shown",
-   "National parks and National Landscapes 1",
-   "Streams and ditches 19",
-   "Main roads 5",
-   "Streets and minor roads 200",
-   "Paths and tracks 132",
-   "Land use 81",
-   "Parks and public spaces 48",
-   "Schools and colleges 5",
-   "Stops and crossings 100",
-   "Shops, cafes and pubs 191",
-   "Services and amenities 82",
-   "Villages, suburbs and hamlets 6"
+   "Rivers 7, by distance",
+   "Lakes, 3 of 4 shown, by distance",
+   "National parks and National Landscapes 1, by distance",
+   "Streams and ditches 19, by distance",
+   "Main roads 5, by distance",
+   "Streets and minor roads 200, by distance",
+   "Paths and tracks 132, by distance",
+   "Land use 81, by distance",
+   "Parks and public spaces 48, by distance",
+   "Schools and colleges 5, by distance",
+   "Stops and crossings 100, by distance",
+   "Shops, cafes and pubs 191, by distance",
+   "Services and amenities 82, by distance",
+   "Villages, suburbs and hamlets 6, by distance"
   ]
  },
  "region: search for high street": [

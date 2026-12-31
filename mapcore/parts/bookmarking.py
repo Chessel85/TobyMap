@@ -86,7 +86,7 @@ class BookmarkCommands:
         outside its zoom range, nor any while the Bookmarks layer is off or outside its range (P4-T8f), as on the
         map. With no bookmark in any list that is on, the group is empty and says how to make one.
 
-        A list of more than PANEL_FIRST: the first PANEL_FIRST in the group's order, then Run report holding the
+        A list of more than PANEL_FIRST: the first PANEL_FIRST in its order, then Run report holding the
         whole list (P4-T17ba5, DP236), not limited by the map window. Those first are picked from the list's points
         as arrays (_bookmark_points), so only they are put into words, however long the list."""
         w = self.world
@@ -102,11 +102,10 @@ class BookmarkCommands:
         ahead = describer.facing(w) or 0.0
         out = []
         for li, lst in shown:
-            chosen = self.subgroup_sort("bookmarks", f"heading:bookmarks:{li}") or self._sort_of("bookmarks")
             marks = lst.bookmarks
-            # A route list is in its own order unless another is chosen; every other list starts nearest first and
-            # follows Ctrl+S (P4-T17bg, DP236). "route" chosen leaves the other lists nearest first.
-            how = "route" if lst.route and chosen == "route" else ("distance" if chosen == "route" else chosen)
+            # A route list is in its own order unless another is chosen for it; every other list starts nearest first
+            # (P4-T17bg, DP236).
+            how = self.order_of("bookmarks", f"heading:bookmarks:{li}")
             places = list(range(len(marks))) if len(marks) <= PANEL_FIRST else self._bookmarks_first(li, how, ahead)
             children = []
             for bi in places:

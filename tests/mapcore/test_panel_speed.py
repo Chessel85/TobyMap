@@ -71,7 +71,7 @@ def test_a_long_shores_heading_by_name_starts_with_the_first_of_them_all(atlanti
     """P6-T103: the whole list is sorted, not the nearest few."""
     s = atlantic
     first(replace_in_core, 5)
-    s.panel_sorts["bordering"] = "name"
+    s.panel_sorts["bordering/heading:shores:countries"] = "name"
     s._panel_cache = None
     every = sorted((s.store.feature(i).name.casefold() for i, _km in s.store.relationships(ATLANTIC)["shores"]
                     if s.store.layer_of(i) == "countries"))
@@ -89,7 +89,7 @@ def test_a_shores_heading_lists_the_nearest_then_a_last_line(atlantic, replace_i
     listed = [c["id"] for c in children[:-1]]
     # The heading says how many are shown of all (P5-T8f, DP253).
     assert len(listed) == 5 and countries["label"] == say(
-        "bordering.shores_heading_limited", layer=s.layers.get("countries").name, shown=5, total=48)
+        "bordering.shores_heading_limited", layer=s.layers.get("countries").name, shown=5, total=48) + ", by distance"
     # The five whose boxes come nearest, in their stored order.
     boxes = np.array([s.store.feature(i).record["bbox"] for i in stored], dtype=np.float64)
     gap = s.store._box_distance_m(boxes, s.world.lat, s.world.lon)
@@ -117,7 +117,7 @@ def test_ctrl_s_keeps_the_last_line_last(atlantic, replace_in_core):
     first(replace_in_core, 5)
     s._panel_cache = None
     bordering(s)
-    s.panel_at_group = "bordering"
+    s.run("panel.select", item="heading:shores:countries", group="bordering")
     for _ in range(3):   # by name, by distance, by bearing
         s.run("panel.sort")
         children = shores(bordering(s), "countries")["children"]

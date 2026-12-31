@@ -152,7 +152,7 @@ def test_enter_on_a_stretch_of_coast_chooses_the_coast(test_pack, test_region_pa
     s.start()
     try:
         _choose(s, "counties")   # Hampshire, whose coast is here
-        s.panel_sorts["bordering"] = "bearing"   # the first is then the stretch south of the coverage (P6-T103)
+        s.panel_sorts["bordering/heading:coast"] = "bearing"   # the first is then the stretch south of the coverage (P6-T103)
         stretch = next(i for i in _items(s, "bordering", {"heading:coast"})
                        for i in [i, *(i.get("children") or [])] if i["id"].startswith("stretch:"))
         _area, lat, lon, *_half = s._spots[("bordering", stretch["id"])]

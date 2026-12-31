@@ -97,13 +97,11 @@ panel:
   order_bearing: "clockwise from ahead"
   order_bearing_north: "clockwise from north"
   order_natural_within: "smallest first"
-  one_order: "{group} is always {order}."   # Ctrl+S in Within, which has one order (P6-T104)
   order_natural: "in its natural order"
   # The Search group's first order (P3-T32k): a search's results as it ranked them; a query "within a distance of",
   # nearest first. A line's areas are "from its start" (overlapping.order_from_start); browsing is "by name".
   order_natural_search: "best match first"
   order_route: "in route order"   # the Bookmarks group, when a list is a route: it starts in its own order (P4-T17bg)
-  order_route_mixed: "in route order, other lists nearest first"
   order_natural_nearest: "nearest first"  # Enter on an item, or on the map while look around plays one: its name, then the place there, as it
   # becomes the current feature (P3-T19a). Where the place starts with the item, only the place is said.
   gone: "{name}. {place}"

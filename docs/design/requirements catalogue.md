@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.39, 31 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.40, 31 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.40
+
+From your request of 31 December 2026 (task P6-T105).
+
+* INF-10: Contained by, Overlapping, Passed over and Bookmarks have no order of their own, as each of their subgroups has its own and says it. Ctrl+S on their headings, and in Within, does nothing.
 
 ## Changes in version 0.39
 
@@ -1061,8 +1067,8 @@ The high level requirements document stays the product owner's own statement of 
   * The highlighted item is plain to see, with the focus in the panel and without.
   * The active item is said "Active," first and drawn bold: in Within, the current feature; in shape mode, what is shown and the way of listening. In Within, none is active at a bookmark. The headings name it: "Within: England, 8 items" and, in shape mode, "Showing Anglesey" (P6-T83).
   * On a touch screen, one tap highlights and a double tap activates.
-  * Every list can be sorted by name, by distance, or by bearing clockwise from ahead. One key cycles the sort order and announces it. Within is always smallest first, and the key says so (P6-T104). Every other group starts by distance, nearest first, except Bookmarks while a list is a route (DP236). An order chosen is kept until TobyMap closes or all settings are reset, and is not saved (P6-T103).
-  * A subgroup, such as Islands in Contained by, is sorted by itself with the same key, and its heading says its order. A subgroup of areas can also be sorted largest or smallest first, and one of lines longest or shortest first (P6-T104). A subgroup of more than 25 items closes when what it lists or its order changes, unless the focus is in it; closed, its heading says how many it has. On the group's heading the key sorts the whole group (DP338).
+  * Every list can be sorted by name, by distance, or by bearing clockwise from ahead. One key cycles the sort order and announces it. Within is always smallest first, and the key does nothing there (P6-T104, P6-T105). Every other group starts by distance, nearest first, except Bookmarks while a list is a route (DP236). An order chosen is kept until TobyMap closes or all settings are reset, and is not saved (P6-T103).
+  * A subgroup, such as Islands in Contained by, is sorted by itself with the same key, and its heading says its order. A subgroup of areas can also be sorted largest or smallest first, and one of lines longest or shortest first (P6-T104). A subgroup of more than 25 items closes when what it lists or its order changes, unless the focus is in it; closed, its heading says how many it has. A group made of subgroups (Contained by, Overlapping, Passed over, Bookmarks) has no order of its own: its heading says none, and the key does nothing on it (P6-T105).
   * A subgroup's heading in Contained by says how many there are in all, whatever the scale and the map window: "Islands, 5 of 86 shown" (INF-4, DP338).
   * Contained by, Nearby, Overlapping and Passed over show only visible features (ANN-7); Contained by, Nearby and Overlapping only those with some part in the map window (P4-T17az, P4-T17bd). Within follows the layers' zoom ranges, as the place does (DP160). Bordering and Search are not limited by zoom (DP80).
   * A group of more than 25 items is sorted whole and shows the first 25 in its sort order (P6-T103), then a last line "Run report". Enter on it opens a report of everything the group holds: Contained by, Bordering, Overlapping and Passed over under each heading (DP227, DP233), Search for a search's best 500 or all of a browse or query (DP235), and Bookmarks under each list (DP236). The report fills only the rows in view, says the position, such as "1 of 30,285", sorts by name, distance or bearing, and largest or smallest first when it holds only areas, or longest or shortest first when it holds only lines (P6-T65, P6-T104), filters by typing, and has Go to and Close (ACC-7). Until the names are read it says it is waiting (P4-T17ba).
@@ -1373,7 +1379,7 @@ Bookmarks replace the pins, markers and collections of earlier versions (DP203).
   * At first there is one bookmark list, called "Bookmarks". A new bookmark goes into the list used last (DP211). A bookmark is in one list. Phase 4.
   * The Information panel has a Bookmarks group, on Shift+8. Each bookmark list is a heading in it, with its count, and its bookmarks below it (INF-10, DP213). Phase 4.
   * Each bookmark in the group says its distance and direction from where you are, as other items do. A list starts nearest first. Ctrl+S sorts by name, distance or bearing. Sorting never changes the list's own order. Phase 4.
-  * A bookmark list can be marked as a route, with a check box in the bookmark manager, "Route: the order of its bookmarks matters", off for a new list. A route list starts in its own order in the Bookmarks group, each bookmark numbered by its place in the route, "3 of 12, Kings Worthy, 2 kilometres north". While a list is a route, Ctrl+S has route order among its sorts, and the list's first 25 and its Run report follow that order (DP236). P4-T17bg.
+  * A bookmark list can be marked as a route, with a check box in the bookmark manager, "Route: the order of its bookmarks matters", off for a new list. A route list starts in its own order in the Bookmarks group, each bookmark numbered by its place in the route, "3 of 12, Kings Worthy, 2 kilometres north". Ctrl+S on such a list has route order among its sorts, and the list's first 25 and its Run report follow that order (DP236). P4-T17bg.
   * The bookmark list dialog works on one list's bookmarks: move up and down, copy or move to another list, and delete. It has a Close button (ACC-7). Phase 4.
   * The bookmark manager works on the lists themselves: new, rename, move up and down, delete, on or off, zoom range, save to a file and open a file. Deleting a list asks first, and says how many bookmarks it holds. It has a Close button (ACC-7). Phase 4.
   * A bookmark list that is switched off, or outside its zoom range, is gone from the map and from every announcement, as a layer that is off is (SCP-6). Phase 4.

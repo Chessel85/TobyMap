@@ -40,7 +40,7 @@ def test_each_crossing_in_the_window_is_listed_nearest_first_with_its_kind(test_
                              [RHINE, FAR[1], FAR[0], None, 0]], monkeypatch)
     heading, g = _crossed(s)
     assert g["label"].startswith("Crossings of River Itchen")
-    assert heading["label"] == "Crossed by 2"
+    assert heading["label"] == "Crossed by 2, by distance"
     labels = [c["label"] for c in heading["children"]]
     assert labels[0].startswith("Rhine, on a bridge over it, ")
     assert labels[0].endswith(" north")

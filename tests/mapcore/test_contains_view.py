@@ -155,7 +155,7 @@ def test_bays_and_straits_areas_and_places_are_one_subgroup(ocean):
     headings = contains(ocean)
     seas = [h for h in headings if h["name"] == "Seas, bays and straits"]
     assert len(seas) == 1, [h["label"] for h in headings]
-    assert seas[0]["label"] == "Seas, bays and straits 2"
+    assert seas[0]["label"] == "Seas, bays and straits 2, by distance"
     assert {c["id"] for c in seas[0]["children"]} == {BISCAY, BROCKENHURST}
     assert not any(h["name"] == "Bays and straits, as places" for h in headings)
 

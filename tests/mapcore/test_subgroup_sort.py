@@ -48,7 +48,7 @@ def sort_to(s, heading, how: str) -> None:
     s.run("panel.select", item=heading["id"], group="contains")
     for _ in range(7):
         s.run("panel.sort")
-        if s.subgroup_sort("contains", heading["id"]) == how:
+        if s.order_of("contains", heading["id"]) == how:
             return
     pytest.fail(f"{how} is not among the orders of {heading['id']}")
 
@@ -59,7 +59,7 @@ def test_a_subgroup_of_areas_sorts_largest_first_and_the_others_stay(s):
     sort_to(s, h, "area")
     now = again(s, h)
     sizes = [s.store.feature(i).area_km2 for i in features(now)]
-    assert sizes == sorted(sizes, reverse=True) and now["label"] == h["label"] + ", largest first"
+    assert sizes == sorted(sizes, reverse=True) and now["label"] == h["label"].replace(", by distance", ", largest first")
     assert {x["id"]: (x["label"], features(x)) for x in contains(s)["items"] if x["id"] != h["id"]} == others
 
 
@@ -97,15 +97,18 @@ def test_the_focus_goes_to_the_subgroups_heading_which_is_said_only_when_already
     assert [a["text"] for a in r.announcements] == [again(s, h)["label"]]
 
 
-def test_the_groups_own_heading_sorts_every_subgroup_again(s):
+def test_a_group_of_subgroups_has_no_order_and_ctrl_s_on_its_heading_does_nothing(s):
+    """P6-T105: each subgroup says its own, always, so the group's would be one too many."""
     h = subgroup(s, "area")
     sort_to(s, h, "area")
+    before = contains(s)
+    assert before["label"] == f"Contained by Hampshire, {len(before['items'])} items"
+    assert all(x["label"].endswith(", largest first" if x["id"] == h["id"] else ", by distance") for x in before["items"])
     s.run("panel.select", group="contains")
-    s.run("panel.sort_back")   # distance -> name
-    assert contains(s)["label"].endswith("by name")
-    assert again(s, h)["label"] == h["label"]
-    names = [c["name"].casefold() for c in again(s, h)["children"] if not is_heading(c["id"])]
-    assert names == sorted(names)
+    for key in ("panel.sort", "panel.sort_back"):
+        r = s.run(key)
+        assert not r.announcements and r.focus is None and not r.panel_stale
+    assert contains(s) == before
 
 
 def test_places_have_no_order_by_size(s):
@@ -126,19 +129,17 @@ def test_a_long_subgroup_shows_its_largest_not_its_nearest(s, replace_in_core):
     assert [s.store.feature(i).area_km2 for i in features(again(s, h))] == want
 
 
-@pytest.mark.parametrize("alone", [True, False])
 @pytest.mark.parametrize("how, key", [("name", lambda i: (i["name"].casefold(), i["id"])),
                                       ("distance", lambda i: (i["distance_m"], i["id"]))])
-def test_a_long_subgroup_is_sorted_whole_then_cut(s, replace_in_core, how, key, alone):
-    """P6-T103: by name, the first of all of them by name, not the nearest few put in order of name; the same
-    whether the order was chosen for the subgroup or for its group."""
+def test_a_long_subgroup_is_sorted_whole_then_cut(s, replace_in_core, how, key):
+    """P6-T103: by name, the first of all of them by name, not the nearest few put in order of name."""
     replace_in_core("PANEL_FIRST", 100000)
     s._panel_cache = None
     h = subgroup(s, "area", least=5)
     every = [i for i in h["children"] if not is_heading(i["id"])]
     replace_in_core("PANEL_FIRST", 3)
     s._panel_cache = None
-    s.panel_sorts = {"contains/" + h["id"] if alone else "contains": how}
+    s.panel_sorts = {"contains/" + h["id"]: how}
     assert features(again(s, h)) == [i["id"] for i in sorted(every, key=key)[:3]]
 
 
@@ -148,27 +149,28 @@ def test_a_long_subgroup_clockwise_starts_with_the_first_clockwise_of_them_all(s
     ids = [n.area.id for n in s._contained(s.current_feature)[h["id"].split(":")[1]]]
     replace_in_core("PANEL_FIRST", 3)
     s._panel_cache = None
-    s.panel_sorts["contains"] = "bearing"
+    s.panel_sorts["contains/" + h["id"]] = "bearing"
     assert set(features(again(s, h))) == set(s._whole_order(ids, "bearing")[:3])
 
 
 def test_an_order_lasts_until_all_settings_are_reset_and_is_not_saved(s):
     """P6-T103: kept through a move, forgotten by Reset all settings, and in no saved state."""
-    s.panel_sorts["contains"] = "name"
+    h = subgroup(s, "area")
+    sort_to(s, h, "name")
     s.run("move.north")
     s.release()
     s.set_current_feature(HAMPSHIRE_ID)
-    assert contains(s)["label"].endswith("by name")
+    assert again(s, h)["label"].endswith("by name")
     assert "sort" not in repr(s.world.to_dict())
     s.run("settings.reset_confirm")
-    assert s._sort_of("contains") == "distance"
+    assert s.order_of("contains", h["id"]) == "distance"
 
 
 def test_a_heading_says_how_many_there_are_in_all_and_its_report_holds_them(s):
     """"Lakes, 3 of 4 shown": those too small for the scale or outside the map window count too."""
     limited = 0
     for h in contains(s)["items"]:
-        found = re.search(r", ([\d,]+) of ([\d,]+) shown$", h["label"])
+        found = re.search(r", ([\d,]+) of ([\d,]+) shown, by distance$", h["label"])
         if not found:
             assert not any(report_mod.is_report_line(c["id"]) for c in h["children"])
             continue

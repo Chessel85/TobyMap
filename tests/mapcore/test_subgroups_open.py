@@ -48,7 +48,7 @@ def test_a_long_subgroup_lists_nothing_until_it_is_opened(s, monkeypatch):
     long = two_long(s)
     for h in long:
         assert not h["open"] and h["expandable"] and h["children"] == []
-        assert h["label"].endswith(f" {h['total']:,}")   # "Islands 86": how many there are
+        assert h["label"].endswith(f" {h['total']:,}, by distance")   # "Islands 86": how many there are
     before = len(listed)
     s.open_subgroup("contains", long[0]["id"], True)
     h = again(s, long[0])
@@ -60,7 +60,7 @@ def test_a_short_subgroup_stays_open_and_lists_its_items_when_closed(s):
     assert h["children"] and not h["open"]
     s.open_subgroup("contains", h["id"], True)
     contains(s)
-    s.panel_sorts["contains"] = "name"
+    s.panel_sorts["contains/" + h["id"]] = "name"
     assert again(s, h)["open"]
 
 
@@ -89,8 +89,8 @@ def test_a_new_order_closes_the_long_ones_it_changes(s):
     s.run("panel.select", item=first["id"], group="contains")
     s.run("panel.sort")   # this subgroup alone, with the focus on it
     assert again(s, first)["open"] and again(s, second)["open"]
-    s.run("panel.select", group="contains")
-    s.run("panel.sort_back")   # the whole group, by name: new to both
+    s.run("panel.select", group="contains")   # an order changed while the focus is elsewhere
+    s.panel_sorts = {f"contains/{h['id']}": "name" for h in (first, second)}
     assert not again(s, first)["open"] and not again(s, second)["open"]
 
 

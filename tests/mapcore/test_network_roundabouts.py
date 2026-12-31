@@ -57,9 +57,9 @@ def test_a_roundabout_is_one_junction_with_its_exits_numbered(town):
 def test_right_and_left_go_round_the_exits_with_their_numbers(town):
     _at_roundabout_from_south(town)   # North Avenue, ahead, is Up's choice
     assert spoken(town.run("move.east")) == ["Third exit, right, East Avenue, 250 metres, to a dead end."]
-    assert spoken(town.run("move.east")) == ["Back, South Avenue, the way you came."]
+    assert spoken(town.run("move.east")) == ["Back, South Avenue, the way you came, 250 metres, to a dead end."]
     assert spoken(town.run("move.east")) == ["First exit, left, West Avenue, 250 metres, to a dead end."]
-    assert spoken(town.run("move.west")) == ["Back, South Avenue, the way you came."]
+    assert spoken(town.run("move.west")) == ["Back, South Avenue, the way you came, 250 metres, to a dead end."]
 
 
 def test_absolute_directions_at_a_roundabout(town):
@@ -238,7 +238,8 @@ def test_left_and_right_offer_the_dual_carriageway_once_each_way(town):
     j = _junction(town, "Cross Road", "Bypass")
     town._network_arrive(j, _end(j, "Bypass", 270), 90.0)
     heard = [spoken(town.run("move.east"))[0] for _ in range(4)]
-    assert heard == ["Right, Cross Road, 200 metres, to a dead end.", "Back, Bypass, the way you came.",
+    assert heard == ["Right, Cross Road, 200 metres, to a dead end.",
+                     "Back, Bypass, the way you came, 410 metres, to a dead end.",
                      "Left, Cross Road, 200 metres, to a dead end.",
                      "Ahead, Bypass, dual carriageway, 510 metres, to a dead end."]
 

@@ -129,7 +129,7 @@ def test_the_way_back_at_a_confluence_says_upstream(town):
     assert state.at_junction
     j = town.store.network.junction(state.junction)
     back = next(e for e in j.ends if state.came.same(Way(e.link.id, e.at_start)))
-    assert town._choice_words(back) == "Back, Little River, upstream, the way you came."
+    assert town._choice_words(back) == "Back, Little River, upstream, the way you came, 900 metres, to a dead end."
 
 
 # Side channels of the same name (P5-T13m) ------------------------------------------------------------------------

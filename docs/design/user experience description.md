@@ -523,7 +523,7 @@ Up's choice on arrival is, in order (DP282):
 
 Left and Right go round the links:
 
-* Right goes to the next link clockwise, Left to the next anticlockwise, and round again after the last. The way you came is in the round, said as "Back, Spring Road, the way you came".
+* Right goes to the next link clockwise, Left to the next anticlockwise, and round again after the last. The way you came is in the round, said as "Back, Spring Road, the way you came, 140 metres, to Catherines Close.", with its distance and where it leads, as every other link has (P6-T101).
 * Each press turns you to face the link, over a short turn time, the same whatever the angle, the shorter way round, so the beacon moves smoothly round you. The turn time is a setting, 0.25 seconds at first; 0 turns at once. The words are said at once, never after the turn. A key pressed during a turn finishes it at once.
 * Each link is said as its direction, its name, its length to the next junction, and where it leads: "Right, Chessel Avenue, 220 metres, to Westfield Road and Hill Lane." A short tone plays from the link's direction first, and the words come from the same direction in the spatial voice (DP270). The direction is measured from the way you faced on arrival, as the words are, so each link's words move round you as you press Right, though you turn to face each link. The tone is the earcon "Link's direction", which can be switched off in the Earcons tab; the words are still said. As with Hear its direction, the words go to Braille without speech on the desktop, or to the screen reader too if "also speak spatial labels" is on, and Shift+Space repeats them. With the sound muted, the screen reader says them.
 * Where it leads: the roads at the next junction ("to Moorgreen Road and Peter Crescent"); "dead end"; "to the other end of Spring Road" for a loop; and for a link of a kilometre or more, the place it reaches if that is different, its smallest area: "to Moorgreen Road, in West End". Whether to say "intersection" there is DP286, open.
@@ -608,7 +608,7 @@ You go round the area you chose, keeping it on the same side (DP279). Only borde
 * Where the area on the other side stays the same at the next tripoint, as where a fourth area only touches, you hear "to the next tripoint". At the edge of a regional pack's areas, with nothing beyond, "to where the mapped areas end".
 * At a junction, a tripoint, you hear what changes, on its side: "Now English Channel on the right." Up carries on round West Sussex. Where the border goes no further round it, you hear "The border ends here."
 * Travel also stops where only the area on the other side changes, such as where the English Channel meets the Solent, as that is what you hear.
-* Left and Right go round the borders at the tripoint. The way on round your area is said by the area on the other side, on its side going along that border: "Left, Kent on the right, 30 kilometres, to where Sussex begins." The way you came: "Back, Surrey on the left, the way you came."
+* Left and Right go round the borders at the tripoint. The way on round your area is said by the area on the other side, on its side going along that border: "Left, Kent on the right, 30 kilometres, to where Sussex begins." The way you came: "Back, Surrey on the left, the way you came, 12 kilometres, to where London begins."
 * The third border is said by the two areas it separates, the one it would take you round first: "Right, between Surrey and Kent, 12 kilometres, to where London begins." Going along it takes you off round Surrey, the area on the same side of you as West Sussex was, and on arrival you hear it: "Border of Surrey. Now London on the right."
 * Down goes back the way you came, round the same area, now on your other side. Turning round part way along does the same.
 * Stopped part way along: "Border of West Sussex. Facing north-east. Hampshire on the right, West Sussex on the left. 19 kilometres along, 22 kilometres to where Surrey begins."
@@ -623,14 +623,14 @@ You go along the coast with the land on one side and the sea on the other (P5-T1
 * A mouth is said by its river and the sea beside it: "Mouth of the River Lavant, English Channel." A river with no name: "River mouth, English Channel." Leading there: "to the mouth of Eastney Lake", "to a river mouth".
 * Where the coast goes no further, as at the edge of a regional pack's coverage: "End of the coast."
 * An island's coast, such as Portsea Island's at Portsmouth, goes round and back to where you started.
-* Left and Right offer the coast each way, by the land beside it: "Back, coast, Portsmouth on the right, the way you came."
+* Left and Right offer the coast each way, by the land beside it: "Back, coast, Portsmouth on the right, the way you came, 2.2 kilometres, to a river mouth."
 * Stopped part way along: "Coast. Facing east. Hampshire on the left, English Channel on the right. 1 kilometre along, 900 metres to the mouth of Eastney Lake." Space at a tripoint or mouth says what it is, then the same about the way on.
 
 #### Rivers
 
 Rivers have a direction. Links are described as upstream or downstream as well: "River Kennet, downstream, ahead, 4 kilometres, to where Foudry Brook joins." At the sea: "Mouth of the River Thames, North Sea."
 
-You always know which way you face on a river (P5-T13l). Entering part way along: "Network mode. River Test, downstream, 330 metres ahead to Upper Carrier." Turning round there: "River Test, upstream, 330 metres along, 910 metres to where stream joins." The way you came at a confluence: "Back, River Test, upstream, the way you came."
+You always know which way you face on a river (P5-T13l). Entering part way along: "Network mode. River Test, downstream, 330 metres ahead to Upper Carrier." Turning round there: "River Test, upstream, 330 metres along, 910 metres to where stream joins." The way you came at a confluence: "Back, River Test, upstream, the way you came, 330 metres, to Upper Carrier."
 
 Up keeps going the way you were going along the water (P5-T13m). Where two links of the same river leave a junction, as among the side channels of the River Itchen below Twyford, it takes the one that goes on downstream if you were going downstream, or on upstream if you were going upstream, even when a side channel flowing back towards you is nearer straight ahead.
 

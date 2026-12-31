@@ -805,7 +805,8 @@ def test_the_choices_at_a_junction_wording_is_approved():
                where="Westfield Road and Hill Lane") == "Right, Chessel Avenue, 220 metres, to Westfield Road and Hill Lane."
     assert say("network.choice_absolute", direction="north-east", name="Spring Road", distance="140 metres",
                where="Catherines Close") == "Spring Road, north-east, 140 metres, to Catherines Close."
-    assert say("network.choice_back", name="Spring Road") == "Back, Spring Road, the way you came."
+    assert say("network.choice_back", name="Spring Road", distance="140 metres", where="Catherines Close") \
+        == "Back, Spring Road, the way you came, 140 metres, to Catherines Close."
 
 
 def test_the_river_words_are_approved():
@@ -814,8 +815,9 @@ def test_the_river_words_are_approved():
     assert say("network.entered_on", line=say("network.downstream", name="River Test"), distance="330 metres",
                where=say("network.to_divide", name="the River Test")) \
         == "Network mode. River Test, downstream, 330 metres ahead to where the River Test divides."
-    assert say("network.choice_back", name=say("network.upstream", name="River Test")) \
-        == "Back, River Test, upstream, the way you came."
+    assert say("network.choice_back", name=say("network.upstream", name="River Test"),
+               distance="140 metres", where="Catherines Close") \
+        == "Back, River Test, upstream, the way you came, 140 metres, to Catherines Close."
     assert say("network.divides", name="the River Test") == "Where the River Test divides"
     assert say("network.flowing_away", name="Upper Carrier", direction="on the right",
                way=say("network.ways.downstream")) == "Upper Carrier on the right, downstream."
@@ -904,8 +906,9 @@ def test_the_border_words_are_approved():
     assert say("network.choice", direction="Right", name=say("network.border_between", one="Surrey", two="Kent"),
                distance="12 kilometres", where=say("network.border_where_begins", name="London")) \
         == "Right, between Surrey and Kent, 12 kilometres, to where London begins."
-    assert say("network.choice_back", name=say("network.border_other", other="Surrey", side="right")) \
-        == "Back, Surrey on the right, the way you came."
+    assert say("network.choice_back", name=say("network.border_other", other="Surrey", side="right"),
+               distance="12 kilometres", where=say("network.border_where_begins", name="London")) \
+        == "Back, Surrey on the right, the way you came, 12 kilometres, to where London begins."
     assert say("network.border_nothing") == "no area"
     # The edge of the street detail (P5-T2n, DP271).
     assert say("network.detail_ends.roads") == "End of the street detail. Only main roads beyond here."
@@ -968,8 +971,9 @@ def test_where_you_are_in_network_mode_wording_is_approved():
     assert say("network.coast_to_river_mouth") == "a river mouth"
     assert say("network.coast_end") == "the end of the coast"
     assert say("network.coast_ends") == "End of the coast"
-    assert say("network.choice_back", name=say("network.coast_link", land="Portsmouth", side="right")) \
-        == "Back, coast, Portsmouth on the right, the way you came."
+    assert say("network.choice_back", name=say("network.coast_link", land="Portsmouth", side="right"),
+               distance="2.2 kilometres", where=say("network.coast_to_river_mouth")) \
+        == "Back, coast, Portsmouth on the right, the way you came, 2.2 kilometres, to a river mouth."
     assert say("network.coast_at", junction="Mouth of Salterns Lake, English Channel", facing="north-west",
                sides="Portsmouth on the left, English Channel on the right.", distance="2.2 kilometres",
                where="a river mouth") \

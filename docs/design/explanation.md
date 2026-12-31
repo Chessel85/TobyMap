@@ -1084,7 +1084,7 @@ In OpenStreetMap, a mapper draws a river or stream in the direction it flows, fr
 
 * Entering part way along: "Network mode. River Test, downstream, 330 metres ahead to where the River Test divides."
 * Turning round part way along: "River Test, upstream, 330 metres along, 910 metres to where stream joins."
-* Right and Left at a junction: each river link says its way, "River Kennet, downstream, ahead, 4 kilometres, to where Foudry Brook joins." The way you came does too: "Back, River Test, upstream, the way you came."
+* Right and Left at a junction: each river link says its way, "River Kennet, downstream, ahead, 4 kilometres, to where Foudry Brook joins." The way you came does too: "Back, River Test, upstream, the way you came, 330 metres, to Upper Carrier."
 * Where rivers join, a confluence: "Confluence of River Test and stream." The main river is named first.
 * Where a river divides: "Where the River Test divides. River Test slightly to the left, downstream. Upper Carrier on the right, downstream."
 * At the sea: "Mouth of the River Test, English Channel. River Test ends here."

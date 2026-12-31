@@ -113,11 +113,9 @@ class BorderAndCoast:
             name = say("network.border_other", other=other, side=self._side_word(not area_left))
         else:
             name = say("network.border_between", one=self._area_name(area), two=other)
-        if back:
-            return name, "", True
         go = network_mode.ahead(self.store.network, end.link, 0.0 if end.at_start else end.link.length_m,
                                 end.at_start, state.classes)
-        return name, self._border_where(go, area, area_left, state.classes), False
+        return name, self._border_where(go, area, area_left, state.classes), back
 
     # The coast (P5-T13o, P5-T13r) ---------------------------------------------------------------------------------
     # Each coast link has its land on its left and its sea on its right, going forwards. The land and the sea are said

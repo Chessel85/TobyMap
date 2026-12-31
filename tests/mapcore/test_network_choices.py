@@ -156,7 +156,7 @@ def test_the_way_you_came_is_in_the_round_as_back(town):
     _arrived_along_ash_road(town)
     town.run("move.east")                # Cedar Road
     r = town.run("move.east")
-    assert spoken(r) == ["Back, Ash Road, the way you came."]
+    assert spoken(r) == ["Back, Ash Road, the way you came, 250 metres, to a dead end."]
     assert town.world.heading == pytest.approx(270, abs=1)
     assert town.world.network.chosen.same(town.world.network.came)
 

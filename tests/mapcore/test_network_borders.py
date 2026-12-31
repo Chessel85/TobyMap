@@ -98,7 +98,8 @@ def test_the_choices_at_a_tripoint_are_the_borders_of_the_same_level(borders):
     _enter_by_west_sussex(borders)
     borders.run("move.north")
     said = [spoken(borders.run("move.east"))[0] for _ in range(3)]
-    assert sum("Back, West Sussex on the left, the way you came." == t for t in said) == 1
+    assert sum(bool(re.fullmatch(r"Back, West Sussex on the left, the way you came, [\d.]+ (kilo)?metres, to .+\.", t))
+               for t in said) == 1
     assert sum(bool(re.fullmatch(r"\w+, Surrey on the right, [\d.]+ kilometres, to where Bracknell Forest "
                                  r"begins\.", t)) for t in said) == 1
     third = [t for t in said if "between" in t]

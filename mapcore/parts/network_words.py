@@ -36,7 +36,7 @@ class NetworkWords:
 
     def _choice_words(self, end) -> str:
         """A link at a junction: "Chessel Avenue, 220 metres, to Westfield Road and Hill Lane.", or the way you
-        came, "Back, Spring Road, the way you came." The direction by the setting Network mode directions (P5-T2f,
+        came, "Back, Spring Road, the way you came, 140 metres, to Catherines Close." (P6-T101). The direction by the setting Network mode directions (P5-T2f,
         DP277): relative, first, "Right, Chessel Avenue, ...", measured from the way you faced on arrival (DP276);
         absolute, after the name, "Chessel Avenue, north-east, ...". A one-way street says which way the traffic
         goes, a dual carriageway says so (DP269, P5-T2g). At a roundabout, an exit says its number first, counted
@@ -47,19 +47,21 @@ class NetworkWords:
                                 end.at_start, state.classes)
         if network_mode.is_border(state.network_type):   # P5-T2l
             name, where, back = self._border_choice(end)
-            if back:
-                return say("network.choice_back", name=name)
             fields = dict(name=name, distance=words.distance_text(go.distance_m, self._units()), where=where)
+            if back:
+                return say("network.choice_back", **fields)
         elif state.network_type == "coast":   # P5-T13r
             name = self._coast_link(end.link, end.at_start)
-            if state.came is not None and state.came.same(Way(end.link.id, end.at_start)):
-                return say("network.choice_back", name=name)
             fields = dict(name=name, distance=words.distance_text(go.distance_m, self._units()),
                           where=self._coast_where(go))
+            if state.came is not None and state.came.same(Way(end.link.id, end.at_start)):
+                return say("network.choice_back", **fields)
         else:
             name = self._link_name(end.link)
             if state.came is not None and state.came.same(Way(end.link.id, end.at_start)):
-                return say("network.choice_back", name=self._flowing(name, end.link, end.at_start))
+                return say("network.choice_back", name=self._flowing(name, end.link, end.at_start),
+                           distance=words.distance_text(go.distance_m, self._units()),
+                           where=self._leads_to(go, name, state.classes, here=state.junction))
             here = self.store.network.junction(state.junction) if state.at_junction else None
             split = here is not None and network_mode.is_split_arm(here, end, state.classes)
             fields = dict(name=self._link_name_with(end.link, end.at_start, split),

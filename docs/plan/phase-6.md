@@ -1010,6 +1010,12 @@ From your request, 30 December 2026.
 
 * [x] P6-T100: two trial packs with the water of the Thames, the Severn, the Amazon and the Mississippi, and the design for rivers with width, docs/plan/p6-t100-river-width-design.md. Building it waits for format 7 ("For a future format 7", in Part 2). Requirements: DAT-1, LOC-2, NAV-5, VIS-1, INF-9, PCK-5. Opus.
 
+# Facing back in network mode
+
+From your request, 31 December 2026.
+
+* [x] P6-T101: at a junction in network mode, turning to face the way you came says its distance and where it leads, as every other road does: "Back, Spring Road, the way you came, 140 metres, to Catherines Close." The same on rivers, borders and the coast. Requirements: NAV-5. Opus.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

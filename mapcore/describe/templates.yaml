@@ -732,8 +732,9 @@ network:
   # "Chessel Avenue, north-east, 220 metres, to Westfield Road and Hill Lane."
   choice: "{direction}, {name}, {distance}, to {where}."
   choice_absolute: "{name}, {direction}, {distance}, to {where}."
-  # The way you came, among the choices.
-  choice_back: "Back, {name}, the way you came."
+  # The way you came, among the choices, with its distance and where it leads, as the others have (P6-T101):
+  # "Back, Spring Road, the way you came, 140 metres, to Catherines Close."
+  choice_back: "Back, {name}, the way you came, {distance}, to {where}."
   # A link's name in a choice, with what it is (DP269, P5-T2g): "Market Street, one way, against the traffic".
   # One-way streets can be travelled both ways. A dual carriageway is said once, as one road.
   one_way_with: "{name}, one way, with the traffic"
@@ -757,7 +758,7 @@ network:
   to_left_out: "the end of the main roads"
   # A river says which way the water goes, along the way you face (P5-T4a): "River Kennet, downstream". Also on
   # entering part way, turning round there, and in the way back (P5-T13l): "Network mode. River Test, downstream,
-  # 330 metres ahead to Upper Carrier."; "Back, River Test, upstream, the way you came."
+  # 330 metres ahead to Upper Carrier."; "Back, River Test, upstream, the way you came, 330 metres, to a dead end."
   downstream: "{name}, downstream"
   upstream: "{name}, upstream"
   # Where a river flowing down leads (P5-T4b): the main river, "where Foudry Brook joins"; the one that joins it,
@@ -851,7 +852,8 @@ network:
   border_still: "{other} still on the {side}."
   border_ends_here: "The border ends here."
   # The area on the other side, as a link's name among the choices at a tripoint, on its side going along that link:
-  # "Right, Kent on the left, 30 kilometres, to where Sussex begins."; "Back, Surrey on the right, the way you came."
+  # "Right, Kent on the left, 30 kilometres, to where Sussex begins."; "Back, Surrey on the right, the way you came, 12
+  # kilometres, to where London begins."
   border_other: "{other} on the {side}"
   # A third border at a tripoint, by the two areas it separates, the one it takes you round first: "Right, between
   # Surrey and Kent, 12 kilometres, to where London begins."
@@ -881,7 +883,7 @@ network:
   # Arriving where the coast goes no further, as at the edge of a regional pack's coverage.
   coast_ends: "End of the coast"
   # A link of the coast among the choices at a tripoint or mouth, by the land beside it going along it: "Back, coast,
-  # Portsmouth on the right, the way you came."
+  # Portsmouth on the right, the way you came, 2.2 kilometres, to a river mouth."
   coast_link: "coast, {land} on the {side}"
   # Space (Where am I) in network mode (P5-T2o, NAV-11, UX 5.5): the junction or the place along the link as on
   # arrival, then the place: "Junction of Spring Road and Catherines Close. Spring Road continues ahead. Catherines

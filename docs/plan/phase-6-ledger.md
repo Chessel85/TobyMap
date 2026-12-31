@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+31 December 2026: P6-T101 done, at the PO's request (NAV-5): in network mode, the way you came says its distance and where it leads, as the other links at a junction do. Only the words changed, in the core, so both versions have it. No pack changes.
+
 31 December 2026: P6-T81 done, at the PO's request (INF-1, NAV-5, DMT-1): the World, Louisville and San Diego packs built again, so each country's own words for its levels are in them. Pack version 2026.6.2, format 6. Tried by the PO and published the same day, at the PO's word.
 
 * Published by hand, as `mapdata publish` is still to do: each pack uploaded under a temporary name, downloaded again and its checksum checked, then swapped with the old one; the swap and the new catalogue.json took 5 seconds. England stays at 2026.6.1. The release notes say what is new.

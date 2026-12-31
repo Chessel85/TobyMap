@@ -819,6 +819,14 @@ A list only, begun on 24 December 2026 at your request. Nothing here is built, a
    * The format document must say so where it describes a search row, as what the field holds changes.
    * Test: the row of every continent has no words after the name, and the rows of rivers and countries are unchanged.
    * TobyMap's own rule, in Store.search, stays for as long as it reads format 6.
+5. **Views instead of scales in the pack**, to be considered, asked for by you on 31 December 2026. Not decided. Requirements: NAV-13, SCP-7, PCK-5.
+   * Why: TobyMap now says a view, the distance across (P6-T110), but a pack still holds the scale, half of it. So the data manager's numbers are half of those you hear.
+   * What would change in the pack: each layer's min_zoom_m and max_zoom_m, and each feature's shown_from_km, with its column in the feature table. The drawing levels' zooms, and a layer's min_size, a share of the scale, are to be checked too.
+   * New names are safer than the old names with doubled numbers, such as min_view_m, max_view_m and shown_from_view_km, so a number can never be read the wrong way.
+   * With it would go the data manager's side: the layer and pack settings files, tune-scales, the quality report and the guide.
+   * To decide as well: whether TobyMap itself keeps the view, in saved settings, bookmark files and map types. Files already saved must still open with the right range.
+   * What you see and hear would not change, nor would the pack's size.
+   * Decide after you have used views for a while.
 
 ## Related things
 

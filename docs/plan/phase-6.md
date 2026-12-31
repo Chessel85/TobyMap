@@ -889,7 +889,7 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 ## Settings and dialogs
 
 * Wishlist: in the Earcons tab, when an earcon is unticked, its volume, sound file and other controls are unavailable, so Tab goes from the list straight to OK.
-* Wishlist: in the Layers dialog, the minimum scale list starts with "No limit" then goes up; the maximum scale list starts with "No limit" then goes down.
+* Wishlist: in the Layers dialog, the minimum scale list starts with "No limit" then goes up; the maximum scale list starts with "No limit" then goes down. Done in P6-T109, with new names.
 * DP299 (agreed): Up can stop beside the road at the layers of places you tick under "Stop beside the road at", all off at first, within 15 metres of the road. Kept as built.
 
 ## Speed and the map
@@ -1044,6 +1044,12 @@ From your request, 31 December 2026.
 From your request, 31 December 2026.
 
 * [x] P6-T108: with Num Lock on, the number pad's digits step over the map in eight directions in north-fixed, as in Roaming: 7 north-west, 8 north, 9 north-east, 4 west, 6 east, 1 south-west, 2 south and 3 south-east. 5 does nothing. Requirements: NAV-1, NAV-14. Opus.
+
+# The scale range of a layer
+
+From your request, 31 December 2026. You want to discuss scale more later.
+
+* [x] P6-T109: in a layer's settings, "Maximum scale" is now "Closest scale shown" and "Minimum scale" is "Farthest scale shown". Each list starts with "No limit"; the closest then goes up from the smallest distance, and the farthest goes down from the largest. Requirements: SCP-7. Opus.
 
 # Part 4: after batch 1
 

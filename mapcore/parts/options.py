@@ -257,7 +257,9 @@ class OptionCommands:
                          for l in group["layers"])
         return Response(dialog={
             "kind": "layers", "title": data["title"], "groups": data["groups"], "text": "\n".join(lines),
-            "zooms": zooms, "every_zoom": every,
+            # The closest scale's list goes up from the smallest distance, the farthest's down from the largest, so
+            # after "No limit" comes the choice nearest to it (P6-T109).
+            "zooms": zooms, "zooms_farthest": zooms[::-1], "every_zoom": every,
             "earcons": [{"event": e["event"], "label": e["label"]} for e in earcon_list()],
             "words": {k: say(f"layers.{k}") for k in ("settings_button", "settings_title", "min_zoom", "max_zoom",
                                                       "crossing", "layer_sound", "no_sound", "list",

@@ -814,8 +814,8 @@ class LayerSettingsDialog(QDialog):
         self.setWindowTitle(words["settings_title"].format(layer=layer["name"]))
         layout = QVBoxLayout(self)
         form = QFormLayout()
-        self.min_zoom = self._zoom_box(dialog, words["min_zoom"], layer["min_zoom_m"] or 0.0, 0.0)
-        self.max_zoom = self._zoom_box(dialog, words["max_zoom"], layer["max_zoom_m"], None)
+        self.min_zoom = self._zoom_box(dialog, "zooms", words["min_zoom"], layer["min_zoom_m"] or 0.0, 0.0)
+        self.max_zoom = self._zoom_box(dialog, "zooms_farthest", words["max_zoom"], layer["max_zoom_m"], None)
         self.crossing = QComboBox()
         self.crossing.setAccessibleName(words["crossing"])
         self.crossing.addItem(words["no_sound"], None)
@@ -850,13 +850,13 @@ class LayerSettingsDialog(QDialog):
         self.min_zoom.setFocus()
 
     @staticmethod
-    def _zoom_box(dialog: dict, name: str, current, none_value) -> QComboBox:
-        """A choice of the zoom list, with "no limit" first. The core's list already holds any zoom
+    def _zoom_box(dialog: dict, zooms: str, name: str, current, none_value) -> QComboBox:
+        """A choice of one of the core's zoom lists, with "no limit" first. The list already holds any zoom
         a layer has that is not one of the usual ones, such as one a pack chose."""
         box = QComboBox()
         box.setAccessibleName(name)
         box.addItem(dialog["every_zoom"], none_value)
-        for z in dialog["zooms"]:
+        for z in dialog[zooms]:
             box.addItem(z["label"], z["value"])
         box.setCurrentIndex(max(0, box.findData(current)))
         return box

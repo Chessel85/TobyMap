@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.43, 31 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.44, 31 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.44
+
+From your request of 31 December 2026 (task P6-T109).
+
+* SCP-7: the two ends of a layer's scale range are called the closest scale shown and the farthest scale shown, no longer the maximum and minimum, and each list starts with "No limit", then the choice nearest to it.
 
 ## Changes in version 0.43
 
@@ -434,7 +440,7 @@ The high level requirements document stays the product owner's own statement of 
   * its name, as heard in the layers list, and the group it belongs to, such as Transport or Boundaries
   * which features it contains, chosen by the pipeline
   * how it is drawn on the visual map in each theme
-  * its zoom range, from its maximum zoom to its minimum zoom: the zooms at which it is visible and said (NAV-13, DP160). The maximum zoom is the closest, the smaller distance (P2-T18c). For example, motorways are visible at every zoom, and bus stops only when zoomed in to 1 km or closer.
+  * its scale range, from the closest scale shown, the smaller distance, to the farthest scale shown, the larger: the scales at which it is visible and said (NAV-13, DP160; P6-T109). For example, motorways are visible at every zoom, and bus stops only when zoomed in to 1 km or closer.
   * for an area layer, its minimum size: how large an area must be, compared with the view, to count as visible (NAV-13, DP80)
   * its sounds: the crossing earcon, played when a step crosses one of its lines, or the border of one of its areas; the sound used for its features in look around and "hear its direction"; and the ding when one is passed while driving
   * whether it is a network type in network mode (NAV-5), and whether its points can be stop points (NAV-6)
@@ -442,6 +448,7 @@ The high level requirements document stays the product owner's own statement of 
 * Acceptance criteria:
   * The graticule layer (DAT-13) is added by configuration alone, with no code that is specific to it.
   * Changing a layer's crossing earcon in the layers list changes the sound for that layer only.
+  * In a layer's settings, "Closest scale shown" lists "No limit", then the distances from the smallest up; "Farthest scale shown" lists "No limit", then the distances from the largest down (P6-T109).
   * Given a crossing earcon, the Countries layer plays it when a step goes from one country into another, or into or out of the sea beyond every country. A step that leaves a country and comes back into it within the same step plays nothing.
 
 ---

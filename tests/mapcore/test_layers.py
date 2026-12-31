@@ -325,8 +325,7 @@ def test_the_layers_command_has_its_key_and_gives_the_dialog_its_words_and_choic
                                                                      "Bookmarks"]
     assert d["every_zoom"] == "No limit" and {"value": 1000.0, "label": "1 kilometre"} in d["zooms"]
     assert "line_crossing" in {e["event"] for e in d["earcons"]}
-    # The closest zoom, the smaller distance, is the maximum zoom (P2-T18c, the PO swapped them).
-    assert d["words"]["min_zoom"] == "Maximum scale" and d["words"]["max_zoom"] == "Minimum scale"
+    assert d["words"]["min_zoom"] == "Closest scale shown" and d["words"]["max_zoom"] == "Farthest scale shown"
     assert d["words"]["crossing"] == "Sound when a line or border of this layer is crossed"
     assert d["words"]["settings_button"] and d["words"]["ok"] == "OK" and d["words"]["cancel"] == "Cancel"
     assert "Countries, on" in d["text"].split("\n")
@@ -340,11 +339,18 @@ def test_a_layers_own_zoom_outside_the_list_comes_with_its_words_from_the_core(s
     assert [z["value"] for z in zooms] == sorted(z["value"] for z in zooms)
 
 
+def test_the_farthest_scales_list_goes_down_from_the_largest_distance(session):
+    # After "No limit" comes the choice nearest to it, in both lists (P6-T109).
+    d = session.run("layers.open").dialog
+    assert d["zooms"][0]["value"] < d["zooms"][-1]["value"]
+    assert d["zooms_farthest"] == d["zooms"][::-1]
+
+
 def test_a_range_check_says_what_is_wrong(session):
     assert not session.run("layers.check", low=0, high=None).error
     assert not session.run("layers.check", low=1000, high=5000).error
     assert session.run("layers.check", low=5000, high=1000).error == \
-        "The maximum scale must not be a larger distance than the minimum scale."
+        "The closest scale shown must not be a larger distance than the farthest scale shown."
 
 
 def test_several_changes_to_a_layer_are_judged_together(session):

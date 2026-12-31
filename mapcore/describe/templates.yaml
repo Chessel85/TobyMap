@@ -964,17 +964,16 @@ layers:
   list: "Layers"
   settings_button: "Settings for this layer"
   settings_title: "Settings for {layer}"
-  # The closest zoom a layer is shown at, the smaller distance, is its maximum zoom, and the
-  # farthest its minimum zoom: zoomed in most is the most zoom (glossary; P2-T18c, the PO's
-  # choice). The keys stay min_zoom and max_zoom, the smaller and larger distance, as stored.
-  min_zoom: "Maximum scale"
-  max_zoom: "Minimum scale"
+  # Never "maximum" and "minimum": on paper a larger scale is closer in, but here a larger distance
+  # is farther out (P6-T109). The keys stay min_zoom and max_zoom, the smaller and larger distance, as stored.
+  min_zoom: "Closest scale shown"
+  max_zoom: "Farthest scale shown"
   every_zoom: "No limit"
   # For an area layer, such as Countries, its border (P2-T17i).
   crossing: "Sound when a line or border of this layer is crossed"
   layer_sound: "Sound of this layer's features in look around and Hear its direction"
   no_sound: "No sound"
-  range_error: "The maximum scale must not be a larger distance than the minimum scale."
+  range_error: "The closest scale shown must not be a larger distance than the farthest scale shown."
   item_off: "{layer}, off"
   item_on: "{layer}, on"
   # Whether the layer's areas have their outlines drawn on the map (P3-T23, DP198).

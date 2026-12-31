@@ -1059,6 +1059,9 @@ def test_a_layers_settings_change_its_zoom_range_and_a_wrong_range_is_refused_al
     box = LayerSettingsDialog(dialog, layer, dialog.dialog, dialog._check, speak=window.announcer.speak)
     qtbot.addWidget(box)
     assert box.max_zoom.currentText() == "100 kilometres"
+    closest, farthest = ([c.itemText(i) for i in range(c.count())] for c in (box.min_zoom, box.max_zoom))
+    assert closest[0] == farthest[0] == "No limit" and closest[1:] == farthest[:0:-1]   # P6-T109
+    assert box.min_zoom.itemData(1) < box.min_zoom.itemData(2) and box.max_zoom.itemData(1) > box.max_zoom.itemData(2)
     box.min_zoom.setCurrentIndex(box.min_zoom.findData(250000))
     box.ok_button.click()      # the minimum zoom is larger than the maximum
     assert "must not be a larger distance" in box.message.text() and window.announcer.texts[-1] == box.message.text()

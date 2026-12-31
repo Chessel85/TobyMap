@@ -846,7 +846,7 @@ function openLayers(d) {
     client.send({ type: "run", commands, width, height }).then((r) => closeWithAnswer(box, [r])).catch(showError);
   };
 
-  const zoomSelect = (name, value, none) => {
+  const zoomSelect = (name, value, none, zooms) => {
     const sel = document.createElement("select");
     sel.setAttribute("aria-label", name);
     const add = (v, text) => {
@@ -856,7 +856,7 @@ function openLayers(d) {
       sel.append(o);
     };
     add(none, d.every_zoom);
-    for (const z of d.zooms) add(z.value, z.label);
+    for (const z of zooms) add(z.value, z.label);
     sel.value = JSON.stringify(value === undefined ? none : value);
     return sel;
   };
@@ -872,8 +872,8 @@ function openLayers(d) {
       label.append(text + " ", control);
       return label;
     };
-    const minZoom = zoomSelect(d.words.min_zoom, l.min_zoom_m || 0, 0);
-    const maxZoom = zoomSelect(d.words.max_zoom, l.max_zoom_m, null);
+    const minZoom = zoomSelect(d.words.min_zoom, l.min_zoom_m || 0, 0, d.zooms);
+    const maxZoom = zoomSelect(d.words.max_zoom, l.max_zoom_m, null, d.zooms_farthest);
     const crossing = document.createElement("select");
     crossing.setAttribute("aria-label", d.words.crossing);
     for (const [v, text] of [[null, d.words.no_sound], ...d.earcons.map((e) => [e.event, e.label])]) {

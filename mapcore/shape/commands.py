@@ -156,14 +156,14 @@ class ShapeCommands(RoamCommands, TraceCommands, RouteCommands):
         return {"panel": self.shape.panel_shown, "title": self.map_label(), "name": self.shape.area.name,
                 "busy": busy, "keys": self._map_region()}
 
-    def _shape_scale(self) -> str:
-        """The scale, said as the main map says it (P6-T32)."""
-        return words.distance_text(self.shape.zoom_m, self._units())
+    def _shape_view_said(self) -> str:
+        """The view, said as the main map says it (P6-T32)."""
+        return words.view_text(self.shape.zoom_m, self._units())
 
     def _shape_position(self) -> str:
-        """ "Scale 200 kilometres. Position 2 in and 3 down in grid 3 by 3." (P6-T32, P6-T33)"""
+        """ "View 200 kilometres. Position 2 in and 3 down in grid 3 by 3." (P6-T32, P6-T33)"""
         s = self.shape
-        return say("shape_mode.view", scale=self._shape_scale(),
+        return say("shape_mode.view", view=self._shape_view_said(),
                    position=say("shape_mode.position", across=s.grid_col + 1, down=s.grid_row + 1, size=s.grid_size))
 
     def _shape_position_said(self, **_a):
@@ -205,7 +205,7 @@ class ShapeCommands(RoamCommands, TraceCommands, RouteCommands):
         r = self.Response(redraw=True, panel_stale=True, menus_changed=True, focus={"region": "map"})
         done = self._shape_work(r)
         entered = "shape_mode.entered_turned" if self.settings["shape_turned"] else "shape_mode.entered"
-        text = say(entered, name=area.name, scale=self._shape_scale())
+        text = say(entered, name=area.name, view=self._shape_view_said())
         if done:
             text += " " + self.shape.described[0]["words"] if self.shape.described else ""
         else:
@@ -424,13 +424,13 @@ class ShapeCommands(RoamCommands, TraceCommands, RouteCommands):
         self._shape_fit_view()
         if traced is not None:   # it goes on round the whole edge from where it had reached (P6-T57)
             self._shape_trace_into(traced)
-        scale = self._shape_scale()
+        view = self._shape_view_said()
         if s.choice == "whole":
-            text = self._shape_said("fit", scale=scale)
+            text = self._shape_said("fit", view=view)
         else:   # "All of Kodiak Island again.", "All of the mainland again."
             part = self._shape_part(s.part) if s.choice == "part" else None
             what = self._shape_part_words(part) if part is not None else self._shape_choice_words()
-            text = say("shape_mode.fit_part", what=what, scale=scale)
+            text = say("shape_mode.fit_part", what=what, view=view)
         if traced is not None:
             self._shape_drive_wait(text)
         return self.Response(redraw=True).speak(text, ASSERTIVE)

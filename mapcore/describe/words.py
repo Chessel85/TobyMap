@@ -22,6 +22,16 @@ def distance_text(metres: float, system: str = "metric") -> str:
     return f"{d.value} {_unit(d.unit, d.value)}"
 
 
+def view_text(zoom_m: float, system: str = "metric") -> str:
+    """A view, as said and shown: how much of the world is seen across, "10 kilometres" (P6-T110). It is twice the
+    distance kept, which goes from where you are to the edge of the view and is what everything else measures by."""
+    across = 2 * zoom_m
+    if system == "imperial" and across < formats.METRES_PER_MILE / 2:   # "500 yards", not "0.3 miles"
+        yards = str(round(across / formats.METRES_PER_YARD / 10) * 10)
+        return f"{yards} {_unit('yd', yards)}"
+    return distance_text(across, system)
+
+
 def name_after_of(name: str) -> str:
     """A name as said after "of": "the United Kingdom", "the Isle of Wight", "the Gambia", but "France"
     (P3-T17). A name takes "the" when it has one of the words in templates.yaml, details, the_words."""

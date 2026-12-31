@@ -1009,7 +1009,7 @@ function openReferenceAreas(d) {
   list.focus();
 }
 
-// The map views (P3-T23, P3-T28h, P4-T14g; ACC-7): a list open on the view in use, Add, Save changes, Rename and
+// The map types (P3-T23, P3-T28h, P4-T14g; ACC-7): a list open on the view in use, Add, Save changes, Rename and
 // Delete buttons, OK and Cancel. The core keeps the changes in a copy; OK sends views.apply with the chosen
 // line, which keeps them, and Cancel, or Escape, sends nothing. Add and Rename swap the box's body for a name field and back.
 // Every word comes from the core.
@@ -1603,7 +1603,7 @@ function openBookmarkManager(d) {
     field.select();
   };
 
-  const zoomSelect = (name, value, none) => {
+  const zoomSelect = (name, value, none, zooms) => {
     const sel = document.createElement("select");
     sel.setAttribute("aria-label", name);
     const add = (v, text) => {
@@ -1613,7 +1613,7 @@ function openBookmarkManager(d) {
       sel.append(o);
     };
     add(none, d.every_zoom);
-    for (const z of d.zooms) add(z.value, z.label);
+    for (const z of zooms) add(z.value, z.label);
     sel.value = JSON.stringify(value === undefined ? none : value);
     return sel;
   };
@@ -1628,8 +1628,8 @@ function openBookmarkManager(d) {
       l.append(text + " ", control);
       return l;
     };
-    const min = zoomSelect(words.min_zoom, item.min_zoom_m || 0, 0);
-    const max = zoomSelect(words.max_zoom, nullable(item.max_zoom_m), null);
+    const min = zoomSelect(words.min_zoom, item.min_zoom_m || 0, 0, d.zooms);
+    const max = zoomSelect(words.max_zoom, nullable(item.max_zoom_m), null, d.zooms_farthest);
     min.id = "bm-zoom-min";
     max.id = "bm-zoom-max";
     const message = document.createElement("p");

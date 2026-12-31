@@ -1179,14 +1179,14 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
                             for n, t in c["labels"][state].items()]}
 
     def _button_tooltip(self, name: str, label: str, c: dict) -> str:
-        """The two zoom buttons say the scale each goes to (DP245); the others have no tooltip."""
+        """The two zoom buttons say the view each goes to (DP245); the others have no tooltip."""
         if name not in ("zoom.in", "zoom.out"):
             return ""
         w = self.world
         i = w.zoom_index + (-1 if name == "zoom.in" else 1)
         if not 0 <= i < len(w.zoom_list):
             return c["tooltip_zoom_end"].format(label=label, end=c["tooltip_end_in" if name == "zoom.in" else "tooltip_end_out"])
-        return c["tooltip_zoom"].format(label=label, scale=words.distance_text(w.zoom_list[i], self._units()))
+        return c["tooltip_zoom"].format(label=label, view=words.view_text(w.zoom_list[i], self._units()))
 
     def _repeat(self, **_a) -> Response:
         return Response().speak(self.last_spoken or say("history.nothing_to_repeat"), ASSERTIVE)

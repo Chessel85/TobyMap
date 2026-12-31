@@ -250,6 +250,20 @@ def test_ctrl_shift_b_opens_the_manager_with_its_buttons_in_tab_order(page, site
     app.wait_for_function("!document.getElementById('bookmarkmanagerdialog').open")
 
 
+def test_a_lists_view_range_has_the_layers_lists_and_is_set(page, site_url):
+    """P6-T110: Minimum view goes up from the smallest, Maximum view down from the largest."""
+    app = open_with(page, site_url, bookmarks_text())
+    open_manager(app)
+    app.click("#bm-zoom")
+    lowest, highest = (app.locator(f"#{n} option").all_text_contents() for n in ("bm-zoom-min", "bm-zoom-max"))
+    assert lowest[:2] == ["No limit", "200 metres"] and highest[:2] == ["No limit", "20,000 kilometres"]
+    assert app.get_attribute("#bm-zoom-min", "aria-label") == "Minimum view"
+    assert app.get_attribute("#bm-zoom-max", "aria-label") == "Maximum view"
+    app.select_option("#bm-zoom-max", label="100 kilometres")
+    app.click("#bm-zoom-ok")
+    app.wait_for_function("document.querySelector('#bm-list [aria-selected=true]')?.textContent.includes('view up to 100 kilometres')")
+
+
 def test_the_route_check_box_marks_the_chosen_list_and_ok_writes_it(page, site_url):
     text = bookmarks_text()
     app = open_with(page, site_url, text)

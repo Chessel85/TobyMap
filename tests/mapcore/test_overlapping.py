@@ -248,7 +248,7 @@ def test_a_line_lists_the_areas_it_passes_through_in_order_from_its_start_with_s
 
 
 def test_a_lines_areas_can_be_sorted_and_come_back_to_their_order_from_its_start(test_pack):
-    """At Scale 1,000 kilometres Büsingen am Hochrhein, a few kilometres across, is too small to be shown (DP231)."""
+    """At View 2,000 kilometres Büsingen am Hochrhein, a few kilometres across, is too small to be shown (DP231)."""
     s = _session(test_pack, dict(IN_SWITZERLAND, zoom_m=1000000), RHINE)
     s.panel_sorts[PASSES] = "natural"
     assert [i["name"] for i in _passes(_group(s))] == ["Switzerland", "Germany", "France"]
@@ -387,7 +387,7 @@ def _report_ids(s, line):
 
 
 def test_an_area_lists_only_what_has_some_part_in_the_map_window(test_pack):
-    """At Scale 2.5 kilometres in Winchester, the New Forest National Park and the River Itchen's crossing of
+    """At View 5 kilometres in Winchester, the New Forest National Park and the River Itchen's crossing of
     Hampshire's border, by Southampton, are outside the map window, so neither is listed. A last line, Run report,
     holds everything that overlaps Hampshire, with no window or scale limit."""
     s = _session(test_pack, dict(IN_HAMPSHIRE, zoom_m=2500), HAMPSHIRE)
@@ -399,7 +399,7 @@ def test_an_area_lists_only_what_has_some_part_in_the_map_window(test_pack):
 
 
 def test_a_crossing_line_lists_only_its_crossings_in_the_map_window(test_pack):
-    """The River Itchen crosses Southampton's border twice, kilometres apart. At Scale 2.5 kilometres at one
+    """The River Itchen crosses Southampton's border twice, kilometres apart. At View 5 kilometres at one
     crossing, only that one is in the window: it is listed, and opened, only it."""
     s = _session(test_pack, IN_SOUTHAMPTON, SOUTHAMPTON)
     points = dict((i, p) for i, p in s.store.relationships(SOUTHAMPTON)["crossed_at"])[ITCHEN]
@@ -424,7 +424,7 @@ def test_a_layer_outside_its_scale_range_is_left_out_and_in_the_report(test_pack
 
 
 def test_a_subgroup_with_more_than_is_shown_ends_with_run_report(test_pack):
-    """The Rhine at Scale 1,000 kilometres: Büsingen am Hochrhein is too small to be shown, so Passes through
+    """The Rhine at View 2,000 kilometres: Büsingen am Hochrhein is too small to be shown, so Passes through
     lists three, then Run report, which holds all four."""
     s = _session(test_pack, dict(IN_SWITZERLAND, zoom_m=1000000), RHINE)
     children = _heading(_group(s), "Passes through ")["children"]

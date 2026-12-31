@@ -4,7 +4,7 @@ The build stores where each line is crossed by another (the line-crossings stage
 each point with its kind: bridge, tunnel, culvert, ford or level crossing, and where it joins another: junction,
 flows into, or meets (the PO, 11 December 2026). A line's Overlapping group lists them
 under "Crossed by", nearest first, said with the kind: "B3330, on a bridge over it, 40 metres north". Only those
-in the map window, of lines shown at this scale; the Run report holds every line crossing it. The test pack has
+in the map window, of lines shown at this zoom level; the Run report holds every line crossing it. The test pack has
 only two lines, the River Itchen and the Rhine, so the stored crossings are made up here.
 """
 import pytest

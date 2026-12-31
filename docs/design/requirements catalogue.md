@@ -1,6 +1,15 @@
 # Requirements Catalogue
 
-Version 0.44, 31 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.45, 31 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.45
+
+From your request of 31 December 2026 (task P6-T110).
+
+* NAV-13: how much of the world you see is called the view, and is said as the distance across: "View 10 kilometres", where it was "Scale 5 kilometres". You zoom in and out. What is seen, heard and listed is as before. Where another requirement gives a zoom distance, it is half the view.
+* NAV-2: the option is "Link step to view".
+* SCP-7, USR-3: the two ends of a layer's or a bookmark list's view range are Minimum view and Maximum view.
+* VIS-1, LOC-2: map views are called map types.
 
 ## Changes in version 0.44
 
@@ -440,7 +449,7 @@ The high level requirements document stays the product owner's own statement of 
   * its name, as heard in the layers list, and the group it belongs to, such as Transport or Boundaries
   * which features it contains, chosen by the pipeline
   * how it is drawn on the visual map in each theme
-  * its scale range, from the closest scale shown, the smaller distance, to the farthest scale shown, the larger: the scales at which it is visible and said (NAV-13, DP160; P6-T109). For example, motorways are visible at every zoom, and bus stops only when zoomed in to 1 km or closer.
+  * its view range, from its minimum view to its maximum view: the views in which it is visible and said (NAV-13, DP160; P6-T110). For example, motorways are visible in every view, and bus stops only in views of 2 km or less.
   * for an area layer, its minimum size: how large an area must be, compared with the view, to count as visible (NAV-13, DP80)
   * its sounds: the crossing earcon, played when a step crosses one of its lines, or the border of one of its areas; the sound used for its features in look around and "hear its direction"; and the ding when one is passed while driving
   * whether it is a network type in network mode (NAV-5), and whether its points can be stop points (NAV-6)
@@ -448,7 +457,7 @@ The high level requirements document stays the product owner's own statement of 
 * Acceptance criteria:
   * The graticule layer (DAT-13) is added by configuration alone, with no code that is specific to it.
   * Changing a layer's crossing earcon in the layers list changes the sound for that layer only.
-  * In a layer's settings, "Closest scale shown" lists "No limit", then the distances from the smallest up; "Farthest scale shown" lists "No limit", then the distances from the largest down (P6-T109).
+  * In a layer's settings, "Minimum view" lists "No limit", then the views from the smallest up; "Maximum view" lists "No limit", then the views from the largest down. A bookmark list's are the same (P6-T110).
   * Given a crossing earcon, the Countries layer plays it when a step goes from one country into another, or into or out of the sea beyond every country. A step that leaves a country and comes back into it within the same step plays nothing.
 
 ---
@@ -845,7 +854,7 @@ The high level requirements document stays the product owner's own statement of 
   * the hearing range (SON-9)
   * with the window's size, how far Nearby (INF-7), look around (SON-4) and Contained by reach: what is in the map window (P4-T17az)
   * which features are visible, and so which appear in Contained by, Nearby, and Passed over (ANN-7)
-* The zoom is given as a distance, the view radius. "Zoom 5 kilometres" means that everything within 5 km of the location is in view and in hearing range. Changing the size of the window never changes what is in hearing range (DP76). Nearby, look around and Contained by follow the map window instead, so a larger window lists more (the PO, 1 December 2026; P4-T17az, DP230).
+* The view is said as the distance across it, with you in the middle. "View 10 kilometres" means that everything within 5 km of the location is in view and in hearing range (P6-T110). That 5 km, half the view, is the zoom distance, or view radius, which the rules below measure by. Changing the size of the window never changes what is in hearing range (DP76). Nearby, look around and Contained by follow the map window instead, so a larger window lists more (the PO, 1 December 2026; P4-T17az, DP230).
 * The visual map has a fixed scale for each zoom, as on paper: the zoom distance is always drawn the same distance from the centre, so a bigger window shows more map round the edges, beyond the view radius (DP138). V says how much map the window shows.
 * In imperial units the zoom and step lists have their own round sizes, in yards and miles. Switching units moves to the nearest size in the other list (DP136).
 * A feature is visible when all of these are true:
@@ -855,12 +864,12 @@ The high level requirements document stays the product owner's own statement of 
   * for an area, it is large enough to see at this zoom: its width is at least its layer's minimum size, by default 2% of the zoom distance (proposed, DP80). At a 5 km zoom, a 50 m pond is not visible, but a 200 m lake is.
   * for a point or a line, the zoom is no wider than its shown from scale, where the pack gives it one (DP237, P4-T17bh): the widest scale at which it is shown, worked out when the pack is built so a view holds about 25 features of one layer, the most important first. Search, Bookmarks, the Run report dialog and "where am I" are never limited by it, and Contained by's report holds the features it leaves out.
 * Acceptance criteria:
-  * The available zooms are 100 m, 250 m, 500 m, 1 km, 2.5 km, 5 km, 10 km, 25 km, 50 km, 100 km, 250 km, 500 km, 1000 km, 2500 km and 10,000 km (DP79). At 10,000 km the whole hemisphere is in view. The list can be edited in settings.
-  * One pair of keys zooms in and out, and announces it, for example "Zoom 5 kilometres". The step size does not change unless it is linked (NAV-2).
+  * The available views are 200 m, 500 m, 1 km, 2 km, 5 km, 10 km, 20 km, 50 km, 100 km, 200 km, 500 km, 1,000 km, 2,000 km, 5,000 km and 20,000 km (DP79, P6-T110). At 20,000 km the whole hemisphere is in view. The list can be edited in settings.
+  * One pair of keys zooms in and out, and announces the view, for example "View 10 kilometres". The step size does not change unless it is linked (NAV-2).
   * Zooming the visual map with the mouse wheel or a pinch changes the zoom to the nearest value in the list, and the new zoom is announced.
-  * With the zoom at 5 km, a feature 4 km away is heard and is in view whether the window is maximised or half the width of the screen.
+  * In a view of 10 km, a feature 4 km away is heard and is in view whether the window is maximised or half the width of the screen.
   * Imperial equivalents are used when imperial units are selected.
-  * At Scale 25 kilometres over Somerset, about 25 villages are drawn and listed, not all of the hundreds in view; at Scale 5 kilometres over Taunton, the hamlets round it too (DP237). Built: P4-T17bh, needs the England pack rebuilt.
+  * In a view of 50 kilometres over Somerset, about 25 villages are drawn and listed, not all of the hundreds in view; in a view of 10 kilometres over Taunton, the hamlets round it too (DP237). Built: P4-T17bh, needs the England pack rebuilt.
 
 ### NAV-14 Driving
 * Outcome: A user can move continuously instead of in steps, at a speed they choose, in network mode or stepping mode.
@@ -912,7 +921,7 @@ The high level requirements document stays the product owner's own statement of 
   * The list covers the most recent move only.
   * Building the list never delays the location announcement (NFR-1).
   * A key pressed while the list is being built is answered within 0.15 seconds of when it would be with nothing running, on the desktop and the web (NFR-1, DP233).
-  * After a 30 km hold at Scale 2.5 kilometres with the group closed and its earcon off, opening the group lists the whole hold within about a second.
+  * After a 30 km hold in a view of 5 kilometres with the group closed and its earcon off, opening the group lists the whole hold within about a second.
 
 ### ANN-3 Fast key repeat
 * Outcome: When the user holds down or rapidly presses a movement key, speech does not fall behind. Only the latest position is spoken.

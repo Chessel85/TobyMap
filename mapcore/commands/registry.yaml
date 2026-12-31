@@ -107,7 +107,7 @@ commands:
   - {name: step.smaller, label: Smaller step, region: map}
   # S, from the PO's note on checklist 13.6. On the map only, so letters in the Information panel
   # still go to the item starting with that letter.
-  - {name: step.link, label: Link step to scale, region: map, toggle: true}
+  - {name: step.link, label: Link step to view, region: map, toggle: true}
   # Orientation and turning (NAV-3, NAV-11, NAV-12). Left and Right also turn, in the facing orientations.
   - {name: orientation.cycle, label: "Change orientation: north-fixed, cardinal facing, free facing", region: map}
   # Every key that goes round a list goes back with Shift (P2-T17l, the PO's note on desktop checklist 4.4).
@@ -137,8 +137,8 @@ commands:
   - {name: browse.open, label: List every feature of a kind in the current feature, region: global}
   # The layers list (SCP-6, SCP-7).
   - {name: layers.open, label: Layers, region: global}
-  # Map views (P3-T23, DP198): the political and physical views and your own.
-  - {name: views.open, label: Map views, region: global}
+  # Map types (P3-T23, DP198; called map views until P6-T110): Political, Physical and your own.
+  - {name: views.open, label: Map types, region: global}
   # The bookmark manager and the bookmark list dialog (P4-T8e; USR-3, DP219 point 7). The list dialog has no key: it opens
   # from the manager's Open list button and from the Map menu, on the list used last.
   - {name: bookmark.manager_open, label: Bookmark manager, region: global}
@@ -170,14 +170,14 @@ commands:
   # mode from the Information panel too; its Close button sends it as well (ACC-7).
   - {name: shape.toggle, label: Shape mode, region: global, toggle: true}
   # Shape mode's own keys, on the map while it is on (region shape): the map's keys do not work there.
-  - {name: shape.zoom_out, label: "Larger scale in shape mode: the grid position this one is in", region: shape}
-  - {name: shape.zoom_in, label: "Smaller scale in shape mode: the scale divided by 3", region: shape}
+  - {name: shape.zoom_out, label: "Zoom out in shape mode: to the grid position this one is in", region: shape}
+  - {name: shape.zoom_in, label: "Zoom in when in shape mode: the view divided by 3", region: shape}
   - {name: shape.pan_north, label: Move the view up one grid position, region: shape}
   - {name: shape.pan_south, label: Move the view down one grid position, region: shape}
   - {name: shape.pan_west, label: Move the view left one grid position, region: shape}
   - {name: shape.pan_east, label: Move the view right one grid position, region: shape}
   - {name: shape.fit, label: Show the whole area again, region: shape}
-  - {name: shape.closest, label: The closest scale in shape mode, region: shape}
+  - {name: shape.closest, label: The closest view in shape mode, region: shape}
   - {name: shape.position, label: Say the grid position and the size of the grid, region: shape}
   - {name: shape.measure_1, label: "Say the measure Tall or wide", region: shape}
   - {name: shape.measure_2, label: "Say the measure Shape and outline", region: shape}
@@ -313,7 +313,7 @@ commands:
   - {name: focus.menu, label: Go to the menu bar, region: global, platforms: [web]}
   # Sent by the shells for the mouse, touch and the lists, so not in a menu and with no key.
   - {name: map.click, label: Move the location to a clicked point, region: map, pointer: true}
-  - {name: map.zoom_to, label: Scale with the wheel or a pinch, region: map, pointer: true}
+  - {name: map.zoom_to, label: Zoom with the wheel or a pinch, region: map, pointer: true}
   - {name: map.drag, label: Turn the globe by dragging, region: map, pointer: true}
   - {name: map.hover, label: Describe the point under the mouse, region: map, pointer: true}
   - {name: panel.select, label: Select an item in the Information panel, region: global, pointer: true}
@@ -324,7 +324,7 @@ commands:
   - {name: sound.preview, label: Play a sound from the list of sounds, region: global, pointer: true}
   - {name: settings.set, label: Change a setting, region: global, pointer: true}
   - {name: layers.set, label: Change a layer, region: global, pointer: true}
-  - {name: layers.check, label: Check a layer's scale range, region: global, pointer: true}
+  - {name: layers.check, label: Check a layer's view range, region: global, pointer: true}
   - {name: bearing.set, label: Face the typed bearing, region: map, pointer: true}
   - {name: goto.set, label: Go to the typed coordinates, region: map, pointer: true}
   - {name: history.go, label: Go to a place in the location history, region: global, pointer: true}
@@ -341,11 +341,11 @@ commands:
   - {name: query.run, label: Run a query, region: global, pointer: true}
   - {name: query.back, label: Back to the query builder, region: global, pointer: true}
   - {name: settings.reset_confirm, label: Reset all settings once asked, region: global, pointer: true}
-  - {name: views.add, label: Add the layers as a view with the typed name, region: global, pointer: true}
-  - {name: views.rename, label: Rename the chosen view to the typed name, region: global, pointer: true}
-  - {name: views.delete, label: Delete the chosen view, region: global, pointer: true}
-  - {name: views.save, label: Save the layers as they are now into the chosen view of your own, region: global, pointer: true}
-  - {name: views.apply, label: Keep the map views changes and use the chosen view, region: global, pointer: true}
+  - {name: views.add, label: Add the layers as a map type with the typed name, region: global, pointer: true}
+  - {name: views.rename, label: Rename the chosen map type to the typed name, region: global, pointer: true}
+  - {name: views.delete, label: Delete the chosen map type, region: global, pointer: true}
+  - {name: views.save, label: Save the layers as they are now into the chosen map type of your own, region: global, pointer: true}
+  - {name: views.apply, label: Keep the map types changes and use the chosen map type, region: global, pointer: true}
   # The bookmark dialog's New list and OK buttons (P4-T8b, DP219).
   - {name: bookmark.new_list, label: New bookmark list, region: global, pointer: true}
   - {name: bookmark.add, label: Add the bookmark, region: global, pointer: true}
@@ -363,7 +363,7 @@ commands:
   - {name: bookmark.manager_rename, label: Rename the chosen bookmark list, region: global, pointer: true}
   - {name: bookmark.manager_move, label: Move the chosen bookmark list up or down, region: global, pointer: true}
   - {name: bookmark.manager_on, label: Switch the chosen bookmark list on or off, region: global, pointer: true}
-  - {name: bookmark.manager_zoom, label: Set the chosen bookmark list's scale range, region: global, pointer: true}
+  - {name: bookmark.manager_zoom, label: Set the chosen bookmark list's view range, region: global, pointer: true}
   - {name: bookmark.manager_delete, label: Ask to delete the chosen bookmark list, region: global, pointer: true}
   - {name: bookmark.manager_delete_confirm, label: Delete the bookmark list, region: global, pointer: true}
   - {name: bookmark.manager_save_file, label: Save the bookmark lists to a file, region: global, pointer: true}

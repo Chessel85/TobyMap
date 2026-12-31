@@ -1,4 +1,4 @@
-"""Map views and the drawing order (P3-T23, DP198; VIS-1, LOC-2, SCP-6, SCP-7, ACC-7).
+"""Map types and the drawing order (P3-T23, DP198; VIS-1, LOC-2, SCP-6, SCP-7, ACC-7).
 
 The definition is "How TobyMap draws the map" in docs/design/Discussion points detail - responses.md.
 """
@@ -241,7 +241,7 @@ def test_the_view_manager_lists_the_views_and_opens_on_the_one_in_use(session):
 def test_ok_uses_the_view_chosen_and_says_so(session):
     session.run("views.open")
     r = session.run("views.apply", index=1)
-    assert spoken(r) == ["Physical view."] and r.redraw and r.settings_changed
+    assert spoken(r) == ["Physical map type."] and r.redraw and r.settings_changed
     assert session.settings.view == "physical"
     assert session.layers.get("countries").fill == "plain"
     assert _open(session)[:2] == ["Political", "Physical, in use"]
@@ -265,14 +265,14 @@ def test_a_change_to_a_layer_makes_the_view_custom_until_it_is_saved(session):
     session.run("layers.set", layer="regions", values={"outline": False})
     assert session.view_name() == "Custom"
     lines = _open(session)
-    assert lines[0] == "Custom: your changes to the Political view, in use" and "Political" in lines
+    assert lines[0] == "Custom: your changes to the Political map type, in use" and "Political" in lines
     assert _listing(session)["current"] == 0
     r = session.run("views.add", text="  Rivers   only ")
-    assert spoken(r) == ["Added the Rivers only view. OK uses it."]
+    assert spoken(r) == ["Added the Rivers only map type. OK uses it."]
     assert r.views["items"][r.views["current"]]["label"] == "Rivers only"
     assert session.settings.layers and "Rivers only" not in session.settings.views   # nothing kept until OK
     r = session.run("views.apply", index=r.views["current"])
-    assert spoken(r) == ["Rivers only view."]
+    assert spoken(r) == ["Rivers only map type."]
     assert session.view_name() == "Rivers only" and not session.settings.layers
     assert session.layers.get("regions").outline is False   # kept in the view
     assert _open(session) == ["Political", "Physical", "Rivers only, in use"]
@@ -287,11 +287,11 @@ def test_ok_on_custom_keeps_your_changes_to_the_layers(session):
 
 def test_a_view_name_must_be_new_and_not_empty(session):
     session.run("views.open")
-    assert session.run("views.add", text="").error == "Type a name for the view."
-    assert session.run("views.add", text="political").error == "There is already a view called political. Type another name."
-    assert session.run("views.add", text="Custom").error.startswith("There is already a view called Custom.")
+    assert session.run("views.add", text="").error == "Type a name for the map type."
+    assert session.run("views.add", text="political").error == "There is already a map type called political. Type another name."
+    assert session.run("views.add", text="Custom").error.startswith("There is already a map type called Custom.")
     session.run("views.add", text="Mine")
-    assert session.run("views.add", text="MINE").error.startswith("There is already a view called MINE.")
+    assert session.run("views.add", text="MINE").error.startswith("There is already a map type called MINE.")
 
 
 def test_your_own_views_can_be_renamed_and_deleted_but_not_the_built_in_ones(session):
@@ -306,14 +306,14 @@ def test_your_own_views_can_be_renamed_and_deleted_but_not_the_built_in_ones(ses
     assert spoken(session.run("views.rename", index=2, text="Ours")) == ["Mine is now called Ours."]
     assert session.settings.view == "Mine"   # kept only by OK
     r = session.run("views.delete", index=2)
-    assert spoken(r) == ["The Ours view is deleted. Cancel brings it back."]
+    assert spoken(r) == ["The Ours map type is deleted. Cancel brings it back."]
     assert [i["label"] for i in r.views["items"]] == ["Political, in use", "Physical"] and r.views["current"] == 1
     assert "Mine" in session.settings.views   # Cancel here leaves it
     session.run("views.open")
     session.run("views.rename", index=2, text="Ours")
     session.run("views.delete", index=2)
     r = session.run("views.apply", index=0)
-    assert spoken(r) == ["Political view."] and not session.settings.views and session.view()["id"] == "political"
+    assert spoken(r) == ["Political map type."] and not session.settings.views and session.view()["id"] == "political"
 
 
 def test_your_views_and_the_one_in_use_are_kept_with_your_settings(test_pack, session):
@@ -373,11 +373,11 @@ def test_rename_is_unavailable_on_political_and_save_changes_saves_the_layers_in
     session.run("layers.set", layer="regions", values={"outline": False})
     assert session.view_name() == "Custom"
     items = _listing(session)["items"]
-    assert items[0]["label"] == "Custom: your changes to the Mine view, in use"
+    assert items[0]["label"] == "Custom: your changes to the Mine map type, in use"
     assert [(i["id"], i["save"]) for i in items] == [("custom", False), ("political", False), ("physical", False),
                                                      ("Mine", True)]
     r = session.run("views.save", index=3)
-    assert spoken(r) == ["The layers are saved into the Mine view. OK keeps it."]
+    assert spoken(r) == ["The layers are saved into the Mine map type. OK keeps it."]
     assert [i["label"] for i in r.views["items"]] == ["Political", "Physical", "Mine, in use"]   # Custom is Mine now
     assert r.views["current"] == 2 and not r.views["items"][2]["save"]
     assert session.settings.views["Mine"]["layers"]["regions"]["outline"] is not False   # kept only by OK
@@ -394,7 +394,7 @@ def test_add_stores_the_layers_of_that_moment_and_save_changes_puts_later_ones_i
     session.run("layers.set", layer="regions", values={"outline": False})
     assert session.settings.views["Mine"]["layers"]["regions"]["outline"] is True   # Add does not follow later changes
     items = _listing(session)["items"]
-    assert [i["label"] for i in items] == ["Custom: your changes to the Political view, in use", "Political", "Physical", "Mine"]
+    assert [i["label"] for i in items] == ["Custom: your changes to the Political map type, in use", "Political", "Physical", "Mine"]
     assert items[3]["save"]
     r = session.run("views.save", index=3)
     assert [i["label"] for i in r.views["items"]][0].startswith("Custom")   # not the view in use: Custom stays

@@ -1051,6 +1051,12 @@ From your request, 31 December 2026. You want to discuss scale more later.
 
 * [x] P6-T109: in a layer's settings, "Maximum scale" is now "Closest scale shown" and "Minimum scale" is "Farthest scale shown". Each list starts with "No limit"; the closest then goes up from the smallest distance, and the farthest goes down from the largest. Requirements: SCP-7. Opus.
 
+# View and zoom instead of scale
+
+From your decisions, 31 December 2026.
+
+* [x] P6-T110: the scale is now the view, said as the distance across, twice the number it was: "Scale 5 kilometres" is "View 10 kilometres". You zoom in and out. In a layer's settings and a bookmark list's, the range is Minimum view and Maximum view, in the order of P6-T109. Map views are now map types. What is shown, heard and listed is unchanged, as are packs, settings and bookmarks. A closer view, of 100 metres, was not wanted now. Requirements: NAV-2, NAV-13, SCP-7, USR-3, VIS-1. Opus.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

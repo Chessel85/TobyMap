@@ -249,7 +249,7 @@ class OptionCommands:
         for group in data["groups"]:
             for layer in group["layers"] + ([group] if group["settings"] else []):
                 values.update(z for z in (layer["min_zoom_m"], layer["max_zoom_m"]) if z)
-        zooms = [{"value": z, "label": words.distance_text(z, units)} for z in sorted(values)]
+        zooms = [{"value": z, "label": words.view_text(z, units)} for z in sorted(values)]
         lines = []
         for group in data["groups"]:
             lines.append(say("layers.item_on" if group["on"] else "layers.item_off", layer=group["name"]))
@@ -257,7 +257,7 @@ class OptionCommands:
                          for l in group["layers"])
         return Response(dialog={
             "kind": "layers", "title": data["title"], "groups": data["groups"], "text": "\n".join(lines),
-            # The closest scale's list goes up from the smallest distance, the farthest's down from the largest, so
+            # The minimum view's list goes up from the smallest, the maximum's down from the largest, so
             # after "No limit" comes the choice nearest to it (P6-T109).
             "zooms": zooms, "zooms_farthest": zooms[::-1], "every_zoom": every,
             "earcons": [{"event": e["event"], "label": e["label"]} for e in earcon_list()],

@@ -133,7 +133,7 @@ def go_on(s, most=5000):
 
 def test_ctrl_i_on_a_road_shows_its_shape(town):
     assert town.shape.area.id == town.road.id and town.shape.line
-    assert town.said[0].startswith(f"Shape mode: {town.road.name}. North at the top; scale ")
+    assert town.said[0].startswith(f"Shape mode: {town.road.name}. North at the top; view ")
     assert spoken(town.press("2"))[0].split(": ")[1].startswith(("6", "7", "8", "9", "1", "2", "3", "4", "5"))
     assert "along the main route" in spoken(town.press("2"))[0]
     assert [g["label"].split(",")[0] for g in town.panel()] == [

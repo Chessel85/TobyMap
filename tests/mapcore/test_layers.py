@@ -268,8 +268,8 @@ def test_with_every_layer_here_outside_its_zoom_range_there_is_no_data_at_this_z
     for layer in session.layers.layers():
         session.run("layers.set", layer=layer.id, field="max_zoom_m", value=100000)
     _zoom(session, 250000)
-    assert spoken(session.press("Space")) == ["No data at this scale level"]
-    assert session.map_label().startswith("No data at this scale level")
+    assert spoken(session.press("Space")) == ["No data at this zoom level"]
+    assert session.map_label().startswith("No data at this zoom level")
 
 
 def test_a_layer_that_is_off_is_still_said_to_be_off_not_out_of_zoom(test_pack):
@@ -323,9 +323,9 @@ def test_the_layers_command_has_its_key_and_gives_the_dialog_its_words_and_choic
     d = session.run("layers.open").dialog
     assert d["title"] == "Layers" and [g["name"] for g in d["groups"]] == ["Boundaries", "Water", "Places", "Transport",
                                                                      "Bookmarks"]
-    assert d["every_zoom"] == "No limit" and {"value": 1000.0, "label": "1 kilometre"} in d["zooms"]
+    assert d["every_zoom"] == "No limit" and {"value": 1000.0, "label": "2 kilometres"} in d["zooms"]
     assert "line_crossing" in {e["event"] for e in d["earcons"]}
-    assert d["words"]["min_zoom"] == "Closest scale shown" and d["words"]["max_zoom"] == "Farthest scale shown"
+    assert d["words"]["min_zoom"] == "Minimum view" and d["words"]["max_zoom"] == "Maximum view"
     assert d["words"]["crossing"] == "Sound when a line or border of this layer is crossed"
     assert d["words"]["settings_button"] and d["words"]["ok"] == "OK" and d["words"]["cancel"] == "Cancel"
     assert "Countries, on" in d["text"].split("\n")
@@ -335,7 +335,7 @@ def test_a_layers_own_zoom_outside_the_list_comes_with_its_words_from_the_core(s
     # The shells add no words of their own (3.4), so the core lists a zoom such as one a pack chose.
     session.run("layers.set", layer="counties", field="max_zoom_m", value=1234.0)
     zooms = session.run("layers.open").dialog["zooms"]
-    assert [z for z in zooms if z["value"] == 1234.0] == [{"value": 1234.0, "label": "1.2 kilometres"}]
+    assert [z for z in zooms if z["value"] == 1234.0] == [{"value": 1234.0, "label": "2.5 kilometres"}]
     assert [z["value"] for z in zooms] == sorted(z["value"] for z in zooms)
 
 
@@ -350,7 +350,7 @@ def test_a_range_check_says_what_is_wrong(session):
     assert not session.run("layers.check", low=0, high=None).error
     assert not session.run("layers.check", low=1000, high=5000).error
     assert session.run("layers.check", low=5000, high=1000).error == \
-        "The closest scale shown must not be a larger distance than the farthest scale shown."
+        "The minimum view must not be larger than the maximum view."
 
 
 def test_several_changes_to_a_layer_are_judged_together(session):
@@ -369,14 +369,14 @@ def test_a_zoom_that_changes_what_space_would_say_says_the_place_after_the_zoom(
     _zoom(session, 100000)
     session.press("Space")
     # Only what changed (P4-T14a): the area added, or, with none added, the first area left.
-    assert spoken(session.press("Page Down")) == ["Scale 50 kilometres. England"]
-    assert spoken(session.press("Page Up")) == ["Scale 100 kilometres. Kent"]
+    assert spoken(session.press("Page Down")) == ["View 100 kilometres. England"]
+    assert spoken(session.press("Page Up")) == ["View 200 kilometres. Kent"]
 
 
 def test_a_zoom_that_changes_nothing_in_the_place_says_only_the_zoom(session):
     session.run("layers.set", layer="regions", field="max_zoom_m", value=50000)
     _zoom(session, 25000)
-    assert spoken(session.press("Page Down")) == ["Scale 10 kilometres."]
+    assert spoken(session.press("Page Down")) == ["View 20 kilometres."]
 
 
 def test_a_burst_of_zooms_says_the_place_once_against_what_was_said_before_it(session):
@@ -385,10 +385,10 @@ def test_a_burst_of_zooms_says_the_place_once_against_what_was_said_before_it(se
     session.press("Space")
     # Out past the limit and back: the place is as it was, so only the zoom is said.
     r = session.run_many([("zoom.out", {}), ("zoom.out", {}), ("zoom.in", {}), ("zoom.in", {})])
-    assert spoken(r) == ["Scale 50 kilometres."]
+    assert spoken(r) == ["View 100 kilometres."]
     # Out past the limit and stop: the place has changed since before the burst.
     r = session.run_many([("zoom.out", {}), ("zoom.out", {})])
-    assert spoken(r) == ["Scale 250 kilometres. United Kingdom"]
+    assert spoken(r) == ["View 500 kilometres. United Kingdom"]
 
 
 # A whole group switched off, and the bookmark lists in the layers dialog (P6-T84; SCP-6, SCP-7, USR-3) ---------

@@ -585,7 +585,7 @@ place:
   none: "No area here"
   layers_off: "Every layer here is switched off"
   # Every layer here is on, but none is in its zoom range (DP160).
-  out_of_zoom: "No data at this scale level"
+  out_of_zoom: "No data at this zoom level"
   sea: "Sea"
   # Enclaves and exclaves, said after the country (P3-T24g, DP207): "Spain, exclave in France".
   exclave_in: "exclave in {where}"
@@ -620,20 +620,20 @@ place:
 # so there are none here).
 
 movement:
-  zoom_step: "Scale {zoom}, step {step}."
+  zoom_step: "View {zoom}, step {step}."
   # Only what changed is said (PO feedback on checklist 7, second pass). When
   # the step is linked to the zoom, both change, so both are said.
-  zoom_only: "Scale {zoom}."
+  zoom_only: "View {zoom}."
   step_only: "Step {step}."
   # A zoom that changes what Space would say adds the place (P3-T28k, ANN-1, ANN-7): only what changed, the
   # smallest area added, or, with none added but some gone, the smallest left (P4-T14a).
   zoom_place: "{zoom_step} {place}"
-  zoom_end_out: "Widest scale. {zoom_step}"
-  zoom_end_in: "Closest scale. {zoom_step}"
+  zoom_end_out: "Widest view. {zoom_step}"
+  zoom_end_in: "Closest view. {zoom_step}"
   step_end_larger: "Largest step. {zoom_step}"
   step_end_smaller: "Smallest step. {zoom_step}"
-  link_on: "Step linked to scale. {zoom_step}"
-  link_off: "Step no longer linked to scale. {zoom_step}"
+  link_on: "Step linked to view. {zoom_step}"
+  link_off: "Step no longer linked to view. {zoom_step}"
   facing: "Facing {heading}."
   orientation:
     north-fixed: "North-fixed."
@@ -653,7 +653,7 @@ movement:
     stepping: "Stepping."
     hierarchy: "Hierarchy mode."
     network: "Network mode."
-  heading: "{facing} {orientation} {mode} Scale {zoom}, step {step}."
+  heading: "{facing} {orientation} {mode} View {zoom}, step {step}."
 
 # Driving (P5-T6a, NAV-14, UX 5.6). Ctrl+Up starts: "Driving ahead, 2 steps a second." Any movement key stops:
 # "Stopped. Hampshire, England, United Kingdom", the place said as after a step.
@@ -912,18 +912,18 @@ status:
   # The current layer has no area here (P3-T24b, DP202).
   layer_none: "{line}. {layer}: none here."
   # The drawing's limit left out the smallest features (P3-T24a, DP202).
-  trimmed: "{line}. Some small areas are not drawn at this scale."
+  trimmed: "{line}. Some small areas are not drawn at this zoom level."
   # Bookmarks join the drawing's limit: those furthest from the centre are left out (P4-T17ba5, DP236).
-  trimmed_bookmarks: "{line}. Some bookmarks are not drawn at this scale."
-  trimmed_both: "{line}. Some small areas and some bookmarks are not drawn at this scale."
+  trimmed_bookmarks: "{line}. Some bookmarks are not drawn at this zoom level."
+  trimmed_both: "{line}. Some small areas and some bookmarks are not drawn at this zoom level."
 
 controls:
-  group: "Move and scale"
-  # The two zoom buttons say Zoom in and Zoom out, and their tooltips the scale each goes to; speech keeps "Scale" (DP245).
-  tooltip_zoom: "{label}, to scale {scale}"
-  tooltip_zoom_end: "{label}: already at the {end} scale"
-  tooltip_end_in: "smallest"
-  tooltip_end_out: "largest"
+  group: "Move and zoom"
+  # The two zoom buttons say Zoom in and Zoom out, and their tooltips the view each goes to (DP245, P6-T110).
+  tooltip_zoom: "{label} to {view}"
+  tooltip_zoom_end: "{label}: already at the {end} view"
+  tooltip_end_in: "closest"
+  tooltip_end_out: "widest"
   status: "Status"
   # Each button is named for what its key does now: the arrow keys mean different things in
   # north-fixed, in cardinal and free facing, and in hierarchy mode (NAV-3, NAV-4, NAV-11, NAV-12).
@@ -964,16 +964,16 @@ layers:
   list: "Layers"
   settings_button: "Settings for this layer"
   settings_title: "Settings for {layer}"
-  # Never "maximum" and "minimum": on paper a larger scale is closer in, but here a larger distance
-  # is farther out (P6-T109). The keys stay min_zoom and max_zoom, the smaller and larger distance, as stored.
-  min_zoom: "Closest scale shown"
-  max_zoom: "Farthest scale shown"
+  # The smallest and largest views the layer is shown in. A view is how much of the world is seen across, twice
+  # the distance stored (words.view_text, P6-T110). Said in full, as a voice may read "min" as "minutes".
+  min_zoom: "Minimum view"
+  max_zoom: "Maximum view"
   every_zoom: "No limit"
   # For an area layer, such as Countries, its border (P2-T17i).
   crossing: "Sound when a line or border of this layer is crossed"
   layer_sound: "Sound of this layer's features in look around and Hear its direction"
   no_sound: "No sound"
-  range_error: "The closest scale shown must not be a larger distance than the farthest scale shown."
+  range_error: "The minimum view must not be larger than the maximum view."
   item_off: "{layer}, off"
   item_on: "{layer}, on"
   # Whether the layer's areas have their outlines drawn on the map (P3-T23, DP198).
@@ -995,31 +995,32 @@ current_layer:
   back: "No current layer. The current feature is the smallest area here, {name}."
   no_item: "Choose an item in the Information panel first."
 
-# Map views (P3-T23, DP198): the political and physical views, and your own, chosen in the view manager.
+# Map types (P3-T23, DP198), called map views until P6-T110, as a view is now how much of the world is seen: Political
+# and Physical, and your own.
 views:
-  title: "Map views"
-  help: "Choose a view in the list, then OK to use it. Add keeps the layers as they are now as a view of your own. Save changes puts the layers as they are now into the view of your own chosen in the list, and Rename and Delete change your own views. Cancel leaves everything as it was."
-  list: "Views"
+  title: "Map types"
+  help: "Choose a map type in the list, then OK to use it. Add keeps the layers as they are now as a map type of your own. Save changes puts the layers as they are now into the map type of your own chosen in the list, and Rename and Delete change your own map types. Cancel leaves everything as it was."
+  list: "Map types"
   item: "{name}"
   item_in_use: "{name}, in use"
   custom: "Custom"
-  custom_line: "Custom: your changes to the {name} view, in use"
+  custom_line: "Custom: your changes to the {name} map type, in use"
   add: "Add"
   rename: "Rename"
   delete: "Delete"
   save: "Save changes"
-  add_title: "Add the layers as a view"
+  add_title: "Add the layers as a map type"
   rename_title: "Rename {name}"
-  name_label: "Name of the view"
-  name_help: "A name for your view, such as Rivers and roads. It is kept with your settings."
-  added: "Added the {name} view. OK uses it."
+  name_label: "Name of the map type"
+  name_help: "A name for your map type, such as Rivers and roads. It is kept with your settings."
+  added: "Added the {name} map type. OK uses it."
   renamed: "{old} is now called {name}."
-  deleted: "The {name} view is deleted. Cancel brings it back."
-  # Save changes (P4-T14g): the focus does not move, so this is the only word that the layers went into the view.
-  saved: "The layers are saved into the {name} view. OK keeps it."
-  chosen: "{name} view."
-  name_empty: "Type a name for the view."
-  name_taken: "There is already a view called {name}. Type another name."
+  deleted: "The {name} map type is deleted. Cancel brings it back."
+  # Save changes (P4-T14g): the focus does not move, so this is the only word that the layers went into the map type.
+  saved: "The layers are saved into the {name} map type. OK keeps it."
+  chosen: "{name} map type."
+  name_empty: "Type a name for the map type."
+  name_taken: "There is already a map type called {name}. Type another name."
 
 # Reference areas (P6-T12, DP311): areas you choose to compare sizes with. Shift+R adds the area P is about; Ctrl+Shift+R
 # opens the dialog. Details compares the current area with the reference area nearest it in size. {name} in
@@ -1173,7 +1174,7 @@ bookmarks_group:
   none: "No bookmarks. Press {key} to make one."
   # The Bookmarks layer switched off in Layers, or every list with bookmarks outside its zoom range (P4-T8f, SCP-6).
   layer_off: "The Bookmarks layer is switched off. Switch it on in Layers, in the Map menu."
-  out_of_zoom: "No bookmarks at this scale level."
+  out_of_zoom: "No bookmarks at this zoom level."
 
 # The bookmark dialog, on Ctrl+Enter on the map or on an item of the Information panel (P4-T8b, USR-1, DP219).
 bookmark:
@@ -1236,7 +1237,7 @@ bookmark_manager:
   up: "Move up"
   down: "Move down"
   delete: "Delete list"
-  zoom: "Scale range"
+  zoom: "View range"
   save_file: "Save to a file"
   open_file: "Load a file"
   route: "Route: the order of its bookmarks matters"   # a check box for the chosen list (P4-T17bg, DP236)
@@ -1248,31 +1249,31 @@ bookmark_manager:
     up: "U"
     down: "D"
     delete: "T"
-    zoom: "C"
+    zoom: "V"
     save_file: "S"
     open_file: "L"
   new_title: "New bookmark list"
   rename_title: "Rename the bookmark list {name}"
   name_label: "Name of the list"
   name_help: "A name for the list, such as Castles."
-  zoom_title: "Scale range of {name}"
-  min_zoom: "Show from"
-  max_zoom: "Show up to"
+  zoom_title: "View range of {name}"
+  min_zoom: "Minimum view"
+  max_zoom: "Maximum view"
   every_zoom: "No limit"
   # A line: the name, how many bookmarks, and the zoom range when it has one.
   contents_none: "no bookmarks"
   contents_one: "1 bookmark"
   contents: "{count} bookmarks"
   item: "{name}, {contents}"
-  item_zoom: "{name}, {contents}, scale {range}"
+  item_zoom: "{name}, {contents}, view {range}"
   item_route: "{name}, route, {contents}"
-  item_route_zoom: "{name}, route, {contents}, scale {range}"
+  item_route_zoom: "{name}, route, {contents}, view {range}"
   range_from: "from {low}"
   range_to: "up to {high}"
   range_between: "from {low} to {high}"
-  range_every: "every scale"
+  range_every: "every view"
   renamed: "Renamed {old} to {name}."
-  zoom_set: "Scale range of {name}: {range}."
+  zoom_set: "View range of {name}: {range}."
   deleted: "Deleted {name}."
   delete_title: "Delete bookmark list"
   delete_question_none: "Delete the list {name}?"
@@ -1337,8 +1338,8 @@ bookmark_files:
   left_out: "{count} tracks, or routes with no points, were left out, as TobyMap opens only waypoints and routes."
   left_out_one: "1 track, or route with no points, was left out, as TobyMap opens only waypoints and routes."
   # A file of more than 1,000 bookmarks (P4-T17ba5, DP236): no limit, but a scale range keeps the map and the panel quick.
-  large: "That is {count} bookmarks. To keep the map and the Information panel quick, you can give the list a scale range, with Scale range in this dialog."
-  large_lists: "That is {count} bookmarks. To keep the map and the Information panel quick, you can give each list a scale range, with Scale range in this dialog."
+  large: "That is {count} bookmarks. To keep the map and the Information panel quick, you can give the list a view range, with View range in this dialog."
+  large_lists: "That is {count} bookmarks. To keep the map and the Information panel quick, you can give each list a view range, with View range in this dialog."
   # A list's name when a GPX file has none and the shell gave no file name, and a point or waypoint with no name.
   opened_waypoints: "Opened waypoints"
   opened_route: "Opened route {number}"   # a route in a GPX file with no name (P4-T17bg)
@@ -1573,7 +1574,7 @@ query:
   bad_choice: "Choose what to find, the relation and the feature."
 
 # Hierarchy mode (P3-T6a; NAV-4, NAV-11, DP77). M switches it on and off; the arrow keys go up, down and
-# round the neighbours. A move says the feature, then the zoom it was fitted to: "England. Zoom 250 kilometres."
+# round the neighbours. A move says the feature, then the zoom it was fitted to: "England. View 500 kilometres."
 # A neighbour is said as Bordering says it: "Spain, south-west, shared border 452 kilometres. Zoom ..."
 hierarchy:
   "on": "Hierarchy mode. {name}."
@@ -1589,7 +1590,7 @@ hierarchy:
   down_title: "Inside {name}"
   down_help: "Choose a kind of feature, or Cancel to stay."
   # A kind of which the size rule leaves some out at this zoom, with how many are inside in all (P3-T25a, DP204).
-  down_line: "{layer}: {count} shown at this scale, {total} in all"
+  down_line: "{layer}: {count} shown at this zoom level, {total} in all"
   kind_title: "{kind} in {name}"
   kind_help: "Choose a feature to go to it, or Cancel to stay."
   # Left and Right: a neighbour as you approved in DP190, without the distance the Bordering group now says.
@@ -1943,8 +1944,8 @@ shape:
 
 # Shape mode (P6-T26; TCH-5, DP331 to DP334): entering, leaving, the view and the Information panel's groups.
 shape_mode:
-  entered: "Shape mode: {name}. North at the top; scale {scale}."
-  entered_turned: "Shape mode: {name}. The view is turned so the long side lies across; scale {scale}."
+  entered: "Shape mode: {name}. North at the top; view {view}."
+  entered_turned: "Shape mode: {name}. The view is turned so the long side lies across; view {view}."
   working: "Working out its shape."
   hint: "Press {leave} to leave."
   ready: "The shape of {name} is worked out."
@@ -1954,7 +1955,7 @@ shape_mode:
   not_here: "Not in shape mode. Press {key} to leave it."
   map_label: "Shape mode: {name}"
   # The shape grid (P6-T32): each step down in scale divides it into thirds; across from the left, down from the top.
-  view: "Scale {scale}. {position}"
+  view: "View {view}. {position}"
   position: "Position {across} across and {down} down in grid {size} by {size}."
   position_said: "{across} across, {down} down in grid {size} by {size}."   # P (P6-T46)
   # After Shift and an arrow, only where the view is now (P6-T33).
@@ -1967,8 +1968,8 @@ shape_mode:
     bottom: "bottom"
     left: "left"
     right: "right"
-  fit: "The whole area again. Scale {scale}."
-  fit_part: "All of {what} again. Scale {scale}."
+  fit: "The whole area again. View {view}."
+  fit_part: "All of {what} again. View {view}."
   # The parts chosen are drawn, scanned and measured alone (P6-T30).
   showing: "Showing {what}."
   choices:
@@ -2099,7 +2100,7 @@ shape_mode:
     item: "{distance}: {what}"
   # A road, a railway or a river (P6-T96): its own words, in place of those above with the same names.
   line:
-    fit: "The whole line again. Scale {scale}."
+    fit: "The whole line again. View {view}."
     row_land: "the line from {start} to {end} percent across"
     row_no_land: "none of the line"
     row_all_land: "the line all the way across"

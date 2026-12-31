@@ -174,7 +174,7 @@ class HierarchyCommands:
         self._across = None
         if self.settings["say_zoom_step"]:
             text = say("hierarchy.moved", text=text,
-                       zoom=say("movement.zoom_only", zoom=words.distance_text(w.zoom_m, self._units())))
+                       zoom=say("movement.zoom_only", zoom=words.view_text(w.zoom_m, self._units())))
         return r.speak(text, ASSERTIVE)
 
     def _choose(self, title: str, help_text: str, lines: list[str], choices: list[tuple],

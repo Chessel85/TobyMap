@@ -119,7 +119,7 @@ def test_bookmarks_join_the_drawing_limit_nearest_the_centre(s, monkeypatch):
     assert len(frame["bookmarks"]) == 10 and frame["trimmed"] is True
     xs = sorted(m["x"] for m in frame["bookmarks"])
     assert xs[-1] == pytest.approx(W / 2, abs=1)   # the one where you are is kept
-    assert s.status_text().endswith("Some bookmarks are not drawn at this scale.")
+    assert s.status_text().endswith("Some bookmarks are not drawn at this zoom level.")
     monkeypatch.setattr(scene_mod, "BOOKMARK_DRAW_LIMIT", 2000)
     s.bookmarks_changed(s.start())
     frame = s.scene(W, H)

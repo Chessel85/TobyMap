@@ -139,11 +139,11 @@ class BookmarkDialogs:
         if not low and high is None:
             return say("bookmark_manager.range_every")
         if not low:
-            return say("bookmark_manager.range_to", high=words.distance_text(high, units))
+            return say("bookmark_manager.range_to", high=words.view_text(high, units))
         if high is None:
-            return say("bookmark_manager.range_from", low=words.distance_text(low, units))
-        return say("bookmark_manager.range_between", low=words.distance_text(low, units),
-                   high=words.distance_text(high, units))
+            return say("bookmark_manager.range_from", low=words.view_text(low, units))
+        return say("bookmark_manager.range_between", low=words.view_text(low, units),
+                   high=words.view_text(high, units))
 
     def _line(self, lst) -> str:
         n = len(lst.bookmarks)
@@ -169,7 +169,7 @@ class BookmarkDialogs:
         values = set(self.s.world.zoom_list)
         for l in self.lists:
             values.update(z for z in (l.min_zoom_m, l.max_zoom_m) if z)
-        zooms = [{"value": z, "label": words.distance_text(z, units)} for z in sorted(values)]
+        zooms = [{"value": z, "label": words.view_text(z, units)} for z in sorted(values)]
         keys = ("title", "list", "new", "rename", "open_list", "up", "down", "delete", "zoom", "save_file",
                 "open_file", "new_title", "rename_title", "name_label", "name_help", "zoom_title", "min_zoom",
                 "max_zoom", "delete_ok", "route")
@@ -178,7 +178,7 @@ class BookmarkDialogs:
         # It opens saying only its title, with the focus on the first list: there is no help line (P4-T17w).
         return self.Response(dialog={
             "kind": "bookmark_manager", "title": w["title"], "words": w, "access": dict(say("bookmark_manager.access")),
-            "zooms": zooms, "every_zoom": say("bookmark_manager.every_zoom"),
+            "zooms": zooms, "zooms_farthest": zooms[::-1], "every_zoom": say("bookmark_manager.every_zoom"),
             "lists": self.manager_listing(0),
             "commands": {"new": "bookmark.manager_new", "rename": "bookmark.manager_rename",
                          "move": "bookmark.manager_move", "on": "bookmark.manager_on",

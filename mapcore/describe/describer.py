@@ -267,7 +267,7 @@ def unchanged_place(areas, say_area: str) -> str:
 
 
 def zoom_step_text(world, units: str) -> str:
-    return say("movement.zoom_step", zoom=words.distance_text(world.zoom_m, units),
+    return say("movement.zoom_step", zoom=words.view_text(world.zoom_m, units),
                step=words.distance_text(world.step_m, units))
 
 
@@ -280,11 +280,11 @@ def facing_text(world) -> str:
 
 
 def heading_report(world, units: str) -> str:
-    """H (LOC-7): "Facing north. North-fixed. Stepping. Zoom 5 kilometres, step 250 metres." """
+    """H (LOC-7): "Facing north. North-fixed. Stepping. View 10 kilometres, step 250 metres." """
     return say("movement.heading", facing=say("movement.facing", heading=facing_text(world)),
                orientation=say(f"movement.orientation.{world.orientation}"),
                mode=say(f"movement.mode.{world.movement_mode}"),
-               zoom=words.distance_text(world.zoom_m, units), step=words.distance_text(world.step_m, units))
+               zoom=words.view_text(world.zoom_m, units), step=words.distance_text(world.step_m, units))
 
 
 def facing(world) -> float | None:

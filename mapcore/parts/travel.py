@@ -385,7 +385,7 @@ class TravelCommands:
         units = self._units()
         zoom_changed, step_changed = self.world.zoom_m != zoom_before, self.world.step_m != step_before
         if zoom_changed and not step_changed:
-            return say("movement.zoom_only", zoom=words.distance_text(self.world.zoom_m, units))
+            return say("movement.zoom_only", zoom=words.view_text(self.world.zoom_m, units))
         if step_changed and not zoom_changed:
             return say("movement.step_only", step=words.distance_text(self.world.step_m, units))
         return self._zoom_step()
@@ -407,7 +407,7 @@ class TravelCommands:
         if not self.world.change_zoom(direction):
             key = "movement.zoom_end_out" if direction > 0 else "movement.zoom_end_in"
             return Response().speak(say(key, zoom_step=say(
-                "movement.zoom_only", zoom=words.distance_text(self.world.zoom_m, self._units()))), ASSERTIVE)
+                "movement.zoom_only", zoom=words.view_text(self.world.zoom_m, self._units()))), ASSERTIVE)
         self._settings_link_sync()
         if self._in_burst:   # a burst of zooms is compared with the place before the first (ANN-3)
             self._place_said_before_zoom = said_before

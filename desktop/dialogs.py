@@ -881,7 +881,7 @@ class LayerSettingsDialog(QDialog):
 
 
 class ViewsDialog(QDialog):
-    """The map views (P3-T23, P3-T28h, P4-T14g; ACC-7): the list of views, open on the one in use, with Add,
+    """The map types (P3-T23, P3-T28h, P4-T14g; ACC-7): the list of views, open on the one in use, with Add,
     Save changes, Rename and Delete buttons, and OK and Cancel. Enter is OK and Escape is Cancel. The core keeps
     the changes in a copy: the four buttons only change that, and OK (views.apply, run by the window) keeps them
     and uses the view chosen, which is `row`; Cancel runs nothing. `run` is session.run.
@@ -1314,8 +1314,8 @@ class BookmarkManagerDialog(_BookmarkListsDialog):
 
 
 class BookmarkZoomDialog(QDialog):
-    """The zoom range of one bookmark list (P4-T8e), as a layer's (LayerSettingsDialog): Show from and Show up to,
-    each a choice of the zoom list with "No limit", OK and Cancel. OK runs the core's command through `check`, which
+    """The zoom range of one bookmark list (P4-T8e), as a layer's (LayerSettingsDialog): Minimum view and Maximum
+    view, each a choice of the zoom list with "No limit", OK and Cancel. OK runs the core's command through `check`, which
     changes it; a refusal stays here and is said. `response` is the core's answer after OK."""
 
     def __init__(self, parent, dialog: dict, item: dict, check, speak=None):
@@ -1326,8 +1326,8 @@ class BookmarkZoomDialog(QDialog):
         self.setWindowTitle(words["zoom_title"].replace("{name}", item["name"]))
         layout = QVBoxLayout(self)
         form = QFormLayout()
-        self.min_zoom = self._box(dialog, words["min_zoom"], item["min_zoom_m"] or 0.0, 0.0)
-        self.max_zoom = self._box(dialog, words["max_zoom"], item["max_zoom_m"], None)
+        self.min_zoom = self._box(dialog, "zooms", words["min_zoom"], item["min_zoom_m"] or 0.0, 0.0)
+        self.max_zoom = self._box(dialog, "zooms_farthest", words["max_zoom"], item["max_zoom_m"], None)
         form.addRow(words["min_zoom"], self.min_zoom)
         form.addRow(words["max_zoom"], self.max_zoom)
         layout.addLayout(form)
@@ -1340,11 +1340,11 @@ class BookmarkZoomDialog(QDialog):
         self.min_zoom.setFocus()
 
     @staticmethod
-    def _box(dialog: dict, name: str, current, none_value) -> QComboBox:
+    def _box(dialog: dict, zooms: str, name: str, current, none_value) -> QComboBox:
         box = QComboBox()
         box.setAccessibleName(name)
         box.addItem(dialog["every_zoom"], none_value)
-        for z in dialog["zooms"]:
+        for z in dialog[zooms]:
             box.addItem(z["label"], z["value"])
         box.setCurrentIndex(max(0, box.findData(current)))
         return box

@@ -205,7 +205,7 @@ def test_menus_come_from_the_registry(window):
     texts = [a.text() for a in bar.actions()[0].menu().actions()]
     assert "Exit" in texts and "" in texts   # "": a line between two sections
     texts = [a.text() for a in bar.actions()[1].menu().actions()]
-    assert "North\tUp" in texts and "Link step to scale\tS" in texts
+    assert "North\tUp" in texts and "Link step to view\tS" in texts
     assert window.actions_by_name["step.link"].isCheckable()
 
 
@@ -224,18 +224,18 @@ def test_menu_command_runs_through_the_core(window):
 def test_the_link_menu_item_shows_its_state(window):
     window.actions_by_name["step.link"].trigger()
     assert window.session.world.link and window.actions_by_name["step.link"].isChecked()
-    assert window.announcer.texts[-1].startswith("Step linked to scale.")
+    assert window.announcer.texts[-1].startswith("Step linked to view.")
 
 
 def test_s_then_page_up_says_the_zoom_and_the_step(window, qtbot):
     """Desktop and web checklist 16.2 (P2-T17j, NAV-2, NAV-13): linked by S, Page Up says
     both, even from 25 to 50 kilometres, where the step stays at 5 kilometres."""
     qtbot.keyClick(window.map, Qt.Key.Key_S)
-    assert window.announcer.texts[-1].startswith("Step linked to scale.")
+    assert window.announcer.texts[-1].startswith("Step linked to view.")
     qtbot.keyClick(window.map, Qt.Key.Key_PageUp)
-    assert window.announcer.texts[-1] == "Scale 50 kilometres, step 10 kilometres."
+    assert window.announcer.texts[-1] == "View 100 kilometres, step 10 kilometres."
     qtbot.keyClick(window.map, Qt.Key.Key_PageUp)
-    assert window.announcer.texts[-1] == "Scale 100 kilometres, step 25 kilometres."
+    assert window.announcer.texts[-1] == "View 200 kilometres, step 25 kilometres."
 
 
 def test_braille_test_falls_back_to_speech_without_nvda(window):
@@ -684,7 +684,7 @@ def test_the_wheel_changes_the_zoom(window, qtbot):
     e = QWheelEvent(QPointF(100, 100), QPointF(100, 100), QPoint(0, 0), QPoint(0, 120), Qt.MouseButton.NoButton,
                     Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)
     QApplication.sendEvent(window.map, e)
-    assert window.announcer.texts[-1].startswith("Scale 10 kilometres")
+    assert window.announcer.texts[-1].startswith("View 20 kilometres")
 
 
 def test_dragging_turns_the_globe_and_speaks_only_at_the_end(window, qtbot):
@@ -1025,7 +1025,7 @@ def test_save_changes_saves_the_layers_into_a_view_of_your_own(window, qtbot):
     assert dialog.save_button.available
     assert not QAccessible.queryAccessibleInterface(dialog.save_button).state().disabled
     dialog.save_button.click()
-    assert window.announcer.texts[-1] == "The layers are saved into the Mine view. OK keeps it."
+    assert window.announcer.texts[-1] == "The layers are saved into the Mine map type. OK keeps it."
     assert [dialog.list.item(i).text() for i in range(dialog.list.count())] == ["Political", "Physical", "Mine, in use"]
     assert dialog.row == 2 and not dialog.save_button.available
     dialog.ok_button.click()
@@ -1058,13 +1058,13 @@ def test_a_layers_settings_change_its_zoom_range_and_a_wrong_range_is_refused_al
     layer = dialog.layers["counties"]
     box = LayerSettingsDialog(dialog, layer, dialog.dialog, dialog._check, speak=window.announcer.speak)
     qtbot.addWidget(box)
-    assert box.max_zoom.currentText() == "100 kilometres"
+    assert box.max_zoom.currentText() == "200 kilometres"
     closest, farthest = ([c.itemText(i) for i in range(c.count())] for c in (box.min_zoom, box.max_zoom))
     assert closest[0] == farthest[0] == "No limit" and closest[1:] == farthest[:0:-1]   # P6-T109
     assert box.min_zoom.itemData(1) < box.min_zoom.itemData(2) and box.max_zoom.itemData(1) > box.max_zoom.itemData(2)
     box.min_zoom.setCurrentIndex(box.min_zoom.findData(250000))
     box.ok_button.click()      # the minimum zoom is larger than the maximum
-    assert "must not be a larger distance" in box.message.text() and window.announcer.texts[-1] == box.message.text()
+    assert "must not be larger than" in box.message.text() and window.announcer.texts[-1] == box.message.text()
     assert box.result() == 0
     box.max_zoom.setCurrentIndex(box.max_zoom.findData(None))
     box.crossing.setCurrentIndex(box.crossing.findData("line_crossing"))

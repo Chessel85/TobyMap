@@ -29,7 +29,7 @@ def test_ctrl_i_fills_the_screen_with_shape_mode_and_leaves_it(qtbot, test_pack,
     assert w.isFullScreen() and w.windowTitle() == "Shape mode: " + w.session.shape.area.name
     assert not w.menuBar().isVisible() and not w.controls.isVisible() and w.tree.isVisible()
     said = next(t for t in w.announcer.texts if t.startswith("Shape mode: "))
-    assert f"scale {w.session._shape_scale()}." in said   # the scale said is the one at the full size
+    assert f"view {w.session._shape_view_said()}." in said   # the view said is the one at the full size
     assert tuple(w.session.map_size) == (w.map.width(), w.map.height()) != size
     assert any(t.startswith("Shape mode: ") for t in w.announcer.texts)
     w.focus_region("panel")   # the panel starts with the Show group
@@ -48,7 +48,7 @@ def test_shape_modes_keys_and_the_hide_key(qtbot, test_pack, tmp_path):
     _settle(qtbot, w, lambda: w.session.shape is not None and not w.session.shape.working)
     qtbot.keyClick(w.map, Qt.Key.Key_PageDown)
     QApplication.processEvents()
-    assert w.announcer.texts[-1].startswith("Scale ")
+    assert w.announcer.texts[-1].startswith("View ")
     qtbot.keyClick(w.map, Qt.Key.Key_H)
     QApplication.processEvents()
     assert not w.tree.isVisible() and not w.details.isVisible()

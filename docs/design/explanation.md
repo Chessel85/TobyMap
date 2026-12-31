@@ -1369,3 +1369,17 @@ How winding a line is comes from the length of its main route divided by the str
 ### Speed
 
 The measures are worked out once, when shape mode opens or the choice changes, never while stepping on the map. Most areas take well under a second. A very large outline, such as Canada's, takes about two seconds, so it is worked out in the background, as Passed over is, and TobyMap says when it is ready.
+
+## View, zoom and scale
+
+TobyMap says how much of the world you see as a view: "View 10 kilometres" (P6-T110).
+
+* The view is the distance across the map, with you in the middle. In a view of 10 kilometres you see and hear up to 5 kilometres from you in every direction.
+* A larger window shows a little more round the edges. How far you hear stays the same.
+* You zoom in to a smaller view, with more detail, and zoom out to a larger one, with less.
+
+Inside, TobyMap keeps half the view, the distance from you to the edge, and calls it the scale. Every filter uses that number: which layers are in their range, which areas are large enough, and which places are important enough. So the change of words changed nothing that you see, hear or find in a list, and packs, settings and bookmarks are as they were.
+
+The older sections of this document, and the data manager's settings, tools and reports, still give scales. Double a scale to get the view: Scale 25 kilometres is View 50 kilometres.
+
+A paper map's scale is something else: 1 in 10,000 means that 1 centimetre on the paper is 10,000 centimetres on the ground. On paper a large scale is close in, which is why TobyMap no longer uses the word.

@@ -113,7 +113,7 @@ def test_arrow_keys_step_and_speak_and_tick(app):
     assert len(said(app)) == 1          # a step that changes nothing is only the tick
     app.keyboard.press("PageDown")
     wait_said(app, 2)
-    assert said(app)[-1] == "Scale 10 kilometres."      # only what changed (checklist 7, second pass)
+    assert said(app)[-1] == "View 20 kilometres."      # only what changed (checklist 7, second pass)
 
 
 def test_holding_an_arrow_key_speaks_only_the_final_place_after_release(app):
@@ -345,7 +345,7 @@ def test_draw_the_map_off_from_the_menu_is_heard(app):
 
 
 def test_a_dialog_from_the_menu_returns_to_the_map(app):
-    choose_from_map_menu(app, "Map views")
+    choose_from_map_menu(app, "Map types")
     app.wait_for_function("document.querySelector('dialog[open]') !== null")
     assert app.locator(".menu:not([hidden])").count() == 0
 
@@ -418,7 +418,7 @@ def test_settings_dialog_has_ok_and_cancel_and_the_settings_are_kept(app, page, 
     app.wait_for_function("!document.getElementById('settings').open")
     app.keyboard.press("h")
     app.wait_for_function("window.tobymap.announcements.some(a => a.text.includes('miles'))")
-    assert "Scale 15.5 miles" in said(app)[-1] or "miles" in said(app)[-1]
+    assert "View 31 miles" in said(app)[-1] or "miles" in said(app)[-1]
     stored = json.loads(app.evaluate("localStorage.getItem('tobymap')"))
     assert stored["settings"]["values"]["units"] == "imperial"
     app.reload()
@@ -529,7 +529,7 @@ def test_the_wheel_changes_the_zoom(app):
     app.mouse.move(box["x"] + 100, box["y"] + 100)
     app.mouse.wheel(0, -120)
     wait_said(app, 1)
-    assert said(app)[-1].startswith("Scale 10 kilometres")
+    assert said(app)[-1].startswith("View 20 kilometres")
 
 
 def test_announcer_alternates_live_regions(page, site_url):
@@ -817,9 +817,9 @@ def test_cancel_in_the_layers_dialog_changes_nothing_and_a_wrong_range_is_refuse
     app.click("#layers-settings")
     closest, farthest = (app.locator(f"#layersdialog select >> nth={n}").locator("option").all_text_contents() for n in (0, 1))
     assert closest[0] == farthest[0] == "No limit" and closest[1:] == farthest[:0:-1]   # P6-T109
-    app.select_option("#layersdialog select >> nth=0", label="250 kilometres")
+    app.select_option("#layersdialog select >> nth=0", label="500 kilometres")
     app.click("#layer-settings-ok")
-    app.wait_for_function("document.querySelector('#layer-settings-message').textContent.startsWith('The closest scale shown must not be a larger distance')")
+    app.wait_for_function("document.querySelector('#layer-settings-message').textContent.startsWith('The minimum view must not be larger')")
     app.click("#layer-settings-cancel")
     app.click("#layers-cancel")
     app.wait_for_function("!document.getElementById('layersdialog').open")
@@ -962,7 +962,7 @@ def test_enter_on_each_button_in_the_layers_list_presses_that_button(app):
     app.keyboard.press("Enter")                         # opens that layer's settings
     app.wait_for_function("!!document.getElementById('layer-settings-cancel')")
     assert app.evaluate("!!document.activeElement.closest('[role=application]')")
-    app.select_option("#layersdialog select >> nth=0", label="250 kilometres")
+    app.select_option("#layersdialog select >> nth=0", label="500 kilometres")
     app.focus("#layer-settings-cancel")
     app.keyboard.press("Enter")                         # back to the list, with nothing refused or kept
     app.wait_for_function("document.activeElement.dataset.layer === 'counties'")
@@ -1081,13 +1081,13 @@ def test_page_up_with_the_step_linked_says_the_zoom_and_the_step(app):
     5 to 10 kilometres, a step size since P3-T0f (DP166); from 50 to 100 kilometres, to 25."""
     app.keyboard.press("s")
     wait_said(app, 1)
-    assert said(app)[-1].startswith("Step linked to scale.")
+    assert said(app)[-1].startswith("Step linked to view.")
     app.keyboard.press("PageUp")
     wait_said(app, 2)
-    assert said(app)[-1] == "Scale 50 kilometres, step 10 kilometres."
+    assert said(app)[-1] == "View 100 kilometres, step 10 kilometres."
     app.keyboard.press("PageUp")
     wait_said(app, 3)
-    assert said(app)[-1] == "Scale 100 kilometres, step 25 kilometres."
+    assert said(app)[-1] == "View 200 kilometres, step 25 kilometres."
     stored = json.loads(app.evaluate("localStorage.getItem('tobymap')"))
     assert stored["state"]["link"] is True and stored["state"]["step_m"] == 25000
 
@@ -1255,7 +1255,7 @@ def test_shift_r_adds_and_alt_shift_r_opens_the_reference_areas_with_remove_held
 def open_views(app):
     go_to_menu_bar(app)
     app.keyboard.press("Enter")
-    app.locator(".menu:not([hidden]) [role=menuitem]", has_text="Map views").click()
+    app.locator(".menu:not([hidden]) [role=menuitem]", has_text="Map types").click()
     app.wait_for_function("document.getElementById('viewsdialog').open && document.activeElement.id === 'views-list'")
 
 
@@ -1303,7 +1303,7 @@ def test_save_changes_saves_the_layers_into_a_view_of_your_own(app):
     before = len(said(app))
     app.click("#views-save")
     wait_said(app, before + 1)
-    assert said(app)[-1] == "The layers are saved into the Mine view. OK keeps it."
+    assert said(app)[-1] == "The layers are saved into the Mine map type. OK keeps it."
     assert options() == ["Political", "Physical", "Mine, in use"] and views_disabled(app)["save"] == "true"
     app.click("#views-ok")
     app.wait_for_function("!document.getElementById('viewsdialog').open")

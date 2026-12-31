@@ -8,6 +8,9 @@ import mapcore.report as report_mod
 from mapcore.panel import is_heading
 from mapcore.session import MapSession
 
+# What the lists hold: every subgroup open, as a long one lists nothing while it is closed (P6-T104).
+pytestmark = pytest.mark.usefixtures("subgroups_open")
+
 HAMPSHIRE_ID = "osm:r172799"
 WINCHESTER = {"lat": 51.06, "lon": -1.31, "zoom_m": 25000, "step_m": 1000}
 
@@ -28,7 +31,7 @@ def contains(s) -> dict:
 def subgroup(s, size: str, least: int = 2) -> dict:
     """A subgroup of Contained by with an order by size, and at least so many items."""
     for h in contains(s)["items"]:
-        if s._subgroup_cycle("contains", h["id"])[-1] == size and len(features(h)) >= least:
+        if s._subgroup_cycle("contains", h["id"])[-1] == size + "_up" and len(features(h)) >= least:
             return h
     pytest.fail(f"no subgroup sorted by {size} with {least} items")
 
@@ -43,7 +46,7 @@ def again(s, heading) -> dict:
 
 def sort_to(s, heading, how: str) -> None:
     s.run("panel.select", item=heading["id"], group="contains")
-    for _ in range(6):
+    for _ in range(7):
         s.run("panel.sort")
         if s.subgroup_sort("contains", heading["id"]) == how:
             return
@@ -67,6 +70,21 @@ def test_a_subgroup_of_lines_sorts_longest_first(s):
     lengths = [s.store.length_km(s.store.feature(i)) for i in features(now)]
     assert lengths == sorted(lengths, reverse=True) and lengths[0] > 0
     assert now["label"].endswith(", longest first")
+
+
+def test_a_subgroup_sorts_smallest_or_shortest_first_too(s, replace_in_core):
+    """P6-T104: and a long one shows the smallest of them all, or of its lines, those that reach least far."""
+    h = subgroup(s, "area", least=5)
+    every = sorted(s.store.feature(n.area.id).area_km2 for n in s._contained(s.current_feature)[h["id"].split(":")[1]])
+    line = subgroup(s, "length")
+    replace_in_core("PANEL_FIRST", 3)
+    s._panel_cache = None
+    sort_to(s, h, "area_up")
+    assert [s.store.feature(i).area_km2 for i in features(again(s, h))] == every[:3]
+    assert again(s, h)["label"].endswith(", smallest first")
+    sort_to(s, line, "length_up")
+    lengths = [s.store.length_km(s.store.feature(i)) for i in features(again(s, line))]
+    assert lengths == sorted(lengths) and again(s, line)["label"].endswith(", shortest first")
 
 
 def test_the_focus_goes_to_the_subgroups_heading_which_is_said_only_when_already_there(s):
@@ -93,7 +111,7 @@ def test_the_groups_own_heading_sorts_every_subgroup_again(s):
 def test_places_have_no_order_by_size(s):
     for h in contains(s)["items"]:
         layer = s.layers.get(h["id"].split(":")[1])
-        size = {"area": ("area",), "line": ("length",)}.get(layer.geometry, ())
+        size = {"area": ("area", "area_up"), "line": ("length", "length_up")}.get(layer.geometry, ())
         assert s._subgroup_cycle("contains", h["id"]) == ("name", "distance", "bearing") + size
 
 
@@ -169,7 +187,8 @@ def test_browsing_a_kind_can_be_sorted_largest_first(s):
     s.run("browse.choose", index=k)
     s.run("panel.select", group="search")
     s.run("panel.sort_back")   # by distance -> by name
-    s.run("panel.sort_back")   # -> back round to the size
+    s.run("panel.sort_back")   # -> back round to smallest first
+    s.run("panel.sort_back")   # -> largest first
     g = next(g for g in s.panel(open={"search"}) if g["id"] == "search")
     sizes = [s.store.feature(i["id"]).area_km2 for i in g["items"] if not is_heading(i["id"])]
     assert g["label"].endswith("largest first") and sizes == sorted(sizes, reverse=True)

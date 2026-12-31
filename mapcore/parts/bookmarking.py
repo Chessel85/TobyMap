@@ -131,7 +131,7 @@ class BookmarkCommands:
                 children.append(self._reports.line("bookmarks", str(li), ids, "report.title_bookmarks",
                                                    points=(lats, lons, names), name=lst.name))
             out.append(panel_table.heading(f"bookmarks:{li}", self._count_label(lst.name, marks), children,
-                                           name=lst.name))
+                                           name=lst.name, total=len(marks)))
         return out, ""
 
     def _bookmark_points(self, li: int) -> tuple[list[str], np.ndarray, np.ndarray, list[str]]:

@@ -192,6 +192,10 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
         # is in it, so a step never waits for it (NFR-1). Each shell passes it to panel().
         self.panel_open: frozenset = frozenset()
         self.panel_sorts: dict[str, str] = {}   # each group's order chosen with Ctrl+S (P3-T4d)
+        # The subgroups that are open, by (group, heading id), each with what its list was made from (P6-T104).
+        self._subgroups: dict[tuple[str, str], tuple | None] = {}
+        self._focus_subgroup: tuple[str, str] | None = None   # the one the panel's focus is in
+        self._in_subgroup: dict[tuple[str, str], str] = {}    # (group, item id): the heading it is under
         # The current feature, when it is not the smallest area here (LOC-4): (identifier, lat, lon), set by
         # hierarchy mode (P3-T6) as it moves you there. Any move away from that place ends it.
         self._current: tuple[str, float, float] | None = None

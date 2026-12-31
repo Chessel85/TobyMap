@@ -270,9 +270,12 @@ def report_names(width: int, height: int):
     return _js(_extras(_session.report_names_now(), {}, width, height))
 
 
-def panel_open(open_json: str):
+def panel_open(open_json: str, subgroup_json: str = ""):
     """The groups the page has open in the Information panel (P3-T4a): the core fills those, and keeps
     the list for the panels it makes after each command, so a group not open is never filled by a step."""
+    subgroup = json.loads(subgroup_json) if subgroup_json else None
+    if subgroup:   # a subgroup opened or closed: the core keeps which are open (P6-T104)
+        _session.open_subgroup(subgroup["group"], subgroup["id"], bool(subgroup["open"]))
     panel = _session.panel(open=json.loads(open_json))
     _waiting["panel"] = False
     return _js({"panel": panel, "langs": _session.name_languages(), "crossed_due": _session.crossed_due()})

@@ -59,11 +59,11 @@ class Report:
         # the order it was given in, largest first, as the first order (P6-T35).
         self.extras = list(extras) if extras is not None else None
         self.sorts = ((SIZE,) + SORTS) if extras is not None else SORTS
-        # "area" for a list of areas, "length" for one of lines (panel.SIZES): one more order (P6-T65), worked out
+        # "area" for a list of areas, "length" for one of lines: two more orders, largest and smallest first (P6-T65, P6-T104), worked out
         # when first asked for and given with give_size_order.
         self.by_size = by_size
         if by_size is not None:
-            self.sorts += (by_size,)
+            self.sorts += panel_table.sizes_of(by_size)
         self.lats = np.asarray(lats, dtype=np.float64)
         self.lons = np.asarray(lons, dtype=np.float64)
         if len(self.ids):
@@ -122,11 +122,17 @@ class Report:
     @property
     def needs_sizes(self) -> bool:
         """The order that waits is the one by size, not worked out yet."""
-        return self.pending is not None and self.pending["sort"] == self.by_size and self.by_size not in self._orders
+        return self.pending is not None and self._sizes_wait(self.pending["sort"])
+
+    def _sizes_wait(self, how: str | None) -> bool:
+        """Whether an order is one by size, not worked out yet."""
+        return how in panel_table.sizes_of(self.by_size) and how not in self._orders
 
     def give_size_order(self, order) -> bool:
         """The order by size, worked out: places in ids. The order that waited is made now; True when one was."""
-        self._orders[self.by_size] = np.array(order, dtype=np.intp)
+        largest, smallest = panel_table.sizes_of(self.by_size)
+        self._orders[largest] = np.array(order, dtype=np.intp)
+        self._orders[smallest] = self._orders[largest][::-1]
         return self._waited()
 
     def keys(self) -> list[str]:
@@ -162,7 +168,7 @@ class Report:
         new_sort = was["sort"] if sort is None else sort
         new_text = was["text"] if text is None else text
         if (not self.names_read and (new_sort == "name" or normalise(new_text))) or \
-                (new_sort == self.by_size and new_sort is not None and new_sort not in self._orders):
+                self._sizes_wait(new_sort):
             self.pending = {"sort": new_sort, "text": new_text}
             return False
         self.pending = None
@@ -482,7 +488,7 @@ class ReportDialog:
             if names is None:   # it could not be worked out: the list stays in the order it was in
                 rep.pending = None
             elif rep.give_size_order(names):
-                r.speak(say(f"report.ready_{rep.by_size}", shown=f"{rep.shown:,}", count=f"{rep.count:,}"))
+                r.speak(say(f"report.ready_{rep.sort if rep.sort in panel_table.SIZES else rep.by_size}", shown=f"{rep.shown:,}", count=f"{rep.count:,}"))
             r.report = self.state()
             return r
         if names is None:

@@ -11,6 +11,9 @@ from mapcore import panel as panel_table
 from mapcore.report import is_report_line
 from mapcore.session import MapSession
 
+# What the lists hold: every subgroup open, as a long one lists nothing while it is closed (P6-T104).
+pytestmark = pytest.mark.usefixtures("subgroups_open")
+
 ATLANTIC = "vliz:goas:north-atlantic-ocean"
 AZORES = {"lat": 38.5, "lon": -28.0, "zoom_m": 1000000, "step_m": 25000}
 

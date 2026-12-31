@@ -3,17 +3,22 @@
 Every group the panel has is one row here. The registry's panel_groups gives their order and
 their Shift and number keys (DP156); this table gives how each behaves:
 
-Every group starts by distance, nearest first (DEFAULT_SORT, P6-T103), and keeps the order you choose with Ctrl+S until
+Within is always smallest first (P6-T104). Every other group starts by distance, nearest first (DEFAULT_SORT, P6-T103), and keeps the order you choose with Ctrl+S until
 TobyMap closes or all settings are reset. The orders Ctrl+S goes through are:
 
 * "name", "distance" and "bearing" (clockwise from ahead), for every group (P3-T4d).
-* "natural", for a group whose items are made in an order of their own (MapSession._natural_order): Within's smallest
-  first; Overlapping about a line, and a query for a line's areas, from its start; and Search's best match first.
+* "natural", for a group whose items are made in an order of their own (MapSession._natural_order): Overlapping about a
+  line, and a query for a line's areas, from its start; and Search's best match first. It is Within's only order.
 * "route", for Bookmarks while a list is a route (P4-T17bg). Such a list starts in route order, the one exception.
 * On a subgroup, such as Contained by's Islands, or on an item under it, that subgroup alone is sorted, and "largest
-  first" for areas and "longest first" for lines are added (SIZES, DP338); on the group's heading, all of them are.
+  first" and "smallest first" for areas, and "longest first" and "shortest first" for lines, are added (SIZES, DP338,
+  P6-T104); on the group's heading, all of them are.
 
 A list of more than report.PANEL_FIRST is sorted whole, and shows the first of that order (P6-T103).
+
+The core keeps which subgroups are open, by their ids (MapSession.open_subgroup), and each heading says so in "open". One
+of more than LONG items closes when what it lists or its order changes, unless the focus is in it, and while closed it
+is not listed, so it costs nothing at a move (P6-T104, MapSession._subgroup_open).
 
 * zoom_limited: whether it shows only visible features (ANN-7, DP80, DP160). Contains, Nearby,
   and Passed over are; Within follows the zoom ranges through "where am I"; the others
@@ -42,9 +47,17 @@ from dataclasses import dataclass
 HEADING_PREFIX = "heading:"
 SORTS = ("name", "distance", "bearing")
 DEFAULT_SORT = "distance"   # every group's first order, nearest first (P6-T103)
-# By size (DP338): "area", largest first, for a list of areas; "length", longest first, for a list of lines. Offered
-# after SORTS, only where every item has one: in a subgroup of one layer, which has an order of its own.
-SIZES = ("area", "length")
+# By size (DP338, P6-T104): "area", largest first, and "area_up", smallest first, for a list of areas; "length", longest
+# first, and "length_up", shortest first, for a list of lines. Offered after SORTS, only where every item has a size: in a
+# subgroup of one layer, which has an order of its own.
+SIZE_UP = "_up"
+SIZES = ("area", "area_up", "length", "length_up")
+LONG = 25   # a subgroup of more items than this closes when what it lists changes (P6-T104)
+
+
+def sizes_of(size: str | None) -> tuple[str, ...]:
+    """The two orders by size of a list of areas ("area") or of lines ("length"); none for any other."""
+    return (size, size + SIZE_UP) if size else ()
 
 
 @dataclass(frozen=True)
@@ -83,12 +96,16 @@ def item(feature_id: str, label: str, name: str, distance_m: float, bearing_deg:
             "distance_m": distance_m, "bearing_deg": bearing_deg % 360.0}
 
 
-def heading(key: str, label: str, children: list[dict], name: str | None = None) -> dict:
-    """A heading inside a group, with its items one level below it."""
+def heading(key: str, label: str, children: list[dict], name: str | None = None, total: int | None = None,
+            closed_label: str | None = None, unlisted: bool = False) -> dict:
+    """A heading inside a group, with its items one level below it. `total` is how many the subgroup has, listed or
+    not; `closed_label` its words while a long one is closed, which lists none; `unlisted`, that its items were not
+    made, as it is closed (P6-T104)."""
     for c in children:
         c["level"] = 2
     return {"id": HEADING_PREFIX + key, "label": label, "level": 1, "name": name or label,
-            "children": children}
+            "children": children, "total": sum(not c.get("report") for c in children) if total is None else total,
+            "closed_label": closed_label or label, "unlisted": unlisted}
 
 
 def walk(items: list[dict]):

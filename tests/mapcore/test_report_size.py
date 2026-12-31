@@ -52,8 +52,8 @@ def test_areas_only_can_be_largest_first_and_lines_only_longest_first(s):
     def by_size(ids):
         return [(o["id"], o["label"]) for o in open_report(s, ids).dialog["sorts"]][3:]
 
-    assert by_size(areas) == [("area", "Largest first")]
-    assert by_size(lines) == [("length", "Longest first")]
+    assert by_size(areas) == [("area", "Largest first"), ("area_up", "Smallest first")]
+    assert by_size(lines) == [("length", "Longest first"), ("length_up", "Shortest first")]
     assert by_size(points) == by_size(areas + lines) == by_size(areas + points) == []
 
 
@@ -75,6 +75,20 @@ def test_a_long_list_of_areas_waits_and_comes_out_the_same(s, monkeypatch):
     assert r.report["sort"] == "area" and words == [say("report.ready_area", shown=str(n), count=str(n))]
     sizes = [s.store.feature(i).area_km2 for i in in_order(s)]
     assert sizes == sorted(sizes, reverse=True)
+
+
+def test_a_list_can_be_smallest_or_shortest_first(s):
+    """P6-T104: the same sizes, the other way round, and the words said when they come name the order chosen."""
+    open_report(s, of(s, "area"))
+    s.run("report.sort", sort="area_up")
+    sizes = [s.store.feature(i).area_km2 for i in in_order(s)]
+    assert sizes == sorted(sizes) and sizes[0] < sizes[-1]
+    open_report(s, of(s, "line"))
+    r, words = finish(s, s.run("report.sort", sort="length_up"))
+    n = s._reports.report.count
+    assert r.report["sort"] == "length_up" and words == [say("report.ready_length_up", shown=str(n), count=str(n))]
+    lengths = [s.store.length_km(s.store.feature(i)) for i in in_order(s)]
+    assert lengths == sorted(lengths)
 
 
 @pytest.mark.parametrize("slice_s", [0.0, 0.25])

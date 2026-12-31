@@ -372,7 +372,7 @@ function finish(result) {
 
 self.onmessage = async (event) => {
   const { id, type, commands, width, height, paintMs, saved, at, key, region, event: earcon, keyMs, handedMs, slowMs,
-          problem, samples, rate, factor, pitch, open, text, scope, index, system, bookmarks, entry, name, update, names, start, count, row } = event.data;
+          problem, samples, rate, factor, pitch, open, text, scope, index, system, bookmarks, entry, name, update, names, start, count, row, subgroup } = event.data;
   try {
     await ready;
     let out;
@@ -391,7 +391,7 @@ self.onmessage = async (event) => {
     else if (type === "scene") out = finish(bridge.scene(width, height));
     else if (type === "scene_more") out = finish(bridge.scene_more(width, height));   // the drawing's next steps (P3-T24a)
     else if (type === "hold") out = { result: bridge.hold(), transfer: [] };
-    else if (type === "panel") out = { result: bridge.panel_open(JSON.stringify(open || [])), transfer: [] };
+    else if (type === "panel") out = { result: bridge.panel_open(JSON.stringify(open || []), JSON.stringify(subgroup || null)), transfer: [] };
     else if (type === "schema") out = { result: bridge.settings_schema(), transfer: [] };
     else if (type === "key_file") out = { result: bridge.key_file(), transfer: [] };
     else if (type === "key_text") out = { result: bridge.key_text(key), transfer: [] };

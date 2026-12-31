@@ -11,6 +11,9 @@ from mapcore.render import scene as scene_mod
 from mapcore.report import PANEL_FIRST, is_report_line
 from mapcore.session import MapSession
 
+# What the lists hold: every subgroup open, as a long one lists nothing while it is closed (P6-T104).
+pytestmark = pytest.mark.usefixtures("subgroups_open")
+
 HAMPSHIRE = {"lat": 51.06, "lon": -1.31, "zoom_m": 100000, "step_m": 1000}
 W, H = 800, 600
 

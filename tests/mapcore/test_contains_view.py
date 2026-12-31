@@ -17,6 +17,9 @@ import mapcore.report as report_mod
 from mapcore.describe import words
 from mapcore.session import MapSession
 
+# What the lists hold: every subgroup open, as a long one lists nothing while it is closed (P6-T104).
+pytestmark = pytest.mark.usefixtures("subgroups_open")
+
 ITCHEN = "osm:r7703089"         # wholly in England, only partly in Hampshire (70 percent) and Southampton
 HAMPSHIRE_ID = "osm:r172799"
 BROCKENHURST = "osm:n6076836207"

@@ -38,7 +38,7 @@ def group(s, gid):
 def test_each_group_heading_says_how_many_items_it_holds(session):
     groups = {g["id"]: g for g in session.panel()}
     within, nearby, crossed = groups["within"], groups["nearby"], groups["crossed"]
-    assert within["label"] == "Within: Kent, 3 items, by distance"
+    assert within["label"] == "Within: Kent, 3 items, smallest first"
     assert nearby["label"] == "Nearby, 8 items, by distance" and len(nearby["items"]) == 8
     assert crossed["label"] == "Passed over, no items"
 

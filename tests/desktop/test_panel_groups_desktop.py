@@ -157,3 +157,23 @@ def test_the_highlight_is_plain_to_see_with_the_focus_and_without(window):
         row, image = tree.visualItemRect(item), tree.viewport().grab().toImage()
         assert image.pixelColor(row.left() + 1, row.center().y()).name() == want
         assert (image.pixelColor(row.right() - 6, row.center().y()).name() == want) is focused   # filled, or only framed
+
+
+def test_a_long_subgroup_is_filled_when_opened_and_closed_by_a_move(qtbot, test_pack, tmp_path, replace_in_core):
+    """P6-T104: the core says which subgroups are open, and the tree follows it."""
+    replace_in_core("LONG", 0)
+    window = make_window(qtbot, test_pack, tmp_path, state={"lat": 51.06, "lon": -1.31, "zoom_m": 100000, "step_m": 1000})
+    contains = top(window, "contains")
+    contains.setExpanded(True)
+    QApplication.processEvents()
+    heading = contains.child(0)
+    assert heading.childCount() == 0 and not heading.isExpanded()
+    assert window.tree.accessible().item_interface(contains).child(0).state().collapsed   # NVDA says "collapsed"
+    heading.setExpanded(True)
+    QApplication.processEvents()
+    assert contains.child(0).childCount() and contains.child(0).isExpanded()
+    current = window.session.current_feature.id
+    window.session.world.lat += 0.01
+    window.session.set_current_feature(current)
+    window._fill_tree()
+    assert not contains.child(0).isExpanded() and contains.child(0).childCount() == 0

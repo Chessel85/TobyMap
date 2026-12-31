@@ -14,6 +14,11 @@ import mapcore.report as report_mod
 from mapcore.session import MapSession
 from mapcore.store import contents
 
+import pytest
+
+# What the lists hold: every subgroup open, as a long one lists nothing while it is closed (P6-T104).
+pytestmark = pytest.mark.usefixtures("subgroups_open")
+
 
 def start(pack, lat, lon, zoom_m):
     s = MapSession(packs=[pack], saved_state={"lat": lat, "lon": lon, "zoom_m": zoom_m, "step_m": 1000})

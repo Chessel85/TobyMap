@@ -154,6 +154,10 @@ export class Tree {
           li.setAttribute("aria-label", item.label);
         }
         this._fillList(li, sub, kids, level + 1);
+        if (item.open !== undefined) {   // the core opens and closes subgroups (P6-T104)
+          li.setAttribute("aria-expanded", String(item.open));
+          if (item.open) this.expanded.add(item.id); else this.expanded.delete(item.id);
+        }
       } else if (sub) {
         if (sub.contains(this.current)) this._setCurrent(li, false, true);
         sub.remove();
@@ -286,7 +290,13 @@ export class Tree {
     const was = this.expanded.has(gid);
     if (open) this.expanded.add(gid); else this.expanded.delete(gid);
     if (top && was !== open && this.onOpen) this.onOpen(this.openGroups());
-    if (!top && was !== open && this.onItem) this.onItem(item.dataset.id, open);
+    if (!top && was !== open && this.onItem) this.onItem(item.dataset.id, open, this._groupOf(item));
+  }
+
+  _groupOf(item) {   // the id of the group at the top that an item is in
+    let top = item;
+    for (let p = item.parentElement.closest('[role="treeitem"]'); p; p = p.parentElement.closest('[role="treeitem"]')) top = p;
+    return top.dataset.id.replace(/^group:/, "");
   }
 
   toggleItem({ group, item }) {   // a double click on an item that only opens (P6-T83)

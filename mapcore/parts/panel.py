@@ -43,7 +43,8 @@ class PanelCommands:
         # changes, as its bearing order is clockwise from ahead.
         context = (base["key"], current.id if current else None, describer.facing(self.world),
                    frozenset(layer.id for layer in self.layers.layers() if layer.on), tuple(self.search_found),
-                   self.search_title, self.panel_open, self._bookmarks_rev, id(self.current_bookmark))
+                   self.search_title, self.panel_open.difference(panel_table.GROUPS), self._bookmarks_rev,
+                   id(self.current_bookmark))
         for gid in registry.panel_groups():
             g = panel_table.GROUPS[gid]
             if g.lazy and gid not in wanted:
@@ -57,10 +58,62 @@ class PanelCommands:
             # are ordered where they are made, is made again for a new order; any other is only sorted (P6-T103).
             orders = self._orders_of(gid)
             if hit is None or hit[0] != context or (hit[1] != orders and (
-                    gid == "bookmarks" or any(i.get("report") for i in panel_table.walk(hit[2]["items"])))):
+                    gid == "bookmarks" or any(i.get("report") for i in panel_table.walk(hit[2]["items"])))) or any(
+                    i.get("unlisted") and (gid, i["id"]) in self._subgroups for i in hit[2]["items"]):   # now open
                 hit = cached[gid] = (context, orders, self._fill_group(gid, current, base["heading"]))
             out.append(hit[2])
-        return [self._in_chosen_order(self._with_active(g)) for g in out]
+        self._in_subgroup = {}
+        return [self._with_subgroups(self._in_chosen_order(self._with_active(g))) for g in out]
+
+    # Subgroups open and closed (P6-T104) ------------------------------------------------------------
+
+    def open_subgroup(self, group: str, heading: str, open: bool) -> None:
+        """The shell says the user, or the focus going to an item, opened or closed a subgroup. The core keeps it, as
+        the core also closes them; each heading's "open" is what the shell then shows."""
+        if self.shape is not None:
+            return   # shape mode's own groups stay as the shell has them
+        if open:
+            self._subgroups.setdefault((group, heading), None)
+        else:
+            self._subgroups.pop((group, heading), None)
+
+    def _subgroup_open(self, gid: str, heading: str, total: int) -> bool:
+        """Whether a subgroup is open. One of more than LONG items that is open is closed here when what it lists, or
+        its order, has changed since it was listed, as listing it again at every move is slow; but not the one the
+        panel's focus is in (the PO, 31 December 2026). Asked before a list is made, so one that closes is not made."""
+        key = (gid, heading)
+        if key not in self._subgroups:
+            return False
+        now = self._subgroup_made_from(gid, heading)
+        was = self._subgroups[key]
+        if was is not None and was != now and total > panel_table.LONG and key != self._focus_subgroup:
+            del self._subgroups[key]
+            return False
+        self._subgroups[key] = now
+        return True
+
+    def _subgroup_made_from(self, gid: str, heading: str) -> tuple:
+        """What a subgroup's list and its order depend on: a difference is a change to it."""
+        how, w, current = self.order_of(gid, heading), self.world, self.current_feature
+        own = {"crossed": (self._crossed_gen, id(self.crossed)), "bookmarks": self._bookmarks_rev}.get(gid)
+        return (how, w.lat, w.lon, w.zoom_m, describer.facing(w) if how == "bearing" else None,
+                current.id if current is not None else None, id(self.current_bookmark), tuple(self.map_size),
+                frozenset(layer.id for layer in self.layers.layers() if layer.on), own)
+
+    def _with_subgroups(self, g: dict) -> dict:
+        """The group with each heading inside it saying whether it is open, and a long closed one with no items, only
+        how many there are: the shell shows it can be opened, and opening it lists them."""
+        items = []
+        for i in g["items"]:
+            if panel_table.is_heading(i["id"]) and "total" in i:
+                is_open = self._subgroup_open(g["id"], i["id"], i["total"])
+                i = dict(i, open=is_open)
+                if not is_open and i["total"] > panel_table.LONG:
+                    i.update(label=i["closed_label"], children=[], expandable=True)
+                for c in panel_table.walk(i["children"]):
+                    self._in_subgroup[(g["id"], c["id"])] = i["id"]
+            items.append(i)
+        return dict(g, items=items)
 
     def _with_active(self, g: dict) -> dict:
         """Within with the current feature said first as Active, and bold, and its name in the
@@ -80,13 +133,14 @@ class PanelCommands:
 
     def _sort_cycle(self, gid: str) -> tuple[str, ...]:
         """The orders Ctrl+S goes through for a group: name, distance, bearing, with "natural" first for a
-        group with an order of its own (P3-T4d, UX 6.1). The Bookmarks group has "route" first while a list is a
+        group with an order of its own (P3-T4d, UX 6.1). Within has only its own, smallest first (P6-T104). The Bookmarks group has "route" first while a list is a
         route (P4-T17bg)."""
+        if gid == "within":
+            return ("natural",)
         if gid == "bookmarks":
             return (("route",) if self._has_route() else ()) + panel_table.SORTS
-        size = self._flat_size(gid)
         return (("natural",) if self._natural_order(gid) else ()) + panel_table.SORTS + \
-            ((size,) if size else ())
+            panel_table.sizes_of(self._flat_size(gid))
 
     def _flat_size(self, gid: str) -> str | None:
         """The order by size of a group whose own items are all areas or all lines (DP338): Bordering's neighbours,
@@ -103,8 +157,8 @@ class PanelCommands:
         return {"area": "area", "line": "length"}.get(layer.geometry) if layer is not None else None
 
     def _subgroup_cycle(self, gid: str, heading: str) -> tuple[str, ...]:
-        """The orders Ctrl+S goes through for one subgroup (DP338): its group's, with largest first for a layer of
-        areas and longest first for lines. `heading` is the subgroup's id, such as "heading:islands"."""
+        """The orders Ctrl+S goes through for one subgroup (DP338): its group's, with largest and
+        smallest first for a layer of areas, and longest and shortest first for lines (P6-T104). `heading` is the subgroup's id, such as "heading:islands"."""
         if gid == "bookmarks":
             li = int(heading.rsplit(":", 1)[1])
             route = li < len(self.bookmarks.lists) and self.bookmarks.lists[li].route
@@ -112,7 +166,8 @@ class PanelCommands:
         key = heading.rsplit(":", 1)[1]
         size = {"heading:overlapping:crossing": "length", "heading:overlapping:along": "length",
                 "heading:overlapping:passes": "area"}.get(heading) or self._size_of_layer(key)
-        return tuple(how for how in self._sort_cycle(gid) if how not in panel_table.SIZES) + ((size,) if size else ())
+        return tuple(how for how in self._sort_cycle(gid) if how not in panel_table.SIZES) + \
+            panel_table.sizes_of(size)
 
     def subgroup_sort(self, gid: str, heading: str) -> str | None:
         """The order chosen for one subgroup alone, or None where it follows its group's (DP338)."""
@@ -126,16 +181,17 @@ class PanelCommands:
             return None
         items = next((g["items"] for g in self.panel() if g["id"] == self.panel_at_group), [])
         for i in items:
-            if panel_table.is_heading(i["id"]) and i.get("children") and (
+            if panel_table.is_heading(i["id"]) and panel_table.opens(i) and (
                     i["id"] == self.panel_item
                     or any(c["id"] == self.panel_item for c in panel_table.walk(i["children"]))):
                 return i["id"]
         return None
 
     def largest_items(self, gid: str, items: list[dict], how: str, most: int | None = None) -> list[dict]:
-        """Items by size, largest first: by area, or by length measured on the line's shape (DP338). One with no size
-        comes last, as it was made. With `most`, that many: for lines, those reaching farthest end to end, so only
-        their lengths are measured."""
+        """Items by size, largest or smallest first (P6-T104): by area, or by length measured on the line's shape
+        (DP338). One with no size comes last, as it was made. With `most`, that many: for lines, those reaching
+        farthest end to end, or least far, so only their lengths are measured."""
+        up = how.endswith(panel_table.SIZE_UP)
         def feature(i):
             spot = self._spots.get((gid, i["id"]))
             return spot[0] if spot else self.store.feature(i["id"])
@@ -143,12 +199,15 @@ class PanelCommands:
         def record(i):
             return getattr(feature(i), "record", None) or {}
 
-        if how == "area":
-            out = sorted(items, key=lambda i: -float(record(i).get("area_km2") or 0.0))
-            return out if most is None else out[:most]
+        def in_order(size):
+            sized = [(float(size(i) or 0.0), i) for i in items]
+            return [i for _s, i in sorted(sized, key=lambda x: (x[0] <= 0.0, x[0] if up else -x[0]))]
+
+        if how.startswith("area"):
+            return in_order(lambda i: record(i).get("area_km2"))[:most]
         if most is not None and len(items) > most:
-            items = sorted(items, key=lambda i: -float(record(i).get("width_km") or 0.0))[:most]
-        return sorted(items, key=lambda i: -(self.store.length_km(feature(i)) if record(i) else 0.0))
+            items = in_order(lambda i: record(i).get("width_km"))[:most]
+        return in_order(lambda i: self.store.length_km(feature(i)) if record(i) else 0.0)
 
     def _ordered(self, gid: str, items: list[dict], how: str) -> list[dict]:
         return self.largest_items(gid, items, how) if how in panel_table.SIZES else self._sorted(gid, items, how)
@@ -157,14 +216,14 @@ class PanelCommands:
         return any(lst.route and lst.on for lst in self.bookmarks.lists)
 
     def _natural_order(self, gid: str) -> bool:
-        """Whether a group's items are made in an order of their own, for Ctrl+S to offer: Within's smallest first;
+        """Whether a group's items are made in an order of their own, for Ctrl+S to offer:
         for Overlapping about a line, the order the line meets the areas from its start (P3-T29e, INF-6); Search's
         best match first, a line's areas from its start, or a query's nearest to the feature it asks about, which
         is not nearest to you (P3-T32k)."""
         if gid == "overlapping":
             current = self.current_feature
             return current is not None and self._geometry(current) == "line"
-        return gid == "within" or (gid == "search" and self.search_order != "name")
+        return gid == "search" and self.search_order != "name"
 
     def _sort_of(self, gid: str) -> str:
         """A group's order: the one chosen with Ctrl+S, kept until TobyMap closes, else nearest first (P6-T103), but
@@ -172,6 +231,8 @@ class PanelCommands:
         how = self.panel_sorts.get(gid)
         if how is not None and how in self._sort_cycle(gid):
             return how
+        if gid == "within":
+            return "natural"
         return "route" if gid == "bookmarks" and self._has_route() else panel_table.DEFAULT_SORT
 
     def order_of(self, gid: str, heading: str) -> str:
@@ -221,7 +282,9 @@ class PanelCommands:
         largest first" (DP338); else in the group's."""
         own = self.subgroup_sort(gid, item["id"]) if panel_table.is_heading(item["id"]) else None
         if own is not None:
-            item = dict(item, label=say("panel.ordered", label=item["label"], order=self._order_words(gid, own)))
+            order = self._order_words(gid, own)
+            item = dict(item, label=say("panel.ordered", label=item["label"], order=order),
+                        closed_label=say("panel.ordered", label=item["closed_label"], order=order))
             how = None if gid == "bookmarks" else own   # a bookmark list is put in order where it is made
         elif not panel_table.is_heading(item["id"]) and gid not in self.panel_sorts:
             how = None   # what an item opens to, such as a border's nearest point and ends, stays as made until Ctrl+S
@@ -262,6 +325,9 @@ class PanelCommands:
         if heading is not None:
             return self._sort_subgroup(gid, heading, step)
         cycle = self._sort_cycle(gid)
+        if len(cycle) == 1:   # Within: nothing to change, so the focus stays (P6-T104)
+            return Response().speak(say("panel.one_order", group=say(f"panel.{gid}"),
+                                        order=self._order_words(gid, cycle[0])), ASSERTIVE)
         how = cycle[(cycle.index(self._sort_of(gid)) + step) % len(cycle)]
         self.panel_sorts = {k: v for k, v in self.panel_sorts.items() if not k.startswith(gid + "/")}
         self.panel_sorts[gid] = how
@@ -541,7 +607,8 @@ class PanelCommands:
                                             "report.title_crossed", layer=layer.name)
             out.append(panel_table.heading("crossed:" + layer.id,
                                            self._heading_count(layer.name, children, len(items)),
-                                           children, name=layer.name))
+                                           children, name=layer.name, total=len(items),
+                                           closed_label=self._heading_all(layer.name, len(items))))
         return out
 
     def _focus_panel(self, **_a) -> Response:
@@ -567,6 +634,9 @@ class PanelCommands:
         self.panel_at_group = group or self.panel_at_group
         if item:
             self.panel_item, self.panel_group = item, group
+        # The subgroup the focus is in, on its heading or an item under it, stays open (P6-T104).
+        under = item if panel_table.is_heading(item) else self._in_subgroup.get((group, item))
+        self._focus_subgroup = (group, under) if group and under else None
         r = Response()
         if self.shape is not None and item and moved:
             r.sweep = self._shape_item_beep(item)   # where the part or group lies (P6-T30, P6-T33)

@@ -40,7 +40,6 @@ def test_each_area_has_its_tier_and_the_pack_lists_the_tiers(session):
 
 def test_in_hampshire_within_lists_hampshire_england_and_the_united_kingdom_in_order(session):
     # The test pack has no continents layer; on the world pack Europe follows (mapdata inspect).
-    session.panel_sorts["within"] = "natural"   # smallest first
     within = [i["name"] for g in session.panel() if g["id"] == "within" for i in g["items"]]
     assert within == ["Hampshire", "England", "United Kingdom"]
     assert spoken(session.press("Space")) == ["Hampshire, England, United Kingdom"]

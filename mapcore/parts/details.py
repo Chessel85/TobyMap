@@ -164,8 +164,13 @@ class DetailsText:
         those shown."""
         shown = sum(1 for c in children if not c.get("report"))
         if shown >= total:
-            return say("contains.heading", layer=name, count=f"{total:,}")
+            return self._heading_all(name, total)
         return say("contains.heading_limited", layer=name, shown=f"{shown:,}", total=f"{total:,}")
+
+    @staticmethod
+    def _heading_all(name: str, total: int) -> str:
+        """A heading that says only how many there are, "Rivers 23": all are listed, or it is closed (P6-T104)."""
+        return say("contains.heading", layer=name, count=f"{total:,}")
 
     def _apart_items(self, items: list[dict]) -> None:
         """In one list, two features of one name each say their kind, such as "St Peter Port, town" and "St Peter

@@ -22,6 +22,9 @@ from mapcore import panel as panel_table
 from mapcore.describe import say
 from mapcore.session import MapSession
 
+# What the lists hold: every subgroup open, as a long one lists nothing while it is closed (P6-T104).
+pytestmark = pytest.mark.usefixtures("subgroups_open")
+
 ATLANTIC = "vliz:goas:north-atlantic-ocean"   # 48 countries, 4 regions and 19 counties on its shores
 AZORES = {"lat": 38.5, "lon": -28.0, "zoom_m": 1000000, "step_m": 25000}
 HAMPSHIRE = {"lat": 51.06, "lon": -1.31, "zoom_m": 100000, "step_m": 1000}

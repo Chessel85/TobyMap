@@ -128,3 +128,42 @@ def test_clicks_enter_and_the_active_item(page, site_url):
     assert app.evaluate("getComputedStyle(document.getElementById('germany')).backgroundColor") == "rgb(184, 205, 240)"
     row.dblclick(position={"x": 60, "y": 10})   # it opens, but is also a place to go
     app.wait_for_function("[...document.querySelectorAll('#tree .bold')].some(i => i.textContent.startsWith('Active, Germany'))")
+
+
+def test_the_tree_follows_the_core_as_it_opens_and_closes_a_subgroup(page, site_url):
+    """P6-T104: a long subgroup lists nothing while closed, tells the core when opened, and closes when told to."""
+    app = open_app(page, site_url, state=SWITZERLAND)
+    got = app.evaluate("""async () => {
+        const { Tree } = await import('./js/tree.js');
+        const el = document.createElement('ul');
+        el.setAttribute('role', 'tree');
+        document.body.appendChild(el);
+        const told = [];
+        const t = new Tree(el, () => {}, null, null, (id, open, group) => told.push([id, open, group]));
+        const fill = (open) => t.fill([{ id: 'contains', label: 'Contained by', filled: true, items: [
+            { id: 'heading:regions', label: 'Regions 40', expandable: true, open,
+              children: open ? [{ id: 'osm:r1', label: 'Bern' }] : [] }] }]);
+        const heading = () => el.querySelector('[data-id="heading:regions"]');
+        const state = () => [heading().getAttribute('aria-expanded'), heading().querySelectorAll('[role=treeitem]').length];
+        const out = [];
+        fill(false); out.push(state());
+        t.toggleItem({ group: 'contains', item: 'heading:regions' });
+        fill(true); out.push(state());
+        fill(false); out.push(state());
+        return [out, told];
+    }""")
+    assert got == [[["false", 0], ["true", 1], ["false", 0]], [["heading:regions", True, "contains"]]]
+
+
+def test_a_long_subgroup_opens_through_the_core(page, site_url):
+    """The page tells the core, which lists it: Contained by's first subgroup, opened with Right."""
+    app = open_app(page, site_url, state={"lat": 51.06, "lon": -1.31, "zoom_m": 100000, "step_m": 1000})
+    app.keyboard.press("Shift+Digit4")
+    first = "document.querySelector('#tree [data-id=\"group:contains\"] [role=treeitem]')"
+    app.wait_for_function(f"{first} && {first}.hasAttribute('aria-expanded')")
+    app.evaluate(f"{first}.focus()")
+    app.keyboard.press("ArrowRight")
+    app.wait_for_function(f"{first}.getAttribute('aria-expanded') === 'true'")
+    app.keyboard.press("Control+KeyS")   # the answer comes from the core, which has it open still
+    app.wait_for_function(f"{first}.getAttribute('aria-label').includes('clockwise')")
+    assert app.evaluate(f"{first}.getAttribute('aria-expanded')") == "true"

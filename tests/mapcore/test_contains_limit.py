@@ -17,6 +17,9 @@ from mapcore.describe import say
 from mapcore.panel import HEADING_PREFIX
 from mapcore.session import MapSession
 
+# What the lists hold: every subgroup open, as a long one lists nothing while it is closed (P6-T104).
+pytestmark = pytest.mark.usefixtures("subgroups_open")
+
 HAMPSHIRE_ID = "osm:r172799"
 WINCHESTER = {"lat": 51.06, "lon": -1.31, "zoom_m": 100000, "step_m": 1000}
 

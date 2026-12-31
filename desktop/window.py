@@ -352,6 +352,7 @@ class MainWindow(QMainWindow):
         self.tree.currentItemChanged.connect(self._tree_item_changed)
         # A group not yet filled is filled when it is opened (P3-T4a, NFR-1).
         self.tree.itemExpanded.connect(self._tree_item_expanded)
+        self.tree.itemCollapsed.connect(lambda item: self._tell_subgroup(item, False))
         # A double click is Enter, but also opens or closes an item that only opens: the core says which (P6-T83). A
         # click only highlights, and a click on an item's arrow opens or closes it, as in any Windows tree.
         self.tree.setExpandsOnDoubleClick(False)
@@ -1445,6 +1446,8 @@ class MainWindow(QMainWindow):
                                           if item.get("expandable") and not item.get("children")
                                           else QTreeWidgetItem.ChildIndicatorPolicy.DontShowIndicatorWhenChildless)
             self._fill_children(child, item.get("children") or [])
+            if "open" in item and child.isExpanded() != item["open"]:   # the core opens and closes subgroups (P6-T104)
+                child.setExpanded(item["open"])
 
     def _toggle_tree_item(self, opener: dict) -> None:
         """A double click on an item that only opens: open or close it, as Right and Left do (P6-T83)."""
@@ -1458,8 +1461,15 @@ class MainWindow(QMainWindow):
     def _tree_item_expanded(self, item) -> None:
         """A group opened: fill it if it was not. Its items appear under the focused heading. An item opened
         with nothing under it yet, such as a neighbour in Bordering, is filled the same way (P3-T24f)."""
+        self._tell_subgroup(item, True)
         if item.childCount() == 0:
             self._fill_tree()
+
+    def _tell_subgroup(self, item, is_open: bool) -> None:
+        """A subgroup's heading opened or closed: the core keeps which are open (P6-T104)."""
+        group = item.parent()
+        if group is not None and group.parent() is None and str(item.data(0, ITEM_ID)).startswith("heading:"):
+            self.session.open_subgroup(str(group.data(0, ITEM_ID)).removeprefix("group:"), item.data(0, ITEM_ID), is_open)
 
     def _tree_item_changed(self, current, _previous):
         item_id = current.data(0, ITEM_ID) if current is not None else None

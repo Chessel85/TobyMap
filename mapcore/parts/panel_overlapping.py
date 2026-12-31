@@ -107,16 +107,18 @@ class OverlappingGroup:
                                             every_of_layer[layer.id], "report.title_overlapping", beyond=True,
                                             layer=layer.name, name=current.name)
             items.append(panel_table.heading("overlapping:" + layer.id, self._heading_count(
-                layer.name, children, count), children, name=layer.name))
+                layer.name, children, count), children, name=layer.name, total=count,
+                closed_label=self._heading_all(layer.name, count)))
         lines = [self._crossing_item(line, points, heading) if points else
                  self._measured_item(line, nears[line.id], "overlapping.crosses", heading)
                  for line, points in crossing if points or line.id in nears]
         if lines:
-            label = say("overlapping.crossing_heading", count=f"{len(lines):,}")
+            count = len(lines)
+            label = say("overlapping.crossing_heading", count=f"{count:,}")
             lines = self._reports.capped("overlapping", "crossing", self._sorted("overlapping", lines),
                                          every_crossing, "report.title_crossing", beyond=True,
                                          name=current.name)
-            items.append(panel_table.heading("overlapping:crossing", label, lines))
+            items.append(panel_table.heading("overlapping:crossing", label, lines, total=count))
             for line in lines:   # each crossing point, one level below its line
                 for point in line.get("children", ()):
                     point["level"] = 3
@@ -125,11 +127,12 @@ class OverlappingGroup:
         alongside = [self._measured_item(line, nears[line.id], "overlapping.along", heading)
                      for line in along if line.id in nears and (line.id in stretches or not along_at.get(line.id))]
         if alongside:
-            label = say("overlapping.along_heading", count=f"{len(alongside):,}")
+            count = len(alongside)
+            label = say("overlapping.along_heading", count=f"{count:,}")
             alongside = self._reports.capped("overlapping", "along", self._sorted("overlapping", alongside),
                                              [a.id for a in along], "report.title_along", beyond=True,
                                              name=current.name)
-            items.append(panel_table.heading("overlapping:along", label, alongside))
+            items.append(panel_table.heading("overlapping:along", label, alongside, total=count))
         else:
             left_out = left_out or bool(along)
         if left_out:
@@ -171,7 +174,7 @@ class OverlappingGroup:
         out = self._reports.capped("overlapping", "passes", out, [a.id for a in areas],
                                    "report.title_passes_through", beyond=True, name=line.name)
         return [panel_table.heading("overlapping:passes", say("overlapping.passes_heading", count=f"{count:,}"),
-                                    out)] + crossed
+                                    out, total=count)] + crossed
 
     # The words of each kind of crossing, by (kind, by), in templates overlapping.crossed_kinds; a kind with no
     # "by" is the same at each.
@@ -227,7 +230,7 @@ class OverlappingGroup:
         out = self._reports.capped("overlapping", "crossedby", self._sorted("overlapping", out, "distance"),
                                    every, "report.title_crossed_by", beyond=count < of_lines_on, name=line.name)
         return [panel_table.heading("overlapping:crossedby",
-                                    say("overlapping.crossed_heading", count=f"{count:,}"), out)]
+                                    say("overlapping.crossed_heading", count=f"{count:,}"), out, total=count)]
 
     def _shown_at_scale(self, feature) -> bool:
         """Whether a feature's layer is on and in its scale range, and it passes the size rule (DP80, DP231)."""

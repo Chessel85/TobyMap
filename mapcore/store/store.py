@@ -2121,7 +2121,7 @@ class Store:
     AREA_OF_WIDTH = 1.5   # largest_first: an area is at most this many times its width squared
 
     def largest_first(self, identifiers, how: str, most: int = 100) -> list[str]:
-        """The features largest first (DP338). By "length", in the order of their width in the feature table, how far
+        """The features largest first (DP338), or smallest first by "area_up" and "length_up" (_smallest_first). By "length", in the order of their width in the feature table, how far
         they reach end to end, with no record read: the caller measures the lengths of the few it lists. By "area",
         the `most` largest in true order of area, then the rest by width. Records are read widest first, in batches,
         only until no narrower area can be among the largest."""
@@ -2135,6 +2135,8 @@ class Store:
                     widths[k] = max(widths[k], table[number])
             if len(holding) == 1:
                 where[k] = holding[0]
+        if how.endswith("_up"):
+            return self._smallest_first(identifiers, how, widths, where)
         order = np.argsort(-widths, kind="stable").tolist()
         if how != "area":
             return [identifiers[k] for k in order]
@@ -2148,6 +2150,16 @@ class Store:
             done += len(batch)
         first = sorted(order[:done], key=lambda k: -areas[k])
         return [identifiers[k] for k in first + order[done:]]
+
+    def _smallest_first(self, identifiers: list[str], how: str, widths, where) -> list[str]:
+        """The features smallest first (P6-T104), one with no size last. "length_up" is by width, as "length" is.
+        "area_up" reads every area, as a narrow box says nothing of how small a feature long and thin or round is."""
+        if how == "area_up":
+            areas = self._areas_of(identifiers, range(len(identifiers)), where)
+            sizes = np.array([areas[k] for k in range(len(identifiers))], dtype=np.float64)
+        else:
+            sizes = widths
+        return [identifiers[k] for k in np.lexsort((sizes, sizes <= 0.0)).tolist()]
 
     def _areas_of(self, identifiers: list[str], places, where: dict[int, tuple[int, int]]) -> dict[int, float]:
         """The area in square kilometres of the features at these places in the list, 0 for none. `where` has the

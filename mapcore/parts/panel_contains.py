@@ -29,13 +29,16 @@ class ContainsGroup:
         (_contained_upto)."""
         return self._contained_upto(current, limit)[0]
 
-    def _contained_upto(self, current, limit: int | None) -> tuple[dict[str, list], dict[str, list]]:
+    def _contained_upto(self, current, limit: int | None, closed=None) -> tuple[dict[str, list], dict[str, list]]:
         """_contained, with at most `limit` features of each kind measured (None: no limit), and by kind, those left
         out (P4-T17a, P4-T17ba1).
 
         Within a kind the features come in its order (P6-T103), nearest box first by distance, so the limit stops the work early: once it
         is reached, no later feature's record is read or measured. Those left out are found inside by what the packs
-        store or by their boxes (Store.wholly_in_ids), not measured, for the kind's Run report line."""
+        store or by their boxes (Store.wholly_in_ids), not measured, for the kind's Run report line.
+
+        `closed(kind, ids)`, if given, says whether a kind's subgroup is a long one that is closed: none of it is then
+        read, measured or given (P6-T104)."""
         lat, lon, zoom = self.world.lat, self.world.lon, self.world.zoom_m
         window = self._window()   # only what has some part in the map window is listed (P4-T17az, DP230)
         box = current.record.get("bbox")
@@ -88,12 +91,14 @@ class ContainsGroup:
         # pack inside Exmoor of the world pack's mountain ranges, has nothing stored about it, so its shape decides
         # (P4-T17g).
         holder_packs = self.store.packs_of(current.id)
-        listed_nears = self._world_list_inside(current, seen, holder_packs, held)
+        listed_nears = self._world_list_inside(current, seen, holder_packs, held, closed)
         rest: dict[str, list[str]] = {}
         for kind in sorted(set(by_kind) | set(not_shown), key=lambda k: rank.get(k, len(rank))):
             if kind not in rank:
                 continue   # a layer the catalogue does not have is never listed
             ids, i, nears = by_kind.get(kind, []), 0, []
+            if closed is not None and closed(kind, ids + not_shown.get(kind, [])):
+                continue
             how = self.order_of("contains", "heading:" + kind)
             if limit is not None and how != "distance" and len(ids) > limit:   # sorted whole (DP338, P6-T103)
                 inside = self._whole_order(self.store.wholly_in_ids(current, ids, held), how)
@@ -133,17 +138,25 @@ class ContainsGroup:
         found = {k: found[k] for k in sorted(found, key=lambda k: rank.get(k, len(rank))) if k in rank}
         return found, {k: ids for k, ids in rest.items() if ids}
 
-    def _world_list_inside(self, current, seen: set, holder_packs, held: dict | None = None) -> list:
+    def _world_list_inside(self, current, seen: set, holder_packs, held: dict | None = None, closed=None) -> list:
         """The areas the World list puts under the current feature (Store.tree_children) and wholly inside it, of
         layers that are on, each measured to its nearest point at any distance (P4-T17i): Contains and Down list
         them whatever the view, so they agree with the World list. Malaysia, under Asia, was left out of Asia's
         Contains at Asia's point at 2,500 kilometres, beyond the view; Liechtenstein, under Europe, even at the zoom
         that fits Europe, by the size rule. One only partly inside, such as Russia in Europe, is left to
-        Overlapping. Each is added to `seen`, so the view's search does not list it again."""
+        Overlapping. Each is added to `seen`, so the view's search does not list it again. `closed` is
+        _contained_upto's."""
         areas, by_shape = [], []
+        shut: dict[str, bool] = {}
         for identifier, _name in self.store.tree_children(current.id):
             if identifier == current.id or not self._on(identifier) or _unparished(identifier):
                 continue
+            if closed is not None:
+                kind = self.store.layer_of(identifier)
+                if kind not in shut:
+                    shut[kind] = closed(kind, [])
+                if shut[kind]:
+                    continue
             area, stored = self._wholly_in_current(current, identifier, seen, holder_packs, held)
             if area is not None:
                 (areas if stored else by_shape).append(area)
@@ -195,14 +208,36 @@ class ContainsGroup:
         the catalogue's layer order, only for kinds with something listed. Under each its first PANEL_FIRST in its order, then
         a last line, Run report, holding every one found (P4-T17ba1, DP227, DP230), which is not a feature."""
         items = []
-        kinds, more = self._contained_upto(current, PANEL_FIRST)
         totals = self.store.contents_counts(current.id)[1] or {}   # all wholly inside, whatever the scale (DP338)
+        long: dict[str, int] = {}   # the long subgroups, which are always listed, open or closed: how many each has
+        shut: set[str] = set()      # those closed
+
+        def closed(kind: str, ids: list[str]) -> bool:
+            """Whether a kind's subgroup is long and closed, counted as the pack stores it, or else from `ids`."""
+            total = self._inside_total(current, kind, totals)[1]
+            if not total and len(ids) > panel_table.LONG:
+                total = len(self.store.wholly_in_ids(current, ids))
+            if total <= panel_table.LONG:
+                return False
+            long[kind] = max(total, long.get(kind, 0))
+            if not self._subgroup_open("contains", panel_table.HEADING_PREFIX + kind, total):
+                shut.add(kind)
+            return kind in shut
+
+        kinds, more = self._contained_upto(current, PANEL_FIRST, closed)
         # A kind with none shown at this scale, only some its shown from scale leaves out, is listed too, with only
         # its Run report (P4-T17bh).
         order = {layer.id: k for k, layer in enumerate(self.layers.layers())}
-        for layer_id in sorted(set(kinds) | set(more), key=lambda k: order.get(k, len(order))):
+        for layer_id in sorted(set(kinds) | set(more) | set(long), key=lambda k: order.get(k, len(order))):
             nears = kinds.get(layer_id, [])
             layer = self.layers.get(layer_id)
+            if layer is None:
+                continue
+            if layer_id in shut:
+                label = self._heading_all(layer.name, long[layer_id])   # closed: nothing was listed (P6-T104)
+                items.append(panel_table.heading(layer.id, label, [], name=layer.name, total=long[layer_id],
+                                                 unlisted=True))
+                continue
             children = self._near_items("contains", nears, heading)
             every = [n.area.id for n in nears] + more.get(layer_id, [])
             # beyond: a Run report line also when only features the scale hides are left out (P4-T17bh). The total is
@@ -214,7 +249,8 @@ class ContainsGroup:
                 more=(total, lambda layers=layers: [i for i in self.store.held_ids(current, layers) if not _unparished(i)]),
                 layer=layer.name, name=current.name)
             items.append(panel_table.heading(layer.id, self._heading_count(layer.name, children, total),
-                                             children, name=layer.name))
+                                             children, name=layer.name, total=total,
+                                             closed_label=self._heading_all(layer.name, total)))
         return items, say("contains.none", name=current.name)
 
     def _inside_total(self, current, kind: str, totals: dict) -> tuple[list[str], int]:

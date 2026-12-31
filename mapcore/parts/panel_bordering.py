@@ -93,7 +93,11 @@ class BorderingGroup:
         kept, more = [], {}
         for layer_id, rows in by_layer.items():
             ids = [i for _n, i, _km in rows]
-            how = self.order_of("bordering", "heading:shores:" + layer_id)
+            heading = "heading:shores:" + layer_id
+            if len(ids) > panel_table.LONG and not self._subgroup_open("bordering", heading, len(ids)):
+                more[layer_id] = ids   # closed: only counted (P6-T104)
+                continue
+            how = self.order_of("bordering", heading)
             if how != "distance" and len(ids) > PANEL_FIRST:   # the first of them all (DP338, P6-T103)
                 first = set(self._whole_order(ids, how)[:PANEL_FIRST])
                 places = [k for k, i in enumerate(ids) if i in first]
@@ -233,8 +237,12 @@ class BorderingGroup:
                                     length=words.distance_text(km * 1000.0, units)))
         for layer in self.layers.layers():
             children = by_layer.get(layer.id)
+            every = (shores_more or {}).get(layer.id)
+            if every and not children:   # a long one that is closed (P6-T104)
+                out.append(panel_table.heading("shores:" + layer.id, say(
+                    "bordering.shores_heading", layer=layer.name, count=f"{len(every):,}"), [], total=len(every),
+                    unlisted=True))
             if children:
-                every = (shores_more or {}).get(layer.id)
                 total = len(every or children)
                 shown_here = len(children)
                 if every:   # the first PANEL_FIRST, then Run report holding them all (P4-T17ba1, DP227)
@@ -244,7 +252,8 @@ class BorderingGroup:
                 label = (say("bordering.shores_heading", layer=layer.name, count=f"{total:,}") if shown_here == total
                          else say("bordering.shores_heading_limited", layer=layer.name, shown=f"{shown_here:,}",
                                   total=f"{total:,}"))
-                out.append(panel_table.heading("shores:" + layer.id, label, children))
+                out.append(panel_table.heading("shores:" + layer.id, label, children, total=total, closed_label=say(
+                    "bordering.shores_heading", layer=layer.name, count=f"{total:,}")))
         stretches = (rel or {}).get("coast_stretches") or {}
         if stretches.get("stretches") and current is not None and whole > 0:
             coast = self._coast_stretch_items(current, stretches, whole, heading)

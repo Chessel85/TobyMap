@@ -32,7 +32,8 @@ def open_report(page, site_url):
             break
         if page.evaluate("document.activeElement.getAttribute('aria-expanded') === 'false'"
                          " && document.activeElement.getAttribute('aria-label').startsWith('Shores')"):
-            page.keyboard.press("ArrowRight")
+            page.keyboard.press("ArrowRight")   # a long subgroup is listed once it is opened (P6-T104)
+            page.wait_for_function("document.activeElement.querySelector('[role=treeitem]') !== null", timeout=15000)
         page.keyboard.press("ArrowDown")
         page.wait_for_timeout(30)
     assert page.evaluate("document.activeElement.textContent.startsWith('Run report')"), page.evaluate("document.activeElement.getAttribute('aria-label')")

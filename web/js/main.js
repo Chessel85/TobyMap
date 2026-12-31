@@ -3044,11 +3044,13 @@ async function boot() {
   // A group opened or closed: the core fills only the open groups (P3-T4a, NFR-1).
   // A group or an item opened or closed: the core fills the open groups, and the open items, such as a
   // neighbour in Bordering, which lists the ends of the shared border (P3-T4a, P3-T24f).
-  const sendOpen = () => {
+  // A subgroup opened or closed is told apart, as the core keeps those and closes a long one (P6-T104).
+  const sendOpen = (subgroup = null) => {
     const open = [...tree.openGroups(), ...[...tree.expanded].filter((id) => !id.startsWith("heading:"))];
-    client.send({ type: "panel", open }).then((r) => { if (r) { learn(r.langs); refreshRegions(r); } }).catch(showError);
+    client.send({ type: "panel", open, subgroup }).then((r) => { if (r) { learn(r.langs); refreshRegions(r); } }).catch(showError);
   };
-  tree = new Tree(treeEl, (id, group) => run("panel.select", { item: id, group }), null, sendOpen, sendOpen,
+  tree = new Tree(treeEl, (id, group) => run("panel.select", { item: id, group }), null, () => sendOpen(),
+                  (id, open, group) => sendOpen(id.startsWith("heading:") ? { group, id, open } : null),
                   () => run("panel.go", { click: true }));
   menubar = new MenuBar($("menubar"), registry.menus, runFromMenu, moveRegion, () => mapEl.focus());
   $("loading").remove();

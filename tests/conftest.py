@@ -178,6 +178,15 @@ def fresh_network_pack(tmp_path_factory, test_network_pack) -> Path:
 
 
 @pytest.fixture
+def subgroups_open(monkeypatch):
+    """Every subgroup of the Information panel open, so its items are listed: for tests of what the lists hold, as one
+    of more than 25 items lists nothing while it is closed (P6-T104; tests/mapcore/test_subgroups_open.py)."""
+    from mapcore.session import MapSession
+
+    monkeypatch.setattr(MapSession, "_subgroup_open", lambda self, gid, heading, total: True)
+
+
+@pytest.fixture
 def replace_in_core(monkeypatch):
     """replace_in_core(name, value): a constant of the core replaced in every module that has it, until the test ends
     (P6-T64). A module that imports a constant has its own copy, so replacing it in one place, such as mapcore.session,

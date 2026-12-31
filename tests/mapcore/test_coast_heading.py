@@ -11,6 +11,11 @@ from mapcore.geo import geodesy
 from mapcore.packs import coords
 from mapcore.session import MapSession
 
+import pytest
+
+# What the lists hold: every subgroup open, as a long one lists nothing while it is closed (P6-T104).
+pytestmark = pytest.mark.usefixtures("subgroups_open")
+
 WINCHESTER = {"lat": 51.06, "lon": -1.31, "zoom_m": 25000, "step_m": 5000}
 HAMPSHIRE_ID = "osm:r172799"
 MANCHE_ID = "osm:r7404"

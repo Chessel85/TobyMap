@@ -24,7 +24,7 @@ AREAS: dict[str, tuple[str, str]] = {
              "core_rules registry session settings reset describe formats verbosity crashlog diagnostics problem_watch "
              "start_up app_start accessibility window shell quick_start tidy_up tidy_up_desktop keeping_up"),
     "panel": ("the Information panel, its groups, Details and Run report",
-              "panel_* subgroup_sort contains_* overlapping borders_and_shores coast_heading crossed_by listed_once "
+              "panel_* subgroup_sort subgroups_open contains_* overlapping borders_and_shores coast_heading crossed_by listed_once "
               "nearby_window within_* water_holds islands_in_water island_and_area named_apart named_centres_details "
               "width_height wikipedia report_* report disputes_grouped territories_said tiers unparished "
               "unnamed_islands condominium distant_parts_pack current_layer measuring measure_start poi_words "

@@ -340,6 +340,7 @@ def test_passed_over_has_a_heading_for_each_layer_in_the_layer_order(session):
     assert group["label"].startswith(f"Passed over, {len(features(session))} items")
 
 
+@pytest.mark.usefixtures("subgroups_open")
 def test_a_layer_of_more_than_25_shows_its_nearest_25_then_run_report_holding_them_all(session):
     from types import SimpleNamespace
     from mapcore.store.store import Passed

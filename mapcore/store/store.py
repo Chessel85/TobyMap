@@ -1670,6 +1670,8 @@ class Store:
                     if row[search.ID].startswith(UNPARISHED_PREFIX):
                         continue   # land in no parish is never searched for (P5-T8a, DP243)
                     name, text = row[search.NAME], row[search.DESCRIPTION]
+                    if row[search.LAYER] == "continents":
+                        text = name   # format 6 stores countries partly in it after its name (P6-T106)
                     got = query.match(key, text[len(name):] if text.startswith(name) else text)
                     if got is None:
                         continue
@@ -1686,7 +1688,7 @@ class Store:
                     if old is None or order < old[0]:
                         mine[p] = (order, Found(
                             p, row[search.ID], row[search.NAME], row[search.LAYER], row[search.IMPORTANCE],
-                            row[search.LAT], row[search.LON], row[search.DESCRIPTION], row[search.VIA],
+                            row[search.LAT], row[search.LON], text, row[search.VIA],
                             level, similar), metres)
         ranked = self._ranked(best)
         if inside is None:

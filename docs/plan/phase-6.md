@@ -812,6 +812,13 @@ A list only, begun on 24 December 2026 at your request. Nothing here is built, a
    * Why: OpenStreetMap has the banks of wide rivers, but TobyMap keeps only the centre line, so it cannot say that you are in a river.
    * What to store: two new kinds of tile entry for a river's water, and a field, water, on the river's feature record. The river stays one feature, so search finds one river.
    * Size: about 90 to 165 kilobytes before compression for each of the four large rivers tried. Not measured for every river.
+4. **No countries after a continent's name in the search index**, asked for by you on 31 December 2026. Requirements: SRB-1, PCK-5.
+   * Why: the build adds up to three of the countries that are partly in a continent, as it does for a river that crosses borders, so the World pack holds "Europe, Russia, Spain, Kazakhstan". TobyMap leaves them out when it searches (P6-T106), but the pack should be right in itself.
+   * What to store: nothing after the name of a feature in the Continents layer. Its description is its name alone.
+   * Where: Describer.parts in mapdata/stages/search_index.py, which needs a rule for continents as it has for countries. A country keeps its continent: "France, Europe".
+   * The format document must say so where it describes a search row, as what the field holds changes.
+   * Test: the row of every continent has no words after the name, and the rows of rivers and countries are unchanged.
+   * TobyMap's own rule, in Store.search, stays for as long as it reads format 6.
 
 ## Related things
 
@@ -1019,6 +1026,12 @@ From your request, 31 December 2026.
 * [x] P6-T103: every group of the Information panel starts nearest first, and a list of more than 25 is sorted whole before its first 25 are shown, so by name Malaysia is among Asia's countries. The order you choose is kept until TobyMap closes or all settings are reset. Requirements: INF-10, INF-4. Opus.
 * [x] P6-T104: Within is always smallest first; areas can also be sorted smallest first and lines shortest first; and a subgroup of more than 25 items closes when what it lists or its order changes, unless the focus is in it. Requirements: INF-10, NFR-1. Opus.
 * [x] P6-T105: Ctrl+S in Within does nothing and says nothing; and a group made of subgroups has no order of its own, as each subgroup says and keeps its own. Requirements: INF-10. Opus.
+
+# Continents in search
+
+From your request, 31 December 2026.
+
+* [x] P6-T106: searching for a continent says "Europe, continent", with no countries after the name, with the packs you already have. The build's own correction waits for format 7 ("For a future format 7", in Part 2). Requirements: SRB-1. Opus.
 
 # Part 4: after batch 1
 

@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.40, 31 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.41, 31 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.41
+
+From your request of 31 December 2026 (task P6-T106).
+
+* SRB-1: a continent's search result says its name and "continent", with no countries.
 
 ## Changes in version 0.40
 
@@ -1100,6 +1106,7 @@ The high level requirements document stays the product owner's own statement of 
 * Acceptance criteria:
   * Searching "Sao Paulo" finds São Paulo, and pressing Enter jumps there.
   * "Paris" lists "Paris, Île-de-France, France" before "Paris, Texas, United States".
+  * A continent says no countries after its name: "Europe, continent" (P6-T106).
   * Results appear within 1 second (proposed).
 
 ### SRB-2 Narrow the search

@@ -70,7 +70,7 @@ Why new kinds, and not kinds 0 and 2: those mean "this feature is an area". Much
 
 What does not change: the relationships, the crossings, the networks and the search records. They stay about the centre line. As search holds one feature, it finds one river.
 
-TobyMap 2026.2.0 reads only format 6. So format 7 needs a new TobyMap release number, and every pack written again. It should be done with the other two things on the format 7 list, line lengths and the height order of bridges, so the packs are rebuilt once.
+TobyMap 2026.2.0 reads only format 6. So format 7 needs a new TobyMap release number, and every pack written again. It should be done with the other things on the format 7 list, line lengths, the height order of bridges and continents in search, so the packs are rebuilt once.
 
 ## What TobyMap does with it
 

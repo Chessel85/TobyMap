@@ -985,8 +985,9 @@ def test_where_you_are_in_network_mode_wording_is_approved():
     road = say("details.network_name_kind", name="Cedar Road", kind="residential street")
     assert say("details.network_road", name=road, distance="280 metres", direction="on the right",
                where="a dead end") == "Cedar Road, residential street, 280 metres, on the right, to a dead end."
-    assert say("details.network_road_back", name=road, distance="280 metres", direction="behind") \
-        == "Cedar Road, residential street, 280 metres, behind, the way you came."
+    assert say("details.network_road_back", name=road, distance="280 metres", direction="behind",
+               where="a dead end") \
+        == "Cedar Road, residential street, 280 metres, behind, the way you came, to a dead end."
     assert say("details.network_exit", exit="First exit", line="West Avenue, 250 metres, on the left, to a dead end.") \
         == "First exit, West Avenue, 250 metres, on the left, to a dead end."
     assert say("details.network_length", value="400 metres") == "Length: 400 metres"

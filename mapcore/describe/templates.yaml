@@ -213,12 +213,13 @@ details:
     coastline: coast
     border: border
   # At a junction, each road there, from left to right, from the way you faced on arrival: "Cedar Road, residential
-  # street, 280 metres, on the right, to a dead end." The way you came ends "the way you came". At a roundabout you
+  # street, 280 metres, on the right, to a dead end." The way you came says so before where it leads (P6-T102):
+  # "Cedar Road, residential street, 280 metres, behind, the way you came, to a dead end." At a roundabout you
   # came into, each exit's number first: "First exit, West Avenue, residential street, 250 metres, on the left, to
   # a dead end."
   network_name_kind: "{name}, {kind}"
   network_road: "{name}, {distance}, {direction}, to {where}."
-  network_road_back: "{name}, {distance}, {direction}, the way you came."
+  network_road_back: "{name}, {distance}, {direction}, the way you came, to {where}."
   network_exit: "{exit}, {line}"
   # Part way along a link: its length from junction to junction, and how far each way to where it leads.
   network_length: "Length: {value}"

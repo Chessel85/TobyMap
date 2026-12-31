@@ -1015,6 +1015,7 @@ From your request, 30 December 2026.
 From your request, 31 December 2026.
 
 * [x] P6-T101: at a junction in network mode, turning to face the way you came says its distance and where it leads, as every other road does: "Back, Spring Road, the way you came, 140 metres, to Catherines Close." The same on rivers, borders and the coast. Requirements: NAV-5. Opus.
+* [x] P6-T102: in Details at a junction in network mode, the line for the way you came says where it leads, as every other line does: "Cedar Road, residential street, 280 metres, behind, the way you came, to Ash Road and Beech Road." The same on rivers, borders and the coast. Requirements: NAV-5, INF-1. Opus.
 
 # Part 4: after batch 1
 

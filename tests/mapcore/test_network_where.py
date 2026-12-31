@@ -97,7 +97,8 @@ def test_details_says_the_way_you_came(town):
     town.run("move.east")
     town.run("move.north")
     assert town.details().split("\n") == ["Dead end",
-                                          "Cedar Road, residential street, 280 metres, behind, the way you came."]
+                                          "Cedar Road, residential street, 280 metres, behind, the way you came, "
+                                          "to Ash Road and Beech Road."]
 
 
 def test_details_with_absolute_directions(town):
@@ -123,7 +124,7 @@ def test_details_at_a_roundabout_numbers_the_exits(town):
     lines = town.details().split("\n")
     assert lines[0] == "Roundabout, 4 exits"
     assert "First exit, West Avenue, tertiary road, 250 metres, on the left, to a dead end." in lines
-    assert "South Avenue, tertiary road, 250 metres, behind, the way you came." in lines
+    assert "South Avenue, tertiary road, 250 metres, behind, the way you came, to a dead end." in lines
     assert len(lines) == 5
 
 
@@ -196,7 +197,7 @@ def test_space_and_details_at_a_tripoint(borders):
     lines = borders.details().split("\n")
     assert lines[0] == "Border of Hampshire"
     assert len(lines) == 4
-    assert sum(line.startswith("West Sussex on the left, ") and line.endswith("the way you came.")
+    assert sum(bool(re.fullmatch(r"West Sussex on the left, .+, the way you came, to .+\.", line))
                for line in lines) == 1
 
 

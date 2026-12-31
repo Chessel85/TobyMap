@@ -192,17 +192,16 @@ class NetworkWords:
                 name, where, _back = self._border_choice(e)
             elif state.network_type == "coast":   # P5-T13r
                 name = self._coast_link(e.link, e.at_start)
-                where = "" if back else self._coast_where(go)
+                where = self._coast_where(go)
             else:
                 name = self._link_name_with(e.link, e.at_start, network_mode.is_split_arm(it, e, state.classes))
-                where = "" if back else self._leads_to(go, self._link_name(e.link), state.classes, here=state.junction)
+                where = self._leads_to(go, self._link_name(e.link), state.classes, here=state.junction)
             kind = self._network_kind(e.link)
             if kind:
                 name = say("details.network_name_kind", name=name, kind=kind)
             fields = dict(name=name, distance=words.distance_text(go.distance_m, units),
-                          direction=words.network_side_text(e.bearing, setting, style, state.arrival))
-            line = say("details.network_road_back", **fields) if back \
-                else say("details.network_road", where=where, **fields)
+                          direction=words.network_side_text(e.bearing, setting, style, state.arrival), where=where)
+            line = say("details.network_road_back" if back else "details.network_road", **fields)
             number = None if back else self._exit_number(e)
             if number is not None:
                 line = say("details.network_exit", exit=self._exit_words(number), line=line)

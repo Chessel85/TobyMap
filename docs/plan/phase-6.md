@@ -827,6 +827,12 @@ A list only, begun on 24 December 2026 at your request. Nothing here is built, a
    * To decide as well: whether TobyMap itself keeps the view, in saved settings, bookmark files and map types. Files already saved must still open with the right range.
    * What you see and hear would not change, nor would the pack's size.
    * Decide after you have used views for a while.
+6. **Territorial waters named after the place they surround**, asked for by you on 31 December 2026. Not built. Requirements: DAT-15, INF-7.
+   * Why: at Norfolk Island, Nearby says "Territorial waters of Australia, 2.2 kilometres north-east". It sounds as if Australia is there, but the mainland is about 1,400 kilometres west.
+   * What would change: the waters round a territory say its name, then the country it belongs to, such as "Territorial waters of Norfolk Island, Australia". The waters of the country itself keep the name they have now, "Territorial waters of Australia".
+   * In the pack, the waters round such a territory would be a feature of their own, cut from the country's.
+   * To work out when it is built: which territories get their own waters, and where the cut goes when a territory's waters touch the country's or another territory's.
+   * Test: the sea beside Norfolk Island has the new name, and the sea beside Sydney the old one.
 
 ## Related things
 

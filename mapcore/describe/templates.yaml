@@ -665,6 +665,10 @@ driving:
     south: "south"
     east: "east"
     west: "west"
+    north-east: "north-east"   # the number pad's corners (P6-T108)
+    south-east: "south-east"
+    south-west: "south-west"
+    north-west: "north-west"
   speed: "{speed} steps a second"
   speed_one: "1 step a second"
   # Ctrl+Page Up and Ctrl+Page Down, driving or not: "3 steps a second."

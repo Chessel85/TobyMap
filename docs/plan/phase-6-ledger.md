@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+31 December 2026: P6-T108 done, at the PO's request (NAV-1, NAV-14): with Num Lock on, the number pad's digits step over the map in eight directions in north-fixed, on the desktop and in the browser. A diagonal step is one step size long along a constant bearing, so the opposite digit comes back. In cardinal and free facing, hierarchy mode and network mode, 8, 2, 4 and 6 are the arrow keys and the corners do nothing. A drive in north-fixed can go diagonally, and any of the digits stops a drive. Shape mode's own digits are as before. No pack changes.
+
 31 December 2026: P6-T107 done, at the PO's request (NAV-12): Type a bearing opens with the bearing you face now in the box, in whole degrees as H says it, all of it chosen, in both versions. No pack changes.
 
 31 December 2026: P6-T106 done, at the PO's request (SRB-1): a continent's search result says its name and "continent" only. The packs hold up to three countries partly in it after its name; Store.search leaves them out, so both versions have it with no new packs. A continent is also no longer found by typing one of those countries after its name. The build's correction is fourth on the list for pack format 7 (phase-6.md). No pack changes.

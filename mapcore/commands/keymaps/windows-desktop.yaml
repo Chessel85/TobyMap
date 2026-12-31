@@ -21,6 +21,15 @@ keys:
   move.south: Down
   move.west: Left
   move.east: Right
+  # The number pad's digits, with Num Lock on (P6-T108).
+  move.pad_7: Num 7
+  move.pad_8: Num 8
+  move.pad_9: Num 9
+  move.pad_4: Num 4
+  move.pad_6: Num 6
+  move.pad_1: Num 1
+  move.pad_2: Num 2
+  move.pad_3: Num 3
   mode.toggle: M
   network.toggle: N
   network.scratch_north: Shift+Up

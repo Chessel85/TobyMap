@@ -61,7 +61,7 @@ from mapcore.parts.driving import (
     HUM_BASE_SPEED, HUM_GAIN, HUM_OCTAVES, HUM_PITCH, HUM_STOP_FALL, HUM_STOP_S,
 )
 from mapcore.parts.crossed import CROSSED_STEP_S, CrossedSearch
-from mapcore.parts.travel import TravelCommands
+from mapcore.parts.travel import PAD_MOVES, TravelCommands
 from mapcore.parts.hierarchy import HierarchyCommands, MAIN_LAND_FIT
 from mapcore.parts.bookmarking import BookmarkCommands
 from mapcore.parts.position import (
@@ -97,7 +97,7 @@ HOLD_LOOKAHEAD_S = 2.0   # how far ahead the core says whether held steps will m
 # The movement keys: while driving, any of these only stops the drive, and does nothing else (NAV-14). Ctrl+Up is not
 # one: pressed while driving it changes nothing and says nothing, so pressing it again never stops and starts the
 # drive and breaks the rhythm of the clicks (P5-T13y).
-DRIVE_STOPS = frozenset({"move.north", "move.south", "move.west", "move.east", "turn.left", "turn.right",
+DRIVE_STOPS = frozenset({*(f"move.pad_{n}" for n in PAD_MOVES), "move.north", "move.south", "move.west", "move.east", "turn.left", "turn.right",
                          "turn.fine_left", "turn.fine_right", "network.scratch_north", "network.scratch_south"})
 
 
@@ -306,6 +306,7 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
             "move.south": lambda **a: self._move("south", **a),
             "move.east": lambda **a: self._move("east", **a),
             "move.west": lambda **a: self._move("west", **a),
+            **{f"move.pad_{n}": (lambda n=n, **a: self._move_pad(n, **a)) for n in PAD_MOVES},
             "zoom.out": lambda **a: self._zoom(+1),
             "zoom.in": lambda **a: self._zoom(-1),
             "step.larger": lambda **a: self._step_size(+1),

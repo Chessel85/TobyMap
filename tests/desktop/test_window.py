@@ -151,10 +151,10 @@ def test_an_area_in_two_groups_is_selected_and_heard_in_the_group_focused(qtbot,
     for _ in range(5):
         w.dispatch("move.east")
     near, group = w._group_item("nearby").child(0), w._group_item("crossed")
-    # Under the layer's heading, "Rivers 1" (P4-T17bf, DP233).
+    # Under the layer's heading, "Rivers 1", which says its order (P4-T17bf, DP233, P6-T105).
     qtbot.waitUntil(lambda: group.child(0) is not None and group.child(0).child(0) is not None
                     and group.child(0).child(0).text(0).startswith("River Itchen"), timeout=5000)
-    assert group.child(0).text(0) == "Rivers 1"
+    assert group.child(0).text(0) == "Rivers 1, by distance"
     crossed = group.child(0).child(0)
     assert near.text(0) == "River Itchen, 320 metres north-west"
     assert crossed.text(0) == "River Itchen, crossed, 730 metres west"

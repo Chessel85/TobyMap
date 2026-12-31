@@ -243,6 +243,15 @@ def test_the_tree_keeps_its_items_when_refreshed(app):
     assert app.evaluate("window.__first === document.querySelector('#tree [role=treeitem] [role=treeitem]')")
 
 
+def test_a_number_pad_corner_steps_the_map(app):
+    # P6-T108. Playwright's number pad has Num Lock off, so the digit is sent as a browser sends it with Num Lock on.
+    app.focus("#map")
+    app.evaluate("window.tobymap.paints = 0")
+    app.evaluate("""for (const kind of ["keydown", "keyup"]) document.activeElement.dispatchEvent(new KeyboardEvent(kind,
+        {key: "9", code: "Numpad9", bubbles: true, cancelable: true}))""")
+    app.wait_for_function("window.tobymap.paints > 0")
+
+
 def test_f3_goes_back_to_the_item_last_focused(app):
     app.keyboard.press("F3")
     app.wait_for_function("document.activeElement.getAttribute('role') === 'treeitem'")

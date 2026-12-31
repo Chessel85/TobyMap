@@ -33,6 +33,8 @@ DEFAULT_STEPS = (10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 5000
 
 DIRECTIONS = {"north": ("meridian", 1), "south": ("meridian", -1),
               "east": ("parallel", 1), "west": ("parallel", -1)}
+# The number pad's corner digits, in north-fixed only (P6-T108).
+DIAGONALS = {"north-east": 45.0, "south-east": 135.0, "south-west": 225.0, "north-west": 315.0}
 ORIENTATIONS = ("north-fixed", "cardinal", "free")   # the order the orientation key cycles through
 FACING = ("cardinal", "free")
 MOVEMENT_MODES = ("stepping", "hierarchy", "network")
@@ -178,10 +180,14 @@ class WorldState:
 
     def _step_north_fixed(self, direction: str) -> StepResult:
         """One north-fixed move: north/south along the meridian, east/west along the
-        line of latitude, across the 180 degree line, blocked at the poles (NAV-1)."""
-        kind, sign = DIRECTIONS[direction]
-        fn = geodesy.step_meridian if kind == "meridian" else geodesy.step_parallel
-        mv = fn(self.lat, self.lon, sign * self.step_m)
+        line of latitude, a diagonal along its constant bearing (P6-T108), across the 180 degree line,
+        blocked at the poles (NAV-1)."""
+        if direction in DIAGONALS:
+            mv = geodesy.step_diagonal(self.lat, self.lon, DIAGONALS[direction], self.step_m)
+        else:
+            kind, sign = DIRECTIONS[direction]
+            fn = geodesy.step_meridian if kind == "meridian" else geodesy.step_parallel
+            mv = fn(self.lat, self.lon, sign * self.step_m)
         if mv is None:
             return StepResult(False, self.lat, self.lon, self.heading)
         self.lat, self.lon = mv.lat, mv.lon

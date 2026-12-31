@@ -71,6 +71,15 @@ commands:
   - {name: move.south, label: Step south or back, region: map, latest_only: true, held: true}
   - {name: move.west, label: Step west or turn left, region: map, latest_only: true, held: true}
   - {name: move.east, label: Step east or turn right, region: map, latest_only: true, held: true}
+  # The number pad's digits, with Num Lock on (P6-T108): 8, 2, 4 and 6 as the arrows, the corners diagonally. 5 has none.
+  - {name: move.pad_7, label: "Number pad: step north-west in north-fixed", region: map, latest_only: true, held: true}
+  - {name: move.pad_8, label: "Number pad: step north or forward", region: map, latest_only: true, held: true}
+  - {name: move.pad_9, label: "Number pad: step north-east in north-fixed", region: map, latest_only: true, held: true}
+  - {name: move.pad_4, label: "Number pad: step west or turn left", region: map, latest_only: true, held: true}
+  - {name: move.pad_6, label: "Number pad: step east or turn right", region: map, latest_only: true, held: true}
+  - {name: move.pad_1, label: "Number pad: step south-west in north-fixed", region: map, latest_only: true, held: true}
+  - {name: move.pad_2, label: "Number pad: step south or back", region: map, latest_only: true, held: true}
+  - {name: move.pad_3, label: "Number pad: step south-east in north-fixed", region: map, latest_only: true, held: true}
   # Stepping or hierarchy mode (NAV-4, NAV-11): M, from the key list, in place of 1 and 2. It never moves you.
   - {name: mode.toggle, label: Hierarchy mode, region: map, toggle: true}
   # Network mode (P5-T2c, NAV-5): N, on the map only, so the Information panel's first-letter search keeps N

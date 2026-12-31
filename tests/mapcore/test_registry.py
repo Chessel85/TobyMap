@@ -170,11 +170,12 @@ def test_keymap_and_menus_for_a_platform():
 
 
 def test_the_moves_are_held_and_latest_only_and_steering_is_held():
-    held = [name for name in registry.held_keys("desktop") if not name.startswith("shape.roam_")]
-    assert len(registry.held_keys("desktop")) - len(held) == 12   # roaming's arrows and number pad (P6-T47)
+    held = [name for name in registry.held_keys("desktop") if not name.startswith(("shape.roam_", "move.pad_"))]
+    assert len(registry.held_keys("desktop")) - len(held) == 20   # roaming's arrows and number pad (P6-T47), the map's (P6-T108)
     assert sorted(held) == ["move.east", "move.north", "move.south", "move.west",
                             "shape.steer_left", "shape.steer_right"]   # P6-T40
-    assert sorted(registry.latest_only("web")) == ["move.east", "move.north", "move.south", "move.west"]
+    assert sorted(registry.latest_only("web")) == ["move.east", "move.north", *(f"move.pad_{n}" for n in (1, 2, 3, 4, 6, 7, 8, 9)),
+                                                   "move.south", "move.west"]
 
 
 def test_changed_keys_replace_the_default():

@@ -3,6 +3,14 @@ Step north or forward,the map,Up,Up,Up,Up,None known,No problem known.
 Step south or back,the map,Down,Down,Down,Down,None known,No problem known.
 Step west or turn left,the map,Left,Left,Left,Left,None known,No problem known.
 Step east or turn right,the map,Right,Right,Right,Right,None known,No problem known.
+Number pad: step north-west in north-fixed,the map,Num 7,Num 7,Num 7,Num 7,None known,No problem known.
+Number pad: step north or forward,the map,Num 8,Num 8,Num 8,Num 8,None known,No problem known.
+Number pad: step north-east in north-fixed,the map,Num 9,Num 9,Num 9,Num 9,None known,No problem known.
+Number pad: step west or turn left,the map,Num 4,Num 4,Num 4,Num 4,None known,No problem known.
+Number pad: step east or turn right,the map,Num 6,Num 6,Num 6,Num 6,None known,No problem known.
+Number pad: step south-west in north-fixed,the map,Num 1,Num 1,Num 1,Num 1,None known,No problem known.
+Number pad: step south or back,the map,Num 2,Num 2,Num 2,Num 2,None known,No problem known.
+Number pad: step south-east in north-fixed,the map,Num 3,Num 3,Num 3,Num 3,None known,No problem known.
 Hierarchy mode,the map,M,M,M,M,None known,No problem known.
 Network mode,the map,N,N,N,N,None known,No problem known.
 Travel forward on a scratch journey in network mode,the map,Shift+Up,Shift+Up,Shift+Up,Shift+Up,None known,No problem known.

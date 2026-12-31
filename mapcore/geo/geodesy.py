@@ -259,6 +259,36 @@ def step_parallel(lat: float, lon: float, metres: float) -> Move | None:
     return Move(lat, wrap_lon(lon + dlon), 90.0 if metres >= 0 else 270.0, path)
 
 
+def _isometric_lat(lat: float) -> float:
+    """The isometric latitude on the ellipsoid, in radians: along a line of constant bearing, longitude changes
+    in proportion to it."""
+    s = math.sin(math.radians(lat))
+    return math.atanh(s) - E * math.atanh(E * s)
+
+
+def step_diagonal(lat: float, lon: float, heading: float, metres: float) -> Move | None:
+    """Move along the line of constant bearing in a diagonal heading: 45, 135, 225 or 315 (P6-T108, NAV-1).
+
+    It keeps its bearing all the way, as step_meridian and step_parallel do, so a step north-east and then
+    the same step south-west comes back to where it began. As with step_meridian, a move that would reach a
+    pole is refused with None, and so is one starting at a pole.
+    """
+    h = math.radians(heading)
+    up = metres * math.cos(h)   # how far of it is north, along the meridian; the bearing never changes
+    if parallel_radius_m(lat) < 1.0 or abs(up) >= meridian_to_pole_m(lat, up > 0):
+        return None
+    end = WGS84.Direct(lat, 0.0, 0.0 if up > 0 else 180.0, abs(up), Geodesic.LATITUDE)["lat2"]
+    if parallel_radius_m(end) < 1.0:
+        return None
+    n = _path_count(metres)
+    start, slope = _isometric_lat(lat), math.tan(h)
+    path = [(lat, lon)]
+    for i in range(1, n):
+        at = lat + (end - lat) * i / (n - 1)
+        path.append((at, lon + math.degrees(slope * (_isometric_lat(at) - start))))
+    return Move(path[-1][0], wrap_lon(path[-1][1]), heading, tuple(path))
+
+
 def step_geodesic(lat: float, lon: float, heading: float, metres: float) -> Move:
     """Move along the shortest line on the ellipsoid in a heading (free facing).
 

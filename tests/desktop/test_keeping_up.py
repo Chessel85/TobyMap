@@ -158,3 +158,19 @@ def test_the_drawing_waits_while_a_key_is_answered(qtbot):
         qtbot.waitUntil(lambda: session.drawing.steps > before, timeout=2000)
     finally:
         drawer.stop()
+
+
+def test_a_number_pad_corner_steps_diagonally_and_goes_on_while_held(qtbot, test_pack, tmp_path):
+    """With Num Lock on, 7 on the number pad steps north-west; held, the hold's clock goes on stepping (P6-T108)."""
+    w = make_window(qtbot, test_pack, tmp_path)
+    lat, lon = w.session.world.lat, w.session.world.lon
+
+    def seven(kind):
+        QApplication.sendEvent(w.map, QKeyEvent(kind, Qt.Key.Key_7, Qt.KeyboardModifier.KeypadModifier, "7", False))
+
+    seven(QEvent.Type.KeyPress)
+    first = w.session.world.lat
+    assert first > lat and w.session.world.lon < lon
+    qtbot.waitUntil(lambda: w.session.world.lat > first, timeout=3000)
+    seven(QEvent.Type.KeyRelease)
+    assert w._held_key is None

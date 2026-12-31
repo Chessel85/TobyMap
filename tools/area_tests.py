@@ -30,7 +30,7 @@ AREAS: dict[str, tuple[str, str]] = {
               "unnamed_islands condominium distant_parts_pack current_layer measuring measure_start poi_words "
               "layers_off_listed"),
     "position": ("where am I, moving, turning, jumping, history and P",
-                 "at_on_near position position_road orientation jumps_and_typing world_state shift_goes_back "
+                 "at_on_near number_pad position position_road orientation jumps_and_typing world_state shift_goes_back "
                  "crossed_passed crossing_sounds path_ruler hierarchy_mode hierarchy geodesy panel_actions"),
     "search": ("search, the query builder and the World list",
                "search search_* combined_search road_names_search query world_tree"),

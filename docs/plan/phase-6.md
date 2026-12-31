@@ -1039,6 +1039,12 @@ From your request, 31 December 2026.
 
 * [x] P6-T107: Type a bearing (Ctrl+B) opens with the bearing you face now in the box, all of it chosen, so typing replaces it. Requirements: NAV-12. Opus.
 
+# Moving on the diagonals
+
+From your request, 31 December 2026.
+
+* [x] P6-T108: with Num Lock on, the number pad's digits step over the map in eight directions in north-fixed, as in Roaming: 7 north-west, 8 north, 9 north-east, 4 west, 6 east, 1 south-west, 2 south and 3 south-east. 5 does nothing. Requirements: NAV-1, NAV-14. Opus.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

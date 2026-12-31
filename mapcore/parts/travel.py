@@ -8,7 +8,11 @@ from mapcore.describe import describer, say, words
 from mapcore.geo import formats, geodesy, parse
 from mapcore.parts.base import ASSERTIVE, PLACE_LIMIT, Response
 from mapcore.world.network import NetworkState
-from mapcore.world.state import nearest_index
+from mapcore.world.state import DIAGONALS, nearest_index
+
+# The number pad's digits as moves, with Num Lock on (P6-T108). 5 has none.
+PAD_MOVES = {7: "north-west", 8: "north", 9: "north-east", 4: "west", 6: "east",
+             1: "south-west", 2: "south", 3: "south-east"}
 
 
 class TravelCommands:
@@ -82,6 +86,17 @@ class TravelCommands:
         if not result.pole:   # over a pole the heading is said already
             self._step_heading(r)
         return self._crossed_after(self._crossing_sounds(r, result.path), result.path)
+
+    def _move_pad(self, digit: int, **args) -> Response:
+        """The number pad's digits (P6-T108): 8, 2, 4 and 6 are the arrow keys, whatever those do now. The corners
+        step diagonally in north-fixed; elsewhere they do nothing, with no sound, as the arrows turn you, or move
+        among features or along a line, and have no diagonals."""
+        direction = PAD_MOVES[digit]
+        w = self.world
+        if direction in DIAGONALS and (w.movement_mode == "hierarchy" or w.network is not None
+                                       or w.orientation != "north-fixed"):
+            return Response()
+        return self._move(direction, **args)
 
     def _turned(self, held: bool, repeat: bool, now: float) -> Response:
         """A turn on the spot (NAV-3, NAV-12): the heading arrow is drawn again, and the

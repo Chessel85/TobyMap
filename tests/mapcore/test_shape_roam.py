@@ -311,7 +311,7 @@ def test_without_roaming_the_number_pad_is_the_digits_as_before(s):
     assert s.command_for_key("Num 1").name == "shape.measure_1"
     assert s.command_for_key("Left").name == "shape.steer_left"
     s.press("Ctrl+I")
-    assert s.command_for_key("Num 1") is None and s.command_for_key("Left").name == "move.west"
+    assert s.command_for_key("Num 1").name == "move.pad_1" and s.command_for_key("Left").name == "move.west"
 
 
 @pytest.mark.parametrize("platform", ["desktop", "web"])

@@ -4,6 +4,15 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+31 December 2026: P6-T81 done, at the PO's request (INF-1, NAV-5, DMT-1): the World, Louisville and San Diego packs built again, so each country's own words for its levels are in them. Pack version 2026.6.2, format 6. They are in the output folder: not published, and not copied into the PO's packs folder.
+
+* Times, 3 workers: World 4 hours 35 minutes, Louisville 3 minutes, San Diego 5 minutes. No restarts.
+* World: 119 of 119 check places and 7 of 7 other checks passed. No feature added or lost; 227 areas of land in no county are renamed with their country's word, such as "Part of Sabah in no district".
+* Looked up: Kentucky and New South Wales are states, Alberta a province, Guam a territory, Louisville a city.
+* 9,016 of the World's 64,722 areas are in levels with no known name, so are first-level or second-level divisions. They are listed in "world quality names of levels.csv".
+* The World pack's "What's new" text now tells of the level names.
+* The writing stage logs nothing for up to 50 minutes while it measures the areas, and for 100 minutes while it makes the feature records. That is not a stall if the workers are busy.
+
 30 December 2026: P6-T100 done, at the PO's request: the design for rivers with width, docs/plan/p6-t100-river-width-design.md, after two trial packs. Nothing in TobyMap or its published packs has changed.
 
 * Decided by the PO: a river is one feature, however it is drawn, so search finds one river. Saying that you have left a river comes later.

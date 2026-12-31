@@ -144,7 +144,9 @@ class TravelCommands:
         if self.world.network is not None:   # the network sets the facing, so say it (P5-T2c, NAV-5, PO 8 Dec)
             return Response().speak(say("movement.facing", heading=describer.facing_text(self.world)), ASSERTIVE)
         self._answer_to = self._pressed_in
-        return Response(dialog={"kind": "input", "title": say("typing.bearing_title"),
+        # The way you face now, in whole degrees as H says it, chosen so typing replaces it (P6-T107)
+        now = str(formats.bearing_parts(self.world.heading, "exact").value)
+        return Response(dialog={"kind": "input", "title": say("typing.bearing_title"), "value": now,
                                 "label": say("typing.bearing_label"), "help": say("typing.bearing_help"),
                                 "submit": "bearing.set", "ok": say("ui.ok"), "cancel": say("ui.cancel")})
 

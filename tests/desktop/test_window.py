@@ -796,6 +796,7 @@ def test_the_bearing_box_takes_a_bearing_and_refuses_what_it_cannot_read(window,
     press(qtbot, window.map, Qt.Key.Key_B, Qt.KeyboardModifier.ControlModifier)
     box = click_dialog(window, InputDialog)
     assert box.windowTitle() == "Type a bearing" and box.ok_button.text() == "OK" and box.cancel_button.text() == "Cancel"
+    assert box.field.text() == "0" and box.field.selectedText() == "0"   # the way you face, chosen (P6-T107)
     box.field.setText("sideways")
     box.ok_button.click()
     assert box.isVisible() and box.error_box.text().startswith("sideways is not a valid bearing.")

@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+31 December 2026: P6-T107 done, at the PO's request (NAV-12): Type a bearing opens with the bearing you face now in the box, in whole degrees as H says it, all of it chosen, in both versions. No pack changes.
+
 31 December 2026: P6-T106 done, at the PO's request (SRB-1): a continent's search result says its name and "continent" only. The packs hold up to three countries partly in it after its name; Store.search leaves them out, so both versions have it with no new packs. A continent is also no longer found by typing one of those countries after its name. The build's correction is fourth on the list for pack format 7 (phase-6.md). No pack changes.
 
 31 December 2026: P6-T105 done, at the PO's request (INF-10): Ctrl+S in Within does nothing and says nothing; and Contained by, Overlapping, Passed over and Bookmarks have no order of their own, so their headings say none and Ctrl+S on them does nothing. Each subgroup always says its own order. Bordering keeps an order for its neighbours, apart from its Shores and Coast. The PO also asked why Overlapping Asia showed only Run report: it is DP231, which lists only what is in the map window; the PO decided to keep it so (DP344). No pack changes.

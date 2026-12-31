@@ -586,6 +586,8 @@ def test_the_bearing_box_keeps_open_on_a_bad_answer_and_takes_a_good_one(app):
     app.wait_for_function("document.getElementById('inputdialog').open")
     assert app.eval_on_selector("#inputdialog h2", "e => e.textContent") == "Type a bearing"
     assert app.evaluate("document.activeElement.id") == "input-field"
+    # The way you face, chosen, so typing replaces it (P6-T107).
+    assert app.eval_on_selector("#input-field", "e => e.value.slice(e.selectionStart, e.selectionEnd)") == "0"
     app.fill("#input-field", "sideways")
     app.click("#input-ok")
     app.wait_for_function("document.getElementById('messagebox').open")

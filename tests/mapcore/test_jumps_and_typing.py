@@ -143,6 +143,19 @@ def test_the_bearing_box_asks_and_refuses_with_the_accepted_words(session):
     assert not bad.announcements and session.world.orientation == "north-fixed"
 
 
+def test_the_bearing_box_starts_with_the_way_you_face(session):
+    """P6-T107: a number in every orientation, and it goes back in unchanged."""
+    assert session.press("Ctrl+B").dialog["value"] == "0"
+    session.press("O")
+    session.press("Right")   # cardinal facing, east
+    assert session.press("Ctrl+B").dialog["value"] == "90"
+    session.run("bearing.set", text="47")
+    value = session.press("Ctrl+B").dialog["value"]
+    assert value == "47"
+    session.run("bearing.set", text=value)
+    assert session.world.heading == 47.0
+
+
 def test_a_refused_entry_is_named_once_trimmed_and_nothing_typed_says_so(session):
     assert session.run("bearing.set", text="  up   high ").error.startswith("up high is not a valid bearing.")
     assert session.run("bearing.set", text="400").error.startswith("400 is not a valid bearing.")

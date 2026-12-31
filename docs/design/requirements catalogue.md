@@ -1,6 +1,12 @@
 # Requirements Catalogue
 
-Version 0.41, 31 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+Version 0.42, 31 December 2026. Derived from "high level requirements.md" (HLR) and the product owner's responses in "Discussion points.csv" (DP).
+
+## Changes in version 0.42
+
+From your request of 31 December 2026 (task P6-T107).
+
+* NAV-12: Type a bearing opens with the bearing you face now in the box, all of it chosen.
 
 ## Changes in version 0.41
 
@@ -807,7 +813,7 @@ The high level requirements document stays the product owner's own statement of 
   * Shift+Left and Shift+Right turn by the large amount in free facing (default 90°, a setting), in stepping and hierarchy mode.
   * Ctrl+Left and Ctrl+Right turn by the fine amount in free facing, in stepping and hierarchy mode.
   * In stepping mode, in cardinal facing, Shift and Ctrl with Left and Right do nothing and make no sound, because Left and Right already turn 90° (PO notes on the Phase 2 checklist, 2.2 and 2.3). In network mode there is no turning with Shift or Ctrl: the network sets the facing, choosing a link turns the user to face it, and Shift held makes a scratch journey (NAV-5).
-  * A command lets the user type an exact bearing, which switches to free facing if needed.
+  * A command lets the user type an exact bearing, which switches to free facing if needed. It opens with the bearing the user faces now, in whole degrees, all of it chosen, so typing replaces it.
   * In north-fixed, Shift and Ctrl with Left and Right do nothing and make no sound.
 * Acceptance criteria:
   * A single key cycles north-fixed, cardinal facing, free facing, then back to north-fixed. Each change is announced, for example "Free facing, 47 degrees".

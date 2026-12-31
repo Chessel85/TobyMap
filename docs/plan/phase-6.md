@@ -1033,6 +1033,12 @@ From your request, 31 December 2026.
 
 * [x] P6-T106: searching for a continent says "Europe, continent", with no countries after the name, with the packs you already have. The build's own correction waits for format 7 ("For a future format 7", in Part 2). Requirements: SRB-1. Opus.
 
+# Type a bearing
+
+From your request, 31 December 2026.
+
+* [x] P6-T107: Type a bearing (Ctrl+B) opens with the bearing you face now in the box, all of it chosen, so typing replaces it. Requirements: NAV-12. Opus.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

@@ -4,11 +4,12 @@ An accessible map of the world for blind and partially sighted people.
 
 You move around the map step by step. You hear where you are, what you are crossing and what is near, using a screen reader, Braille and spatial sound. Sighted and partially sighted users see the same map drawn on a globe.
 
-TobyMap will come as a Windows desktop application and a web application, both built from one shared Python core.
+TobyMap comes as a Windows desktop application and a web application, both built from one shared Python core.
 
 ## Status
 
-TobyMap is in Phase 0: foundations and technical spikes. Spike S5 has a test build: a turning globe of countries in the four-region window, for trying with a screen reader. It is not a release. The first release will come at the end of Phase 1.
+* Web version: https://chessel85.github.io/TobyMap/ runs in Firefox, Chrome and Edge. On the first visit it offers to download the World pack, about 1.2 GB, which the browser then keeps.
+* Windows version: the installer and the portable zip are on the [releases page](https://github.com/Chessel85/TobyMap/releases).
 
 ## Documents
 
@@ -24,4 +25,4 @@ TobyMap is in Phase 0: foundations and technical spikes. Spike S5 has a test bui
 ## Licences
 
 * The code is licensed under the GNU General Public License, version 3. See [LICENSE](LICENSE).
-* The map data packs will contain data from OpenStreetMap and its contributors, under the Open Database Licence (ODbL), and from the other sources listed in the data sources document.
+* The map data packs contain data from OpenStreetMap and its contributors, under the Open Database Licence (ODbL), and from the other sources listed in the data sources document.

@@ -1,24 +1,22 @@
-# The web version on GitHub Pages (P1-T14, PLT-3).
+# The web version on GitHub Pages (P6-T112, PLT-3), at https://chessel85.github.io/TobyMap/
 #
-# READY BUT NOT SWITCHED ON. It runs only when someone starts it by hand, and it needs three things first:
-#   1. the PO's answer to DP110 (when to publish), and the phase accepted;
-#   2. GitHub Pages switched on for the repository, with "GitHub Actions" as the source;
-#   3. the base pack lite published as a release asset, whose address goes in PACK_URL below.
-# Nothing here is published until then.
+# It runs only when started by hand, so the published page changes when the PO says so, not on every push:
+#   gh workflow run pages.yml --ref main
+# Start it only when continuous integration is green on the same commit.
+# No pack is in the site: the page installs packs from Hugging Face (P6-T111).
 name: Publish the web version
 
 on:
   workflow_dispatch:
-    inputs:
-      pack_url:
-        description: "Address of world.pack (a GitHub release asset). Empty publishes the page without a map."
-        required: false
-        default: ""
 
 permissions:
   contents: read
   pages: write
   id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -34,24 +32,21 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: python -m pip install -r requirements.txt
-      - name: Fetch Pyodide
-        run: python tools/fetch_vendor.py --web
+      - name: Fetch Pyodide and the spatial voice (DP98)
+        run: python tools/fetch_vendor.py --web --piper
       - name: Make the earcons and stage the core
         run: |
           python tools/make_placeholder_sounds.py
           python tools/stage_web.py
-      - name: Fetch the map pack
-        if: ${{ inputs.pack_url != '' }}
+      - name: Leave out what the page does not need, and check what it does
         run: |
-          mkdir -p web/packs
-          curl -L --fail -o web/packs/world.pack "${{ inputs.pack_url }}"
-          python - <<'EOF'
-          import json, pathlib
-          p = pathlib.Path("web/packs/world.pack")
-          pathlib.Path("web/packs/packs.json").write_text(json.dumps({"packs": [{"file": "world.pack", "bytes": p.stat().st_size}]}))
-          EOF
-      - name: Leave out what the page does not need
-        run: rm -rf web/vendor/piper web/vendor/axe
+          rm -rf web/vendor/axe web/packs web/CLAUDE.md
+          cp LICENSE web/LICENSE.txt
+          for f in index.html coi-serviceworker.js vendor/pyodide/pyodide.mjs vendor/piper/voice/en_GB-alba-medium.onnx \
+                   sounds/click.wav sounds/beacon.wav py/manifest.json; do
+            test -s "web/$f" || { echo "web/$f is missing"; exit 1; }
+          done
+          grep -q 'catalogue_url_web: https://' web/py/mapcore/defaults.yaml
       - uses: actions/upload-pages-artifact@v4
         with:
           path: web

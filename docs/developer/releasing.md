@@ -31,6 +31,16 @@ The TobyMap version is held in version.txt in the repository's top folder, such 
 
 They look alike but count different things. Everything TobyMap and mapdata say, and every document, uses "TobyMap version" or "pack version" in full, never "version" alone (glossary).
 
+## The web version
+
+It is at https://chessel85.github.io/TobyMap/ and changes only when it is published by hand (P6-T112):
+
+1. Continuous integration must be green on main.
+2. Run `gh workflow run pages.yml --ref main`. It takes a few minutes.
+3. Open the page in a browser, and check that it starts and that the pack manager lists the packs.
+
+The page holds no packs. It installs them from the Hugging Face dataset Chessel85/TobyMap, so a new pack goes there as well as on GitHub.
+
 ## The steps for a release
 
 1. Decide the number by the rules above, and write it into version.txt.

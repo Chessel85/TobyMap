@@ -1079,6 +1079,39 @@ Taken up again at your request, 1 January 2027.
 * [x] P6-T112: the web version on GitHub Pages, at https://chessel85.github.io/TobyMap/, with the spatial voice and without a pack, as the page installs packs from Hugging Face. It is published only when the workflow is started by hand. Requirements: PLT-3, PCK-4, SON-3. Opus.
 * [x] P6-T113: after removing a pack, the pack manager's buttons work on the next pack at once. They said "Choose a pack first." until the pack manager was closed and opened again. Requirements: PCK-2. Opus.
 
+# First-time users
+
+Suggested to you on 1 January 2027, when the web version was published, and written down at your request. You asked to start with the welcome page; the rest waits for your word. Nothing here is built.
+
+What a newcomer meets now: TobyMap says where they are and "Press F1 for keys", and F1 gives a long list of commands. There is no user guide, though P3-T15 planned one.
+
+What every newcomer meets:
+
+* [ ] P6-T114: a "Getting started" page: about ten keys, a first journey of about five minutes, and what the spatial sound means. A web page, also opened from the Help menu. Drafted for you to read before it is built in.
+* [ ] P6-T115: a short welcome on the first start, offering that page. Said once, and it can be turned off.
+* [ ] P6-T116: a fuller user guide (P3-T15). It also explains the Windows SmartScreen warning, as the installer is not signed.
+* [ ] P6-T117: a way to report a problem, in Help: where to write and what to include. Waits for DP345.
+
+Installing packs:
+
+* [ ] P6-T118: the web version asks the browser to keep its packs (navigator.storage.persist). See "Left over from Phase 5".
+* [ ] P6-T119: the World pack is always there: installing another pack without it installs it first or offers to, and removing it while another pack needs it is refused or warned. See "Left over from Phase 5".
+* [ ] P6-T120: something to do while the World pack downloads on a slow connection, such as reading Getting started.
+
+Trust and accuracy:
+
+* [ ] P6-T121: the licence notices on the website. About TobyMap there names THIRD_PARTY_NOTICES.txt "in the folder TobyMap is installed in", which a web visitor does not have, and the file is not on the site. Small, and wanted soon.
+* [ ] P6-T122: TobyMap 2027.1.0, for the desktop and the website together, with shorter release notes. The website is ahead of the desktop download, yet both say 2026.2.0. It also brings the fix of P6-T113.
+
+Before inviting many people:
+
+* [ ] P6-T123: finding places, from toDo.txt: Louisville in Kentucky was hard to find, and a search for "Norfolk Island" lists it third.
+* [ ] P6-T124: the slow redrawing, from toDo.txt.
+* [ ] P6-T125: the live website tried in Edge, in Safari, and on a Mac with VoiceOver. None has been tried.
+* [ ] P6-T126: two or three blind people who have never used TobyMap try it, before any wider announcement.
+
+The order suggested: P6-T114, P6-T115, P6-T118, P6-T119 and P6-T121 as one batch; then P6-T122 and the website published with it; then P6-T126.
+
 # Part 4: after batch 1
 
 The next batch is chosen with you. Likely candidates:

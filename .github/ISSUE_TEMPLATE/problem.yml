@@ -47,12 +47,11 @@ body:
     id: version
     attributes:
       label: TobyMap version
-      description: Filled in when you come here from TobyMap's Help menu.
   - type: input
     id: packs
     attributes:
       label: Data packs
-      description: Filled in when you come here from TobyMap's Help menu. Delete any you do not want others to know about.
+      description: Delete any you do not want others to know about.
   - type: upload
     id: files
     attributes:

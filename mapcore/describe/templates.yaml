@@ -458,6 +458,7 @@ dialogs:
   keys_line: "{label}: {key}"
   keys_menu_only: "{label}: in the {menu} menu"
   getting_started: "Opening Getting started in your web browser."
+  licences: "Opening Licence notices in your web browser."
   # The offer of the guide as TobyMap starts (P6-T115), until "Do not show this again" is ticked.
   welcome_title: "Welcome to TobyMap"
   welcome: "The Getting started guide has ten keys to begin with, a first journey, and what the sounds mean. Open it now? It is always in the Help menu."
@@ -471,7 +472,7 @@ dialogs:
     An accessible map for blind and partially sighted people.
     TobyMap is free software under the GNU General Public License version 3.
     The spatial voice is Alba, a Scottish English voice from Piper voices, made from recordings by the University of Edinburgh, licensed CC-BY 4.0.
-    Every library and its licence is in THIRD_PARTY_NOTICES.txt, in the folder TobyMap is installed in.
+    Every library and its licence is in Licence notices, in the Help menu.
   data_title: About the data
   data_pack: "{name}, pack version {version}, from map data dated up to {date}."
   data_none: "No map pack is installed."
@@ -1668,6 +1669,9 @@ pack_manager:
   space_folder: "Packs folder: {folder}. {free} free."
   space_folder_unknown: "Packs folder: {folder}. The free space is not known."
   space_browser: "Space left in this browser: {free}."
+  # Whether the browser has promised not to delete the packs by itself (P6-T118).
+  kept: "This browser will keep your packs, even if the computer runs short of space."
+  not_kept: "This browser may delete your packs if the computer runs short of space."
   move_not_here: "The packs are kept in this browser, so there is no folder to move."
   move_same: "{folder} is the packs folder already, so nothing was moved."
   move_inside: "{folder} is inside the packs folder, or holds it, so nothing was moved. Choose another folder."

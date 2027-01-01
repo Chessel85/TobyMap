@@ -438,6 +438,7 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
             "help.about": self._about,
             "help.about_data": self._about_data,
             "help.earcons": self._earcons_help,
+            "help.licences": self._licences,
             "sound.preview": self._preview,
             "diagnostics.copy": self._diagnostics,
             "diagnostics.timing": self._timing,
@@ -1244,6 +1245,12 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
         each shell opens its own copy, and the desktop needs no connection."""
         r = Response().speak(say("dialogs.getting_started"))
         r.open_url = "help/getting-started.html"
+        return r
+
+    def _licences(self, **_a) -> Response:
+        """Every library, its licence, and the data's sources, as a page that comes with TobyMap (P6-T121, DAT-9)."""
+        r = Response().speak(say("dialogs.licences"))
+        r.open_url = "help/licences.html"
         return r
 
     def _welcome(self, **_a) -> Response:

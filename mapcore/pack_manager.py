@@ -38,6 +38,7 @@ class PackManager:
         self._offered = None                         # the entry offered at start, until answered
         self.downloading: list = []                  # the packs the shell is downloading now, by name (P4-T6f)
         self.parts: dict = {}                        # name -> {"record", "size"}: the .part files the shell holds
+        self.kept: bool | None = None                # the browser has promised to keep the packs (P6-T118)
         self.free: int | None = None                 # bytes free for packs, as the shell measured them (P4-T6g)
         self.folder: str = ""                        # the packs folder (desktop only), as the shell names it
 
@@ -46,7 +47,7 @@ class PackManager:
         downloads."""
         self.catalogue = earlier.catalogue
         self.downloading, self.parts = list(earlier.downloading), dict(earlier.parts)
-        self.free, self.folder = earlier.free, earlier.folder
+        self.free, self.folder, self.kept = earlier.free, earlier.folder, earlier.kept
         self._lines = self._items()   # the dialog may still be open: its buttons act on these lines (P6-T113)
 
     def handlers(self) -> dict:
@@ -157,7 +158,10 @@ class PackManager:
             if known:
                 return say("pack_manager.space_folder", folder=self.folder, free=self.size_words(self.free))
             return say("pack_manager.space_folder_unknown", folder=self.folder)
-        return say("pack_manager.space_browser", free=self.size_words(self.free)) if known else ""
+        said = [say("pack_manager.space_browser", free=self.size_words(self.free))] if known else []
+        if self.kept is not None:
+            said.append(say("pack_manager.kept" if self.kept else "pack_manager.not_kept"))
+        return " ".join(said)
 
     def move(self, folder=None, free=None, need=0, problem=None, **_a):
         """Move packs folder (desktop). The shell has chosen the folder and measured it: free space there, the bytes to
@@ -207,6 +211,7 @@ class PackManager:
             self.parts = dict(parts)
         if "free" in a:   # the space left for packs and the folder, as the shell measured them (P4-T6g)
             free = a["free"]
+            self.kept = a.get("kept") if isinstance(a.get("kept"), bool) else None
             self.free = int(free) if isinstance(free, (int, float)) and free >= 0 else None
         if a.get("folder"):
             self.folder = str(a["folder"])

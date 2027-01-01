@@ -304,7 +304,7 @@ Inside mapdata/:
   * For: what changed, which screen readers and platforms it was tested with (DEL-4), and the differences between desktop and web (PLT-3).
   * Phase: each release. Owner: CC.
 * Third-party notices
-  * Where: packaging/THIRD_PARTY_NOTICES.txt, also shown in Help.
+  * Where: packaging/THIRD_PARTY_NOTICES.txt, and the page made from it, web/help/licences.html, which Help, Licence notices opens.
   * For: every library, voice, sound and data set with its licence (SCP-4).
   * Phase: 1 onwards. Owner: CC.
 * Continuous integration workflows

@@ -47,7 +47,7 @@ AREAS: dict[str, tuple[str, str]] = {
     "keys": ("key maps, keys and NVDA", "keymaps key_maps registry alt_keys_said keys_and_nvda controls"),
     "packs": ("packs: the format, the store, several together, the pack manager",
               "pack_* catalogue combining combining_records coords feature_table install map_date session_packs "
-              "store tile_entries samples_* downloads pack_set_aside two_packs s3_hosting pack_download pack_format"),
+              "store tile_entries samples_* downloads pack_set_aside keep_packs two_packs s3_hosting pack_download pack_format"),
 }
 ALWAYS = ("tests/mapcore/test_core_rules.py", "tests/mapcore/test_registry.py")
 

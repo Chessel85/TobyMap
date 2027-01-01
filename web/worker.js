@@ -240,7 +240,9 @@ async function packStatus() {
     const estimate = await navigator.storage.estimate();
     if (estimate && estimate.quota) free = Math.max(0, estimate.quota - (estimate.usage || 0));
   } catch (e) { /* not known */ }
-  return { downloading: [...downloads.keys()], parts, free };
+  let kept = null;   // the browser has promised not to delete what is stored here (P6-T118); only the page can ask it to
+  try { kept = await navigator.storage.persisted(); } catch (e) { /* not known */ }
+  return { downloading: [...downloads.keys()], parts, free, kept };
 }
 
 // The bytes already held in the .part file, handed to the core a megabyte at a time, so the checksum covers the

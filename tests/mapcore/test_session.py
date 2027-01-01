@@ -646,7 +646,7 @@ def test_about_keeps_its_lines_so_each_is_read_on_its_own(session):
         "TobyMap is free software under the GNU General Public License version 3.",
         "The spatial voice is Alba, a Scottish English voice from Piper voices, made from recordings by the "
         "University of Edinburgh, licensed CC-BY 4.0.",
-        "Every library and its licence is in THIRD_PARTY_NOTICES.txt, in the folder TobyMap is installed in.",
+        "Every library and its licence is in Licence notices, in the Help menu.",
     ]
 
 
@@ -660,6 +660,13 @@ def test_getting_started_opens_the_page_that_comes_with_tobymap(session):
     r = session.run("help.getting_started")
     assert r.open_url == "help/getting-started.html"
     assert [a["text"] for a in r.announcements] == ["Opening Getting started in your web browser."]
+
+
+def test_licence_notices_open_the_page_that_comes_with_tobymap(session):
+    """P6-T121: a visitor to the website has no installed folder to look in."""
+    r = session.run("help.licences")
+    assert r.open_url == "help/licences.html"
+    assert [a["text"] for a in r.announcements] == ["Opening Licence notices in your web browser."]
 
 
 def test_the_earcons_help_lists_the_files(session):

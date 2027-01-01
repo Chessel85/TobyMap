@@ -1,4 +1,5 @@
-"""Make the web pages of Help from docs/user (P6-T114): web/help/getting-started.html from getting-started.md.
+"""Make the web pages of Help: web/help/getting-started.html from docs/user/getting-started.md (P6-T114), and
+web/help/licences.html from packaging/THIRD_PARTY_NOTICES.txt (P6-T121).
 
 The pages are kept in git and go out with both versions: the website serves web/help, and the installer copies it.
 A test (tests/tools/test_help_pages.py) fails if a page is out of date. Only what the guides use is understood:
@@ -16,9 +17,8 @@ from html import escape
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-SOURCE = REPO / "docs" / "user"
 OUT = REPO / "web" / "help"
-PAGES = ("getting-started",)
+PAGES = {"getting-started": "docs/user/getting-started.md", "licences": "packaging/THIRD_PARTY_NOTICES.txt"}
 
 PAGE = """<!DOCTYPE html>
 <html lang="en-GB">
@@ -26,7 +26,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<!-- Made by tools/make_help_pages.py from docs/user/{name}.md. Change that file, not this one. -->
+<!-- Made by tools/make_help_pages.py from {source}. Change that file, not this one. -->
 <style>
 :root {{ color-scheme: light dark; }}
 body {{ font: 1.125rem/1.6 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 1rem; }}
@@ -43,7 +43,29 @@ li {{ margin: 0.25rem 0; }}
 HEADING = re.compile(r"(#{1,6}) (.+)")
 BULLET = re.compile(r"\* (.+)")
 NUMBERED = re.compile(r"\d+\. (.+)")
+ADDRESS = re.compile(r"https://[^\s<>,;()]*[^\s<>,;().:]")
 NOT_KNOWN = re.compile(r"^\s|^[-+>|]|```|`|\*\*|\]\(")
+
+
+def words(text: str) -> str:
+    """Text as HTML, with each web address a link."""
+    return ADDRESS.sub(lambda m: f'<a href="{m[0]}">{m[0]}</a>', escape(text, quote=False))
+
+
+def from_notices(text: str) -> str:
+    """The notices file, plain text, in the form body() reads: its first line is the title, a short line alone with no
+    full stop is a heading, and an indented line carries on the one before."""
+    lines = []
+    for line in text.splitlines():
+        if line.startswith("  ") and lines and lines[-1]:
+            lines[-1] += " " + line.strip()
+        else:
+            lines.append(line.rstrip())
+    for i, line in enumerate(lines):
+        alone = (i == 0 or not lines[i - 1]) and (i + 1 == len(lines) or not lines[i + 1])
+        if line and alone and not line.startswith("* ") and not line.endswith((".", ":")):
+            lines[i] = ("# " if i == 0 else "## ") + line
+    return "\n".join(lines)
 
 
 def body(text: str) -> tuple[str, str]:
@@ -52,7 +74,7 @@ def body(text: str) -> tuple[str, str]:
 
     def end_paragraph():
         if paragraph:
-            out.append("<p>" + " ".join(paragraph) + "</p>")
+            out.append("<p>" + words(" ".join(paragraph)) + "</p>")
             paragraph.clear()
 
     def use_list(kind):
@@ -77,23 +99,25 @@ def body(text: str) -> tuple[str, str]:
             end_paragraph()
         if heading:
             use_list(None)
-            level, words = len(heading[1]), heading[2].strip()
-            title = title or words
-            out.append(f"<h{level}>{escape(words, quote=False)}</h{level}>")
+            level, said = len(heading[1]), heading[2].strip()
+            title = title or said
+            out.append(f"<h{level}>{words(said)}</h{level}>")
         elif bullet or numbered:
             use_list("ul" if bullet else "ol")
-            out.append(f"<li>{escape((bullet or numbered)[1], quote=False)}</li>")
+            out.append(f"<li>{words((bullet or numbered)[1])}</li>")
         else:
             use_list(None)
-            paragraph.append(escape(line, quote=False))
+            paragraph.append(line)
     end_paragraph()
     use_list(None)
     return title, "\n".join(out)
 
 
 def page(name: str) -> str:
-    title, html = body((SOURCE / f"{name}.md").read_text(encoding="utf-8"))
-    return PAGE.format(title=escape(title), name=name, body=html)
+    source = REPO / PAGES[name]
+    text = source.read_text(encoding="utf-8")
+    title, html = body(from_notices(text) if source.suffix == ".txt" else text)
+    return PAGE.format(title=escape(title), source=PAGES[name], body=html)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -1094,13 +1094,14 @@ What every newcomer meets:
 
 Installing packs:
 
-* [ ] P6-T118: the web version asks the browser to keep its packs (navigator.storage.persist). See "Left over from Phase 5".
-* [ ] P6-T119: the World pack is always there: installing another pack without it installs it first or offers to, and removing it while another pack needs it is refused or warned. See "Left over from Phase 5".
+* [x] P6-T118: the web version asks the browser to keep its packs, at each install, and at a start with packs stored at most once a week. The pack manager says whether the browser has promised to. Requirements: PCK-4. Opus.
+* P6-T119, making sure the World pack is always there: not to be done, at your word, 1 January 2027. Anyone who wants to remove the World pack can.
+* [ ] P6-T127: one copy of the packs for every browser, from a folder you choose. Waits for your word. Chrome and Edge can open a folder; Firefox and Safari cannot, checked on 1 January 2027, so there you would choose the pack file at each visit. See "Left over from Phase 5".
 * [ ] P6-T120: something to do while the World pack downloads on a slow connection, such as reading Getting started.
 
 Trust and accuracy:
 
-* [ ] P6-T121: the licence notices on the website. About TobyMap there names THIRD_PARTY_NOTICES.txt "in the folder TobyMap is installed in", which a web visitor does not have, and the file is not on the site. Small, and wanted soon.
+* [x] P6-T121: Licence notices, in the Help menu, opens a page listing every library, its licence and the data's sources, on the website and the desktop. About TobyMap points to it. The notices were also brought up to date: they named only some of the data's sources. Requirements: DAT-9, SCP-4. Opus.
 * [ ] P6-T122: TobyMap 2027.1.0, for the desktop and the website together, with shorter release notes. The website is ahead of the desktop download, yet both say 2026.2.0. It also brings the fix of P6-T113.
 
 Before inviting many people:

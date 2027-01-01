@@ -42,7 +42,7 @@ jobs:
         run: |
           rm -rf web/vendor/axe web/packs web/CLAUDE.md
           cp LICENSE web/LICENSE.txt
-          for f in index.html help/getting-started.html coi-serviceworker.js vendor/pyodide/pyodide.mjs vendor/piper/voice/en_GB-alba-medium.onnx \
+          for f in index.html help/getting-started.html help/licences.html coi-serviceworker.js vendor/pyodide/pyodide.mjs vendor/piper/voice/en_GB-alba-medium.onnx \
                    sounds/click.wav sounds/beacon.wav py/manifest.json; do
             test -s "web/$f" || { echo "web/$f is missing"; exit 1; }
           done

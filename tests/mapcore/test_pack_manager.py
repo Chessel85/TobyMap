@@ -338,3 +338,17 @@ def test_the_core_says_the_move_is_done_or_undone(bare):
     assert said(bare.run("packs.manager_moved", folder="E:/New", ok=True)) == "The packs are now in E:/New."
     assert bare.run("packs.manager_listing", unset=True).pack_manager["space"].startswith("Packs folder: E:/New.")
     assert "back where they were" in said(bare.run("packs.manager_moved", folder="E:/New", ok=False))
+
+
+def test_the_browser_says_whether_it_will_keep_the_packs():
+    """P6-T118: after the space left; nothing when the browser does not say."""
+    s = MapSession(platform="browser", packs=[], saved_state=dict(HAMPSHIRE))
+    s.start()
+    s.run("packs.manager_open")
+    r = s.run("packs.manager_listing", free=3_000_000_000, kept=True, unset=True)
+    assert r.pack_manager["space"] == ("Space left in this browser: 3.0 gigabytes. This browser will keep your packs, "
+                                       "even if the computer runs short of space.")
+    r = s.run("packs.manager_listing", free=3_000_000_000, kept=False, unset=True)
+    assert r.pack_manager["space"].endswith(" This browser may delete your packs if the computer runs short of space.")
+    r = s.run("packs.manager_listing", free=3_000_000_000, kept=None, unset=True)
+    assert r.pack_manager["space"] == "Space left in this browser: 3.0 gigabytes."

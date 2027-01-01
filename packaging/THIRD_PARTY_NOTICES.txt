@@ -1,7 +1,9 @@
 TobyMap third-party notices
 
-TobyMap is free software under the GNU General Public License version 3
-(see LICENSE). It includes or uses the following, each under its own licence.
+TobyMap is free software under the GNU General Public License version 3:
+https://www.gnu.org/licenses/gpl-3.0.html. Its source code is at
+https://github.com/Chessel85/TobyMap. It includes or uses the following, each
+under its own licence.
 
 Libraries in the desktop application
 
@@ -42,10 +44,14 @@ Libraries in the web version
 
 Data
 
-* The map data in the base pack lite. Every attribution and licence is also in the application, under Help, About the data.
-  * OpenStreetMap: countries, first-level divisions and the land. (c) OpenStreetMap contributors, Open Database Licence 1.0. https://www.openstreetmap.org/copyright
-  * Flanders Marine Institute (VLIZ), Global Oceans and Seas, version 1, 2021. CC-BY 4.0. https://www.marineregions.org/ https://doi.org/10.14284/542
-* Natural Earth, public domain, https://www.naturalearthdata.com. Used in the automatic tests only.
+The map data is in the packs, which are downloaded separately. Each pack is made available under the Open Database License 1.0. About the data, in the Help menu, gives the full attribution, licence and date of every source in the packs you have. The sources are:
+
+* OpenStreetMap. (c) OpenStreetMap contributors, Open Database License 1.0. https://www.openstreetmap.org/copyright
+* Flanders Marine Institute (VLIZ), Global Oceans and Seas, version 1, 2021. CC-BY 4.0. https://doi.org/10.14284/542
+* HydroLAKES, version 1.0. CC-BY 4.0. https://www.hydrosheds.org
+* GMBA Mountain Inventory, version 2.0. CC-BY 4.0. https://doi.org/10.48601/earthenv-t9k2-1407
+* Natural Earth. Public domain. https://www.naturalearthdata.com
+* Wikidata. CC0 1.0. https://www.wikidata.org
 
 The spatial voice
 
@@ -57,4 +63,4 @@ The spatial voice
 
 Sounds
 
-* The earcons are placeholder tones made by tools/make_placeholder_sounds.py, under the GNU General Public License version 3. Each sound's source and licence is in sounds/CREDITS.md.
+* TobyMap's sounds were made for it, by its owner or by its own tools, and are under the GNU General Public License version 3.

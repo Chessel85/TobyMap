@@ -1235,11 +1235,33 @@ function openBookmark(d) {
 // brought up to date when it has started.
 let packManagerRefresh = null;
 function installEntry(entry, update) {
+  keepPacks();
   return client.send({ type: "install", entry, update: !!update, ...mapSize() }).then((r) => {
     handle(r);
     if (packManagerRefresh) packManagerRefresh();
     return !!(r && r.opened);
   });
+}
+
+// Ask the browser to keep what is stored here, so that it never deletes a pack by itself when the computer is short of
+// space (P6-T118, PCK-4). Chrome and Edge decide without asking, and may say no until the page is used more; Firefox
+// asks the user. Nothing waits for the answer, which may never come. Asked at each install, and at a start with packs
+// stored here at most once a week, so that Firefox does not ask at every start.
+const KEEP_KEY = "tobymap-keep-asked", KEEP_AGAIN_MS = 7 * 24 * 3600 * 1000;
+function keepPacks() {
+  if (!navigator.storage || !navigator.storage.persist) return;
+  try { localStorage.setItem(KEEP_KEY, String(Date.now())); } catch (e) { /* private browsing */ }
+  navigator.storage.persist().then(() => { if (packManagerRefresh) packManagerRefresh(); }, () => {});
+}
+
+async function keepPacksAtStart() {
+  try {
+    if (Date.now() - Number(localStorage.getItem(KEEP_KEY) || 0) < KEEP_AGAIN_MS) return;
+    if (await navigator.storage.persisted()) return;
+    for await (const name of (await navigator.storage.getDirectory()).keys()) {
+      if (name.endsWith(".pack")) { keepPacks(); return; }
+    }
+  } catch (e) { /* no private storage: nothing to keep */ }
 }
 
 // Cancel download (P4-T6f): the worker stops it, keeping its .part file to carry on next time; the pack manager's
@@ -3093,6 +3115,7 @@ async function boot() {
   }
   mapEl.focus();
   window.tobymap.ready = true;
+  keepPacksAtStart();
   voice.start();   // the spatial voice loads in its own worker while you start (P2-T7b)
   voice.setStretcher((samples, rate, factor, pitch) => client.send({ type: "stretch", samples, rate, factor, pitch }));
 

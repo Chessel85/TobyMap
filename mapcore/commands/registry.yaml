@@ -56,7 +56,7 @@ menus:
     items: [speech.repeat, sound.mute, verbosity.next, verbosity.previous, speech.braille_test]
   - label: Help
     access: H
-    items: [help.getting_started, help.keys, help.describer, help.about, help.about_data, help.earcons, diagnostics.copy, diagnostics.timing]
+    items: [help.getting_started, help.keys, help.describer, help.about, help.about_data, help.earcons, help.licences, diagnostics.copy, diagnostics.timing]
 
 # The Information panel's groups, in order (UX section 6). The session makes them in this order,
 # and each has its Shift and number key in the key maps. A new group is added here, in the group table,
@@ -308,6 +308,7 @@ commands:
   - {name: help.about, label: About TobyMap, region: global}
   - {name: help.about_data, label: About the data, region: global}
   - {name: help.earcons, label: The sounds, region: global}
+  - {name: help.licences, label: Licence notices, region: global}
   - {name: diagnostics.copy, label: Copy diagnostics, region: global}
   - {name: diagnostics.timing, label: Drawing speed, region: global}
   # Tab does not reach the menu bar (DP93). The desktop uses Alt; browsers keep

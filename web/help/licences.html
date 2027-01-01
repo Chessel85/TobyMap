@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TobyMap third-party notices</title>
+<!-- Made by tools/make_help_pages.py from packaging/THIRD_PARTY_NOTICES.txt. Change that file, not this one. -->
+<style>
+:root { color-scheme: light dark; }
+body { font: 1.125rem/1.6 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 1rem; }
+li { margin: 0.25rem 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>TobyMap third-party notices</h1>
+<p>TobyMap is free software under the GNU General Public License version 3: <a href="https://www.gnu.org/licenses/gpl-3.0.html">https://www.gnu.org/licenses/gpl-3.0.html</a>. Its source code is at <a href="https://github.com/Chessel85/TobyMap">https://github.com/Chessel85/TobyMap</a>. It includes or uses the following, each under its own licence.</p>
+<h2>Libraries in the desktop application</h2>
+<ul>
+<li>Python 3.14. Python Software Foundation License.</li>
+<li>PySide6 and Qt 6 (Qt for Python). GNU Lesser General Public License version 3. The Qt libraries are included as separate files and can be replaced.</li>
+<li>NumPy. BSD 3-Clause License.</li>
+<li>PyYAML. MIT License.</li>
+<li>Shapely, with GEOS. BSD 3-Clause License (Shapely) and GNU Lesser General Public License version 2.1 (GEOS, included as a separate library).</li>
+<li>GeographicLib for Python, by Charles Karney. MIT License.</li>
+<li>NVDA Controller Client, from NV Access. GNU Lesser General Public License version 2.1. Included unchanged as nvdaControllerClient.dll; its licence is in desktop/vendor/nvdaControllerClient-license.txt.</li>
+<li>python-sounddevice, by Matthias Geier. MIT License. It plays TobyMap's sounds placed in space, through PortAudio (MIT License), which it includes.</li>
+<li>The MIT KEMAR head-related impulse responses, by Bill Gardner and Keith Martin, MIT Media Lab, 1994, provided without usage restrictions. Used by the HRTF sound mode, as desktop/vendor/mit_kemar_compact.zip.</li>
+<li>Piper, by Michael Hansen and contributors (github.com/rhasspy/piper, now OHF-Voice/piper1-gpl). GNU General Public License version 3 or later. It makes the spatial voice's labels, with the eSpeak NG data (GNU General Public License version 3) it includes.</li>
+<li>ONNX Runtime, Microsoft. MIT License. It runs the voice model for Piper.</li>
+<li>pathvalidate, by Tsuyoshi Hombashi. MIT License. Used by Piper.</li>
+<li>FlatBuffers (Apache License 2.0), Protocol Buffers (BSD 3-Clause License) and packaging (Apache License 2.0 or BSD 2-Clause License), used by ONNX Runtime.</li>
+</ul>
+<h2>Libraries in the web version</h2>
+<ul>
+<li>Pyodide. Mozilla Public License 2.0.</li>
+<li>NumPy, PyYAML and Shapely, as above, built for Pyodide.</li>
+<li>GeographicLib for Python, as above, copied with the core.</li>
+<li>ONNX Runtime Web, Microsoft. MIT License. It runs the voice model in the browser.</li>
+<li>phonemizer.js, by Joshua Lochner (Xenova). Apache License 2.0. It includes the eSpeak NG library and data, GNU General Public License version 3.</li>
+<li>coi-serviceworker, by Guido Zuidhof and contributors. MIT License. It makes the page cross-origin isolated, so the voice can use four threads.</li>
+</ul>
+<h2>Data</h2>
+<p>The map data is in the packs, which are downloaded separately. Each pack is made available under the Open Database License 1.0. About the data, in the Help menu, gives the full attribution, licence and date of every source in the packs you have. The sources are:</p>
+<ul>
+<li>OpenStreetMap. (c) OpenStreetMap contributors, Open Database License 1.0. <a href="https://www.openstreetmap.org/copyright">https://www.openstreetmap.org/copyright</a></li>
+<li>Flanders Marine Institute (VLIZ), Global Oceans and Seas, version 1, 2021. CC-BY 4.0. <a href="https://doi.org/10.14284/542">https://doi.org/10.14284/542</a></li>
+<li>HydroLAKES, version 1.0. CC-BY 4.0. <a href="https://www.hydrosheds.org">https://www.hydrosheds.org</a></li>
+<li>GMBA Mountain Inventory, version 2.0. CC-BY 4.0. <a href="https://doi.org/10.48601/earthenv-t9k2-1407">https://doi.org/10.48601/earthenv-t9k2-1407</a></li>
+<li>Natural Earth. Public domain. <a href="https://www.naturalearthdata.com">https://www.naturalearthdata.com</a></li>
+<li>Wikidata. CC0 1.0. <a href="https://www.wikidata.org">https://www.wikidata.org</a></li>
+</ul>
+<h2>The spatial voice</h2>
+<ul>
+<li>Alba, Scottish English female, medium quality, from Piper voices (huggingface.co/rhasspy/piper-voices). Trained on the Alba recordings of the University of Edinburgh (datashare.ed.ac.uk/handle/10283/3270). Creative Commons Attribution 4.0 (CC-BY 4.0). In both the desktop application and the web version, with its model card.</li>
+</ul>
+<h2>Sounds</h2>
+<ul>
+<li>TobyMap's sounds were made for it, by its owner or by its own tools, and are under the GNU General Public License version 3.</li>
+</ul>
+</main>
+</body>
+</html>

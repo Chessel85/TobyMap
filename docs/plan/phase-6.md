@@ -926,7 +926,7 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 ## Left over from Phase 5
 
 * P5-T11b: the World pack installed by the pack manager from the release. The packs are published for the desktop; trying it is a step for your next checklist.
-* The web version's packs on Hugging Face, and the web version on GitHub Pages: parked at your word of 17 December 2026. What it needs: a Hugging Face account of yours with a dataset for the packs, and a write key made once; the packs and the catalogue put there (a browser page cannot read GitHub release files, and GitHub Pages holds at most 1 GB, less than the World pack); the web catalogue address set; GitHub Pages switched on; the Pages workflow changed to publish the page without a pack; and the web checklist done in Firefox first.
+* Done on 1 January 2027, as P6-T111 and P6-T112: the web version's packs on Hugging Face, and the web version on GitHub Pages: parked at your word of 17 December 2026. What it needs: a Hugging Face account of yours with a dataset for the packs, and a write key made once; the packs and the catalogue put there (a browser page cannot read GitHub release files, and GitHub Pages holds at most 1 GB, less than the World pack); the web catalogue address set; GitHub Pages switched on; the Pages workflow changed to publish the page without a pack; and the web checklist done in Firefox first.
 * Your question of 17 December 2026: one place for packs that every browser uses. A browser's private storage is its own, so as an option beside downloading, the web version could open packs from a folder on disk that you choose, such as the desktop version's packs folder, so one copy serves the desktop, Chrome, Edge and Firefox. Chrome and Edge remember the folder and ask only to allow it again; Firefox cannot remember it, so you would choose the pack file each visit.
 * The web version should ask the browser to keep its packs (navigator.storage.persist), so a browser short of disk space does not delete a downloaded pack (P4-T6c left it out).
 * The pack manager should make sure everyone has the World pack (your note of 17 December 2026): installing a pack with street detail, such as England, while the World pack is missing should install the World pack first, or offer to, and removing the World pack while another pack needs it should be refused or warned. The catalogue already says which packs each one needs ("depends"), but nothing acts on it yet.
@@ -1076,7 +1076,7 @@ From your decisions, 31 December 2026.
 Taken up again at your request, 1 January 2027.
 
 * [x] P6-T111: the packs for the web version, on your Hugging Face account as the public dataset Chessel85/TobyMap: the World, England, Louisville and San Diego packs, the same files as on GitHub, with a catalogue.json of their own. The web version's catalogue address is filled in. Requirements: PCK-2, PCK-4, DAT-9. Opus.
-* [ ] P6-T112: the web version on GitHub Pages, at https://chessel85.github.io/TobyMap/, with the spatial voice and without a pack, as the page installs packs from Hugging Face. It is published only when the workflow is started by hand. Requirements: PLT-3, PCK-4, SON-3. Opus.
+* [x] P6-T112: the web version on GitHub Pages, at https://chessel85.github.io/TobyMap/, with the spatial voice and without a pack, as the page installs packs from Hugging Face. It is published only when the workflow is started by hand. Requirements: PLT-3, PCK-4, SON-3. Opus.
 
 # Part 4: after batch 1
 

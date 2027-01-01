@@ -4,6 +4,12 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+1 January 2027: P6-T112 done, at the PO's request (PLT-3, PCK-4, SON-3): the web version is published at https://chessel85.github.io/TobyMap/, from commit 07de560, with the spatial voice and no pack. It changes only when pages.yml is started by hand; the steps are in docs/developer/releasing.md.
+
+* Checked on the live page in Chromium and Firefox: it starts with no errors, offers the World pack, lists the four packs, and installs Louisville from Hugging Face in 3 seconds. The World pack was installed in Chromium from a copy of the site on the laptop, in 36 seconds.
+* Not checked: Edge, Safari, and the spatial voice by ear on the live page.
+* The page says TobyMap 2026.2.0, though it holds the Phase 6 work since that release.
+
 1 January 2027: P6-T111 done, at the PO's request (PCK-2, PCK-4, DAT-9): the web version's packs are on Hugging Face, in the public dataset Chessel85/TobyMap, and the web catalogue address in mapcore/defaults.yaml points there. No pack changes.
 
 * The World, England, Louisville and San Diego packs, the same files as on GitHub: each size and checksum compared on Hugging Face before catalogue.json was put there. Its web addresses are Hugging Face's; the desktop ones are still GitHub's. The dataset's page gives the licence and every credit held in the packs.

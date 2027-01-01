@@ -4,8 +4,11 @@ Part of the map session (P6-T64): MapSession in mapcore/session.py takes the cla
 """
 from __future__ import annotations
 
+import numpy as np
+
 from mapcore import panel as panel_table
 from mapcore.describe import say
+from mapcore.geo import geodesy
 from mapcore.parts.base import _unparished
 from mapcore.report import PANEL_FIRST
 from mapcore.store import contents
@@ -14,6 +17,7 @@ OUTSIDE_ZOOM_M = 100_000.0   # Contains leaves out boxes outside the area's shap
 # Contains' and Down's kinds that hold another layer too (P3-T29c, INF-4): bays and straits that are only places
 # are listed with the seas, bays and straits drawn as areas, under "Seas, bays and straits".
 CONTAINS_KIND = {"sea-places": "seas"}
+WHOLE_PLACES = ("towns",)   # listed whatever the view (P6-T123, _places_inside)
 
 
 class ContainsGroup:
@@ -29,7 +33,7 @@ class ContainsGroup:
         (_contained_upto)."""
         return self._contained_upto(current, limit)[0]
 
-    def _contained_upto(self, current, limit: int | None, closed=None) -> tuple[dict[str, list], dict[str, list]]:
+    def _contained_upto(self, current, limit: int | None, closed=None, apart=()) -> tuple[dict[str, list], dict[str, list]]:
         """_contained, with at most `limit` features of each kind measured (None: no limit), and by kind, those left
         out (P4-T17a, P4-T17ba1).
 
@@ -38,7 +42,7 @@ class ContainsGroup:
         store or by their boxes (Store.wholly_in_ids), not measured, for the kind's Run report line.
 
         `closed(kind, ids)`, if given, says whether a kind's subgroup is a long one that is closed: none of it is then
-        read, measured or given (P6-T104)."""
+        read, measured or given (P6-T104). Nor is any of the kinds `apart`, which the caller lists (P6-T123)."""
         lat, lon, zoom = self.world.lat, self.world.lon, self.world.zoom_m
         window = self._window()   # only what has some part in the map window is listed (P4-T17az, DP230)
         box = current.record.get("bbox")
@@ -77,6 +81,9 @@ class ContainsGroup:
             listed_ids.add(identifier)
             if contents.water_may_hold(current.layer, layer_id):
                 not_shown.setdefault(CONTAINS_KIND.get(layer_id, layer_id), []).append(identifier)
+        for kind in apart:
+            by_kind.pop(kind, None)
+            not_shown.pop(kind, None)
         held = self.store.held_numbers(current)   # read once, for every candidate (P4-T17q)
         if box is not None and current.layer not in contents.HOLDER_LAYERS and zoom <= OUTSIDE_ZOOM_M:
             # With nothing stored of what it holds, as for a national park, a feature whose box does not meet the
@@ -137,6 +144,24 @@ class ContainsGroup:
             found.setdefault(CONTAINS_KIND.get(near.area.layer, near.area.layer), []).append(near)
         found = {k: found[k] for k in sorted(found, key=lambda k: rank.get(k, len(rank))) if k in rank}
         return found, {k: ids for k, ids in rest.items() if ids}
+
+    def _places_inside(self, current, kind: str) -> list:
+        """The first PANEL_FIRST of the cities and towns wholly inside the current feature, in their order, each
+        measured at any distance (P6-T123): listed whatever the view, as the World list's areas are. Kentucky,
+        fitted at a view of 1,000 kilometres, where no town is drawn, did not say that it held any, so Louisville
+        could not be found in it. By population at first; any other order is of them all."""
+        how = self.order_of("contains", panel_table.HEADING_PREFIX + kind)
+        if how == "population":
+            ids = self.store.largest_places(current, kind)
+        else:
+            ids = self._whole_order(self.store.places_inside(current, kind), how)
+            if how == "distance":   # the callers of _whole_order give the nearest first
+                lats, lons, _found = self.store.centres_of(ids)
+                away, _bearings = geodesy.inverse_many(self.world.lat, self.world.lon, lats, lons)
+                ids = [ids[k] for k in np.argsort(np.asarray(away), kind="stable").tolist()]
+        areas = [a for a in (self.store.feature(i) for i in ids[:PANEL_FIRST]) if a is not None]
+        nears = self._measured(areas)
+        return [nears[a.id] for a in areas if a.id in nears]
 
     def _world_list_inside(self, current, seen: set, holder_packs, held: dict | None = None, closed=None) -> list:
         """The areas the World list puts under the current feature (Store.tree_children) and wholly inside it, of
@@ -224,7 +249,14 @@ class ContainsGroup:
                 shut.add(kind)
             return kind in shut
 
-        kinds, more = self._contained_upto(current, PANEL_FIRST, closed)
+        # Cities and towns are listed whatever the view, where the packs store how many there are (P6-T123).
+        places = [k for k in WHOLE_PLACES if self._inside_total(current, k, totals)[1]]
+        kinds, more = self._contained_upto(current, PANEL_FIRST, closed, places)
+        for kind in places:
+            if not closed(kind, []):
+                nears = self._places_inside(current, kind)
+                if nears:
+                    kinds[kind] = nears
         # A kind with none shown at this scale, only some its shown from scale leaves out, is listed too, with only
         # its Run report (P4-T17bh).
         order = {layer.id: k for k, layer in enumerate(self.layers.layers())}

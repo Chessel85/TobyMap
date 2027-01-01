@@ -92,6 +92,7 @@ panel:
   order_distance: "by distance"
   order_area: "largest first"   # a subgroup of areas, and of lines (DP338)
   order_area_up: "smallest first"   # and the other way round (P6-T104)
+  order_population: "by population"   # Contained by's Cities and towns, most people first (P6-T123)
   order_length: "longest first"
   order_length_up: "shortest first"
   order_bearing: "clockwise from ahead"

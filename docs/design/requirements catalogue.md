@@ -1026,6 +1026,7 @@ The high level requirements document stays the product owner's own statement of 
 * Acceptance criteria:
   * "Contained by" for Wales, zoomed to fit Wales, gives counts by type, such as "National parks 3, Principal areas 22, …", and each type opens as a list.
   * Only features that are visible (NAV-13) are listed and counted. Only types with at least one visible feature are listed.
+  * Cities and towns are the exception: "Contained by" always lists those wholly inside, whatever the view, most people first. So Kentucky, fitted in a view of 1,000 kilometres, lists Louisville (P6-T123).
   * Points, lines and areas are all included, for example railway stations and rivers.
   * Only a feature wholly inside is listed. A feature partly inside is in Overlapping instead: the New Forest National Park is in Overlapping for Hampshire and for Wiltshire, not in Contained by.
   * Each list can be sorted by name, distance or bearing (INF-10). Typing the start of a name jumps to it.

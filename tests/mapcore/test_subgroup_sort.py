@@ -115,6 +115,8 @@ def test_places_have_no_order_by_size(s):
     for h in contains(s)["items"]:
         layer = s.layers.get(h["id"].split(":")[1])
         size = {"area": ("area", "area_up"), "line": ("length", "length_up")}.get(layer.geometry, ())
+        if layer.id == "towns":
+            size = ("population",)   # P6-T123
         assert s._subgroup_cycle("contains", h["id"]) == ("name", "distance", "bearing") + size
 
 

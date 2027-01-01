@@ -86,12 +86,14 @@ def test_a_country_only_partly_inside_stays_in_overlapping(continents_pack):
 
 
 def test_the_rest_of_contains_is_still_limited_to_the_view(continents_pack):
-    """What the World list does not hold, such as a town, is shown only with some part in the map window (P4-T17az,
-    DP230), which reaches beyond the scale distance to its corners."""
+    """What the World list does not hold, such as a railway station, is shown only with some part in the map window (P4-T17az,
+    DP230), which reaches beyond the scale distance to its corners. Cities and towns are the exception (P6-T123)."""
     s = start(continents_pack, 51.06, -1.31, 25000)
     s.set_current_feature("continent:europe")
     w = s._window()
     for i in contains_ids(s, held=False) - {i for i, _n in s.store.tree_children("continent:europe")}:
+        if s.store.layer_of(i) == "towns":
+            continue
         near = s.store.measure(s.store.feature(i), s.world.lat, s.world.lon)
         assert near is None or near.inside or s.store.in_window(near, w), i
     s.store.close()

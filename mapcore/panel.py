@@ -12,7 +12,7 @@ TobyMap closes or all settings are reset. The orders Ctrl+S goes through are:
 * "route", for Bookmarks while a list is a route (P4-T17bg). Such a list starts in route order, the one exception.
 * On a subgroup, such as Contained by's Islands, or on an item under it, that subgroup alone is sorted, and "largest
   first" and "smallest first" for areas, and "longest first" and "shortest first" for lines, are added (SIZES, DP338,
-  P6-T104); on the group's heading, all of them are.
+  P6-T104); on the group's heading, all of them are. Contained by's Cities and towns has "by population", and starts so (P6-T123).
 
 A list of more than report.PANEL_FIRST is sorted whole, and shows the first of that order (P6-T103).
 
@@ -51,7 +51,8 @@ DEFAULT_SORT = "distance"   # every group's first order, nearest first (P6-T103)
 # first, and "length_up", shortest first, for a list of lines. Offered after SORTS, only where every item has a size: in a
 # subgroup of one layer, which has an order of its own.
 SIZE_UP = "_up"
-SIZES = ("area", "area_up", "length", "length_up")
+# "population", most people first, is the first order of Contained by's Cities and towns (P6-T123).
+SIZES = ("area", "area_up", "length", "length_up", "population")
 LONG = 25   # a subgroup of more items than this closes when what it lists changes (P6-T104)
 
 

@@ -2132,6 +2132,68 @@ class Store:
             got = self._lengths[area.id] = metres / 1000.0
         return got
 
+    PLACES_LOOKED_AT = 300   # largest_places: among the places shown from the widest scales; the 25 of most people
+    # were all in the first 150 in the United States, France and Europe (P6-T123)
+
+    def places_inside(self, holder: Area, layer: str, most: int | None = None) -> list[str]:
+        """The places of a layer of points wholly inside an area, whatever the scale or the map window, those shown
+        from the widest scale first (P6-T123). The places in its box come from the feature table; which are inside
+        is asked in batches (wholly_in_ids), until there are `most`, as asking of all of Great Britain's, an island
+        whose contents are not stored, takes 2.5 seconds."""
+        box = holder.record.get("bbox")
+        if box is None:
+            return []
+        west, south, east, north = box
+        span = east - west if east >= west else east - west + 360.0
+        rows_of, scales, every_scale = [], [], True
+        for index in self._indexes:
+            numbers, boxes = index.boxes
+            names, codes = index.layer_codes()
+            if layer not in names:
+                continue
+            rows = np.flatnonzero(codes == names.index(layer))
+            lons, lats = boxes[rows, 0], boxes[rows, 1]
+            rows = rows[((lons - west) % 360.0 <= span) & (lats >= south) & (lats <= north)]
+            shown_from = getattr(index._table, "shown_from", None)
+            if shown_from is None:
+                every_scale = False
+                scale = np.zeros(len(rows))
+            else:
+                found = numbers[rows]
+                known = (found >= 0) & (found < len(shown_from))
+                scale = np.zeros(len(rows))
+                scale[known] = shown_from[found[known]]
+            rows_of.extend(index.ids[rows].tolist())
+            scales.append(scale)
+        if not rows_of:
+            return []
+        if not every_scale:
+            most = None   # nothing says which are likely the largest, so all of them
+        order = np.argsort(-np.concatenate(scales), kind="stable").tolist()
+        ids = list(dict.fromkeys(rows_of[k] for k in order))
+        held = self.held_numbers(holder)
+        if most is None:
+            return self.wholly_in_ids(holder, ids, held)
+        out: list[str] = []
+        for start in range(0, len(ids), most):
+            out += self.wholly_in_ids(holder, ids[start:start + most], held)
+            if len(out) >= most:
+                break
+        return out
+
+    def largest_places(self, holder: Area, layer: str) -> list[str]:
+        """The places of a layer wholly inside an area, most people first, one with no population last (P6-T123):
+        among PLACES_LOOKED_AT of them at least, those shown from the widest scales, so Europe's 18,411 towns are not
+        all read. Enough for a list's first few, not an order of them all."""
+        from mapcore.describe.describer import population
+
+        people = {}
+        for identifier in self.places_inside(holder, layer, self.PLACES_LOOKED_AT):
+            area = self.feature(identifier)
+            if area is not None:
+                people[identifier] = population(area.record) or 0.0
+        return sorted(people, key=lambda i: -people[i])
+
     AREA_OF_WIDTH = 1.5   # largest_first: an area is at most this many times its width squared
 
     def largest_first(self, identifiers, how: str, most: int = 100) -> list[str]:

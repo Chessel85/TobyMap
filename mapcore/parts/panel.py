@@ -166,7 +166,12 @@ class PanelCommands:
         size = {"heading:overlapping:crossing": "length", "heading:overlapping:along": "length",
                 "heading:overlapping:passes": "area"}.get(heading) or self._size_of_layer(heading.rsplit(":", 1)[1])
         return (("natural",) if heading == "heading:overlapping:passes" else ()) + panel_table.SORTS + \
-            panel_table.sizes_of(size)
+            (panel_table.sizes_of(size) or (("population",) if self._by_population(gid, heading) else ()))
+
+    @staticmethod
+    def _by_population(gid: str, heading: str) -> bool:
+        """Contained by's Cities and towns, which start by population (P6-T123)."""
+        return gid == "contains" and heading == panel_table.HEADING_PREFIX + "towns"
 
     def _is_route(self, heading: str) -> bool:
         li = int(heading.rsplit(":", 1)[1])
@@ -174,10 +179,12 @@ class PanelCommands:
 
     def order_of(self, gid: str, heading: str) -> str:
         """A subgroup's order: the one chosen for it with Ctrl+S, kept until TobyMap closes, else nearest first, or
-        route order for a bookmark list that is a route (DP338, P4-T17bg, P6-T105)."""
+        route order for a bookmark list that is a route, or by population for Contained by's towns (DP338, P4-T17bg, P6-T105)."""
         how = self.panel_sorts.get(f"{gid}/{heading}")
         if how is not None and how in self._subgroup_cycle(gid, heading):
             return how
+        if self._by_population(gid, heading):
+            return "population"
         return "route" if gid == "bookmarks" and self._is_route(heading) else panel_table.DEFAULT_SORT
 
     def _subgroup_at(self) -> str | None:
@@ -209,6 +216,8 @@ class PanelCommands:
             sized = [(float(size(i) or 0.0), i) for i in items]
             return [i for _s, i in sorted(sized, key=lambda x: (x[0] <= 0.0, x[0] if up else -x[0]))]
 
+        if how == "population":
+            return in_order(lambda i: describer.population(record(i)))[:most]
         if how.startswith("area"):
             return in_order(lambda i: record(i).get("area_km2"))[:most]
         if most is not None and len(items) > most:

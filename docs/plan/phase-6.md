@@ -1106,7 +1106,7 @@ Trust and accuracy:
 
 Before inviting many people:
 
-* [ ] P6-T123: finding places, from toDo.txt: Louisville in Kentucky was hard to find, and a search for "Norfolk Island" lists it third. The search is done, 1 January 2027: a word such as "island" or "lake", when typed, puts features of that kind first. Louisville is still to do.
+* [x] P6-T123: finding places, from toDo.txt: Louisville in Kentucky was hard to find, and a search for "Norfolk Island" lists it third. The search is done, 1 January 2027: a word such as "island" or "lake", when typed, puts features of that kind first. Louisville is done, the same day: Contained by lists an area's cities and towns whatever the view, by population, so Kentucky lists Louisville second.
 * [ ] P6-T124: the slow redrawing, from toDo.txt. Timed on 1 January 2027 on the desktop, around London, with the World pack only: usually about a tenth of a second at views of 100, 1,000 and 5,000 kilometres; the slowest was 0.7 seconds, at 100 kilometres. The web version, and several packs together, are not timed. Parked at your word, 1 January 2027, until after the full release; you still think performance can be improved.
 * [ ] P6-T125: the live website tried in Edge, in Safari, and on a Mac with VoiceOver. None has been tried.
 * [ ] P6-T126: two or three blind people who have never used TobyMap try it, before any wider announcement.

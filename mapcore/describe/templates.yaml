@@ -1617,6 +1617,8 @@ hierarchy:
   down_help: "Choose a kind of feature, or Cancel to stay."
   # A kind of which the size rule leaves some out at this zoom, with how many are inside in all (P3-T25a, DP204).
   down_line: "{layer}: {count} shown at this zoom level, {total} in all"
+  # Cities and towns, listed whatever the view, the first 25 in Contained by's order (P6-T123).
+  down_first: "{layer}: first {count} of {total}, {order}"
   kind_title: "{kind} in {name}"
   kind_help: "Choose a feature to go to it, or Cancel to stay."
   # Left and Right: a neighbour as you approved in DP190, without the distance the Bordering group now says.

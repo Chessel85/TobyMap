@@ -7,6 +7,8 @@ from __future__ import annotations
 from mapcore.describe import describer, say, words
 from mapcore.geo import geodesy
 from mapcore.parts.base import ASSERTIVE, Response, _touches, centre_of
+from mapcore.panel import HEADING_PREFIX
+from mapcore.report import PANEL_FIRST
 from mapcore.world.state import nearest_index
 
 MAIN_LAND_FIT = 0.9   # how much of the way to its main land's far edge the view must reach (DP335)
@@ -76,9 +78,15 @@ class HierarchyCommands:
 
     def _hierarchy_down(self) -> Response:
         """Down: the kinds of visible feature inside the current one, each with its count, the same list as
-        Contains (INF-4); then, once a kind is chosen, its features."""
+        Contains (INF-4); then, once a kind is chosen, its features. Cities and towns are there whatever the view,
+        their first PANEL_FIRST in Contains' order, found when chosen (P6-T123)."""
         current = self.current_feature
-        kinds = self._contained(current)
+        counts, held = self.store.contents_counts(current.id)   # with the islands in a water (P3-T32g)
+        places = self._whole_places(current, held or {})
+        kinds = self._contained_upto(current, None, apart=places)[0]
+        if places:
+            order = [layer.id for layer in self.layers.layers()]
+            kinds = {k: kinds.get(k) for k in sorted({*kinds, *places}, key=order.index)}   # None: not found yet
         if not kinds:
             return Response().earcon("blocked").speak(say("contains.none", name=current.name), ASSERTIVE)
         # Only the counts are said now; a kind's items are made when it is chosen, so Down from Europe does not
@@ -89,10 +97,15 @@ class HierarchyCommands:
         # the size rule leaves some out (P3-T25a, DP204, DP188): "Islands: 11 shown at this zoom, 109,292 in all".
         # The totals are "held", those wholly inside, as Down lists (item 4a); a pack written before it has only
         # "counts", which take in those partly inside too, so it says those, as before, until it is rebuilt.
-        counts, held = self.store.contents_counts(current.id)   # with the islands in a water (P3-T32g)
         totals = held if held is not None else counts
         lines = []
         for k, (name, areas) in self._down["kinds"].items():
+            if k in places:
+                total = places[k]
+                lines.append(say("contains.heading", layer=name, count=total) if total <= PANEL_FIRST else
+                             say("hierarchy.down_first", layer=name, count=PANEL_FIRST, total=f"{total:,}",
+                                 order=self._order_words("contains", self.order_of("contains", HEADING_PREFIX + k))))
+                continue
             total = self._inside_total(current, k, totals)[1]
             lines.append(say("hierarchy.down_line", layer=name, count=f"{len(areas):,}", total=f"{total:,}") if total > len(areas)
                          else say("contains.heading", layer=name, count=len(areas)))
@@ -195,8 +208,12 @@ class HierarchyCommands:
         if kind == "kind":
             label, nears = self._down["kinds"][value]
             heading = describer.words_facing(self.world, self.settings)
-            children = self._sorted("contains", self._near_items("contains", nears, heading),
-                                    self.panel_sorts.get("contains"))
+            if nears is None:   # cities and towns, in their order already (P6-T123)
+                holder = self.store.feature(self._down["id"])
+                children = self._near_items("contains", self._places_inside(holder, value), heading)
+            else:
+                children = self._sorted("contains", self._near_items("contains", nears, heading),
+                                        self.panel_sorts.get("contains"))
             return self._choose(say("hierarchy.kind_title", kind=label, name=self._down["name"]),
                                 say("hierarchy.kind_help"), [c["label"] for c in children],
                                 [("feature", c["id"]) for c in children])

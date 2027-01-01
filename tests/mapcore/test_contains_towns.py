@@ -80,3 +80,23 @@ def test_the_layer_switched_off_lists_none(s):
 def test_the_places_inside_are_those_the_pack_stores(s):
     assert set(s.store.places_inside(s.current_feature, "towns")) == set(every(s))
     assert set(s.store.largest_places(s.current_feature, "towns")) == set(every(s))
+
+
+def test_down_lists_the_same_first_towns_as_contained_by(s, replace_in_core):
+    def down() -> tuple[str, list[str]]:
+        r = s.run("move.south")
+        k = next(k for k, line in enumerate(r.dialog["lines"]) if line.startswith("Cities and towns"))
+        line = r.dialog["lines"][k]
+        s.run("hierarchy.choose", index=k)
+        return line, [identifier for _kind, identifier in s._choices]
+
+    s.run("mode.toggle")
+    s.set_current_feature(EUROPE)
+    n = len(every(s))
+    assert down() == (f"Cities and towns {n}", listed(towns(s)))
+    replace_in_core("PANEL_FIRST", 2)
+    s._panel_cache = None
+    assert down() == (f"Cities and towns: first 2 of {n}, by population", listed(towns(s)))
+    s.panel_sorts["contains/" + TOWNS] = "name"
+    s._panel_cache = None
+    assert down() == (f"Cities and towns: first 2 of {n}, by name", listed(towns(s)))

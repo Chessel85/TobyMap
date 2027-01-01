@@ -145,6 +145,12 @@ class ContainsGroup:
         found = {k: found[k] for k in sorted(found, key=lambda k: rank.get(k, len(rank))) if k in rank}
         return found, {k: ids for k, ids in rest.items() if ids}
 
+    def _whole_places(self, current, totals: dict) -> dict[str, int]:
+        """The kinds of place listed whatever the view, by how many the packs store as inside the current feature,
+        where it has any (P6-T123)."""
+        counts = {k: self._inside_total(current, k, totals)[1] for k in WHOLE_PLACES}
+        return {k: n for k, n in counts.items() if n}
+
     def _places_inside(self, current, kind: str) -> list:
         """The first PANEL_FIRST of the cities and towns wholly inside the current feature, in their order, each
         measured at any distance (P6-T123): listed whatever the view, as the World list's areas are. Kentucky,
@@ -250,7 +256,7 @@ class ContainsGroup:
             return kind in shut
 
         # Cities and towns are listed whatever the view, where the packs store how many there are (P6-T123).
-        places = [k for k in WHOLE_PLACES if self._inside_total(current, k, totals)[1]]
+        places = self._whole_places(current, totals)
         kinds, more = self._contained_upto(current, PANEL_FIRST, closed, places)
         for kind in places:
             if not closed(kind, []):

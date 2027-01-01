@@ -10,7 +10,7 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 1 January 2027: a place held as a point in one pack and an area in another is listed once in a search, as the area (P6-T123, SRB-1; SearchCommands._one_place). Rule agreed with the PO: same name, same Wikidata number, point inside the area. Tried on 34 names with the World, England, Louisville and San Diego packs: every pair with the same number was one place. With a number missing, name and position alone would have joined a post office to Louisville, so the two must then be of the same type.
 
-1 January 2027: P6-T123 done (INF-4): Contained by lists an area's cities and towns whatever the view, by population (ContainsGroup._places_inside, Store.largest_places). Kentucky is fitted in a view of 1,000 kilometres, and towns are shown only at 500 or closer, so it did not say it held any; 17 of 24 states and countries tried were the same. Hierarchy mode's Down is as it was: the PO is being asked.
+1 January 2027: P6-T123 done (INF-4): Contained by lists an area's cities and towns whatever the view, by population (ContainsGroup._places_inside, Store.largest_places). Kentucky is fitted in a view of 1,000 kilometres, and towns are shown only at 500 or closer, so it did not say it held any; 17 of 24 states and countries tried were the same. At the PO's word, hierarchy mode's Down offers the same first 25: "Cities and towns: first 25 of 110, by population".
 
 What is next, 1 January 2027, none of it started and each waiting for the PO's word:
 

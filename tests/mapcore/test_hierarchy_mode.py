@@ -243,6 +243,15 @@ def test_switzerland_has_its_five_neighbours(test_pack):
 
 # What Down's lines count, and "partly in" (P3-T25, DP204) ------------------------------------------------------
 
+def shown_kinds(s) -> list:
+    """(layer, the features in the view, Down's line) for every kind but cities and towns, which Down lists whatever
+    the view (P6-T123, test_contains_towns)."""
+    kinds = [(k, v) for k, v in s._contained(s.current_feature).items() if k != "towns"]
+    lines = [line for line in down_kinds(s) if not line.startswith("Cities and towns")]
+    assert len(kinds) == len(lines)
+    return [(k, v, line) for (k, v), line in zip(kinds, lines)]
+
+
 def test_a_line_says_how_many_are_shown_and_how_many_are_inside_in_all(continents_pack):
     """When the size rule leaves some out at the zoom (DP188), the line says both: "Islands: 11 shown at this
     zoom, 109,292 in all" for Europe on the world pack."""
@@ -251,10 +260,8 @@ def test_a_line_says_how_many_are_shown_and_how_many_are_inside_in_all(continent
     from mapcore.session import CONTAINS_KIND
 
     counts = s.store.relationships(s.current_feature.id)["held"]   # only those wholly inside (item 4a)
-    kinds = s._contained(s.current_feature)
-    lines = down_kinds(s)
     both = 0
-    for (layer_id, areas), line in zip(kinds.items(), lines):
+    for layer_id, areas, line in shown_kinds(s):
         name = s.layers.get(layer_id).name
         # Bays and straits that are only places count with the seas, bays and straits (P3-T29c).
         total = sum(counts.get(x, 0) for x in (layer_id, *(x for x, k in CONTAINS_KIND.items() if k == layer_id)))
@@ -282,8 +289,7 @@ def test_in_all_counts_only_what_is_wholly_inside(continents_pack, where, name):
 
     s = session(continents_pack, {"lat": 46.95, "lon": 7.45, "zoom_m": 100000, "step_m": 10000})
     s._hierarchy_go(s.store.feature(where), name)
-    kinds = s._contained(s.current_feature)
-    for (layer_id, areas), line in zip(kinds.items(), down_kinds(s)):
+    for layer_id, areas, line in shown_kinds(s):
         layer_name = s.layers.get(layer_id).name
         total = sum(len(wholly_inside(s, x)) for x in (layer_id, *(x for x, k in CONTAINS_KIND.items() if k == layer_id)))
         assert total >= len(areas), (layer_id, total, len(areas))
@@ -301,8 +307,7 @@ def test_a_pack_without_held_counts_says_its_counts_as_before(continents_pack):
     stored = s.store.relationships
     s.store.relationships = lambda i: {k: v for k, v in stored(i).items() if k != "held"}
     counts = s.store.relationships(s.current_feature.id)["counts"]
-    kinds = s._contained(s.current_feature)
-    for (layer_id, areas), line in zip(kinds.items(), down_kinds(s)):
+    for layer_id, areas, line in shown_kinds(s):
         total = sum(counts.get(x, 0) for x in (layer_id, *(x for x, k in CONTAINS_KIND.items() if k == layer_id)))
         if total > len(areas):
             assert line.endswith(f"{total:,} in all")

@@ -184,8 +184,6 @@ def test_down_lists_the_same_features_as_contains(test_pack, place, current):
         s.run("hierarchy.choose", index=k)
         down |= {identifier for _kind, identifier in s._choices}
         s.run("move.south")
-    # Cities and towns are in Contained by whatever the view, but in Down only those in it (P6-T123).
-    shown = {i for i in shown if s.store.layer_of(i) != "towns" or i in down}
     # The Run reports hold those too small for the scale or outside the map window as well (DP338), so Down lists
     # every one shown, and none the group does not hold.
     assert shown and shown <= down <= listed

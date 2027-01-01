@@ -1102,7 +1102,7 @@ Installing packs:
 Trust and accuracy:
 
 * [x] P6-T121: Licence notices, in the Help menu, opens a page listing every library, its licence and the data's sources, on the website and the desktop. About TobyMap points to it. The notices were also brought up to date: they named only some of the data's sources. Requirements: DAT-9, SCP-4. Opus.
-* [ ] P6-T122: TobyMap 2027.1.0, for the desktop and the website together, with shorter release notes. The website is ahead of the desktop download, yet both say 2026.2.0. It also brings the fix of P6-T113.
+* [x] P6-T122: TobyMap 2027.1.0, for the desktop and the website together, with shorter release notes. Both were published on 1 January 2027. It also brings the fix of P6-T113. Requirements: PLT-3, PCK-5. Opus.
 
 Before inviting many people:
 

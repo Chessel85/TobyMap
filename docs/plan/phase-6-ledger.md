@@ -4,6 +4,12 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+1 January 2027: P6-T122 done, at the PO's word (PLT-3, PCK-5): TobyMap 2027.1.0 is released on GitHub (tag v2027.1.0) and the website is published, both from commit 5ae3191, with continuous integration green on every job, the Mac too. It reads pack format 6, and no pack changed. Everything noted below as waiting to be published is now published.
+
+* Checked: both files downloaded again from GitHub and their checksums compared; the self-test of the built program and of the unzipped portable version, with the World pack; the live website in Chromium and Firefox, which starts with no errors, offers the World pack and the guide, and lists the four packs.
+* Not checked: a pack installed from the live website this time, the installer run on the PO's laptop, listening with NVDA, and Edge, Safari and VoiceOver (P6-T125).
+* The release page explains the Windows warning, as the installer is not signed. The fuller guide (P6-T116) is still to do.
+
 1 January 2027: P6-T117 changed at the PO's word (SCP-1, DP345): Report a problem opens a GitHub issue form, .github/ISSUE_TEMPLATE/problem.yml, with the version and the packs in use filled in by field id. GitHub's send button cannot be renamed and no Cancel button can be added. The published website and released desktop version open the older page until they are next published.
 
 1 January 2027: P6-T118 (PCK-4) and P6-T121 (DAT-9, SCP-4) done; P6-T119 dropped at the PO's word. navigator.storage.persist is called from the page, as a worker cannot (web/js/main.js, keepPacks); nothing waits for its answer. packStatus gives "kept", and the pack manager says it after the space left. packaging/THIRD_PARTY_NOTICES.txt is now also the source of web/help/licences.html, by tools/make_help_pages.py, so run that after changing it. P6-T127, one copy of the packs for every browser, was dropped at the PO's word. P6-T117 (DP345) done: Report a problem in Help opens GitHub's new issue page, with no email address; the questions in it are in templates.yaml, dialogs.report_body. Pushed at the PO's word on 1 January 2027; the website itself is not published again.
@@ -16,8 +22,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 What is next, 1 January 2027, none of it started and each waiting for the PO's word:
 
-* Suggested next: P6-T122, TobyMap 2027.1.0 for the desktop and the website together.
-* P6-T124, slow redrawing: parked until after the full release, at the PO's word, 1 January 2027. The PO still thinks performance can be improved. Do not ask about it again before the release. Timings are in phase-6.md.
+* Suggested next: P6-T126, two or three blind people who have never used TobyMap try it, before any wider announcement.
+* P6-T124, slow redrawing: it was parked until after the full release, at the PO's word, 1 January 2027, and 2027.1.0 is now out. The PO still thinks performance can be improved. Timings are in phase-6.md.
 * Reporting a problem stays on GitHub, now with a form. The PO turned down the other ways; do not suggest them again.
 * Firefox's question about keeping the packs: the PO installed a pack in Firefox, 1 January 2027, and was not asked. The cause was not looked for; the PO is not worried about it.
 * For the PO to try: the Report a problem form on the real GitHub page, with NVDA.

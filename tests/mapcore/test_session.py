@@ -3,8 +3,11 @@
 The approved wording of the walks is in tests/acceptance/scripts. These tests hold the rest:
 history, repeat, remapping, the key describer, held keys, F3, settings, details and saving.
 """
+from urllib.parse import unquote
+
 import pytest
 
+import mapcore
 from mapcore.session import MapSession
 
 KENT = {"lat": 51.2, "lon": 1.2, "zoom_m": 25000, "step_m": 25000}
@@ -667,6 +670,22 @@ def test_licence_notices_open_the_page_that_comes_with_tobymap(session):
     r = session.run("help.licences")
     assert r.open_url == "help/licences.html"
     assert [a["text"] for a in r.announcements] == ["Opening Licence notices in your web browser."]
+
+
+@pytest.mark.parametrize("platform, words", [("desktop", "desktop version"), ("browser", "web version")])
+def test_report_a_problem_opens_a_new_issue_with_nothing_about_the_place(platform, words):
+    """P6-T117, DP345: an issue is public, so only the version goes into it."""
+    s = MapSession(platform=platform, packs=[])
+    s.start()
+    r = s.run("help.report_problem")
+    address, body = r.open_url.split("?body=")
+    assert address == "https://github.com/Chessel85/TobyMap/issues/new"
+    lines = [line for line in unquote(body).splitlines() if line]
+    assert lines[0] == "What did you do?" and len(lines) == 5
+    assert lines[-1] == f"TobyMap version {mapcore.version()}, {words}."
+    assert [a["text"] for a in r.announcements] == [
+        "Opening a new issue on GitHub in your web browser. You need a GitHub account, which is free, and anyone can "
+        "read what you send."]
 
 
 def test_the_earcons_help_lists_the_files(session):

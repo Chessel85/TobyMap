@@ -927,7 +927,7 @@ On 17 December 2026 you went through the Phase 5 desktop checklist again (docs/c
 
 * P5-T11b: the World pack installed by the pack manager from the release. The packs are published for the desktop; trying it is a step for your next checklist.
 * Done on 1 January 2027, as P6-T111 and P6-T112: the web version's packs on Hugging Face, and the web version on GitHub Pages: parked at your word of 17 December 2026. What it needs: a Hugging Face account of yours with a dataset for the packs, and a write key made once; the packs and the catalogue put there (a browser page cannot read GitHub release files, and GitHub Pages holds at most 1 GB, less than the World pack); the web catalogue address set; GitHub Pages switched on; the Pages workflow changed to publish the page without a pack; and the web checklist done in Firefox first.
-* Your question of 17 December 2026: one place for packs that every browser uses. A browser's private storage is its own, so as an option beside downloading, the web version could open packs from a folder on disk that you choose, such as the desktop version's packs folder, so one copy serves the desktop, Chrome, Edge and Firefox. Chrome and Edge remember the folder and ask only to allow it again; Firefox cannot remember it, so you would choose the pack file each visit.
+* Your question of 17 December 2026: one place for packs that every browser uses. A browser's private storage is its own, so as an option beside downloading, the web version could open packs from a folder on disk that you choose, such as the desktop version's packs folder, so one copy serves the desktop, Chrome, Edge and Firefox. Chrome and Edge remember the folder and ask only to allow it again; Firefox cannot remember it, so you would choose the pack file each visit. Dropped at your word, 1 January 2027.
 * The web version should ask the browser to keep its packs (navigator.storage.persist), so a browser short of disk space does not delete a downloaded pack (P4-T6c left it out).
 * The pack manager should make sure everyone has the World pack (your note of 17 December 2026): installing a pack with street detail, such as England, while the World pack is missing should install the World pack first, or offer to, and removing the World pack while another pack needs it should be refused or warned. The catalogue already says which packs each one needs ("depends"), but nothing acts on it yet.
 * P5-T12b and P5-T12c, the web and sighted checklists, were not done.
@@ -1090,13 +1090,13 @@ What every newcomer meets:
 * [x] P6-T114: a "Getting started" page: ten keys, a first journey from London to Germany, and what the sounds mean. A web page, opened by Getting started, the first item of the Help menu. You read and changed the words. TobyMap also now starts in London, with a view of 1,000 kilometres and a step of 100 kilometres. Requirements: ACC-3, NAV-2, NAV-13. Opus.
 * [x] P6-T115: a welcome as TobyMap starts, offering that page: Open the guide, Not now, and a check box, "Do not show this again". It comes at each start until the box is ticked, and a setting in the Movement tab turns it on again. With no World pack, it follows the question about downloading it. Requirements: ACC-3, ACC-7. Opus.
 * [ ] P6-T116: a fuller user guide (P3-T15). It also explains the Windows SmartScreen warning, as the installer is not signed.
-* [ ] P6-T117: a way to report a problem, in Help: where to write and what to include. Waits for DP345.
+* [x] P6-T117: Report a problem, in the Help menu, opens GitHub's page for a new issue, with short questions to answer and the TobyMap version already in it. At your word (DP345) there is no email address. Requirements: SCP-1. Opus.
 
 Installing packs:
 
 * [x] P6-T118: the web version asks the browser to keep its packs, at each install, and at a start with packs stored at most once a week. The pack manager says whether the browser has promised to. Requirements: PCK-4. Opus.
 * P6-T119, making sure the World pack is always there: not to be done, at your word, 1 January 2027. Anyone who wants to remove the World pack can.
-* [ ] P6-T127: one copy of the packs for every browser, from a folder you choose. Waits for your word. Chrome and Edge can open a folder; Firefox and Safari cannot, checked on 1 January 2027, so there you would choose the pack file at each visit. See "Left over from Phase 5".
+* P6-T127, one copy of the packs for every browser: dropped at your word, 1 January 2027. Each browser downloads its own.
 * [ ] P6-T120: something to do while the World pack downloads on a slow connection, such as reading Getting started.
 
 Trust and accuracy:

@@ -22,6 +22,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import quote
 
 from mapcore import load_yaml
 
@@ -439,6 +440,7 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
             "help.about_data": self._about_data,
             "help.earcons": self._earcons_help,
             "help.licences": self._licences,
+            "help.report_problem": self._report_problem,
             "sound.preview": self._preview,
             "diagnostics.copy": self._diagnostics,
             "diagnostics.timing": self._timing,
@@ -1251,6 +1253,15 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
         """Every library, its licence, and the data's sources, as a page that comes with TobyMap (P6-T121, DAT-9)."""
         r = Response().speak(say("dialogs.licences"))
         r.open_url = "help/licences.html"
+        return r
+
+    def _report_problem(self, **_a) -> Response:
+        """GitHub's page for a new issue, with the questions to answer (P6-T117, DP345). It holds the version and
+        desktop or web, and nothing about where the user is, as an issue is public (SCP-1)."""
+        r = Response().speak(say("dialogs.report_problem"))
+        kind = "browser" if self.platform == "browser" else "desktop"
+        body = say("dialogs.report_body", version=mapcore.version(), platform=say(f"dialogs.report_platform.{kind}"))
+        r.open_url = "https://github.com/Chessel85/TobyMap/issues/new?body=" + quote(body, safe="")
         return r
 
     def _welcome(self, **_a) -> Response:

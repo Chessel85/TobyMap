@@ -1,5 +1,46 @@
 # TobyMap release notes
 
+## Version 2027.1.0, easier to start with (1 January 2027)
+
+TobyMap 2027.1.0 reads pack format 6, as 2026.2.0 does, so the packs you have still work. The website and the Windows version are the same again.
+
+### For people new to TobyMap
+
+* Getting started, in the Help menu, is a short guide: ten keys, a first journey from London to Germany, and what the sounds mean. TobyMap offers it as it starts, until you tick "Do not show this again" (P6-T114, P6-T115).
+* A new installation starts in London, with a view of 1,000 kilometres and a step of 100 kilometres (P6-T114).
+* TobyMap also runs in a browser, with nothing to install, at https://chessel85.github.io/TobyMap/. It downloads its packs from Hugging Face, and asks the browser to keep them (P6-T111, P6-T112, P6-T118).
+* Report a problem, in the Help menu, opens a form on GitHub with the TobyMap version and your packs filled in. It needs a GitHub account (P6-T117).
+* Licence notices, in the Help menu, lists every library and the sources of the data (P6-T121).
+
+### Changed words and behaviour
+
+* The scale is now called the view, and is said as the distance across the map, twice the number it was: "Scale 5 kilometres" is now "View 10 kilometres". What is shown is the same. Map views are now called map types (P6-T110).
+* In the Information panel, moving only highlights an item. Enter activates it, and Right and Left open and close. The active item is said "Active," first (P6-T83).
+
+### Finding places
+
+* A word such as "island" or "lake" in a search puts features of that kind first, and a place held in two packs is listed once (P6-T123).
+* Contained by lists an area's cities and towns by population, whatever the view, and Down in hierarchy mode offers the first 25 (P6-T123).
+* Every group in the Information panel, except Within, starts nearest first. Within is smallest first. Long lists are sorted whole before the first 25 are shown, and areas and lines can be sorted smallest or shortest first (P6-T103 to P6-T105).
+
+### Moving
+
+* With Num Lock on, the number pad's digits step in eight directions in north-fixed (P6-T108).
+* In network mode, the way you came says its distance and where it leads, and a move says "Moved" before its distance (P6-T87, P6-T101, P6-T102).
+* Type a bearing opens with the bearing you face now (P6-T107).
+
+### Shape mode, the map and sound
+
+* Shape mode works on a road, a railway or a river, as well as an area, and says the places it passes (P6-T96, P6-T97).
+* Each group in the layers list has a check box, and bookmark lists are in the list too (P6-T84).
+* Bridges, tunnels and culverts are drawn in their own ways at close views (P6-T85, P6-T86).
+* The spatial voice can say each item in the Information panel from its direction. It is off at first, in the Sound tab of Settings (P6-T94).
+
+### Packs and faults put right
+
+* The World, Louisville and San Diego packs have a newer edition, pack version 2026.6.2, with each country's own words for its levels, such as state or province. Get it from the pack manager, on Ctrl+Shift+P (P6-T79, P6-T81).
+* After removing a pack, the pack manager's buttons work on the next pack at once. They said "Choose a pack first." (P6-T113).
+
 ## Version 2026.2.0, shape mode and new packs (29 December 2026)
 
 * TobyMap 2026.2.0 reads pack format 6 only. Packs installed with version 2026.1.1 or earlier must be installed again: TobyMap says so, and offers the World pack as it starts. Install the others from the pack manager, on Ctrl+Shift+P. Each new pack takes the place of the old one (P6-T78).

@@ -47,6 +47,7 @@ class PackManager:
         self.catalogue = earlier.catalogue
         self.downloading, self.parts = list(earlier.downloading), dict(earlier.parts)
         self.free, self.folder = earlier.free, earlier.folder
+        self._lines = self._items()   # the dialog may still be open: its buttons act on these lines (P6-T113)
 
     def handlers(self) -> dict:
         return {

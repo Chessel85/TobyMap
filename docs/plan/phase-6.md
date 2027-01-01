@@ -1077,6 +1077,7 @@ Taken up again at your request, 1 January 2027.
 
 * [x] P6-T111: the packs for the web version, on your Hugging Face account as the public dataset Chessel85/TobyMap: the World, England, Louisville and San Diego packs, the same files as on GitHub, with a catalogue.json of their own. The web version's catalogue address is filled in. Requirements: PCK-2, PCK-4, DAT-9. Opus.
 * [x] P6-T112: the web version on GitHub Pages, at https://chessel85.github.io/TobyMap/, with the spatial voice and without a pack, as the page installs packs from Hugging Face. It is published only when the workflow is started by hand. Requirements: PLT-3, PCK-4, SON-3. Opus.
+* [x] P6-T113: after removing a pack, the pack manager's buttons work on the next pack at once. They said "Choose a pack first." until the pack manager was closed and opened again. Requirements: PCK-2. Opus.
 
 # Part 4: after batch 1
 

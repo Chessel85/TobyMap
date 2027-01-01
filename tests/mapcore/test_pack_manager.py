@@ -157,6 +157,23 @@ def test_remove_asks_then_takes_the_pack_out_of_use_and_names_its_file(s):
     assert said(r).endswith("is removed.")
 
 
+def test_after_removing_one_pack_the_buttons_still_act_on_the_list_shown(test_pack, test_region_pack):
+    """P6-T113: removing a pack makes the session afresh, and the next button said "Choose a pack first."."""
+    s = MapSession(packs=[test_pack, test_region_pack], saved_state=dict(HAMPSHIRE))
+    s.start()
+    s.run("packs.manager_open")
+    names = [p.manifest["name"] for p in s.store.packs]
+    s.run("packs.manager_listing", text=text(*(entry(n, version="2026.1.1") for n in names)))
+    d = s.run("packs.manager_remove", index=1).dialog
+    r = s.run(d["submit"])
+    assert [i["remove"] for i in r.pack_manager["items"]] == [True, False]
+    assert s.run("packs.manager_install", index=1).install["entry"]["name"] == names[1]   # the removed one, again
+    d = s.run("packs.manager_remove", index=0).dialog                                      # and the other one
+    assert d is not None and d["kind"] == "confirm"
+    s.run(d["submit"])
+    assert not s.store.packs
+
+
 def test_first_run_offers_the_world_pack_with_its_size(bare):
     assert bare.start().world_offer["catalogue_urls"]["desktop"].startswith("https:")
     r = bare.run("packs.first_run", text=text(entry("world", size=552_000_001)))

@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+1 January 2027: P6-T113 done, a fault the PO found (PCK-2): after removing one pack, every button of the pack manager said "Choose a pack first." Removing a pack makes the session afresh, and the new pack manager had no lines; PackManager.keep now makes them. In the core, so both versions have it. The published web page and the released desktop version have the fault until they are next published.
+
 1 January 2027: P6-T112 done, at the PO's request (PLT-3, PCK-4, SON-3): the web version is published at https://chessel85.github.io/TobyMap/, from commit 07de560, with the spatial voice and no pack. It changes only when pages.yml is started by hand; the steps are in docs/developer/releasing.md.
 
 * Checked on the live page in Chromium and Firefox: it starts with no errors, offers the World pack, lists the four packs, and installs Louisville from Hugging Face in 3 seconds. The World pack was installed in Chromium from a copy of the site on the laptop, in 36 seconds.

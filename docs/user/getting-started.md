@@ -59,7 +59,7 @@ On the last step TobyMap did not say the Netherlands again, as you had not left 
 
 ### 4. Look around
 
-Press L, and listen without pressing anything else. TobyMap goes round you clockwise, starting from straight ahead, which is north. A second voice, built into TobyMap, says each name from its own direction. Among the names, listen for these:
+Press L, and listen without pressing anything else. TobyMap goes round you clockwise, starting from straight ahead, which is north. A second voice, the spatial voice, says each name from its own direction. Among the names, listen for these:
 
 * Germany, ahead and to the right
 * Belgium, behind you, in a lower voice
@@ -79,29 +79,42 @@ That is the end of the journey. Now press Ctrl+F and go to a place you know. You
 
 ## What the sounds mean
 
-### Direction
+### The spatial voice
 
-* Left and right: a sound on your left is to your left on the map.
-* Ahead and behind: a sound behind you is lower in pitch and a little muffled. Ahead, it is clear.
+Your screen reader says most things. TobyMap also has a voice of its own, the spatial voice, which says the name of a place from the direction of that place. Just before each name is a short sound for the kind of thing it is, such as a town, a river or a road.
+
+You hear the spatial voice when you:
+
+* press L to look around
+* press Space on a place in the Information panel, which is described in "What to try next".
+
+The voice and the short sound before it tell you two things: which way the place is, and how far.
+
+Which way:
+
+* From your left or right: the place is to your left or right on the map.
+* Clear: the place is ahead of you. Lower in pitch and a little muffled: it is behind you.
 * Ahead is north when you first use TobyMap, so right is east, behind is south and left is west.
 
-### Distance
+How far:
 
-* The closer a thing is, the louder it sounds.
+* The closer the place is, the louder it sounds.
 * This goes by your view. In a view of 100 kilometres, something 40 kilometres away sounds far. In a view of 1,000 kilometres, it sounds close.
-* The distance is always said too, so you never have to judge it by ear.
+* The voice says the distance too, so you never have to judge it by ear.
 
 ### Short sounds as you move
 
+These have no direction. They tell you what your last step did.
+
 * A click: you moved, and nothing changed.
 * A bump: you cannot go that way.
-* A short sound as you step: you crossed a line, such as a river, a main road or a railway.
+* Another short sound: you crossed a line, such as a river, a main road or a railway.
 
 To hear every sound with its meaning, choose The sounds in the Help menu.
 
 ## What to try next
 
-* Press F3 for the Information panel, a list of what is around you. Up and Down move through it, and Right opens a group. On any place in it, Space plays its direction and Enter takes you there. F2 goes back to the map.
+* Press F3 for the Information panel, a list of what is around you. Up and Down move through it, and Right opens a group. On any place in it, Space says it in the spatial voice and Enter takes you there. F2 goes back to the map.
 * Press O to change what ahead means. After one press, Left and Right turn you, and Up goes the way you face. Turn, then press L again: everything has moved round you. Shift+O puts it back, with north always ahead.
 * Press B for the beacon, a soft sound that repeats from the north. It helps you keep your bearings as you turn. B again stops it.
 * Press Shift+F1, then any key, to hear what that key does without doing it. Shift+F1 again ends this.

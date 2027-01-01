@@ -1139,6 +1139,7 @@ The high level requirements document stays the product owner's own statement of 
   * "Paris" lists "Paris, Île-de-France, France" before "Paris, Texas, United States".
   * A continent says no countries after its name: "Europe, continent" (P6-T106).
   * "Norfolk Island" lists Norfolk Island before Norfolk in England, wherever you are (P6-T123).
+  * With the World and Louisville packs open, "Louisville" lists the city in Kentucky once (P6-T123).
   * Results appear within 1 second (proposed).
 
 ### SRB-2 Narrow the search

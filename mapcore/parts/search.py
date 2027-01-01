@@ -8,7 +8,7 @@ import dataclasses
 
 import numpy as np
 
-from mapcore import names as names_mod, panel as panel_table
+from mapcore import names as names_mod, panel as panel_table, search as search_rules
 from mapcore.describe import describer, say, words
 from mapcore.describe.describer import HERE_M
 from mapcore.geo import geodesy
@@ -77,6 +77,7 @@ class SearchCommands:
                 found = special + [f for f in found if f.id not in have]
         out = []
         kept = []
+        areas = []   # the area of each of kept
         rest = []   # beyond those put into words: for the report only, as the index gives them
         listed: set[str] = set()
         looked = 0   # results of the other kind looked at for their partner: the best `limit`, so a search stays quick
@@ -103,16 +104,18 @@ class SearchCommands:
             else:
                 f = self._found_named(f, area)
             kept.append(f)
+            areas.append(area)
             key = "search.result_via" if f.via else "search.result"
             label = say(key, description=f.description, type=self._type_text(area), via=f.via)
             if special_kind(area.record):   # disputed and unclaimed land says its claimants (P3-T16a)
                 label = self._dispute_label(row) if row else self._special_label(area)
             out.append({"id": f.id, "name": f.name, "description": f.description, "layer": f.layer,
                         "label": label})
-        out, kept = self._said_once(out, kept)
+        full = len(kept) >= worded
+        out, kept = self._said_once(*self._one_place(out, kept, areas))
         group = {f.id: f for f in kept[:max(limit, SEARCH_REPORT_LIMIT)]}
         unworded = []
-        if len(kept) >= worded:   # more may follow: the rest, to the report's limit, after the worded
+        if full:   # more may follow: the rest, to the report's limit, after the worded
             for f in rest:
                 if len(group) >= SEARCH_REPORT_LIMIT:
                     break
@@ -123,6 +126,40 @@ class SearchCommands:
         self._search_unworded = frozenset(unworded)
         self.search_title, self.search_order = None, "relevance"
         return out[:limit]
+
+    def _one_place(self, out: list[dict], kept: list, areas: list) -> tuple[list[dict], list]:
+        """One place that OpenStreetMap has as a point and as an area listed once, as the area, in the better of
+        their two places in the list (P6-T123, SRB-1). Louisville is a point in the World pack and an area in its
+        own. The build joins the two within a pack; across packs nothing did, as a node and a relation never share
+        an identifier. They are one when they have the same name, the point is inside the area, and their
+        Wikidata numbers agree; if either has none, they must be of the same type, as a post office named
+        Louisville in Louisville is not the city."""
+        by_name: dict[str, list[int]] = {}
+        for i, area in enumerate(areas):
+            by_name.setdefault(search_rules.normalise(kept[i].name), []).append(i)
+        shown = list(range(len(kept)))   # which result each line of the list shows; None for none
+        for same in by_name.values():
+            if len(same) < 2:
+                continue
+            kinds = {i: self._geometry(areas[i]) for i in same}
+            for p in (i for i in same if kinds[i] == "point"):
+                point = kept[p]
+                if point.lat is None or point.lon is None:
+                    continue
+                for a in (i for i in same if kinds[i] == "area"):
+                    one, other = areas[p].record, areas[a].record
+                    if one.get("wikidata") and other.get("wikidata"):
+                        alike = one["wikidata"] == other["wikidata"]
+                    else:
+                        alike = bool(one.get("type")) and one.get("type") == other.get("type")
+                    if not alike:
+                        continue
+                    if any(h.id == areas[a].id for h in self.store.at(point.lat, point.lon, {areas[a].layer})):
+                        lines = sorted((shown.index(p), shown.index(a)))
+                        shown[lines[0]], shown[lines[1]] = a, None
+                        break
+        shown = [i for i in shown if i is not None]
+        return [out[i] for i in shown], [kept[i] for i in shown]
 
     def _said_once(self, out: list[dict], kept: list) -> tuple[list[dict], list]:
         """Search results said with the same words told apart, or listed once (P3-T32j, SRB-1, ACC-9). Features

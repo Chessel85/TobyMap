@@ -8,10 +8,12 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 1 January 2027: the search half of P6-T123 done, at the PO's word (SRB-1): a kind word typed, such as "island", puts features of that kind first among those of the same name (Query.same and Store._also_island). No pack changes. Louisville in Kentucky is still to do. Of the searches tried on the World pack, "mont blanc" still gives other places first, as the mountain is named "Mont Blanc / Monte Bianco".
 
+1 January 2027: a place held as a point in one pack and an area in another is listed once in a search, as the area (P6-T123, SRB-1; SearchCommands._one_place). Rule agreed with the PO: same name, same Wikidata number, point inside the area. Tried on 34 names with the World, England, Louisville and San Diego packs: every pair with the same number was one place. With a number missing, name and position alone would have joined a post office to Louisville, so the two must then be of the same type.
+
 What is next, 1 January 2027, none of it started and each waiting for the PO's word:
 
 * Suggested next: the rest of P6-T123, finding places (Louisville in Kentucky was hard to find). Then P6-T122, TobyMap 2027.1.0 for the desktop and the website together.
-* P6-T124, slow redrawing: the PO has been asked if they still notice it, where and at what view. Timings are in phase-6.md.
+* P6-T124, slow redrawing: parked until after the full release, at the PO's word, 1 January 2027. The PO still thinks performance can be improved. Do not ask about it again before the release. Timings are in phase-6.md.
 * Reporting a problem stays as GitHub's new issue page. The PO turned down the other ways; do not suggest them again.
 * Firefox's question about keeping the packs: the PO installed a pack in Firefox, 1 January 2027, and was not asked. The cause was not looked for; the PO is not worried about it.
 * For the PO to try: Report a problem once on the real GitHub page.

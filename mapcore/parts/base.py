@@ -154,6 +154,9 @@ class Response:
     # At start, when a pack is installed: the shell may read the catalogue from catalogue_urls and run packs.update_offer
     # with its text; nothing is said if it cannot be read (P4-T6e).
     update_check: dict | None = None
+    # At start: the shell runs help.welcome, which offers the Getting started guide (P6-T115). update_check then waits
+    # for its answer, so there is one question at a time.
+    welcome: bool = False
 
     def speak(self, text: str, priority: str = POLITE) -> "Response":
         self.announcements.append({"text": text, "channel": SPEECH, "priority": priority})

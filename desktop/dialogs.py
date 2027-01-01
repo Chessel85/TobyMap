@@ -688,7 +688,8 @@ class ConfirmBox(QMessageBox):
     """A question in a message box, such as Reset all settings (P2-T18h): the core's title and
     words, its button to go ahead and Cancel. Cancel has the focus first and is the default, so
     Enter straight away changes nothing; Enter on the other button presses it (P2-T17b).
-    `confirmed` says which was pressed, once the box has closed."""
+    `confirmed` says which was pressed, once the box has closed. An offer with a check box, such as
+    the welcome (P6-T115), is no warning: its button to go ahead has the focus, and `checked` says the box."""
 
     def __init__(self, parent, dialog: dict):
         super().__init__(QMessageBox.Icon.Warning, dialog["title"], dialog["text"], QMessageBox.StandardButton.NoButton,
@@ -697,6 +698,17 @@ class ConfirmBox(QMessageBox):
         self.cancel_button = self.addButton(dialog["cancel"], QMessageBox.ButtonRole.RejectRole)
         self.setDefaultButton(self.cancel_button)
         self.setEscapeButton(self.cancel_button)
+        self.check_box = None
+        if dialog.get("check"):
+            self.setIcon(QMessageBox.Icon.NoIcon)
+            # Kept here: with no other holder Python frees it, and reading it as the box closes crashes TobyMap.
+            self.check_box = QCheckBox(dialog["check"], self)
+            self.setCheckBox(self.check_box)
+            self.setDefaultButton(self.ok_button)
+
+    @property
+    def checked(self) -> bool:
+        return self.check_box is not None and self.check_box.isChecked()
 
     @property
     def confirmed(self) -> bool:

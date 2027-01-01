@@ -946,6 +946,8 @@ class MainWindow(QMainWindow):
             self._downloader.cancel(response.cancel_download)
         if response.world_offer and self.offer_world:
             self._offer_world(response.world_offer)
+        if response.welcome and self.offer_world:   # once the window is up (P6-T115)
+            QTimer.singleShot(0, self, lambda: self.dispatch("help.welcome"))
         if response.update_check and self.offer_world:
             self._offer_update(response.update_check)
         if response.open_url:
@@ -1275,8 +1277,7 @@ class MainWindow(QMainWindow):
             box.accepted.connect(lambda b=box: self._carry_out_answer([b.response]))
         elif kind == "confirm":   # a question, such as Reset all settings (P2-T18h)
             box = ConfirmBox(self, dialog)
-            box.finished.connect(lambda _r, b=box: b.confirmed and self._carry_out_answer(
-                [self.session.run(dialog["submit"])]))
+            box.finished.connect(lambda _r, b=box: self._confirm_answered(b, dialog))
         else:
             box = TextDialog(self, dialog["title"], dialog["text"], self.words["close"])
         self._dialogs.append(box)
@@ -1286,6 +1287,16 @@ class MainWindow(QMainWindow):
         self._opened_in[box] = opened_in if opened_in in ("panel", "details") else "map"
         box.finished.connect(lambda _r, b=box: self._dialog_closed(b))
         box.open()
+
+    def _confirm_answered(self, box, dialog: dict) -> None:
+        """A question's answer. One with a check box is told of either button, and "then" is a command to run after
+        either, such as the welcome after the world pack's question (P6-T115)."""
+        if dialog.get("check"):
+            self._carry_out_answer([self.session.run(dialog["submit"], yes=box.confirmed, checked=box.checked)])
+        elif box.confirmed:
+            self._carry_out_answer([self.session.run(dialog["submit"])])
+        if dialog.get("then"):
+            self._carry_out_answer([self.session.run(dialog["then"])])
 
     def _carry_out_answer(self, responses) -> None:
         """A dialog's answer, such as Go to's place or the layers changed. What it says is kept, not

@@ -202,6 +202,10 @@ function handle(result, keyAt, held = false, named = false) {
   if (r.cancel_download) cancelDownload(r.cancel_download).catch(showError);   // Cancel download (P4-T6f)
   if (r.world_offer) setTimeout(() => offerWorld(r.world_offer), 0);
   if (r.update_check) setTimeout(() => offerUpdate(r.update_check), 0);
+  if (r.welcome) setTimeout(() => {   // the offer of the Getting started guide, once the page is up (P6-T115)
+    const { width, height } = mapSize();
+    client.send({ type: "run", commands: [["help.welcome", {}]], width, height }).then((w) => handle(w)).catch(showError);
+  }, 0);
   if (r.action === "reset") ownSounds.clear().catch(() => {});   // your own sound files go too (P2-T18h)
   if (r.bookmarks_damaged) setAsideBookmarks();   // kept, renamed, before anything is written in its place
   if (r.bookmarks !== null && r.bookmarks !== undefined) {
@@ -1358,7 +1362,7 @@ function bookmarkCommand(command, args, apply, back) {
 function bookmarkAsk(d, apply, back) {
   $("messagebox-title").textContent = d.title;
   $("messagebox-text").textContent = d.text;
-  messageBox.querySelectorAll("button").forEach((b) => b.remove());
+  messageBox.querySelectorAll("button, label").forEach((b) => b.remove());
   let sending = false;
   const ok = button(d.ok, () => {
     if (sending) return;
@@ -2292,7 +2296,7 @@ let messageAfter = null;
 function showMessage(title, text, okWord, after) {
   $("messagebox-title").textContent = title;
   $("messagebox-text").textContent = text;
-  messageBox.querySelectorAll("button").forEach((b) => b.remove());
+  messageBox.querySelectorAll("button, label").forEach((b) => b.remove());
   messageBox.append(button(okWord, () => messageBox.close(), "messagebox-ok"));
   messageAfter = after;
   messageBox.showModal();
@@ -2301,25 +2305,43 @@ function showMessage(title, text, okWord, after) {
 // A question in the message box, such as Reset all settings (P2-T18h): the core's words, its button
 // to go ahead, and Cancel, which has the focus first. The answer is carried out before the box closes,
 // so the map's name as the focus comes back is what it said, as for Go to (P2-T17c).
+// An offer with a check box, d.check, such as the welcome (P6-T115), is told of either button, and its button to go
+// ahead has the focus. d.then is a command to run after either answer, as the welcome follows the world pack's question.
 function openConfirm(d) {
   $("messagebox-title").textContent = d.title;
   $("messagebox-text").textContent = d.text;
-  messageBox.querySelectorAll("button").forEach((b) => b.remove());
+  messageBox.querySelectorAll("button, label").forEach((b) => b.remove());
+  const tick = document.createElement("input");
+  tick.type = "checkbox";
+  tick.id = "messagebox-check";
   let sending = false;
-  const ok = button(d.ok, () => {
+  const answer = (yes) => {
+    const commands = [];
+    if (d.check) commands.push([d.submit, { yes, checked: tick.checked }]);
+    else if (yes) commands.push([d.submit, {}]);
+    if (d.then) commands.push([d.then, {}]);
     if (sending) return;
+    if (!commands.length) { messageBox.close(); return; }
     sending = true;
     const { width, height } = mapSize();
-    client.send({ type: "run", commands: [[d.submit, {}]], width, height })
+    client.send({ type: "run", commands, width, height })
       .then((r) => closeWithAnswer(messageBox, [r])).catch(showError);
-  }, "messagebox-ok");
-  const cancel = button(d.cancel, () => messageBox.close(), "messagebox-cancel");
+  };
+  const ok = button(d.ok, () => answer(true), "messagebox-ok");
+  const cancel = button(d.cancel, () => answer(false), "messagebox-cancel");
+  if (d.check) {
+    const label = document.createElement("label");
+    label.append(tick, ` ${d.check}`);
+    messageBox.append(label);
+  }
   messageBox.append(ok, cancel);
-  messageAfter = afterClose;
+  messageBox.oncancel = (e) => { e.preventDefault(); answer(false); };   // Escape is the same as the second button
+  messageAfter = () => { messageBox.oncancel = null; afterClose(); };
   messageBox.showModal();
-  cancel.focus();
+  (d.check ? ok : cancel).focus();
 }
 messageBox.addEventListener("close", () => {
+  if (messageBox.open) return;   // the answer opened it again with the next question, which has the focus (P6-T115)
   const after = messageAfter;
   messageAfter = null;
   if (after) after();

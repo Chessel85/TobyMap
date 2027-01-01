@@ -301,6 +301,8 @@ commands:
   - {name: settings.open, label: Settings, region: global}
   # Help (ACC-3, DAT-9, DEL-4).
   - {name: help.getting_started, label: Getting started, region: global}
+  - {name: help.welcome, label: Offer the Getting started guide, region: global, pointer: true}
+  - {name: help.welcome_answer, label: Answer the offer of the Getting started guide, region: global, pointer: true}
   - {name: help.keys, label: Keys for this region, region: global}
   - {name: help.describer, label: Key describer, region: global, toggle: true}
   - {name: help.about, label: About TobyMap, region: global}

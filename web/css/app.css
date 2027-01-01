@@ -110,3 +110,4 @@ button[aria-disabled="true"] { color: GrayText; cursor: default; }
 #report-list { max-height: 16em; overflow-y: auto; border: 1px solid #444; }
 #report-list [role="option"] { padding: 0.1em 0.4em; cursor: default; }
 #report-list [aria-selected="true"] { background: #0b57d0; color: #fff; }
+#messagebox label { display: block; margin: 0 0 1em; }   /* "Do not show this again" (P6-T115) */

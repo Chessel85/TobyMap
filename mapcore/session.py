@@ -433,6 +433,8 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
             "help.keys": self._help_keys,
             "help.describer": self._describer,
             "help.getting_started": self._getting_started,
+            "help.welcome": self._welcome,
+            "help.welcome_answer": self._welcome_answer,
             "help.about": self._about,
             "help.about_data": self._about_data,
             "help.earcons": self._earcons_help,
@@ -466,7 +468,9 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
 
         r = Response(redraw=True, panel_stale=True, details_stale=True, bookmarks_damaged=self.bookmarks_damaged)
         r.packs_damaged = [e.pack for e in self.packs_failed if is_damage(e)]
-        if self.store.packs:
+        # With no World pack, the question about it comes first, and the welcome after it (P6-T115).
+        r.welcome = self.settings["offer_guide"] and self._pack_manager.has_world()
+        if self.store.packs and not r.welcome:
             r.update_check = {"catalogue_urls": self._pack_manager.urls()}
         r.world_offer = None if self._pack_manager.has_world() else {"catalogue_urls": self._pack_manager.urls()}
         if not self.store.packs:
@@ -1240,6 +1244,24 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
         each shell opens its own copy, and the desktop needs no connection."""
         r = Response().speak(say("dialogs.getting_started"))
         r.open_url = "help/getting-started.html"
+        return r
+
+    def _welcome(self, **_a) -> Response:
+        """The offer of the Getting started guide as TobyMap starts (P6-T115), until it is not wanted again. Its check
+        box counts with either button, so both answers go to help.welcome_answer."""
+        if not self.settings["offer_guide"]:
+            return Response()
+        return Response(dialog={"kind": "confirm", "title": say("dialogs.welcome_title"), "text": say("dialogs.welcome"),
+                                "ok": say("dialogs.welcome_ok"), "cancel": say("dialogs.welcome_cancel"),
+                                "check": say("dialogs.welcome_check"), "submit": "help.welcome_answer"})
+
+    def _welcome_answer(self, yes: bool = False, checked: bool = False, **_a) -> Response:
+        r = self._getting_started() if yes else Response()
+        if checked:
+            self.settings.set("offer_guide", False)
+            r.settings_changed = True
+        if self.store.packs:   # held back at start, so that there was one question at a time
+            r.update_check = {"catalogue_urls": self._pack_manager.urls()}
         return r
 
     def _about(self, **_a) -> Response:

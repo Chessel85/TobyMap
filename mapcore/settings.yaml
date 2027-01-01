@@ -105,6 +105,11 @@ tabs:
         label: Clear the places on start
         kind: yes_no
         default: false
+      # The welcome box (P6-T115); "Do not show this again" in it switches this off.
+      - id: offer_guide
+        label: Offer the Getting started guide on start
+        kind: yes_no
+        default: true
       - id: nearby_count
         label: Number of nearby items
         kind: number

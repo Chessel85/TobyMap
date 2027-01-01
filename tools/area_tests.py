@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 AREAS: dict[str, tuple[str, str]] = {
     "core": ("the rules of the core, the command registry, the session's exact wording and the settings",
              "core_rules registry session settings reset describe formats verbosity crashlog diagnostics problem_watch "
-             "start_up app_start accessibility window shell getting_started quick_start tidy_up tidy_up_desktop keeping_up"),
+             "start_up app_start accessibility window shell getting_started welcome quick_start tidy_up tidy_up_desktop keeping_up"),
     "panel": ("the Information panel, its groups, Details and Run report",
               "panel_* subgroup_sort subgroups_open contains_* overlapping borders_and_shores coast_heading crossed_by listed_once "
               "nearby_window within_* water_holds islands_in_water island_and_area named_apart named_centres_details "

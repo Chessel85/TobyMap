@@ -1342,6 +1342,7 @@ Reset all settings, a button in Settings after Cancel, puts everything back as o
 
 ## 15. First use and learning
 
+* As TobyMap starts it offers the Getting started guide: "Welcome to TobyMap", with Open the guide, Not now, and a check box, "Do not show this again", which counts with either button. It is offered at each start until the box is ticked. "Offer the Getting started guide on start", in the Movement tab of Settings, turns it on again. With no World pack, it follows the question about downloading it, so the guide can be read meanwhile (P6-T114, P6-T115).
 * A short guided tour starts on first run and can be repeated from Help. It covers stepping in north-fixed, "where am I", view and step, the Information panel, changing orientation with F, and the crossed and passed list.
 * A practice mode limits movement to one familiar country and gives extra hints.
 * Help also includes a plain-language glossary of terms such as bearing, great circle, orientation, view, step, visible, layer, administrative level and grid layer.

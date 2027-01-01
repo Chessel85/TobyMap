@@ -320,7 +320,8 @@ class PackManager:
             "kind": "confirm", "title": say("pack_manager.first_run_title"),
             "text": say("pack_manager.first_run", size=install._megabytes(entry.size, True)),
             "ok": say("pack_manager.first_run_ok"), "cancel": say("pack_manager.first_run_cancel"),
-            "submit": "packs.first_run_download"})
+            "submit": "packs.first_run_download",
+            "then": "help.welcome"})   # after either answer: the guide can be read while the pack downloads (P6-T115)
 
     # A newer pack at the start (P4-T6e) ------------------------------------------------------------
 

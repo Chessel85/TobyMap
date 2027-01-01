@@ -158,6 +158,8 @@ Previous verbosity preset,the map,Shift+A,Shift+A,Shift+A,Shift+A,None known,No 
 Send a Braille-only message,anywhere,No key,No key,No key,No key,None known,No problem known.
 Settings,anywhere,"Ctrl+,","Cmd+,","Ctrl+,","Ctrl+,",None known,No problem known.
 Getting started,anywhere,No key,No key,No key,No key,None known,No problem known.
+Offer the Getting started guide,anywhere,No key,No key,No key,No key,None known,No problem known.
+Answer the offer of the Getting started guide,anywhere,No key,No key,No key,No key,None known,No problem known.
 Keys for this region,anywhere,F1,F1,F1,F1,None known,No problem known.
 Key describer,anywhere,Shift+F1,Shift+F1,Shift+F1,Shift+F1,None known,No problem known.
 About TobyMap,anywhere,No key,No key,No key,No key,None known,No problem known.

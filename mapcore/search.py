@@ -14,6 +14,8 @@ and the store reads and matches with them (Store.search). Pure Python, so it run
   feature, such as "River" or "Lake" (KIND_WORDS), makes no difference to the match (P3-T32f): "thames" is the
   same name as the River Thames, the Thames River and Thames in New Zealand, and importance puts the River
   Thames first; "michigan" finds Lake Michigan just after the state, not after an island named Michigan.
+  When such a word is typed, the features of that kind come first of those the same (P6-T123): "norfolk island"
+  finds Norfolk Island before the Norfolks of England and Virginia (Query.same).
 * A name may be typed with where it is after it, "Edinburgh, Scotland" or "paris france" (P4-T17l): the words after
   the name are looked for in the row's description, after its name (Query.match).
 * Rows are ranked by how well they match, then by importance, a number from 0 to 1,000 the build gives each
@@ -53,10 +55,25 @@ KIND_WORDS = frozenset({
     "mont", "isla", "ile", "ilha",
 })
 
+# The kind words that mean the same kind, so "island of skye" is the Isle of Skye and "mt everest" Mount Everest
+# (P6-T123). A kind word not here, such as "bay", means only itself.
+KIND_OF_WORD = {w: kind for kind, words in {
+    "river": "river rio riviere fleuve creek",
+    "lake": "lake loch lough lac lago",
+    "mountain": "mount mt mountain mountains monte mont",
+    "island": "island islands isle isles isla ile ilha",
+}.items() for w in words.split()}
+# The kind of every feature of a layer, whatever its name: the Seine is a river, though its name has no "river".
+KIND_OF_LAYER = {"rivers": "river", "lakes": "lake", "peaks": "mountain", "mountain-ranges": "mountain",
+                 "islands": "island", "island-groups": "island"}
+
 # Match levels, best first.
 SAME, STARTS, WORDS, CLOSE = 4, 3, 2, 1
 # The least similarity, in groups of three letters, for a close match.
 CLOSE_ENOUGH = 0.5
+# The similarity of a name that is the same but for a kind word typed that the feature is not (P6-T123): after
+# those that are, and still before every lesser match.
+OTHER_KIND = 0.9
 
 _FOLD = str.maketrans({
     "ß": "ss", "ẞ": "ss", "æ": "ae", "Æ": "ae", "œ": "oe", "Œ": "oe", "ø": "o", "Ø": "o", "ł": "l", "Ł": "l",
@@ -178,6 +195,11 @@ def similarity(a: str, b: str, grams_a: set[str] | None = None) -> float:
     return 2.0 * len(ga & gb) / (len(ga) + len(gb))
 
 
+def kinds_of(key: str) -> set[str]:
+    """The kinds of feature a plain name's words say: "isle of wight" is {"island"}."""
+    return {KIND_OF_WORD.get(w, w) for w in key.split() if w in KIND_WORDS}
+
+
 def without_kind(key: str) -> str:
     """A plain name without its words for the kind of feature and its small words: "river thames" is "thames",
     "isle of wight" is "wight". A name of nothing but those is kept whole, so "river" is still "river"."""
@@ -220,6 +242,8 @@ class Query:
         self.grams = trigrams(self.key)
         self.core = without_kind(self.key)
         self._core_words = self.core.split()
+        # The kinds typed beside the name; none when what was typed is nothing but kind words, such as "river".
+        self.kinds = kinds_of(self.key) if self.core != self.key else set()
         # The name typed with where it is after it, "Edinburgh, Scotland" (P4-T17l): the first words as the name,
         # the rest as words of the row's description after its name, the longest name first.
         self._heads: list | None = None
@@ -229,12 +253,13 @@ class Query:
             self._heads = [(Query(" ".join(self.words[:k])), self.words[k:]) for k in range(len(self.words) - 1, 0, -1)]
         return self._heads
 
-    def match(self, key: str, where: str | None = None) -> tuple[int, float] | None:
+    def match(self, key: str, where: str | None = None, layer: str | None = None) -> tuple[int, float] | None:
         """How well a row's plain name matches: (level, similarity), or None. Similarity is 1 for the levels
-        above CLOSE. Given where, the row's description after its name, what was typed may also be a name and the
+        above CLOSE, but OTHER_KIND for the same name without the kind typed, going by the name and the layer
+        (P6-T123, same). Given where, the row's description after its name, what was typed may also be a name and the
         place it is in (P4-T17l): "edinburgh scotland" matches Edinburgh in Scotland as well as "edinburgh" matches
         it, as each word after the name starts a word of where, and better than a name close to all of it."""
-        got = self._match(key)
+        got = self._match(key, layer)
         if (got is not None and got[0] >= WORDS) or not where or len(self.words) < 2:
             return got
         # The head's match first: it is quick, and few rows pass it, so the description is made plain only for
@@ -242,7 +267,7 @@ class Query:
         # and making each description plain took seconds (P5-T13aw).
         places = None
         for head, tail in self.heads():
-            found = head._match(key)
+            found = head._match(key, layer)
             if found is None or found[0] < WORDS:
                 continue
             if places is None:
@@ -251,7 +276,14 @@ class Query:
                 return found
         return got
 
-    def _match(self, key: str) -> tuple[int, float] | None:
+    def same(self, key: str, layer: str | None) -> tuple[int, float]:
+        """The match of a name that is the same but for its kind words: whole when the feature is of every kind
+        typed, by its name or its layer, else OTHER_KIND (P6-T123)."""
+        if self.kinds and not self.kinds <= kinds_of(key) | {KIND_OF_LAYER.get(layer)}:
+            return SAME, OTHER_KIND
+        return SAME, 1.0
+
+    def _match(self, key: str, layer: str | None = None) -> tuple[int, float] | None:
         # Each test after the first is tried only when a quick one shows it can pass (P5-T13aw): a name is the
         # same without its kind words only if every word of the core is in it, and every word typed starts a word
         # of it only if each is in it. So a row of a common word is seldom split into words.
@@ -261,7 +293,7 @@ class Query:
         if key == q:
             return SAME, 1.0
         if all(w in key for w in self._core_words) and without_kind(key) == self.core:
-            return SAME, 1.0
+            return self.same(key, layer)
         if key.startswith(q):
             return STARTS, 1.0
         if all(w in key for w in self.words):

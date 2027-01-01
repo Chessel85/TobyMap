@@ -472,6 +472,44 @@ def test_a_kind_word_lets_importance_choose():
     assert [f.id for f in store.search("michigan")] == ["r:mi", "l:mi", "i:mi"]
 
 
+def test_a_kind_word_typed_puts_features_of_that_kind_first():
+    """P6-T123: "norfolk island" listed Norfolk in England and in Virginia before Norfolk Island."""
+    other = (search.SAME, search.OTHER_KIND)
+    q = search.Query("norfolk island")
+    assert q.match("norfolk island") == q.match("isle of norfolk") == (search.SAME, 1.0)
+    assert q.match("norfolk") == q.match("norfolk", None, "counties") == other
+    assert q.match("norfolk", None, "islands") == (search.SAME, 1.0)   # an island, whatever its name says
+    assert search.Query("river seine").match("seine", None, "rivers") == (search.SAME, 1.0)
+    assert search.Query("mt everest").match("mount everest") == (search.SAME, 1.0)
+    assert search.Query("gulf of mexico").match("mexico", None, "countries") == other
+    assert search.Query("norfolk").match("norfolk island") == (search.SAME, 1.0)   # no kind typed: as before
+
+    rows = [
+        ["norfolk", "Norfolk", "n:en", "counties", 658, 0.95, 52.67, "Norfolk, England", ""],
+        ["norfolk", "Norfolk", "n:va", "counties", 624, -76.24, 36.9, "Norfolk, Virginia", ""],
+        ["norfolk island", "Norfolk Island", "n:is", "countries", 597, 167.95, -29.03, "Norfolk Island, Australia", ""],
+    ]
+    store = _store_of(sorted(rows, key=lambda r: (r[0], r[2])))
+    ids = lambda text, here: [f.id for f in store.search(text, here=here)]
+    assert ids("norfolk island", WINCHESTER_HERE) == ["n:is", "n:en", "n:va"]
+    assert ids("norfolk island", (52.6, 1.3)) == ["n:is", "n:en", "n:va"]   # even from Norwich
+    assert ids("norfolk island australia", WINCHESTER_HERE)[0] == "n:is"
+    assert ids("norfolk", WINCHESTER_HERE) == ["n:en", "n:va", "n:is"]
+
+
+def test_an_area_that_is_also_an_island_counts_as_one(monkeypatch):
+    """P6-T123: Sicily's one row in the index is its region's, as the island is the same land."""
+    rows = [
+        ["sicily", "Sicily", "s:it", "regions", 780, 14.0, 37.5, "Sicily, Italy", ""],
+        ["sicily island", "Sicily Island", "s:pa", "islands", 125, -77.0, 41.0, "Sicily Island, Pennsylvania", ""],
+    ]
+    store = _store_of(rows)
+    assert [f.id for f in store.search("island of sicily")] == ["s:pa", "s:it"]
+    monkeypatch.setattr(store, "relationships", lambda i: {"same": ["s:island"]} if i == "s:it" else {})
+    monkeypatch.setattr(store, "layer_of", lambda i: "islands" if i == "s:island" else None)
+    assert [f.id for f in store.search("island of sicily")] == ["s:it", "s:pa"]
+
+
 # Results said with the same words (P3-T32j, SRB-1, ACC-9) ----------------------------------------------------
 # On the world pack "winchester" listed "Winchester Inlet, Hudson Bay" three times: three features of one inlet
 # in OpenStreetMap, two points and a relation about 6 km apart. Two islands named "St. John Island" in one part of

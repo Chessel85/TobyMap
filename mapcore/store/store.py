@@ -1672,12 +1672,15 @@ class Store:
                     name, text = row[search.NAME], row[search.DESCRIPTION]
                     if row[search.LAYER] == "continents":
                         text = name   # format 6 stores countries partly in it after its name (P6-T106)
-                    got = query.match(key, text[len(name):] if text.startswith(name) else text)
+                    got = query.match(key, text[len(name):] if text.startswith(name) else text,
+                                      row[search.LAYER])
                     if got is None:
                         continue
                     if near is not None and not _within(row, near):
                         continue
                     level, similar = got
+                    if similar == search.OTHER_KIND and level == search.SAME and self._also_island(row, query):
+                        similar = 1.0
                     metres = None
                     if here is not None and row[search.LAT] is not None:
                         metres = search.sphere_m(here[0], here[1], row[search.LAT], row[search.LON])
@@ -1694,6 +1697,15 @@ class Store:
         if inside is None:
             return list(itertools.islice(ranked, limit))
         return self._inside(ranked, inside, limit)
+
+    def _also_island(self, row, query) -> bool:
+        """Whether a country, region or county is also the island typed (P6-T123): the index keeps one row for an
+        island and a political area of one name on the same land, the area's, so "island of sicily" finds Sicily
+        by its region. The stored relationships say so ("same"); asked only of names the same but for the kind."""
+        if query.kinds != {"island"} or row[search.LAYER] not in ("countries", "regions", "counties"):
+            return False
+        return any(search.KIND_OF_LAYER.get(self.layer_of(other)) == "island"
+                   for other in self.relationships(row[search.ID]).get("same", ()))
 
     def _search_candidates(self, pack, query):
         """The rows of a pack a search looks at. By its word list (P5-T13aw), only the names of the rarest words

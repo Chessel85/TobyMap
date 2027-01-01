@@ -3,6 +3,7 @@ import json
 import sys
 import threading
 import time
+from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QEvent, Qt
@@ -562,6 +563,16 @@ def test_every_dialog_has_a_close_or_cancel_button(window, qtbot):
         assert button.text() in ("Close", "Cancel"), name
         button.click()
         QApplication.processEvents()
+
+
+def test_getting_started_opens_the_page_on_this_computer(window, monkeypatch):
+    """P6-T114: the page comes with TobyMap, so it needs no connection; other addresses are left alone."""
+    opened = []
+    monkeypatch.setattr(window, "open_url", opened.append)
+    window.dispatch("help.getting_started")
+    url = window.address_of(opened[0])
+    assert url.isLocalFile() and "<h1>Getting started with TobyMap</h1>" in Path(url.toLocalFile()).read_text("utf-8")
+    assert window.address_of("https://en.wikipedia.org/wiki/Kent").toString() == "https://en.wikipedia.org/wiki/Kent"
 
 
 def test_the_sounds_dialog_plays_the_chosen_sound(window, qtbot):

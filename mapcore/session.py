@@ -432,6 +432,7 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
             "keys.open": self._open_keys,
             "help.keys": self._help_keys,
             "help.describer": self._describer,
+            "help.getting_started": self._getting_started,
             "help.about": self._about,
             "help.about_data": self._about_data,
             "help.earcons": self._earcons_help,
@@ -1233,6 +1234,13 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
         self.settings.set("mute", (not self.settings["mute"]) if on is None else bool(on))
         key = "sound.muted" if self.settings["mute"] else "sound.unmuted"
         return Response(settings_changed=True).speak(say(key), ASSERTIVE)
+
+    def _getting_started(self, **_a) -> Response:
+        """The Getting started page (P6-T114), which comes with TobyMap. Its address is within the web folder, so
+        each shell opens its own copy, and the desktop needs no connection."""
+        r = Response().speak(say("dialogs.getting_started"))
+        r.open_url = "help/getting-started.html"
+        return r
 
     def _about(self, **_a) -> Response:
         return Response(dialog={"kind": "text", "title": say("dialogs.about_title"),

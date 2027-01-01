@@ -56,7 +56,7 @@ menus:
     items: [speech.repeat, sound.mute, verbosity.next, verbosity.previous, speech.braille_test]
   - label: Help
     access: H
-    items: [help.keys, help.describer, help.about, help.about_data, help.earcons, diagnostics.copy, diagnostics.timing]
+    items: [help.getting_started, help.keys, help.describer, help.about, help.about_data, help.earcons, diagnostics.copy, diagnostics.timing]
 
 # The Information panel's groups, in order (UX section 6). The session makes them in this order,
 # and each has its Shift and number key in the key maps. A new group is added here, in the group table,
@@ -300,6 +300,7 @@ commands:
   # Settings (PLT-5, ACC-3).
   - {name: settings.open, label: Settings, region: global}
   # Help (ACC-3, DAT-9, DEL-4).
+  - {name: help.getting_started, label: Getting started, region: global}
   - {name: help.keys, label: Keys for this region, region: global}
   - {name: help.describer, label: Key describer, region: global, toggle: true}
   - {name: help.about, label: About TobyMap, region: global}

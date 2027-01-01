@@ -333,7 +333,7 @@ Only the data that is present is announced. In an area with only the base pack i
 
 ## 4. View, zoom and step
 
-You pointed out that how much you see and how far you step are different things (DP65). The view is how much of the world you are looking at and listening to, as a distance across. Zooming in makes it smaller, and zooming out larger (P6-T110; until then it was called the view, and was said as half the distance). Step is how far you move each time. A sighted user can look at a whole county and still click just next to the centre, so a blind user can too.
+You pointed out that how much you see and how far you step are different things (DP65). The view is how much of the world you are looking at and listening to, as a distance across. Zooming in makes it smaller, and zooming out larger (P6-T110; until then it was called the view, and was said as half the distance). Step is how far you move each time. A sighted user can look at a whole county and still click just next to the centre, so a blind user can too. TobyMap first starts in London, with a view of 1,000 kilometres and a step of 100 kilometres, so a newcomer's steps soon reach somewhere new (PO, 1 January 2027; P6-T114).
 
 ### 4.1 View: what you see and hear
 

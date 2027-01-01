@@ -457,6 +457,7 @@ dialogs:
   keys_intro_where: {map: "on the map", panel: "in the Information panel"}
   keys_line: "{label}: {key}"
   keys_menu_only: "{label}: in the {menu} menu"
+  getting_started: "Opening Getting started in your web browser."
   about_title: About TobyMap
   # One line each, so the screen reader reads them one at a time (PO note on checklist 1.3).
   about_text: |-

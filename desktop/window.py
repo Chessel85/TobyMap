@@ -846,7 +846,14 @@ class MainWindow(QMainWindow):
 
     def open_url(self, url: str) -> None:
         """Open an address in the default browser (P3-T5b). Tests replace this method, so none opens."""
-        QDesktopServices.openUrl(QUrl(url))
+        QDesktopServices.openUrl(self.address_of(url))
+
+    @staticmethod
+    def address_of(url: str) -> QUrl:
+        """An address with no https: is a page that comes with TobyMap, in its web folder (P6-T114)."""
+        if QUrl(url).isRelative():
+            return QUrl.fromLocalFile(str(Path(__file__).resolve().parent.parent / "web" / url))
+        return QUrl(url)
 
     def dispatch(self, name: str, **args):
         self._shape_first(name)

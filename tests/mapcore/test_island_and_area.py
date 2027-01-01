@@ -20,7 +20,7 @@ GROUP = "test:group"
 
 @pytest.fixture
 def wight(test_pack, monkeypatch):
-    s = MapSession(packs=[test_pack], saved_state={"lat": 50.67, "lon": -1.30})
+    s = MapSession(packs=[test_pack], saved_state={"lat": 50.67, "lon": -1.30, "zoom_m": 5000, "step_m": 100})
     s.start()
     county = s.store.feature(COUNTY)
     assert county is not None and county.name == "Isle of Wight"

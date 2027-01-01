@@ -655,6 +655,13 @@ def test_about_data_gives_the_attribution(session):
     assert "OpenStreetMap" in text and "ODbL" in text
 
 
+def test_getting_started_opens_the_page_that_comes_with_tobymap(session):
+    """P6-T114: the first item of Help, and the words."""
+    r = session.run("help.getting_started")
+    assert r.open_url == "help/getting-started.html"
+    assert [a["text"] for a in r.announcements] == ["Opening Getting started in your web browser."]
+
+
 def test_the_earcons_help_lists_the_files(session):
     assert "click.wav" in session.run("help.earcons").dialog["text"]
 

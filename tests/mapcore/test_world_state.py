@@ -20,14 +20,15 @@ def test_lists_from_defaults():
     w = make()
     assert w.zoom_list[0] == 100 and w.zoom_list[-1] == 10_000_000
     assert w.step_list[0] == 10 and w.step_list[-1] == 1_000_000
-    assert (w.zoom_m, w.step_m) == (5000, 100)
+    assert (w.zoom_m, w.step_m) == (500_000, 100_000)     # a view of 1,000 km and a step of 100 km (PO, 1 January 2027)
+    assert (round(w.lat, 2), round(w.lon, 2)) == (51.51, -0.13)   # London
 
 
 def test_imperial_has_its_own_round_lists():
     """DP130, DP136: switching to imperial moves to the nearest round size, and back again."""
     from mapcore.describe import words
 
-    w = make()
+    w = make(zoom_index=5, step_index=3)   # 5 km and 100 metres
     w.use_units("imperial")
     assert [words.distance_text(z, "imperial") for z in w.zoom_list] == [
         "100 yards", "250 yards", "0.5 miles", "1 mile", "2.5 miles", "5 miles", "10 miles", "25 miles", "50 miles",
@@ -79,7 +80,7 @@ def test_zoom_ends():
 
 
 def test_unlinked_keeps_other():
-    w = make()
+    w = make(zoom_index=5, step_index=3)
     w.change_zoom(1)
     assert w.step_m == 100
     w.change_step(1)

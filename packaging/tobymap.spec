@@ -10,6 +10,9 @@ for pattern in ("*.yaml", "data/*.json"):
     for path in (ROOT / "mapcore").rglob(pattern):
         datas.append((str(path), str(path.parent.relative_to(ROOT))))
 datas.append((str(ROOT / "version.txt"), "."))
+# The Help pages (P6-T114), made by tools/make_help_pages.py and kept in git.
+for path in (ROOT / "web" / "help").glob("*.html"):
+    datas.append((str(path), "web/help"))
 for name in ("nvdaControllerClient.dll", "nvdaControllerClient-license.txt"):
     path = ROOT / "desktop" / "vendor" / name
     if not path.is_file():

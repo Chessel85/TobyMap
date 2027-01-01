@@ -368,6 +368,10 @@ Inside mapdata/:
 * In-application Help
   * For: the user guide, organised by task, with headings for screen reader navigation.
   * Phase: 1 (start), 3 (substantial), each phase after. Owner: CC.
+* Getting started page
+  * Where: docs/user/getting-started.md, and the web page made from it, web/help/getting-started.html (tools/make_help_pages.py).
+  * For: a newcomer's first ten keys, a first journey and what the sounds mean (P6-T114).
+  * Phase: 6. Owner: CC, reviewed by the PO.
 * Key reference
   * For: every command and its key, built from the command registry, so it is always correct (ACC-3).
   * Phase: 1. Owner: CC.

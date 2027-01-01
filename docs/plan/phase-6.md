@@ -1087,7 +1087,7 @@ What a newcomer meets now: TobyMap says where they are and "Press F1 for keys", 
 
 What every newcomer meets:
 
-* [ ] P6-T114: a "Getting started" page: about ten keys, a first journey of about five minutes, and what the spatial sound means. A web page, also opened from the Help menu. Drafted for you to read before it is built in.
+* [x] P6-T114: a "Getting started" page: ten keys, a first journey from London to Germany, and what the sounds mean. A web page, opened by Getting started, the first item of the Help menu. You read and changed the words. TobyMap also now starts in London, with a view of 1,000 kilometres and a step of 100 kilometres. Requirements: ACC-3, NAV-2, NAV-13. Opus.
 * [ ] P6-T115: a short welcome on the first start, offering that page. Said once, and it can be turned off.
 * [ ] P6-T116: a fuller user guide (P3-T15). It also explains the Windows SmartScreen warning, as the installer is not signed.
 * [ ] P6-T117: a way to report a problem, in Help: where to write and what to include. Waits for DP345.

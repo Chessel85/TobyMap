@@ -781,7 +781,7 @@ A pack built from uncommitted code is marked as a trial pack.
   * has the same version as the published one but a different checksum
 * It writes plain lines, for a screen reader.
 * It never keeps an older pack in the catalogue (DP308).
-* Hugging Face, for the web version, is added when the web version is taken up again.
+* It puts the same files on Hugging Face for the web version (P6-T111): the packs first, then a catalogue.json whose web addresses are Hugging Face's.
 
 ### Section 6: telling you what is new
 
@@ -1070,6 +1070,13 @@ From your request, 31 December 2026. You want to discuss scale more later.
 From your decisions, 31 December 2026.
 
 * [x] P6-T110: the scale is now the view, said as the distance across, twice the number it was: "Scale 5 kilometres" is "View 10 kilometres". You zoom in and out. In a layer's settings and a bookmark list's, the range is Minimum view and Maximum view, in the order of P6-T109. Map views are now map types. What is shown, heard and listed is unchanged, as are packs, settings and bookmarks. A closer view, of 100 metres, was not wanted now. Requirements: NAV-2, NAV-13, SCP-7, USR-3, VIS-1. Opus.
+
+# The web version, published
+
+Taken up again at your request, 1 January 2027.
+
+* [x] P6-T111: the packs for the web version, on your Hugging Face account as the public dataset Chessel85/TobyMap: the World, England, Louisville and San Diego packs, the same files as on GitHub, with a catalogue.json of their own. The web version's catalogue address is filled in. Requirements: PCK-2, PCK-4, DAT-9. Opus.
+* [ ] The web version on GitHub Pages: not begun. GitHub Pages has to be switched on, and the Pages workflow changed to publish the page without a pack.
 
 # Part 4: after batch 1
 

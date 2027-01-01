@@ -1246,7 +1246,7 @@ function cancelDownload(name) {
 
 // The catalogue's text, from the address in the core's defaults or, for local serving and the tests, ?catalogue=. The
 // page reads it; the core makes everything of it. {text}, {failed} when it could not be read, or {unset} when this
-// version has no address yet (P4-T6h).
+// copy has no address, as in the browser tests (P6-T111).
 function fetchCatalogue(urls) {
   const url = new URLSearchParams(location.search).get("catalogue") || (urls && urls.web) || "";
   if (!url) return Promise.resolve({ unset: true });

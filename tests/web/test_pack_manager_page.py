@@ -1,7 +1,7 @@
 """The pack manager in the web version (P4-T6d; PCK-2, PCK-4, PCK-5, ACC-7), in Chromium and Firefox.
 
 Alt+Shift+P opens the pack manager (P until P6-T10). The catalogue comes from a stand-in on the local test server (the page is given its address
-with ?catalogue=, as the web packs are not hosted yet), and the pack from the same stand-in as in the download tests.
+with ?catalogue=, as the tests use no network), and the pack from the same stand-in as in the download tests.
 Install downloads the pack into the browser's private storage and opens it, Update replaces it, Remove asks and then
 deletes the file, and a pack this version cannot use is refused with the reason said.
 """

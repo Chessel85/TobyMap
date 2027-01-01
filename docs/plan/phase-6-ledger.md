@@ -4,6 +4,13 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+1 January 2027: P6-T111 done, at the PO's request (PCK-2, PCK-4, DAT-9): the web version's packs are on Hugging Face, in the public dataset Chessel85/TobyMap, and the web catalogue address in mapcore/defaults.yaml points there. No pack changes.
+
+* The World, England, Louisville and San Diego packs, the same files as on GitHub: each size and checksum compared on Hugging Face before catalogue.json was put there. Its web addresses are Hugging Face's; the desktop ones are still GitHub's. The dataset's page gives the licence and every credit held in the packs.
+* Done by hand, as `mapdata publish` is still to do. The key that can write is the PO's user environment variable TOBYMAP_HF_TOKEN. HF_TOKEN is another key, which can only read.
+* The browser tests empty the web catalogue address in their staged copy of the core, so they use no network.
+* The PO installed from Hugging Face in Firefox, with the page served on the laptop, and it worked. Not tried in Chromium from Hugging Face; the pack manager's own browser tests pass in both.
+
 31 December 2026: P6-T110 done, by the PO's decisions (NAV-2, NAV-13, SCP-7, USR-3, VIS-1): the scale is said as the view, the distance across, twice the stored zoom_m, from one place, words.view_text; zoom in and out are what you do; Minimum view and Maximum view in the layer and bookmark range dialogs; map views are map types. The Alt key of the bookmark manager's range button went from C to V, with its new name, View range. Nothing stored changed, and nothing measured. The data manager's settings, tools and reports still use the scale, half the view. The commit before it, to go back to, is d1accbd.
 
 31 December 2026: P6-T109 done, at the PO's request (SCP-7): in a layer's settings, the scale range is "Closest scale shown" (No limit, then the smallest distance up) and "Farthest scale shown" (No limit, then the largest distance down), on the desktop and in the browser. The core sends the second list as "zooms_farthest". The bookmark manager's scale range dialog keeps "Show from" and "Show up to", both from the smallest distance up. The PO wants to discuss scale more later. No pack changes.

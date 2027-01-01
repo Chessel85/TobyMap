@@ -57,6 +57,8 @@ def test_the_dialog_lists_installed_packs_until_the_catalogue_comes(s):
     assert d["words"]["close"] == "Close"
     assert [w for w in ("install", "update", "remove") if w not in d["words"]] == []
     assert d["catalogue_urls"]["desktop"].startswith("https://github.com/Chessel85/TobyMap/releases/download/")
+    # Browsers cannot read GitHub Releases, so the web version reads a copy on Hugging Face (PCK-4, P6-T111).
+    assert d["catalogue_urls"]["web"] == "https://huggingface.co/datasets/Chessel85/TobyMap/resolve/main/catalogue.json"
     (item,) = d["lines"]["items"]
     assert item["remove"] and not item["install"] and not item["update"]
 

@@ -10,6 +10,7 @@ import functools
 import http.server
 import json
 import os
+import re
 import shutil
 import sys
 import threading
@@ -68,6 +69,15 @@ def plain_site_url(site_url):
     server.shutdown()
 
 
+def _no_catalogue_address():
+    """Empty the web catalogue's address in the staged core, so no test reads Hugging Face (P6-T111). A test that needs
+    a catalogue gives the page its own with ?catalogue=."""
+    staged = WEB_DIR / "py" / "mapcore" / "defaults.yaml"
+    text, count = re.subn(r"(?m)^(  catalogue_url_web:).*$", r'\1 ""', staged.read_text(encoding="utf-8"))
+    assert count == 1, "the web catalogue's address was not found in defaults.yaml"
+    staged.write_text(text, encoding="utf-8")
+
+
 @pytest.fixture(scope="session")
 def site_url(test_pack):
     if not (WEB_DIR / "vendor" / "pyodide" / "pyodide.mjs").is_file():
@@ -76,6 +86,7 @@ def site_url(test_pack):
             pytest.fail(message)
         pytest.skip(message)
     stage_web.stage()
+    _no_catalogue_address()
     # The test pack is served as the site's only pack (P1-T11), and removed afterwards.
     packs = WEB_DIR / "packs"
     packs.mkdir(exist_ok=True)

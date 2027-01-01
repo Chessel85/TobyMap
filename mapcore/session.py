@@ -22,7 +22,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from mapcore import load_yaml
 
@@ -1256,12 +1256,18 @@ class MapSession(PanelCommands, BorderingGroup, ContainsGroup, OverlappingGroup,
         return r
 
     def _report_problem(self, **_a) -> Response:
-        """GitHub's page for a new issue, with the questions to answer (P6-T117, DP345). It holds the version and
-        desktop or web, and nothing about where the user is, as an issue is public (SCP-1)."""
+        """GitHub's form for a new issue, .github/ISSUE_TEMPLATE/problem.yml, with the version and the packs in use
+        filled in (P6-T117, DP345). It holds no place the user has been, as an issue is public (SCP-1); the form says
+        the pack names can be deleted."""
         r = Response().speak(say("dialogs.report_problem"))
         kind = "browser" if self.platform == "browser" else "desktop"
-        body = say("dialogs.report_body", version=mapcore.version(), platform=say(f"dialogs.report_platform.{kind}"))
-        r.open_url = "https://github.com/Chessel85/TobyMap/issues/new?body=" + quote(body, safe="")
+        packs = ", ".join(f"{p.manifest.get('title') or p.manifest['name']} {p.manifest.get('version', '')}".strip()
+                          for p in self.store.packs)
+        fields = {"template": "problem.yml",
+                  "version": say("dialogs.report_version", version=mapcore.version(),
+                                 platform=say(f"dialogs.report_platform.{kind}")),
+                  "packs": packs or say("dialogs.report_no_packs")}
+        r.open_url = "https://github.com/Chessel85/TobyMap/issues/new?" + urlencode(fields, quote_via=quote)
         return r
 
     def _welcome(self, **_a) -> Response:

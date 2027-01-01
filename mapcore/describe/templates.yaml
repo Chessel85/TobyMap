@@ -460,22 +460,10 @@ dialogs:
   keys_menu_only: "{label}: in the {menu} menu"
   getting_started: "Opening Getting started in your web browser."
   licences: "Opening Licence notices in your web browser."
-  # Report a problem (P6-T117, DP345): GitHub's page for a new issue, with these questions in it to answer.
+  # Report a problem (P6-T117, DP345): the form is .github/ISSUE_TEMPLATE/problem.yml; these fill in two of its fields.
   report_problem: "Opening a new issue on GitHub in your web browser. You need a GitHub account, which is free, and anyone can read what you send."
-  report_body: |-
-    What did you do?
-
-
-    What happened?
-
-
-    What did you expect to happen?
-
-
-    Which screen reader, if any, and which web browser, if you use TobyMap in one?
-
-
-    TobyMap version {version}, {platform}.
+  report_version: "{version}, {platform}"
+  report_no_packs: "None"
   report_platform: {desktop: "desktop version", browser: "web version"}
   # The offer of the guide as TobyMap starts (P6-T115), until "Do not show this again" is ticked.
   welcome_title: "Welcome to TobyMap"

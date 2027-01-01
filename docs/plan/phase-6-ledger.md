@@ -4,6 +4,8 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
+1 January 2027: P6-T117 changed at the PO's word (SCP-1, DP345): Report a problem opens a GitHub issue form, .github/ISSUE_TEMPLATE/problem.yml, with the version and the packs in use filled in by field id. GitHub's send button cannot be renamed and no Cancel button can be added. The published website and released desktop version open the older page until they are next published.
+
 1 January 2027: P6-T118 (PCK-4) and P6-T121 (DAT-9, SCP-4) done; P6-T119 dropped at the PO's word. navigator.storage.persist is called from the page, as a worker cannot (web/js/main.js, keepPacks); nothing waits for its answer. packStatus gives "kept", and the pack manager says it after the space left. packaging/THIRD_PARTY_NOTICES.txt is now also the source of web/help/licences.html, by tools/make_help_pages.py, so run that after changing it. P6-T127, one copy of the packs for every browser, was dropped at the PO's word. P6-T117 (DP345) done: Report a problem in Help opens GitHub's new issue page, with no email address; the questions in it are in templates.yaml, dialogs.report_body. Pushed at the PO's word on 1 January 2027; the website itself is not published again.
 
 1 January 2027: the search half of P6-T123 done, at the PO's word (SRB-1): a kind word typed, such as "island", puts features of that kind first among those of the same name (Query.same and Store._also_island). No pack changes. Louisville in Kentucky is still to do. Of the searches tried on the World pack, "mont blanc" still gives other places first, as the mountain is named "Mont Blanc / Monte Bianco".
@@ -16,9 +18,9 @@ What is next, 1 January 2027, none of it started and each waiting for the PO's w
 
 * Suggested next: P6-T122, TobyMap 2027.1.0 for the desktop and the website together.
 * P6-T124, slow redrawing: parked until after the full release, at the PO's word, 1 January 2027. The PO still thinks performance can be improved. Do not ask about it again before the release. Timings are in phase-6.md.
-* Reporting a problem stays as GitHub's new issue page. The PO turned down the other ways; do not suggest them again.
+* Reporting a problem stays on GitHub, now with a form. The PO turned down the other ways; do not suggest them again.
 * Firefox's question about keeping the packs: the PO installed a pack in Firefox, 1 January 2027, and was not asked. The cause was not looked for; the PO is not worried about it.
-* For the PO to try: Report a problem once on the real GitHub page.
+* For the PO to try: the Report a problem form on the real GitHub page, with NVDA.
 * Not done for P6-T114 to P6-T121: the installer built, the guide's first journey walked with the World pack, and listening with NVDA.
 * tests/desktop/test_window.py, test_a_slow_drawing_never_delays_the_clicks_of_a_held_key, can fail when other test runs load the laptop; alone it passes.
 

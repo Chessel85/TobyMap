@@ -3,9 +3,11 @@
 The approved wording of the walks is in tests/acceptance/scripts. These tests hold the rest:
 history, repeat, remapping, the key describer, held keys, F3, settings, details and saving.
 """
-from urllib.parse import unquote
+from pathlib import Path
+from urllib.parse import parse_qs
 
 import pytest
+import yaml
 
 import mapcore
 from mapcore.session import MapSession
@@ -674,18 +676,35 @@ def test_licence_notices_open_the_page_that_comes_with_tobymap(session):
 
 @pytest.mark.parametrize("platform, words", [("desktop", "desktop version"), ("browser", "web version")])
 def test_report_a_problem_opens_a_new_issue_with_nothing_about_the_place(platform, words):
-    """P6-T117, DP345: an issue is public, so only the version goes into it."""
+    """P6-T117, DP345: an issue is public, so only the version and the packs go into it."""
     s = MapSession(platform=platform, packs=[])
     s.start()
     r = s.run("help.report_problem")
-    address, body = r.open_url.split("?body=")
+    address, query = r.open_url.split("?")
     assert address == "https://github.com/Chessel85/TobyMap/issues/new"
-    lines = [line for line in unquote(body).splitlines() if line]
-    assert lines[0] == "What did you do?" and len(lines) == 5
-    assert lines[-1] == f"TobyMap version {mapcore.version()}, {words}."
+    assert parse_qs(query) == {"template": ["problem.yml"], "packs": ["None"],
+                               "version": [f"{mapcore.version()}, {words}"]}
     assert [a["text"] for a in r.announcements] == [
         "Opening a new issue on GitHub in your web browser. You need a GitHub account, which is free, and anyone can "
         "read what you send."]
+
+
+def test_report_a_problem_names_the_packs_in_use(session):
+    pack = session.store.packs[0].manifest
+    fields = parse_qs(session.run("help.report_problem").open_url.split("?")[1])
+    assert set(fields) == {"template", "version", "packs"}
+    assert (pack.get("title") or pack["name"]) in fields["packs"][0]
+
+
+def test_the_report_form_has_the_fields_tobymap_fills_in(session):
+    """P6-T117: GitHub ignores an unknown field or a missing form without a word."""
+    fields = parse_qs(session.run("help.report_problem").open_url.split("?")[1])
+    folder = Path(__file__).parents[2] / ".github" / "ISSUE_TEMPLATE"
+    form = yaml.safe_load((folder / fields.pop("template")[0]).read_text(encoding="utf-8"))
+    parts = {p["id"]: p for p in form["body"] if "id" in p}
+    assert set(fields) <= set(parts)
+    assert [i for i, p in parts.items() if p.get("validations", {}).get("required")] == ["description"]
+    assert all(p["attributes"]["render"] == "text" for p in parts.values() if p["type"] == "textarea")
 
 
 def test_the_earcons_help_lists_the_files(session):

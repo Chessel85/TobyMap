@@ -44,6 +44,7 @@ The top level of the repository:
 * docs/: design, developer, user and data manager documentation.
 * packaging/: the Windows installer scripts, and later the Mac disk image scripts.
 * .github/workflows/: continuous integration.
+* .github/ISSUE_TEMPLATE/: the form that Report a problem opens on GitHub.
 
 Inside mapcore/, one sub-package per module in architecture section 5.2: geo, packs, store, layers, world, navigation, describe, panel, relations, search, sound, render, touch, user, commands and session.
 

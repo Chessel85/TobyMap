@@ -4,7 +4,16 @@ The record of work on docs/plan/phase-6.md. The plan's tick boxes say what is do
 
 ## Current state
 
-1 January 2027: P6-T118 (PCK-4) and P6-T121 (DAT-9, SCP-4) done; P6-T119 dropped at the PO's word. navigator.storage.persist is called from the page, as a worker cannot (web/js/main.js, keepPacks); nothing waits for its answer. packStatus gives "kept", and the pack manager says it after the space left. packaging/THIRD_PARTY_NOTICES.txt is now also the source of web/help/licences.html, by tools/make_help_pages.py, so run that after changing it. P6-T127, one copy of the packs for every browser, was dropped at the PO's word. P6-T117 (DP345) done: Report a problem in Help opens GitHub's new issue page, with no email address; the questions in it are in templates.yaml, dialogs.report_body. At the PO's word nothing is pushed yet.
+1 January 2027: P6-T118 (PCK-4) and P6-T121 (DAT-9, SCP-4) done; P6-T119 dropped at the PO's word. navigator.storage.persist is called from the page, as a worker cannot (web/js/main.js, keepPacks); nothing waits for its answer. packStatus gives "kept", and the pack manager says it after the space left. packaging/THIRD_PARTY_NOTICES.txt is now also the source of web/help/licences.html, by tools/make_help_pages.py, so run that after changing it. P6-T127, one copy of the packs for every browser, was dropped at the PO's word. P6-T117 (DP345) done: Report a problem in Help opens GitHub's new issue page, with no email address; the questions in it are in templates.yaml, dialogs.report_body. Pushed at the PO's word on 1 January 2027; the website itself is not published again.
+
+What is next, 1 January 2027, none of it started and each waiting for the PO's word:
+
+* Suggested next: P6-T123, finding places ("Norfolk Island" comes third in its own search; Louisville in Kentucky was hard to find). Then P6-T122, TobyMap 2027.1.0 for the desktop and the website together.
+* P6-T124, slow redrawing: the PO has been asked if they still notice it, where and at what view. Timings are in phase-6.md.
+* Reporting a problem stays as GitHub's new issue page. The PO turned down the other ways; do not suggest them again.
+* For the PO to try: Firefox's question about keeping the packs, when a pack is installed (does NVDA read it, can Allow be reached), and Report a problem once on the real GitHub page.
+* Not done for P6-T114 to P6-T121: the installer built, the guide's first journey walked with the World pack, and listening with NVDA.
+* tests/desktop/test_window.py, test_a_slow_drawing_never_delays_the_clicks_of_a_held_key, can fail when other test runs load the laptop; alone it passes.
 
 1 January 2027: P6-T115 done (ACC-3, ACC-7): the welcome. help.welcome gives a question box with a check box, "check" in the dialog, and help.welcome_answer is told of either button. It is asked at each start until "Do not show this again" is ticked, which switches off the setting offer_guide (Movement tab, "Offer the Getting started guide on start"); Reset all settings brings it back. One question at a time: with no World pack it follows that question, by "then" in the dialog, and the offer of a newer pack waits for its answer. Next by the plan's order is P6-T118.
 

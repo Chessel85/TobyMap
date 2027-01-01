@@ -59,6 +59,7 @@ Windows, Python 3.14 (the version the current Pyodide runs), in `.venv`:
 .venv\Scripts\python.exe -m mapdata fetch --pack test                  # fetch every source a pack uses (or a source's key, or list)
 .venv\Scripts\python.exe tools\fetch_vendor.py                         # Pyodide (web) and NVDA Controller Client (desktop), not in git
 .venv\Scripts\python.exe tools\make_key_list.py                                  # make docs/design/keymap.csv from the key maps and tools/data/keyboard_layouts.yaml (--check: say if it is out of date)
+.venv\Scripts\python.exe tools\make_help_pages.py                     # make web/help/getting-started.html from docs/user/getting-started.md, and licences.html from packaging/THIRD_PARTY_NOTICES.txt (--check)
 .venv\Scripts\python.exe tools\time_drawing.py                         # time each part of a drawing on a held key walk (--one-by-one for before P2-T14c, --trial)
 .venv\Scripts\python.exe tools\time_drawing_web.py                     # the same walk in Chromium and Firefox (--one-by-one, --browser)
 .venv\Scripts\python.exe tools\pack_layers.py <pack>                   # each layer's share of a pack: features, points, MB (P3-T1a)

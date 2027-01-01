@@ -1081,16 +1081,16 @@ Taken up again at your request, 1 January 2027.
 
 # First-time users
 
-Suggested to you on 1 January 2027, when the web version was published, and written down at your request. You asked to start with the welcome page; the rest waits for your word. Nothing here is built.
+Suggested to you on 1 January 2027, when the web version was published, and written down at your request. You asked to start with the welcome page. The ticked tasks are built; the rest wait for your word.
 
-What a newcomer meets now: TobyMap says where they are and "Press F1 for keys", and F1 gives a long list of commands. There is no user guide, though P3-T15 planned one.
+What a newcomer met before this: TobyMap said where they are and "Press F1 for keys", and F1 gave a long list of commands. There was no user guide, though P3-T15 planned one.
 
 What every newcomer meets:
 
 * [x] P6-T114: a "Getting started" page: ten keys, a first journey from London to Germany, and what the sounds mean. A web page, opened by Getting started, the first item of the Help menu. You read and changed the words. TobyMap also now starts in London, with a view of 1,000 kilometres and a step of 100 kilometres. Requirements: ACC-3, NAV-2, NAV-13. Opus.
 * [x] P6-T115: a welcome as TobyMap starts, offering that page: Open the guide, Not now, and a check box, "Do not show this again". It comes at each start until the box is ticked, and a setting in the Movement tab turns it on again. With no World pack, it follows the question about downloading it. Requirements: ACC-3, ACC-7. Opus.
 * [ ] P6-T116: a fuller user guide (P3-T15). It also explains the Windows SmartScreen warning, as the installer is not signed.
-* [x] P6-T117: Report a problem, in the Help menu, opens GitHub's page for a new issue, with short questions to answer and the TobyMap version already in it. At your word (DP345) there is no email address. Requirements: SCP-1. Opus.
+* [x] P6-T117: Report a problem, in the Help menu, opens GitHub's page for a new issue, with short questions to answer and the TobyMap version already in it. At your word (DP345) there is no email address. A form of our own that needs no GitHub account, GitLab Service Desk and a ready-made form were looked at on 1 January 2027, and you chose to leave it as it is. Requirements: SCP-1. Opus.
 
 Installing packs:
 
@@ -1107,11 +1107,11 @@ Trust and accuracy:
 Before inviting many people:
 
 * [ ] P6-T123: finding places, from toDo.txt: Louisville in Kentucky was hard to find, and a search for "Norfolk Island" lists it third.
-* [ ] P6-T124: the slow redrawing, from toDo.txt.
+* [ ] P6-T124: the slow redrawing, from toDo.txt. Timed on 1 January 2027 on the desktop, around London, with the World pack only: usually about a tenth of a second at views of 100, 1,000 and 5,000 kilometres; the slowest was 0.7 seconds, at 100 kilometres. The web version, and several packs together, are not timed. Suggested: not to hold the release for it, unless you still notice it.
 * [ ] P6-T125: the live website tried in Edge, in Safari, and on a Mac with VoiceOver. None has been tried.
 * [ ] P6-T126: two or three blind people who have never used TobyMap try it, before any wider announcement.
 
-The order suggested: P6-T114, P6-T115, P6-T118, P6-T119 and P6-T121 as one batch; then P6-T122 and the website published with it; then P6-T126.
+The order suggested now: P6-T123; then P6-T122 and the website published with it; then P6-T126.
 
 # Part 4: after batch 1
 
